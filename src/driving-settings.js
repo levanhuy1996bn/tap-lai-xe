@@ -1,0 +1,50 @@
+export const WEATHER = {
+  day: { label: 'Ban ngày', sky: '#bfd5df', fog: '#c4d3ce', ambient: 2.1, sun: 1.9, tint: '#fff1ce', position: [-42, 72, -33] },
+  sunset: { label: 'Hoàng hôn', sky: '#eac1a6', fog: '#caad96', ambient: 1.38, sun: 2.1, tint: '#ffc484', position: [-72, 19, -35] },
+  night: { label: 'Ban đêm', sky: '#17263d', fog: '#1c2c3f', ambient: 0.85, sun: 0.28, tint: '#a8c5ff', position: [-42, 72, -33] },
+  cloudy: { label: 'Trời âm u', sky: '#a9b2b9', fog: '#afb9bd', ambient: 1.82, sun: 0.55, tint: '#eaf0fa', position: [-42, 72, -33] },
+};
+
+export const SCENERY = { plains: 'Đồng bằng', city: 'Nội thành', highlands: 'Cao nguyên' };
+export const QUALITY = {
+  low: { label: 'Thấp', dpr: 1, shadows: false },
+  normal: { label: 'Chuẩn', dpr: [1, 1.5], shadows: true },
+  high: { label: 'Cao', dpr: [1, 2], shadows: true },
+};
+
+export const DEFAULT_SETTINGS = {
+  weather: 'day', scenery: 'plains', quality: 'normal', steerMode: 'wheel', steeringReturn: true, wheelRange: null,
+  mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
+  seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
+  engineSound: false, decal: true, decalText: 'TẬP LÁI',
+};
+
+const STORAGE_KEY = 'truong-lai-ao:settings';
+
+export function steeringWheelRange(vehicle, settings) {
+  return settings.wheelRange ?? (vehicle.id === 'xforce' ? 1404 : vehicle.commercial || vehicle.licence === 'C1' ? 1440 : 1080);
+}
+
+export function loadDrivingSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!saved || typeof saved !== 'object') return DEFAULT_SETTINGS;
+    const { wheelDegrees: oldRange, ...current } = saved;
+    const settings = { ...DEFAULT_SETTINGS, ...current };
+    // Older sessions saved the 540° default even when the driver never changed it.
+    const wheelRange = Object.hasOwn(current, 'wheelRange') ? current.wheelRange : oldRange === 540 ? null : oldRange;
+    return {
+      ...settings,
+      wheelRange: Number.isFinite(wheelRange) && wheelRange >= 360 && wheelRange <= 1440 ? wheelRange : null,
+      weather: Object.hasOwn(WEATHER, settings.weather) ? settings.weather : DEFAULT_SETTINGS.weather,
+      scenery: Object.hasOwn(SCENERY, settings.scenery) ? settings.scenery : DEFAULT_SETTINGS.scenery,
+      quality: Object.hasOwn(QUALITY, settings.quality) ? settings.quality : DEFAULT_SETTINGS.quality,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveDrivingSettings(settings) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* Keep changes in the running session. */ }
+}

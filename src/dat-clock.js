@@ -1,0 +1,28 @@
+const HOUR_MS = 3_600_000;
+const VIETNAM_OFFSET = 7 * HOUR_MS;
+const SIMULATION_RATE = 90;
+
+export const DAT_WEATHER = {
+  clear: { label: 'Nắng', mist: 0 },
+  rain: { label: 'Mưa', mist: .62 },
+  snow: { label: 'Tuyết', mist: .43 },
+};
+
+export function datTimestamp(car) {
+  return car.datStartedAt + car.datClock * SIMULATION_RATE * 1000;
+}
+
+export function datHour(car) {
+  return (datTimestamp(car) / HOUR_MS + VIETNAM_OFFSET / HOUR_MS) % 24;
+}
+
+export function datDayPart(hour) {
+  if (hour < 5.5 || hour >= 19.5) return 'Ban đêm';
+  if (hour < 11) return 'Buổi sáng';
+  if (hour < 15) return 'Buổi trưa';
+  return 'Buổi chiều';
+}
+
+export function quietDatTraffic(hour) {
+  return hour < 6 || hour >= 19;
+}

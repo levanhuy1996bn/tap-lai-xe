@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { CloudSun, Mountain, X } from 'lucide-react';
+import { DEFAULT_SETTINGS, QUALITY, SCENERY, WEATHER, steeringWheelRange } from './driving-settings.js';
+
+export function EnvironmentOptions({ settings, update }) {
+  return <>
+    <label className="environment-field"><span><CloudSun size={18} aria-hidden="true" /> Thời tiết</span>
+      <select value={settings.weather} onChange={event => update('weather', event.target.value)}>
+        {Object.entries(WEATHER).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+    </label>
+    <label className="environment-field"><span><Mountain size={18} aria-hidden="true" /> Bối cảnh sân</span>
+      <select value={settings.scenery} onChange={event => update('scenery', event.target.value)}>
+        {Object.entries(SCENERY).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+    </label>
+  </>;
+}
+
+export default function DrivingSettingsPanel({ dialog, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl }) {
+  const [section, setSection] = useState('controls');
+  const check = (key, label) => <label className="setting-check">
+    <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
+  </label>;
+  const range = (key, label, min, max, step, unit) => <label>
+    <span>{label} <output>{settings[key]}{unit}</output></span>
+    <input type="range" min={min} max={max} step={step} value={settings[key]} onChange={event => update(key, Number(event.target.value))} />
+  </label>;
+  return <dialog ref={dialog} className="help driving-settings" aria-labelledby="driving-settings-title">
+    <header><h2 id="driving-settings-title">Cài đặt mô phỏng</h2>
+      <form method="dialog"><button className="button button-light" aria-label="Đóng cài đặt"><X size={18} /></button></form>
+    </header>
+    <div className="setting-tabs" aria-label="Nhóm cài đặt">
+      {Object.entries({ controls: 'Điều khiển', cameras: 'Camera', display: 'Hiển thị và âm thanh' }).map(([id, label]) =>
+        <button key={id} type="button" className="button button-light" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+    </div>
+    {section === 'controls' && <div className="setting-options">
+      <label>Đánh lái trên điện thoại
+        <select value={settings.steerMode} onChange={event => update('steerMode', event.target.value)}>
+          <option value="wheel">Vô lăng</option><option value="buttons">Nút trái và phải</option>
+        </select>
+      </label>
+      {check('steeringReturn', 'Tự trả lái khi nhả')}
+      <label>
+        <span>Góc xoay từ hết trái sang hết phải <output>{steeringWheelRange(vehicle, settings)}°</output></span>
+        <input type="range" min={360} max={1440} step={1} value={steeringWheelRange(vehicle, settings)}
+          onChange={event => update('wheelRange', Number(event.target.value))} />
+      </label>
+      <div className="setting-tabs" aria-label="Góc xoay có sẵn">
+        <button type="button" className="button button-light" aria-pressed={settings.wheelRange === null}
+          onClick={() => update('wheelRange', null)}>Theo xe</button>
+        {[540, 720, 900, 1080].map(degrees => <button key={degrees} type="button" className="button button-light"
+          aria-pressed={settings.wheelRange === degrees} onClick={() => update('wheelRange', degrees)}>{degrees}°</button>)}
+      </div>
+      <p>Hỗ trợ tay cầm chuẩn Gamepad. Gạt cần trái để lái, giữ cò phải để ga, cò trái để phanh.</p>
+    </div>}
+    {section === 'cameras' && <div className="setting-options">
+      <label>Góc nhìn
+        <select value={view} onChange={event => setView(event.target.value)}>
+          {views.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      {check('mirrors', 'Gương chiếu hậu')}{check('shoulders', 'Camera qua vai trái và phải')}{check('secondView', 'Khung phụ từ trên cao')}
+      {!exam && !dat && check('tireGuide', 'Vệt dự đoán đường bánh xe')}
+      {!dat && check('pathGuide', 'Dải dự báo hướng xe trên sân sa hình')}
+      {range('seatHeight', 'Độ cao ghế', -15, 15, 1, ' cm')}
+      {range('seatDepth', 'Ghế tới/lùi', -18, 18, 1, ' cm')}
+      {range('mirrorLeft', 'Chỉnh hướng gương trái', -15, 15, 1, '°')}
+      {range('mirrorRight', 'Chỉnh hướng gương phải', -15, 15, 1, '°')}
+      <div className="setting-tabs">
+        <button type="button" className="button button-light" onClick={() => {
+          for (const key of ['seatHeight', 'seatDepth', 'mirrorLeft', 'mirrorRight']) update(key, DEFAULT_SETTINGS[key]);
+        }}>Đặt lại ghế và gương</button>
+        <button type="button" className="button button-light" onClick={() => { dialog.current.close(); toggleExpanded(); }}>
+          {expanded ? 'Thu nhỏ sân' : 'Mở rộng sân'}
+        </button>
+      </div>
+    </div>}
+    {section === 'display' && <div className="setting-options">
+      {dat ? datWeatherControl : <EnvironmentOptions settings={settings} update={update} />}
+      <label>Vị trí cụm điều khiển
+        <select value={settings.hud} onChange={event => update('hud', event.target.value)}>
+          <option value="split">Chia đều</option><option value="left">Trái</option>
+          <option value="center">Giữa</option><option value="right">Phải</option>
+        </select>
+      </label>
+      <label>Chất lượng đồ họa
+        <select value={settings.quality} onChange={event => update('quality', event.target.value)}>
+          {Object.entries(QUALITY).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      {!dat && <>
+        <label className="setting-check"><input type="checkbox" checked={!muted} onChange={toggleSound} /> Âm báo sa hình</label>
+        {check('engineSound', 'Tiếng động cơ trong lúc lái')}
+      </>}
+      {check('decal', 'Tem xe tập lái')}
+      {settings.decal && <label>Nội dung tem <input value={settings.decalText} maxLength={18}
+        onChange={event => update('decalText', event.target.value)} /></label>}
+    </div>}
+    {tripAction && <div className="setting-tabs">{tripAction}</div>}
+  </dialog>;
+}

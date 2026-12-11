@@ -1,0 +1,28 @@
+.fleet-shell { padding-block: 2.6rem 3rem; }
+.fleet-heading h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.7rem); letter-spacing: -.055em; }
+.fleet-heading h1 span { color: #aa7a21; }
+.fleet-heading p { margin: .45rem 0 1.25rem; color: #4c5b52; }
+.fleet-layout { display: grid; grid-template-columns: minmax(180px, 235px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.fleet-list { display: grid; gap: .55rem; }
+.fleet-list button, .fleet-views button { cursor: pointer; min-height: 44px; border-radius: .63rem; font: inherit; font-weight: 650; }
+.fleet-list button { display: flex; align-items: center; gap: .7rem; text-align: left; padding: .65rem .75rem; color: #26352e; background: #fffcf6; border: 1px solid #cbd3c9; }
+.fleet-list svg { flex: 0 0 auto; }
+.fleet-list button[aria-pressed=true] { color: #162c26; background: #dce8dc; border-color: #829b88; }
+.fleet-list button:focus-visible, .fleet-views button:focus-visible { outline: 2px solid #ad6b14; outline-offset: 2px; }
+.fleet-stage { border-radius: .9rem; overflow: hidden; background: #233640; color: #fbfcfa; }
+.fleet-stage-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .9rem 1rem; }
+.fleet-stage-header h2 { font-size: clamp(1.14rem, 2.4vw, 1.5rem); margin: 0; }
+.fleet-stage-header p { color: #d2dee3; margin: .3rem 0 0; font-size: .91rem; }
+.fleet-views { display: flex; flex-wrap: wrap; gap: .4rem; }
+.fleet-views button { padding: .4rem .72rem; background: #334b57; color: #fff; border: 1px solid #637b86; }
+.fleet-views button[aria-pressed=true] { background: #f4d279; border-color: #f4d279; color: #21343d; }
+.fleet-canvas { height: clamp(19rem, 57vh, 35rem); }
+@media (max-width: 750px) {
+  .fleet-shell { padding-block-start: 1.4rem; }
+  .fleet-layout { grid-template-columns: 1fr; }
+  .fleet-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.fleet-preview-gears { align-items: center; padding: .7rem 1rem; }
+.fleet-preview-gears span { flex: 0 0 auto; margin-right: .35rem; }
+.fleet-preview-gears button { min-width: 44px; }
