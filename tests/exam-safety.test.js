@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceExam, advanceExamClock, newExam, startExam } from '../src/driving-exam.js';
-import { C1_PROFILE, EXAM_BOUNDS, EXAM_COURSES, EXAM_ROUTE, INTERSECTION_CURBS, OTHER_CLASS_ROADS, ROAD_HALF_WIDTH,
-  examProfile, examRoadHeight, intersectionStopDistance, intersectionStopPoint, locationOnPath, pathPoint,
+import { C1_CURVE_ROADS, C1_PROFILE, C1_WHEEL_ROADS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CURBS, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD,
+  examProfile, examRoadHeight, intersectionCrosswalk, intersectionStopDistance, intersectionStopPoint, locationOnPath, pathPoint,
   pedestrianCrossing, pointDistance, toLocal, toWorld } from '../src/exam-layout.js';
-import { TIRES, newSession, shift, worldPoint } from '../src/driving.js';
+import { automaticGear, TIRES, newSession, shift, worldPoint } from '../src/driving.js';
 import { newExamTraffic, trafficSnapshot } from '../src/exam-traffic.js';
 import { VEHICLES } from '../src/vehicles.js';
-import { advanceFreeDrive, isOnKerb, ROAD_KERBS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING, yardObstacle } from '../src/yard-obstacles.js';
-import { branchMarkings, isInWheelTrackJunction, JUNCTION_DIRECTION_SIGNS, LESSON_SIGNS, pointOnRoadEdge,
-  WHEEL_TRACK_APPROACH, WHEEL_TRACK_SIGNS } from '../src/yard-markings.js';
+import { assessStop, newStopAssessment } from '../src/stop-assessment.js';
+import { advanceFreeDrive, hillExitEdge, isOnKerb, ROAD_KERBS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING, yardObstacle } from '../src/yard-obstacles.js';
+import { INTERSECTION_MANDATORY_SIGNS, isInWheelTrackJunction, PARKING_SIGNS,
+  WHEEL_TRACK_APPROACH, WHEEL_TRACK_FILLET_EDGES } from '../src/yard-markings.js';
 
 const dt = 1 / 120;
 
@@ -26,17 +27,23 @@ test('the two exam routes join continuously and the pedestrian crossing follows 
   for (const route of [EXAM_ROUTE, C1_PROFILE.route]) {
     for (let i = 1; i < route.length; i++) {
       const previous = route[i - 1];
-      assert.ok(pointDistance(pathPoint(previous, previous.length), pathPoint(route[i], 0)) < 0.001);
+      assert.ok(pointDistance(pathPoint(previous, previous.returnThroughEntry ? 0 : previous.length), pathPoint(route[i], 0)) < 0.001);
     }
     for (const intersection of route.filter(stage => stage.pass)) {
       const approach = pathPoint(intersection, 0);
       const stop = intersectionStopPoint(intersection);
       assert.equal(stop.angle, approach.angle);
       assert.ok(Math.abs(intersectionStopDistance(intersection, approach) - intersection.stopAt) < 0.001);
+      const scale = route === C1_PROFILE.route ? C1_PROFILE.scale : 1;
+      const crossing = intersectionCrosswalk(intersection, scale);
+      const gap = (crossing.x - stop.x) * Math.cos(stop.angle) + (crossing.z - stop.z) * Math.sin(stop.angle);
+      assert.ok(gap > crossing.depth / 2 && gap - crossing.depth / 2 < .4);
     }
   }
   const stage = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'pedestrian');
-  const { x, depth, center, width } = pedestrianCrossing(stage);
+  const { x, depth, center, sign, width } = pedestrianCrossing(stage);
+  assert.ok(sign.x < stage.course.stop.judgeFrom);
+  assert.ok(sign.z - center > ROAD_HALF_WIDTH);
   assert.equal(center, stage.course.start.z);
   assert.ok(x - depth / 2 > stage.course.stop.x);
   assert.ok(x + depth / 2 < stage.exit);
@@ -45,22 +52,6 @@ test('the two exam routes join continuously and the pedestrian crossing follows 
     const point = toLocal(stage.frame, kerb.x, kerb.z);
     return Math.abs(Math.abs(point.z - center) - 3.91) > 0.03 || Math.abs(point.x - x) >= depth / 2 + 0.5;
   }));
-});
-
-test('branch edge markings and class labels stay out of the main exam roadway', () => {
-  for (const branch of OTHER_CLASS_ROADS) {
-    const { edges, label } = branchMarkings(branch);
-    const onMainRoad = point => EXAM_ROUTE.some(stage => locationOnPath(stage, point).distance < ROAD_HALF_WIDTH);
-    if (label) assert.equal(onMainRoad(label), false);
-    for (const { start, end, offset } of edges) {
-      for (let at = start; at <= end; at += 0.1) {
-        assert.equal(onMainRoad(pointOnRoadEdge(branch, at, offset)), false);
-      }
-    }
-  }
-  const branchC = OTHER_CLASS_ROADS.find(stage => stage.className === 'C' && stage.section === 'S');
-  assert.ok(branchMarkings(branchC).edges.length > 0);
-  assert.ok(branchMarkings(branchC).label);
 });
 
 test('after the wheel track and square bends both classes go straight before entering the S bend', () => {
@@ -73,7 +64,9 @@ test('after the wheel track and square bends both classes go straight before ent
     const exit = pathPoint(crossing, crossing.length);
     assert.equal(entry.x, exit.x);
     assert.ok(exit.z < -15);
-    assert.equal(route[index + 1].kind, 'curves');
+    assert.equal(route[index + 1].kind, 'link');
+    assert.equal(route[index + 2].kind, 'curves');
+    assert.ok(pathPoint(route[index + 2], 0).x > exit.x + 10);
     assert.equal(pathPoint(route[index + 1], 0).angle, exit.angle);
     const [westbound, towardRail, towardFinish] = route.filter(stage => stage.pass > 1);
     assert.equal(westbound.direction, null);
@@ -90,7 +83,7 @@ test('after the wheel track and square bends both classes go straight before ent
     assert.equal(pathPoint(finish, 0).z, pathPoint(finish, finish.length).z);
     assert.ok(pathPoint(finish, 0).x > pathPoint(finish, finish.length).x);
   }
-  assert.match(LESSON_SIGNS.find(sign => sign.id === 'nga-tu').text, /ĐI THẲNG/);
+  assert.equal(INTERSECTION_MANDATORY_SIGNS[0].direction, 'straight');
 });
 
 test('the exam chooses exactly one of the three emergency-test sections', () => {
@@ -108,25 +101,62 @@ test('the exam chooses exactly one of the three emergency-test sections', () => 
 });
 
 test('the wheel-track junction joins both road surfaces and keeps signs outside the paved lane', () => {
-  const connector = OTHER_CLASS_ROADS.find(stage => stage.section === 'Nối');
-  assert.ok(isInWheelTrackJunction(pathPoint(connector, 0)));
-  assert.ok(isInWheelTrackJunction(pointOnRoadEdge(connector, 0, 2.9)));
-  assert.ok(isInWheelTrackJunction({ x: 75.7, z: 39.52 }));
-  const mainJoin = locationOnPath(WHEEL_TRACK_APPROACH, connector.points[0]).at;
+  const connector = C1_WHEEL_ROADS[0];
+  const fork = { x: 81, z: 43 };
+  const truckJoin = locationOnPath(connector, fork).at;
+  assert.ok(isInWheelTrackJunction(pathPoint(connector, truckJoin)));
+  const mainJoin = locationOnPath(WHEEL_TRACK_APPROACH, fork).at;
   assert.ok(isInWheelTrackJunction(pathPoint(WHEEL_TRACK_APPROACH, mainJoin)));
   assert.ok(ROAD_KERBS.every(kerb => !isInWheelTrackJunction(kerb)));
-  for (const sign of WHEEL_TRACK_SIGNS) {
-    assert.ok(EXAM_ROUTE.every(stage => locationOnPath(stage, sign).distance > ROAD_HALF_WIDTH + 0.5));
-    assert.ok(OTHER_CLASS_ROADS.every(stage => locationOnPath(stage, sign).distance > stage.halfWidth + 0.5));
+  for (let z = 47.8; z <= 54.8; z += .25) {
+    assert.ok(isOnKerb({ x: fork.x + ROAD_HALF_WIDTH + .21, z }), `outer kerb gap at z=${z}`);
   }
+  for (const fillet of WHEEL_TRACK_FILLET_EDGES) {
+    for (let angle = .15; angle <= 1.45; angle += .1) {
+      assert.ok(isOnKerb(fillet.point(angle, -.18)), `kerb gap on fillet at ${angle}`);
+      assert.equal(isOnKerb(fillet.point(angle, .8)), false);
+    }
+  }
+  assert.equal(isOnKerb(fork), false);
 });
 
-test('all 11 exercises have roadside signs and the approach signs leave room to drive', () => {
-  assert.deepEqual(LESSON_SIGNS.map(sign => sign.id), EXAM_COURSES.map(course => course.id));
-  for (const sign of [...LESSON_SIGNS, ...JUNCTION_DIRECTION_SIGNS]) {
+test('C1 uses separate wheel-track and S lanes and both straight approaches are marked', () => {
+  for (const vehicle of [undefined, VEHICLES.find(model => model.licence === 'C1')]) {
+    const exam = newExam({ vehicle });
+    const center = pathPoint(exam.profile.route[0], 0);
+    assert.ok(exam.car.z - center.z > 1.5 * exam.profile.scale);
+    const track = exam.profile.route.find(stage => stage.course?.id === 'vet-banh');
+    const axle = toWorld(track.frame, 0, track.course.axis);
+    assert.ok(axle.z < track.frame.z - .95 * exam.profile.scale);
+    const firstCurve = exam.profile.route.find(stage => stage.kind === 'curves');
+    assert.equal(pathPoint(firstCurve, 0).angle, Math.PI / 2);
+    assert.equal(pathPoint(firstCurve, firstCurve.length).angle, Math.PI / 2);
+    const curveExit = exam.profile.route[exam.profile.route.findIndex(stage => stage.pass === 2) - 1];
+    const straight = pathPoint(curveExit, curveExit.length - 14);
+    const stop = pathPoint(curveExit, curveExit.length);
+    assert.equal(straight.z, stop.z);
+  }
+  const track = C1_PROFILE.route.find(stage => stage.course?.id === 'vet-banh');
+  const curves = C1_PROFILE.route.find(stage => stage.kind === 'curves');
+  assert.equal(track.frame.z, C1_WHEEL_ROADS[1].frame.z * C1_PROFILE.scale);
+  assert.notEqual(track.frame.z / C1_PROFILE.scale, EXAM_ROUTE.find(stage => stage.course?.id === 'vet-banh').frame.z);
+  for (const zigzag of [EXAM_ROUTE.find(stage => stage.kind === 'corners'), C1_WHEEL_ROADS[2]]) {
+    const { points } = zigzag.pavement;
+    assert.equal(points.length, 5);
+    assert.ok(points[2].z > points[1].z);
+    assert.ok(points[3].x < points[2].x);
+    assert.ok(points.slice(1).every(({ x, z }, index) => x === points[index].x || z === points[index].z));
+  }
+  assert.equal(curves.length, C1_CURVE_ROADS[0].length * C1_PROFILE.scale);
+  assert.deepEqual(INTERSECTION_MANDATORY_SIGNS.map(sign => sign.direction), ['straight', 'straight', 'left', 'right']);
+});
+
+test('the starting label is painted and roadside signs leave room to drive', () => {
+  assert.deepEqual(PARKING_SIGNS.map(sign => sign.id), ['ghep-doc', 'ghep-ngang']);
+  for (const sign of PARKING_SIGNS) {
     assert.ok(sign.x > EXAM_BOUNDS.left && sign.x < EXAM_BOUNDS.right);
     assert.ok(sign.z > EXAM_BOUNDS.top && sign.z < EXAM_BOUNDS.bottom);
-    for (const road of [...EXAM_ROUTE, ...OTHER_CLASS_ROADS]) {
+    for (const road of EXAM_ROUTE) {
       assert.ok(locationOnPath(road, sign).distance > (road.halfWidth ?? ROAD_HALF_WIDTH) + 0.45, sign.text);
     }
   }
@@ -134,7 +164,7 @@ test('all 11 exercises have roadside signs and the approach signs leave room to 
 
 test('lampposts and tree trunks are outside the main exam lane', () => {
   for (const [x, z] of [...YARD_LIGHTS, ...YARD_PLANTING]) {
-    assert.ok(EXAM_ROUTE.every(road => locationOnPath(road, { x, z }).distance > ROAD_HALF_WIDTH + 0.22));
+    assert.ok([...EXAM_ROUTE, ...C1_CURVE_ROADS].every(road => locationOnPath(road, { x, z }).distance > ROAD_HALF_WIDTH + 0.22));
   }
 });
 
@@ -182,6 +212,11 @@ test('a collision with course fixtures or the perimeter disqualifies', () => {
 });
 
 test('the hill guardrail blocks free driving and counts as a collision in an exam', () => {
+  const hill = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'hill');
+  for (const side of [-1, 1]) {
+    const edge = hillExitEdge(side);
+    assert.ok(isOnKerb(toWorld(hill.frame, edge.x, hill.course.start.z + edge.z)));
+  }
   const hillIndex = EXAM_ROUTE.findIndex(stage => stage.course?.stop?.type === 'hill');
   const stage = EXAM_ROUTE[hillIndex];
   const start = { ...toWorld(stage.frame, 0.7, stage.course.start.z - 0.5), yaw: Math.PI };
@@ -292,6 +327,9 @@ test('overspeed is charged once per three continuous seconds and exempt during t
 });
 
 test('the automatic B speed exercise can reach 32 km/h and return to D1 on the second half', () => {
+  assert.equal(SPEED_TEST_THRESHOLD, 20);
+  assert.equal(automaticGear(20.1, 1, SPEED_TEST_THRESHOLD, SPEED_TEST_THRESHOLD), 2);
+  assert.equal(automaticGear(19.9, 2, SPEED_TEST_THRESHOLD, SPEED_TEST_THRESHOLD), 1);
   const speedIndex = EXAM_ROUTE.findIndex(stage => stage.kind === 'speed');
   const exam = examAt(speedIndex - 1);
   const leadIn = EXAM_ROUTE[speedIndex - 1];
@@ -327,6 +365,22 @@ test('only the combustion car is charged per event above 4,000 RPM', () => {
   assert.equal(petrol.journal.length, 2);
   assert.ok(petrol.journal.every(fault => fault.label.includes('4.000')));
   assert.equal(electric.score, 100);
+});
+
+test('the three stop exercises report the exact overrun message and keep their penalties', () => {
+  const stages = EXAM_ROUTE.filter(stage => stage.course?.stop);
+  assert.equal(stages.length, 3);
+  for (const { course } of stages) {
+    const state = newStopAssessment(course);
+    const z = (course.zone.top + course.zone.bottom) / 2;
+    assessStop(state, course, { front: { x: course.stop.x + .18, z }, rear: { x: course.stop.x - 4, z },
+      axleX: course.stop.x - .8, stopped: true, time: 1 });
+    const [event] = state.events;
+    const hill = course.stop.type === 'hill';
+    assert.equal(event.label, 'Dừng xe quá vị trí');
+    assert.equal(event.audio, hill ? 'hill-overrun' : 'stop-overrun');
+    assert.equal(event.points, hill ? 0 : 5);
+  }
 });
 
 test('only a turn without the correct turn signal costs five points at each intersection', () => {

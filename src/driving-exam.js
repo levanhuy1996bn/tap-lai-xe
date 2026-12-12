@@ -1,5 +1,5 @@
 import { advance, automaticGear, carFootprint, newSession, overlapsFootprint, parkingPosition, PENALTY, worldPoint } from './driving.js';
-import { examProfile, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, ROAD_HALF_WIDTH, toLocal, toWorld } from './exam-layout.js';
+import { examProfile, examStartPose, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD, VERTICAL_PARKING_EDGES, toLocal, toLocalYaw, toWorld, toWorldYaw } from './exam-layout.js';
 import { courseForVehicle } from './courses.js';
 import { newStopAssessment, STOP_TOLERANCE } from './stop-assessment.js';
 import { isOnKerb, yardObstacle } from './yard-obstacles.js';
@@ -22,17 +22,17 @@ const stageTitle = (exam, stage = exam.profile.route[exam.routeIndex]) =>
 const active = exam => exam.profile.route[exam.routeIndex];
 
 function drivingCourse(exam, stage) {
-  if (stage.course) return stage.bays?.[exam.parkingBay - 1] ?? stage.course;
+  if (stage.course) return stage.bays?.[exam.parkingBay - 1] ?? stage.bays?.[0] ?? stage.course;
   return { id: exam.profile.courses[stage.lesson - 1].id, title: stageTitle(exam, stage), lines: [],
     driveSpeed: stage.kind === 'speed' ? (exam.profile.id === 'B' ? B_ACCELERATION_SPEED : 7.2) : 4.2,
     focus: stage.points.at(-1) };
 }
 
 export function newExam({ random = Math.random, vehicle, intersection = { now: 0 }, parkingBay = 1, bot = false } = {}) {
-  const profile = examProfile(vehicle);
+  const profile = examProfile(vehicle, parkingBay);
   const exam = { profile, parkingBay };
   const stage = profile.route[0];
-  const car = newSession({ ...drivingCourse(exam, stage), start: { ...stage.points[0], yaw: -Math.PI / 2 } }, profile.bounds, vehicle);
+  const car = newSession({ ...drivingCourse(exam, stage), start: examStartPose(profile) }, profile.bounds, vehicle);
   const hazardLinks = profile.route.flatMap((part, index) => part.hazard ? [index] : []);
   return {
     ...exam, car, intersection, bot, status: 'ready', startedAt: null, elapsed: 0, routeIndex: 0, stageStartedAt: null,
@@ -164,20 +164,30 @@ function advanceLocal(exam, stage, input, dt) {
   const { car } = exam;
   const { frame } = stage;
   const { course } = car;
-  Object.assign(car, toLocal(frame, car.x, car.z), { yaw: car.yaw + frame.angle, examBounds: LOCAL_BOUNDS });
-  const hitBoundary = advance(car, input, dt, exam.elapsed);
+  const side = frame.mirrored ? -1 : 1;
+  const before = toLocal(frame, car.x, car.z);
+  Object.assign(car, before, {
+    yaw: toLocalYaw(frame, car.yaw), steer: car.steer * side, steerRate: car.steerRate * side,
+    examBounds: LOCAL_BOUNDS,
+  });
+  const localInput = frame.mirrored ? { ...input, left: input.right, right: input.left } : input;
+  const hitBoundary = advance(car, localInput, dt, exam.elapsed);
   const rear = worldPoint(car, 0, car.vehicle.body.rear);
+  const front = stage.returnThroughEntry && worldPoint(car, 0, car.vehicle.body.front);
   const parking = !course.stop && !course.finish && Math.abs(car.speed) <= 0.04 ? parkingPosition(car) : null;
   const local = { x: car.x, z: car.z };
-  Object.assign(car, toWorld(frame, car.x, car.z), { yaw: car.yaw - frame.angle, examBounds: exam.profile.bounds });
-  return { rear, parking, local, hitBoundary };
+  Object.assign(car, toWorld(frame, car.x, car.z), {
+    yaw: toWorldYaw(frame, car.yaw), steer: car.steer * side, steerRate: car.steerRate * side,
+    examBounds: exam.profile.bounds,
+  });
+  return { rear, front, parking, local, before, hitBoundary };
 }
 
 function existingStage(exam, stage, input, dt, nearbyCars) {
   const { car, stage: state } = exam;
   const { frame } = stage;
   const { course } = car;
-  const { rear, parking, local, hitBoundary } = advanceLocal(exam, stage, input, dt);
+  const { rear, front, parking, local, before, hitBoundary } = advanceLocal(exam, stage, input, dt);
   if (!checkDrivingFaults(exam, stage, input, dt, nearbyCars, hitBoundary)) return;
   if (exam.stageStartedAt === null) {
     if (touchesEntry(exam, stage, 0)) enter(exam, stage);
@@ -210,9 +220,22 @@ function existingStage(exam, stage, input, dt, nearbyCars) {
     wrongOrder(exam);
     return;
   }
-  if (rear.x < stage.exit) return;
-  if (rear.z < (course.stop ? course.zone.top : -5.1 - laneEdge) || rear.z > (course.stop ? course.zone.bottom : -5.1 + laneEdge)) wrongOrder(exam);
-  else if (course.finish && !car.trackPasses.every(pass => pass === 'passed')) {
+  if (stage.returnThroughEntry) {
+    if (local.x >= before.x || Math.max(front.x, rear.x) > stage.entry) return;
+    if (rear.z > -5.1 + (VERTICAL_PARKING_EDGES.bottom + 5.1) * exam.profile.scale) {
+      wrongOrder(exam);
+      return;
+    }
+  } else {
+    if (rear.x < stage.exit) return;
+    if (rear.z < (course.stop ? course.zone.top : -5.1 - laneEdge)
+      || rear.z > (course.stop ? course.zone.bottom : -5.1 + laneEdge)) {
+      wrongOrder(exam);
+      return;
+    }
+  }
+
+  if (course.finish && !car.trackPasses.every(pass => pass === 'passed')) {
     addFault(exam, 'Chưa đưa cả hai bánh phải qua vệt', 0, 'missed-track');
   } else if (!course.stop && !course.finish && !state.received) {
     addFault(exam, state.stoppedInside ? 'Ghép xe chưa đúng vị trí' : 'Rời bài khi chưa ghép xe vào ô',
@@ -248,7 +271,8 @@ function checkIntersection(exam, stage, input) {
     else if (!state.positioned && Math.abs(car.speed) <= 0.025 && along >= -3) {
       state.positioned = true;
       if (along < -STOP_TOLERANCE || along > 0.015) {
-        addFault(exam, 'Dừng xe chưa đúng vị trí', 5, along > 0 ? 'stop-overrun' : 'stop-early');
+        addFault(exam, along > 0 ? 'Dừng xe quá vị trí' : 'Dừng xe chưa đúng vị trí', 5,
+          along > 0 ? 'stop-overrun' : 'stop-early');
       }
     }
   }
@@ -352,10 +376,10 @@ function pathStage(exam, stage, input, dt, nearbyCars) {
     if (isManual(car.vehicle)) {
       const engaged = car.engineOn && car.clutch < 0.3;
       if (state.progress < 25 && engaged && car.gear === profile.lowerGear) state.usedLowGear = true;
-      if (state.progress < 25 && state.usedLowGear && engaged && car.gear === profile.upperGear && speed > profile.speedLimit) state.accelerated = true;
-      if (state.progress >= 25 && engaged && car.gear === profile.lowerGear && speed < profile.speedLimit) state.slowed = true;
+      if (state.progress < 25 && state.usedLowGear && engaged && car.gear === profile.upperGear && speed > SPEED_TEST_THRESHOLD) state.accelerated = true;
+      if (state.progress >= 25 && engaged && car.gear === profile.lowerGear && speed < SPEED_TEST_THRESHOLD) state.slowed = true;
     } else {
-      state.autoGear = automaticGear(speed, state.autoGear, profile.speedLimit);
+      state.autoGear = automaticGear(speed, state.autoGear, SPEED_TEST_THRESHOLD, SPEED_TEST_THRESHOLD);
       if (state.progress < 25 && state.autoGear === 2) state.accelerated = true;
       if (state.progress >= 25 && state.autoGear === 1) state.slowed = true;
     }
@@ -473,10 +497,12 @@ export function examSnapshot(exam) {
       : stage.kind === 'start' ? exam.startedAt === null
         ? 'Thắt dây an toàn (B), bật xi nhan trái (1) để được phép xuất phát.'
         : manual ? 'Đạp côn, vào số 1, phối hợp ga và côn rồi tắt xi nhan trái sau vạch.' : 'Vào D, tiến qua vạch rồi tắt xi nhan trái.'
-      : stage.kind === 'speed' ? manual ? 'Lên từ số ' + profile.lowerGear + ' lên số ' + profile.upperGear + ' và vượt ' + profile.speedLimit
+      : stage.kind === 'speed' ? manual ? 'Lên từ số ' + profile.lowerGear + ' lên số ' + profile.upperGear + ' và vượt ' + SPEED_TEST_THRESHOLD
           + ' km/h trong 25 m đầu. Giảm tốc và về số ' + profile.lowerGear + ' trong 25 m sau.'
-        : 'Tăng trên 24 km/h để xe tự lên D2 ở nửa đầu rồi giảm về D1 ở nửa sau.'
-      : stage.bays ? 'Ghép xe vào ô ' + exam.parkingBay + ' rồi lái qua vạch ra.'
+        : 'Tăng trên 20 km/h để xe tự lên D2 ở nửa đầu rồi giảm dưới 20 km/h để về D1 ở nửa sau.'
+      : stage.bays ? stage.returnThroughEntry
+        ? 'Ghép xe dọc hạng ' + stage.licence + ' rồi quay ra theo lối vừa vào.'
+        : 'Ghép xe vào vị trí được chỉ định rồi lái ra khỏi khu ghép.'
       : stage.pass ? 'Ngã tư · Lượt ' + stage.pass + ' · ' + turnInstruction
       : stage.course?.stop?.type === 'pedestrian' ? 'Dừng trước vạch trắng, cản trước cách vạch tối đa 50 cm. Sau đó đi qua lối sang đường.'
       : stage.kind === 'link' ? 'Đi theo mũi tên và giữ tốc độ không quá ' + profile.speedLimit + ' km/h.' : null,

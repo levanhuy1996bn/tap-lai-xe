@@ -94,7 +94,7 @@ export default function DrivingSettingsPanel({ dialog, settings, vehicle, update
         {check('engineSound', 'Tiếng động cơ trong lúc lái')}
       </>}
       {check('decal', 'Tem xe tập lái')}
-      {settings.decal && <label>Nội dung tem <input value={settings.decalText} maxLength={18}
+      {settings.decal && <label>Nội dung tem <input type="text" value={settings.decalText} maxLength={18}
         onChange={event => update('decalText', event.target.value)} /></label>}
     </div>}
     {tripAction && <div className="setting-tabs">{tripAction}</div>}

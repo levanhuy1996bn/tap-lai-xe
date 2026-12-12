@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
 import { isManual } from './manual-driving.js';
 import { moveTouchSteering } from './drive-controls.js';
 import { steeringWheelRange } from './driving-settings.js';
 
 export const TOUCH_LAYOUT = '(any-pointer: coarse), (max-width: 760px), (max-width: 960px) and (max-height: 540px)';
-const PEDAL_SHORTCUTS = { left: 'ArrowLeft', right: 'ArrowRight', brake: 'ArrowDown S Space', throttle: 'ArrowUp W', clutch: 'C' };
+const PEDAL_SHORTCUTS = { left: 'ArrowLeft', right: 'ArrowRight', brake: 'S Space', throttle: 'ArrowUp W', clutch: 'C' };
 const GEARS = [
   { name: 'P', label: 'Đỗ', key: 'P' }, { name: 'R', label: 'Lùi', key: 'R' },
   { name: 'N', label: 'Mo', key: 'N' }, { name: 'D', label: 'Tiến', key: 'D' },
@@ -67,16 +67,19 @@ export function DriveHud({ car, autoGear, rpm, signal, hazards, onSignal, onHaza
   </div>;
 }
 
-function DriveButton({ keys, label, caption = label, action, onInput, pressure, disabled, children }) {
+function DriveButton({ keys, label, caption = label, action, onInput, pressure, active, disabled, children }) {
   const pointer = useRef(null);
   const [pressed, setPressed] = useState(false);
+  const isFootPedal = action === 'throttle' || action === 'brake';
+  const fill = disabled ? 0 : pressure ?? Number(pressed || active);
   function release(event) {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
     setPressed(false);
     onInput(action, false);
   }
-  return <button type="button" className="drive-key" aria-label={label} aria-keyshortcuts={PEDAL_SHORTCUTS[action]}
+  return <button type="button" className={isFootPedal ? 'drive-key foot-pedal' : 'drive-key'}
+    aria-label={label} aria-keyshortcuts={PEDAL_SHORTCUTS[action]}
     data-pedal={action} data-pressed={pressed} disabled={disabled}
     onPointerDown={event => {
       if (pointer.current !== null || event.button !== 0) return;
@@ -90,9 +93,11 @@ function DriveButton({ keys, label, caption = label, action, onInput, pressure, 
     onKeyDown={event => { if (event.code === 'Enter') onInput(action, true); }}
     onKeyUp={event => { if (event.code === 'Enter') onInput(action, false); }}
     onBlur={() => { if (pointer.current === null) onInput(action, false); }}>
-    <kbd>{children}{keys}</kbd><span>{caption}</span>
-    {pressure != null && <span className="drive-pedal-force" aria-hidden="true">
-      <span style={{ width: Math.round(pressure * 100) + '%' }} />
+    <kbd>{children}{keys}</kbd><span className="drive-key-label">{caption}</span>
+    {isFootPedal ? <span className="foot-pedal-track" data-measured={pressure != null} aria-hidden="true">
+      <span style={{ transform: `scaleY(${fill})` }} />
+    </span> : pressure != null && <span className="drive-pedal-force" aria-hidden="true">
+      <span style={{ width: Math.round(fill * 100) + '%' }} />
     </span>}
   </button>;
 }
@@ -162,7 +167,7 @@ function HoldCompatibleButton({ onActivate, ...props }) {
 }
 
 export function DriveControls({
-  car, settings, touchLayout, compact, showMobileBelt, hidden, onInput, onSteer, clutchPosition, onClutchPosition,
+  car, settings, touchLayout, compact, showMobileBelt, hidden, onInput, onSteer, clutchPosition, clutchHeld, onClutchPosition,
   onGear, onEngine, onHandbrake, signal, onSignal, belt, onBelt, hazards, onHazards, pedalPressure,
 }) {
   const manual = isManual(car.vehicle);
@@ -174,13 +179,13 @@ export function DriveControls({
     <DriveButton label="Phải" action="right" disabled={car.done} onInput={onInput}><ArrowRight size={12} /></DriveButton>
   </div>;
   const pedals = <div className="pedals drive-pedals" role="group" aria-label="Ga và phanh">
-    <DriveButton label="Phanh" action="brake" disabled={car.done} onInput={onInput} pressure={pedalPressure?.brake}><ArrowDown size={12} /></DriveButton>
-    <DriveButton label="Ga" action="throttle" disabled={car.done} onInput={onInput} pressure={pedalPressure?.throttle}><ArrowUp size={12} /></DriveButton>
+    <DriveButton label="Phanh" keys="Space" action="brake" disabled={car.done} onInput={onInput} pressure={pedalPressure?.brake} active={car.pedalInputs?.brake} />
+    <DriveButton label="Ga" action="throttle" disabled={car.done} onInput={onInput} pressure={pedalPressure?.throttle} active={car.pedalInputs?.throttle}><ArrowUp size={12} /></DriveButton>
   </div>;
-  const engine = <HoldCompatibleButton className="drive-key engine-control" aria-label="Động cơ" aria-keyshortcuts="I"
-    aria-pressed={car.engineOn} disabled={car.done} onActivate={onEngine}>
+  const engine = <HoldCompatibleButton className="drive-key engine-control" aria-label="Bật tắt động cơ" aria-keyshortcuts="I"
+    title="Bật tắt động cơ (I)" aria-pressed={car.engineOn} disabled={car.done} onActivate={onEngine}>
     <span className="engine-indicator" aria-hidden="true" />
-    Máy <strong>{car.engineOn ? 'ON' : 'OFF'}</strong> <kbd aria-hidden="true">I</kbd>
+    <span className="engine-control-label" aria-hidden="true">START<br />STOP</span>
   </HoldCompatibleButton>;
   const gears = <div className={'gears' + (manual ? ' manual-gears' : '')} hidden={compact && !gearsOpen}
     role="group" aria-label={manual ? 'Cần số sàn' : 'Cần số tự động'}>
@@ -191,11 +196,14 @@ export function DriveControls({
       <strong>{gear.name}</strong>{gear.key !== gear.name && <kbd aria-hidden="true">{gear.key}</kbd>}
     </HoldCompatibleButton>)}
   </div>;
+  const clutchLevel = Math.round(car.clutch * 100);
   const clutch = manual && <div className="clutch-controls">
-    <output className="touch-clutch-level" aria-label="Mức bàn đạp côn">{Math.round(car.clutch * 100)}%</output>
-    <DriveButton keys="C" label="Đạp côn" caption={touchLayout ? 'Côn' : 'Đạp côn'} action="clutch" disabled={car.done} onInput={onInput} />
-    {!compact && <label><span>Hành trình côn <output>{Math.round(car.clutch * 100)}%</output></span>
-      <input type="range" min="0" max="100" step="5" value={clutchPosition} disabled={car.done}
+    <output className="touch-clutch-level" aria-label="Mức bàn đạp côn">{clutchLevel}%</output>
+    <DriveButton keys="C" label="Đạp côn" caption={touchLayout ? 'Côn' : 'Đạp côn'} action="clutch"
+      disabled={car.done} onInput={onInput} pressure={compact ? car.clutch : undefined} />
+    {!compact && <label><span>Hành trình côn <output>{clutchLevel}%</output></span>
+      <input type="range" min="0" max="100" step="5" value={clutchHeld ? 100 : clutchPosition}
+        style={{ '--clutch-level': clutchLevel + '%' }} disabled={car.done}
         aria-label="Giữ vị trí bàn đạp côn" onChange={event => onClutchPosition(Number(event.target.value))} />
     </label>}
   </div>;

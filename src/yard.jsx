@@ -1,21 +1,25 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS, OTHER_CLASS_PARKING, OTHER_CLASS_ROADS,
-  crossingWarningSignPosition, intersectionStopPoint, pathPoint, pedestrianCrossing, ROAD_HALF_WIDTH, stopSignPosition } from './exam-layout.js';
+import { B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, CURVE_ENTRY_FILLETS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS, INTERSECTION_HALF_WIDTH,
+  crossingWarningSignPosition, intersectionCrosswalk, intersectionStopPoint, locationOnPath, offsetRoadVertex, pathPoint, pedestrianCrossing, PARKING_MOUTH_OVERLAP, ROAD_HALF_WIDTH, SPEED_JUNCTION, SPEED_TEST_THRESHOLD, stopSignPosition, VERTICAL_PARKING_EDGES } from './exam-layout.js';
 import { HILL_HALF_WIDTH, HILL_PROFILE, roadHeight } from './courses.js';
 import { STOP_TOLERANCE } from './stop-assessment.js';
 import { WEATHER } from './driving-settings.js';
-import { branchMarkings, JUNCTION_DIRECTION_SIGNS, LESSON_SIGNS, roadSection, WHEEL_TRACK, WHEEL_TRACK_APPROACH,
-  WHEEL_TRACK_CONNECTOR, WHEEL_TRACK_JUNCTION, WHEEL_TRACK_SIDE_ROAD, WHEEL_TRACK_SIGNS, WHEEL_TRACK_TURN } from './yard-markings.js';
+import { B2_PARKING_SIGN, C1_PARKING_SIGN, INTERSECTION_MANDATORY_SIGNS, PARKING_SIGNS, roadSection, WHEEL_TRACK, WHEEL_TRACK_APPROACH,
+  WHEEL_TRACK_JUNCTION, WHEEL_TRACK_TURN } from './yard-markings.js';
 import {
-  CURB_SIZE, HILL_RAIL_OFFSET, HILL_RAIL_WIDTH, parkingKerbs, ROAD_KERBS, START_APPROACH, TRAFFIC_POSTS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING,
+  curbBands, CURB_SIZE, HILL_RAIL_OFFSET, HILL_RAIL_WIDTH, hillExitEdge, parkingKerbs, ROAD_KERBS, START_APPROACH, TRAFFIC_POSTS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING,
 } from './yard-obstacles.js';
 
 const EXAM_ASPHALT = '#b7c2cb';
-const BRANCH_ASPHALT = '#89948d';
+const ROAD_PAINT = '#f5efd9';
+const ENTRY_PAINT = '#f1c43d';
+const HILL_PAINT_WIDTH = 2 * (HILL_RAIL_OFFSET - .34);
+const TRACK_ENTRY_WIDTH = ROAD_HALF_WIDTH * 2 - .10;
+const C1_YARD_ROADS = [...C1_WHEEL_ROADS, ...C1_CURVE_ROADS, ...C1_PARKING_ROADS, ...B2_PARKING_ROADS];
 
-export function Box({ position, size, color, rotation, metalness = 0, roughness = 0.82 }) {
-  return <mesh position={position} rotation={rotation} castShadow receiveShadow>
+export function Box({ position, size, color, rotation, name, metalness = 0, roughness = 0.82 }) {
+  return <mesh name={name} position={position} rotation={rotation} castShadow receiveShadow>
     <boxGeometry args={size} />
     <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} />
   </mesh>;
@@ -165,11 +169,11 @@ function TrainingOffice({ position = [24.2, 0, -2.1], yaw = -Math.PI / 2 }) {
   </group>;
 }
 
-function Area({ zone, color, opacity }) {
-  return <mesh position={[(zone.left + zone.right) / 2, 0.008, (zone.top + zone.bottom) / 2]}
+function Area({ zone, color, opacity, y = .008, texture }) {
+  return <mesh position={[(zone.left + zone.right) / 2, y, (zone.top + zone.bottom) / 2]}
     rotation-x={-Math.PI / 2} receiveShadow>
     <planeGeometry args={[zone.right - zone.left, zone.bottom - zone.top]} />
-    <meshStandardMaterial color={color} transparent opacity={opacity} depthWrite={false} />
+    <meshStandardMaterial color={color} map={texture} transparent={opacity !== 1} opacity={opacity} depthWrite={opacity === 1} />
   </mesh>;
 }
 
@@ -202,6 +206,19 @@ function bridgeGeometry(pairs) {
   return geometry;
 }
 
+function HillExitMarkings({ side, distance }) {
+  const kerb = hillExitEdge(side);
+  const line = hillExitEdge(side, true);
+  return <>
+    <group position={[kerb.x, .085, kerb.z]} rotation-y={-kerb.angle}>
+      {curbBands(distance, kerb.length).map(({ start, length, color }) => <Box key={start}
+        position={[start + length / 2 - kerb.length / 2, 0, 0]} size={[length, .17, HILL_RAIL_WIDTH]} color={color} />)}
+    </group>
+    <Box position={[line.x, .026, line.z]} rotation={[0, -line.angle, 0]}
+      size={[line.length, .009, .10]} color="#eee9d5" />
+  </>;
+}
+
 function HillBridge({ course, asphalt }) {
   const { stop, start } = course;
   const measurement = useMemo(() => {
@@ -217,10 +234,14 @@ function HillBridge({ course, asphalt }) {
     measurement.walls.forEach(wall => wall.dispose());
   }, [measurement]);
 
+  let curbDistance = 0;
   const spans = HILL_PROFILE.slice(1).map(([x, y], i) => {
     const [fromX, fromY] = HILL_PROFILE[i];
-    return { x: (x + fromX) / 2, y: (y + fromY) / 2, length: Math.hypot(x - fromX, y - fromY),
+    const length = Math.hypot(x - fromX, y - fromY);
+    const span = { x: (x + fromX) / 2, y: (y + fromY) / 2, length, distance: curbDistance,
       pitch: Math.atan2(y - fromY, x - fromX) };
+    curbDistance += length;
+    return span;
   });
   return <group position={[stop.x, 0, start.z]}>
     <mesh geometry={measurement.deck} receiveShadow>
@@ -229,17 +250,27 @@ function HillBridge({ course, asphalt }) {
     {measurement.walls.map((wall, i) => <mesh key={i} geometry={wall} receiveShadow>
       <meshStandardMaterial color="#a29b85" roughness={1} side={THREE.DoubleSide} />
     </mesh>)}
+    {HILL_PROFILE.slice(1).flatMap(([to, high], index) => {
+      const [from, low] = HILL_PROFILE[index];
+      const grade = (high - low) / (to - from);
+      return Array.from({ length: Math.floor((to - from) / 3.5) }, (_, i) => from + 2 + i * 3.5)
+        .filter(x => x < -2.4 || x > .9)
+        .map(x => <Box key={x} position={[x, low + (x - from) * grade + .032, 0]}
+          size={[1.2 * Math.hypot(1, grade), .012, .1]} rotation={[0, 0, Math.atan(grade)]} color={ROAD_PAINT} />);
+    })}
     {[-1, 1].map(side => <group key={side}>
       {spans.map(span => <group key={span.x} position={[span.x, span.y, side * HILL_RAIL_OFFSET]} rotation-z={span.pitch}>
-        <Box position={[0, 0.092, 0]} size={[span.length, 0.17, HILL_RAIL_WIDTH]} color="#ccc6ae" />
+        {curbBands(span.distance, span.length).map(({ start, length, color }) => <Box key={start}
+          position={[start + length / 2 - span.length / 2, .092, 0]} size={[length, .17, HILL_RAIL_WIDTH]} color={color} />)}
         <Box position={[0, 0.026, -side * 0.34]} size={[span.length, 0.009, 0.10]} color="#eee9d5" />
         {[0.43, 0.69].map(height => <Box key={height} position={[0, height, 0]} size={[span.length + 0.027, 0.055, 0.055]}
-          color={height > 0.5 ? '#406760' : '#668880'} metalness={0.2} />)}
+          color="#f2f3ea" metalness={0.12} />)}
       </group>)}
-      {[-7.8, -5.5, -3.25, -1, 1, 3, 5, 7, 9, 10.8].map((x, i) => <group key={x}
+      {course.gates && <HillExitMarkings side={side} distance={curbDistance} />}
+      {Array.from({ length: 17 }, (_, i) => -8.75 + i * 1.96).map((x, i) => <group key={x}
         position={[x, roadHeight(course, stop.x + x, start.z), side * HILL_RAIL_OFFSET]}>
-        <Box position={[0, 0.396, 0]} size={[0.076, 0.64, 0.076]} color="#355b55" metalness={0.2} />
-        <Box position={[0, 0.54, -side * 0.045]} size={[0.080, 0.075, 0.018]} color={i % 2 ? '#99a9a0' : '#f1c46d'} />
+        <Box position={[0, 0.416, 0]} size={[0.081, 0.68, 0.081]} color="#f2f3ea" metalness={0.12} />
+        {i % 3 === 0 && <Box position={[0, 0.54, -side * 0.049]} size={[0.080, 0.075, 0.018]} color="#c74e3e" />}
       </group>)}
     </group>)}
   </group>;
@@ -248,7 +279,7 @@ function HillBridge({ course, asphalt }) {
 function StopMarkings({ course, guides, asphalt }) {
   const { stop, zone, start, gates } = course;
   const hill = stop.type === 'hill';
-  const center = (zone.top + zone.bottom) / 2;
+  const center = hill ? start.z : (zone.top + zone.bottom) / 2;
   const width = zone.bottom - zone.top;
   const height = roadHeight(course, stop.x, center);
   const rotation = [0, 0, Math.atan2(roadHeight(course, stop.x + 0.15, center) - height, 0.15)];
@@ -256,27 +287,36 @@ function StopMarkings({ course, guides, asphalt }) {
   const railCenter = gates ? start.z : 0;
   const railHalfWidth = gates ? ROAD_HALF_WIDTH + 0.9 : 13.7;
   const railLength = 2 * railHalfWidth;
+  const hillLabel = stop.x - 1.24;
 
   return <>
-    {hill && <HillBridge course={course} asphalt={asphalt} />}
-    <Box position={[stop.x, height + 0.024, center]} size={[0.14, 0.015, hill ? 6.15 : width]} rotation={rotation} color="#fbf5df" />
-    {!gates && <Sign text="DỪNG XE" position={[stop.x, height + 1.05, zone.top - 0.65]} rotation={-Math.PI / 2}
-      width={1.52} height={0.52} color="#fff3df" ink="#a23729" />}
-    {gates && (hill || stop.type === 'rail') && <RoadsideSign {...stopSignPosition(course)} kind="stop" />}
-    {stop.type === 'pedestrian' && Array.from({ length: 6 }, (_, i) => <Box key={i}
-      position={[stop.x + 2.05, 0.016, zone.top - 0.2 + i * 0.84]}
-      size={[1.9, 0.012, 0.47]} color="#f1efdb" />)}
+    {hill && <>
+      <HillBridge course={course} asphalt={asphalt} />
+      <Box name="hill-entry-line" position={[stop.judgeFrom, roadHeight(course, stop.judgeFrom, center) + .045, center]}
+        size={[.16, .014, HILL_PAINT_WIDTH]} rotation={rotation} color={ENTRY_PAINT} />
+      <group position={[hillLabel, roadHeight(course, hillLabel, center), center]} rotation={rotation}>
+        <RoadLabel text="DỪNG" x={0} z={0} rotation={-Math.PI / 2} width={4.6} length={.92} />
+      </group>
+    </>}
+    {hill && <Box name="hill-stop-line" position={[stop.x, height + 0.028, center]}
+      size={[0.16, 0.015, HILL_PAINT_WIDTH]} rotation={rotation} color="#fbf5df" />}
+    {(hill || (gates && stop.type === 'rail')) && <RoadsideSign {...stopSignPosition(course)} kind="stop" />}
+    {stop.type === 'pedestrian' && <>
+      <PedestrianPaint course={course} />
+      <RoadsideSign {...crossingWarningSignPosition(course)} kind="stop" />
+    </>}
     {stop.type === 'rail' && <>
-      {gates && <RoadLabel text="DỪNG" x={stop.x - 1.17} z={start.z} rotation={-Math.PI / 2} width={2.2} length={0.72} />}
-      <Area zone={{ left: stop.x + 4.72, right: stop.x + 7.1, top: railCenter - railHalfWidth, bottom: railCenter + railHalfWidth }} color="#786d58" opacity={0.64} />
+      <Box name="rail-stop-line" position={[stop.x, .031, start.z + (ROAD_HALF_WIDTH - .25) / 2]}
+        size={[.24, .014, ROAD_HALF_WIDTH - .25]} color={ROAD_PAINT} />
+      <Box position={[stop.x + .7, .023, start.z]} size={[13.5, .012, .11]} color={ROAD_PAINT} />
+      <RoadLabel text="DỪNG" x={stop.x - 1.42} z={start.z + 1.7} rotation={-Math.PI / 2} width={2.55} length={.82} />
+      <Area zone={{ left: stop.x + 4.72, right: stop.x + 7.1, top: railCenter - railHalfWidth, bottom: railCenter + railHalfWidth }} color="#282521" opacity={.95} />
       {Array.from({ length: Math.floor(railLength / 1.04) }, (_, i) => <Box key={i}
         position={[stop.x + 5.83, 0.02, railCenter - railHalfWidth + 0.65 + i * 1.04]}
-        size={[2.12, 0.022, 0.19]} color="#605449" />)}
+        size={[2.12, 0.022, 0.19]} color="#482e26" />)}
       {[5.1, 6.55].map(offset => <Box key={offset} position={[stop.x + offset, 0.038, railCenter]}
-        size={[0.095, 0.034, railLength]} color="#404846" />)}
-      {gates && <RoadsideSign {...crossingWarningSignPosition(course)} kind="rail" />}
-      {gates && [-1, 1].map(side => <Box key={side} position={[stop.x - 3.6, 0.023, start.z + side * (ROAD_HALF_WIDTH - 0.18)]}
-        size={[8.3, 0.012, 0.095]} color="#ebe5d4" />)}
+        size={[0.095, 0.034, railLength]} color="#aeb8ba" metalness={.43} />)}
+      <RoadsideSign {...crossingWarningSignPosition(course)} kind="rail" />
     </>}
     {!gates && <Box position={[stop.exit, 0.019, center]} size={[0.1, 0.013, width]} color="#ede8d5" />}
     {guides && <>
@@ -288,23 +328,21 @@ function StopMarkings({ course, guides, asphalt }) {
 }
 
 function CourseMarkings({ course, guides, asphalt }) {
-  const { zone, finish, sign, staging, turn, focus, entry, start, gates, stop } = course;
+  const { zone, finish, staging, turn, focus, entry, start, gates, stop } = course;
   return <>
     {!stop && !gates && <Area zone={zone} color={finish ? '#7b9bab' : '#74927e'} opacity={finish ? 0.5 : 0.22} />}
     {course.lines.map(line => <Box key={line.id} position={[line.x, 0.015, line.z]}
-      size={[line.width, 0.012, line.length]} color="#f8f1d9" />)}
-    {!gates && <Sign text={course.title.toLocaleUpperCase('vi')} position={[sign.x, 1.05, sign.z]} rotation={sign.yaw} />}
-    {gates && <Box position={[gates.entry, 0.021, (gates.top + gates.bottom) / 2]}
-      size={[0.12, 0.012, 3.15]} color="#efc650" />}
-    {gates && !stop && <Box position={[gates.exit, 0.021, (gates.top + gates.bottom) / 2]}
+      size={[line.width, 0.012, line.length]} color={course.id === 'vet-banh' ? '#efc650' : ROAD_PAINT} />)}
+    {gates && stop?.type !== 'hill' && <Box name="exam-entry-line" position={[gates.entry, 0.032, start.z]}
+      size={[0.14, 0.014, course.id === 'vet-banh' ? TRACK_ENTRY_WIDTH : HILL_PAINT_WIDTH]} color={ENTRY_PAINT} />}
+
+    {gates && !stop && course.id !== 'vet-banh' && <Box position={[gates.exit, 0.021, (gates.top + gates.bottom) / 2]}
       size={[0.12, 0.012, 3.15]} color="#e6eddf" />}
     {stop ? <StopMarkings course={course} guides={guides} asphalt={asphalt} /> : finish ? <>
       {!gates && <>
         <Area zone={finish} color="#819d80" opacity={0.29} />
         <Box position={[finish.left, 0.018, (finish.top + finish.bottom) / 2]} size={[0.13, 0.012, finish.bottom - finish.top]}
           color="#e1e7cf" />
-        <Sign text="DỪNG XE" position={[finish.left + 0.3, 1, finish.bottom + 0.7]} rotation={-Math.PI / 2}
-          width={1.4} height={0.45} />
       </>}
       {!gates && [zone.left, zone.right].map(x => <Cone key={x} x={x} z={zone.bottom + 0.95} />)}
     </> : !gates && <>
@@ -316,8 +354,6 @@ function CourseMarkings({ course, guides, asphalt }) {
       {Array.from({ length: 20 }, (_, i) => <Box key={i} position={[start.x + 0.8 + i * 0.92, 0.023, course.axis]}
         size={[0.45, 0.012, 0.07]} color="#edc861" />)}
     </> : <>
-      <Sign text="ĐIỂM CĂN" position={[staging.x + 0.05, 0.88, -7.45]}
-        rotation={-Math.PI / 2} width={1.66} height={0.42} color="#f2cb58" />
       <GuideRing point={staging} />
       <Box position={[staging.x, 0.022, staging.z]} size={[0.1, 0.02, 2.55]} color="#eac059" />
       {turn ? <GuideRing point={turn} /> : Array.from({ length: 8 }, (_, i) => <Box key={i}
@@ -326,18 +362,14 @@ function CourseMarkings({ course, guides, asphalt }) {
   </>;
 }
 
-export function RoadStrip({ stage, center = 0, halfWidth = ROAD_HALF_WIDTH, height = 0.006, color, texture }) {
+export function RoadStrip({ stage, center = 0, halfWidth = ROAD_HALF_WIDTH, height = 0.006, color, texture, surface = false }) {
   const geometry = useMemo(() => {
     const vertices = [];
     const indices = [];
     const uvs = [];
-    stage.points.forEach((p, index) => {
-      const before = stage.points[Math.max(0, index - 1)];
-      const after = stage.points[Math.min(stage.points.length - 1, index + 1)];
-      const angle = Math.atan2(after.z - before.z, after.x - before.x);
+    stage.points.forEach((_, index) => {
       for (const offset of [center - halfWidth, center + halfWidth]) {
-        const x = p.x - Math.sin(angle) * offset;
-        const z = p.z + Math.cos(angle) * offset;
+        const { x, z } = offsetRoadVertex(stage.points, index, offset);
         vertices.push(x, height, z);
         uvs.push(x / 13, z / 13);
       }
@@ -351,36 +383,37 @@ export function RoadStrip({ stage, center = 0, halfWidth = ROAD_HALF_WIDTH, heig
     return strip;
   }, [stage, center, halfWidth, height]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} receiveShadow>
-    <meshStandardMaterial color={color} map={texture} roughness={0.98} side={THREE.DoubleSide} />
+  return <mesh geometry={geometry} renderOrder={surface ? -2 : 0} receiveShadow>
+    <meshStandardMaterial color={color} map={texture} roughness={0.98} side={THREE.DoubleSide} depthWrite={!surface} />
   </mesh>;
 }
 
-function TransverseMark({ stage, at, point = pathPoint(stage, at), width = ROAD_HALF_WIDTH * 2, color = '#e9e9dc' }) {
+function TransverseMark({ stage, at, point = pathPoint(stage, at), width = ROAD_HALF_WIDTH * 2, color = '#e9e9dc', name }) {
   const { x, z, angle } = point;
-  return <Box position={[x, 0.031, z]} size={[0.16, 0.012, width]} rotation={[0, -angle, 0]} color={color} />;
+  return <Box name={name} position={[x, 0.031, z]} size={[0.16, 0.012, width]} rotation={[0, -angle, 0]} color={color} />;
 }
 
 const PRACTICE_HILL_ROAD = { points: [{ x: -16, z: -5.1 }, { x: 19, z: -5.1 }] };
-const CURVE_GUIDE_END = 14;
 const FINISH_APPROACH = EXAM_ROUTE.at(-2);
 const FINISH_ROAD = { points: [...FINISH_APPROACH.points, ...EXAM_ROUTE.at(-1).points.slice(1)] };
 const ROAD_JOINTS = EXAM_ROUTE.slice(1, -1).flatMap((next, index) => {
   const previous = EXAM_ROUTE[index];
+  if (previous.returnThroughEntry) return [];
   const turn = pathPoint(next, 0).angle - pathPoint(previous, previous.length).angle;
   if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.025) return [];
   return [{ points: [...roadSection(previous, previous.length - 2.5).points, ...roadSection(next, 0, 2.5).points.slice(1)] }];
 });
 
-const CLASS_LANE_EDGES = OTHER_CLASS_ROADS.map(stage => {
-  const { edges, label } = branchMarkings(stage);
-  return { edges: edges.map(({ start, end, offset }) => ({ line: roadSection(stage, start, end), offset })), label };
-});
-const CURVE_LANE_EDGES = roadSection(EXAM_ROUTE.find(stage => stage.kind === 'curves'), CURVE_GUIDE_END);
-
-function DirectionArrow({ x, z, angle, turn, scale = 1 }) {
+function DirectionArrow({ x, z, angle, turn, scale = 1, name }) {
   const shape = useMemo(() => {
     const arrow = new THREE.Shape();
+    if (turn === 'straight-right') {
+      [[-.9,-.12],[.14,-.12],[.14,-.33],[.85,0],[.14,.31],[.14,.12],[-.24,.12],
+        [.17,.48],[.31,.34],[.58,.86],[-.04,.75],[.06,.62],[-.47,.12],[-.9,.12]]
+        .forEach(([x, y], i) => i ? arrow.lineTo(x, -y) : arrow.moveTo(x, -y));
+      arrow.closePath();
+      return arrow;
+    }
     if (turn) {
       const side = turn === 'left' ? 1 : -1;
       const outline = [[-0.9, -0.1], [0.03, -0.1], [0.34, 0.22], [0.18, 0.22],
@@ -399,7 +432,7 @@ function DirectionArrow({ x, z, angle, turn, scale = 1 }) {
     arrow.closePath();
     return arrow;
   }, [turn]);
-  return <group position={[x, 0.029, z]} rotation-y={-angle} scale={scale}>
+  return <group name={name} position={[x, 0.029, z]} rotation-y={-angle} scale={scale}>
     <mesh rotation-x={-Math.PI / 2}>
       <shapeGeometry args={[shape]} />
       <meshBasicMaterial color="#f5f1e4" />
@@ -407,98 +440,267 @@ function DirectionArrow({ x, z, angle, turn, scale = 1 }) {
   </group>;
 }
 
-const WHEEL_TRACK_EDGE_SECTIONS = [
-  roadSection(WHEEL_TRACK_APPROACH, WHEEL_TRACK_TURN - 7.5, WHEEL_TRACK_TURN + 2.5),
-  roadSection(WHEEL_TRACK_APPROACH, WHEEL_TRACK_APPROACH.length - 23),
-  WHEEL_TRACK,
-];
-
-function WheelTrackGuidance({ licence, texture }) {
+function WheelTrackGuidance({ texture }) {
   const geometry = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(WHEEL_TRACK_JUNCTION.flatMap(({ x, z }) => [x, 0.0056, z]), 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(WHEEL_TRACK_JUNCTION.flatMap(({ x, z }) => [x / 13, z / 13]), 2));
-    geometry.setIndex(WHEEL_TRACK_JUNCTION.slice(2).flatMap((_, i) => [0, i + 2, i + 1]));
+    const outline = WHEEL_TRACK_JUNCTION.map(({ x, z }) => new THREE.Vector2(x, z));
+    geometry.setIndex(THREE.ShapeUtils.triangulateShape(outline, []).flat());
     geometry.computeVertexNormals();
     return geometry;
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const turnLabel = pathPoint(WHEEL_TRACK_APPROACH, WHEEL_TRACK_TURN - 1.4);
-  const entryLabel = pathPoint(WHEEL_TRACK_APPROACH, WHEEL_TRACK_APPROACH.length - 20);
+  const trackEntrances = [WHEEL_TRACK, C1_WHEEL_ROADS[1]];
   return <>
-    <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color={EXAM_ASPHALT} map={texture} roughness={0.98} side={THREE.DoubleSide} />
+    <mesh geometry={geometry} renderOrder={-2} receiveShadow>
+      <meshStandardMaterial color={EXAM_ASPHALT} map={texture} roughness={0.98} side={THREE.DoubleSide} depthWrite={false} />
     </mesh>
-    {WHEEL_TRACK_EDGE_SECTIONS.map((stage, index) => <React.Fragment key={index}>
-      {[-1, 1].map(side => <RoadStrip key={side} stage={stage} center={side * (ROAD_HALF_WIDTH - 0.16)}
-        halfWidth={0.055} height={0.021} color="#e9e8e0" />)}
-    </React.Fragment>)}
-    {WHEEL_TRACK_SIGNS.map(({ x, z, rotation }, index) => <Sign key={x}
-      text={index === 0 ? `04  ${licence}  ←  VỆT BÁNH` : `04  ${licence}  ·  VỆT BÁNH`}
-      position={[x, 1.84, z]} rotation={rotation} width={3.25} height={0.75}
-      color="#254743" ink="#fff0c3" fontSize={82} />)}
-    {[turnLabel, entryLabel].map(({ x, z, angle }) => <RoadLabel key={x + ',' + z} text={licence}
-      x={x} z={z} rotation={-angle - Math.PI / 2} width={1.85} length={1.35} />)}
-    <DirectionArrow {...pathPoint(WHEEL_TRACK_APPROACH, WHEEL_TRACK_TURN - 4)} turn="left" scale={1.32} />
-    <DirectionArrow {...pathPoint(WHEEL_TRACK_APPROACH, WHEEL_TRACK_APPROACH.length - 10.5)} scale={1.24} />
-  </>;
-}
-
-function LessonSigns({ profile }) {
-  return <>
-    {LESSON_SIGNS.map(({ id, text, x, z, rotation }) => {
-      const number = profile.courses.findIndex(course => course.id === id) + 1;
-      if (!number) return null;
-      return <Sign key={id} text={`${String(number).padStart(2, '0')}  ${text}`} position={[x, 1.84, z]}
-        rotation={rotation} width={3.5} height={0.74} color="#254743" ink="#fff0c3" fontSize={75} />;
+    {trackEntrances.map((stage, index) => {
+      const label = pathPoint(stage, -21);
+      return <RoadLabel key={index} text={index === 0 ? 'B' : 'C1'} x={label.x} z={label.z}
+        rotation={-label.angle - Math.PI / 2} width={2.2} length={1.6} />;
     })}
-    {JUNCTION_DIRECTION_SIGNS.map(({ id, text, x, z, rotation }) =>
-      <Sign key={id} text={text} position={[x, 1.84, z]} rotation={rotation}
-        width={3.5} height={0.74} color="#254743" ink="#fff0c3" fontSize={75} />)}
+    {Array.from({ length: Math.floor((WHEEL_TRACK_TURN - 6) / 4.6) }, (_, i) => {
+      const start = 1.1 + i * 4.6;
+      return <RoadStrip key={i} stage={roadSection(WHEEL_TRACK_APPROACH, start, start + 2.55)}
+        halfWidth={.055} height={.027} color={ROAD_PAINT} />;
+    })}
   </>;
 }
 
-function SpeedLaneLabels({ stage, scale = 1 }) {
-  return [[11, 'TĂNG TỐC'], [36, 'GIẢM TỐC']].map(([at, text]) => {
-    const { x, z, angle } = pathPoint(stage, at);
-    return <RoadLabel key={text} text={text} x={x} z={z} rotation={-angle - Math.PI / 2}
-      width={3.3 * scale} length={0.82 * scale} />;
-  });
+function ParkingSigns({ profile }) {
+  return PARKING_SIGNS.filter(sign => profile.id === 'B' || sign.id !== 'ghep-ngang').map(sign =>
+    <RoadsideSign key={sign.id} {...sign} kind="parking" value={sign.text} />);
+}
+
+const SPEED_APPROACH = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 9);
+const SPEED_EXIT = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 10);
+
+function SpeedApproach({ profile }) {
+  const turn = locationOnPath(SPEED_APPROACH, { x: 86, z: -75 }).at;
+  const speed = profile.route.find(stage => stage.kind === 'speed');
+  const endX = pathPoint(SPEED_APPROACH, SPEED_APPROACH.length).x;
+  const lineEnd = SPEED_APPROACH.length + endX - pathPoint(speed, 0).x / profile.scale;
+  return <>
+    <RoadStrip stage={roadSection(SPEED_APPROACH, 0, lineEnd)}
+      center={-1.8} halfWidth={.05} height={.026} color={ROAD_PAINT} />
+    <DirectionArrow {...pathPoint(SPEED_APPROACH, turn - 6)} turn="left" scale={1.25} />
+    <DirectionArrow {...pathPoint(SPEED_APPROACH, SPEED_APPROACH.length - 5)} scale={1.2} />
+  </>;
+}
+
+function SpeedJunctionPaint({ asphalt }) {
+  const { x, z } = SPEED_JUNCTION;
+  return <>
+    <Area zone={{ left: x - 2.3, right: x + 2.3, top: z + 1.2, bottom: z + 6.2 }}
+      color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.02} />
+    {[-1, 1].map(side => {
+      const length = 9.4;
+      const points = Array.from({ length: 13 }, (_, index) => {
+        const t = index / 12;
+        return { x: x + side * length * (1 - Math.cos(t * Math.PI / 2)), z: z + 8.5 * (1 - Math.sin(t * Math.PI / 2)) };
+      });
+      return <RoadStrip key={side} stage={{ points }} halfWidth={.055} height={.029} color={ENTRY_PAINT} />;
+    })}
+  </>;
+}
+
+function SpeedLanePaint({ stage, profile }) {
+  const { scale } = profile;
+  return <group name="speed-lane-markings">
+    <RoadStrip stage={stage} center={-1.8 * scale} halfWidth={.055 * scale} height={.026} color={ENTRY_PAINT} />
+    {[[21, '>', '#426573'], [stage.length - 3.6, '<', '#5a5c61']].map(([at, comparison, color]) => {
+      const { x, z, angle } = pathPoint(stage, at);
+      return <React.Fragment key={comparison}>
+        <mesh position={[x, .024, z]} rotation={[-Math.PI / 2, 0, -angle]}>
+          <planeGeometry args={[4.4 * scale, 3.2 * scale]} />
+          <meshStandardMaterial color={color} roughness={.94} />
+        </mesh>
+        <RoadLabel text={comparison + ' ' + SPEED_TEST_THRESHOLD + ' KM/H'} x={x} z={z} rotation={-angle - Math.PI / 2}
+          width={3.06 * scale} length={.82 * scale} ink="#ffdc6c" />
+      </React.Fragment>;
+    })}
+    {[['minimum', 21], ['maximum', 25]].map(([kind, at]) => {
+      const { x, z, angle } = pathPoint(stage, at);
+      return <RoadsideSign key={kind} kind={kind} value={SPEED_TEST_THRESHOLD}
+        x={x - Math.sin(angle) * 4.86 * scale} z={z + Math.cos(angle) * 4.86 * scale}
+        rotation={-angle - Math.PI / 2} />;
+    })}
+    <DirectionArrow {...pathPoint(stage, 8)} scale={1.18 * scale} />
+    <DirectionArrow {...pathPoint(stage, 32)} scale={1.18 * scale} />
+  </group>;
+}
+
+function SpeedExitMarkings({ parallelParking }) {
+  const corners = [[-89, -75, 'left'], [-89, -8.2, 'left']];
+  return <>
+    <RoadStrip stage={roadSection(SPEED_EXIT, .03, SPEED_EXIT.length - .2)}
+      center={-1.8} halfWidth={.054} height={.026} color="#efc650" />
+    {corners.map(([x, z, turn]) => {
+      const { at } = locationOnPath(SPEED_EXIT, { x, z });
+      return <DirectionArrow key={z} {...pathPoint(SPEED_EXIT, at - 6)} turn={turn} scale={1.23} />;
+    })}
+    {parallelParking && <DirectionArrow {...pathPoint(SPEED_EXIT, SPEED_EXIT.length - 2)} scale={1.16} />}
+  </>;
 }
 
 function FinishMarkings({ stage }) {
-  const { x, z, angle } = pathPoint(stage, stage.finishAt - 2);
+  const { x, z, angle } = pathPoint(stage, stage.finishAt - 1.65);
+  const turn = locationOnPath(FINISH_APPROACH, { x: -1.8, z: 28 }).at;
   return <>
-    <TransverseMark stage={stage} at={stage.finishAt} />
-    <RoadLabel text="KẾT THÚC" x={x} z={z} rotation={-angle - Math.PI / 2} width={3.2} length={1.12} />
+    <RoadStrip stage={roadSection(FINISH_APPROACH, 2.8, turn - 6.4)}
+      center={-1.8} halfWidth={.055} height={.026} color="#efc650" />
+    <DirectionArrow name="finish-turn-arrow" {...pathPoint(FINISH_APPROACH, turn - 5.7)} turn="right" scale={1.36} />
+    <TransverseMark name="finish-line" stage={stage} at={stage.finishAt} width={TRACK_ENTRY_WIDTH} color={ROAD_PAINT} />
+    <RoadLabel text="KẾT THÚC" x={x} z={z} rotation={-angle - Math.PI / 2} width={5.45} length={1.23} />
   </>;
 }
 
-function CurveEntranceMarkings({ stage }) {
-  const { x, z, angle } = pathPoint(stage, 2);
+function FinishParking() {
+  const spaces = [[-88.65, 'P1'], [-85.6, 'P2'], [-82.55, 'P3'], [-79.5, 'P4'], [-76.45, 'P5']];
+  return <group name="finish-parking">
+    <Area zone={{ left: -92, right: -73.3, top: 33.3, bottom: 43.8 }} color="#5f625d" opacity={1} />
+    <Area zone={{ left: -91, right: -81.6, top: 31.4, bottom: 33.75 }} color="#5f625d" opacity={1} />
+    {[-90.18, ...spaces.map(([x]) => x + 1.525)].map(x =>
+      <Box key={x} position={[x, .021, 40.12]} size={[.09, .012, 5.8]} color={ROAD_PAINT} />)}
+    {spaces.map(([x, text]) => <RoadLabel key={text} text={text} x={x} z={39.3} width={1.03} length={.78} />)}
+    <RoadsideSign id="finish-parking-sign" x={-81.4} z={32.75} rotation={Math.PI / 2} kind="parking" value="BÃI ĐỖ XE" />
+  </group>;
+}
+
+function CurveEntranceMarkings({ stage, licence }) {
+  const entry = pathPoint(stage, 3.4);
+  const label = pathPoint(stage, 1.5);
+  const exit = pathPoint(stage, stage.length - 4.1);
   return <>
-    <TransverseMark stage={stage} at={0} width={3.15} color="#efc650" />
-    <RoadLabel text="CHỮ S" x={x} z={z} rotation={-angle - Math.PI / 2} width={2.6} length={0.72} />
-    <DirectionArrow {...pathPoint(stage, 7)} />
-    <DirectionArrow {...pathPoint(stage, 20)} turn="right" />
+    <RoadLabel text={licence} x={label.x} z={label.z}
+      rotation={-label.angle - Math.PI / 2} width={1.8} length={1.15} />
+    <TransverseMark name={`s-entry-${licence}`} point={entry} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />
+    <TransverseMark name={`s-exit-${licence}`} point={exit} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />
+  </>;
+}
+
+const B_CURVE_EXIT = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 7 && stage.points[0].x > 0);
+
+function CurveEntryPavement({ asphalt }) {
+  const geometry = useMemo(() => CURVE_ENTRY_FILLETS.map(fillet => {
+    const outline = [
+      fillet.corner,
+      ...Array.from({ length: 13 }, (_, index) => fillet.point(Math.PI * index / 24)),
+    ];
+    const mesh = new THREE.BufferGeometry();
+    mesh.setAttribute('position', new THREE.Float32BufferAttribute(outline.flatMap(({ x, z }) => [x, .014, z]), 3));
+    mesh.setAttribute('uv', new THREE.Float32BufferAttribute(outline.flatMap(({ x, z }) => [x / 13, z / 13]), 2));
+    mesh.setIndex(THREE.ShapeUtils.triangulateShape(outline.map(({ x, z }) => new THREE.Vector2(x, z)), []).flat());
+    mesh.computeVertexNormals();
+    return mesh;
+  }), []);
+  useEffect(() => () => geometry.forEach(mesh => mesh.dispose()), [geometry]);
+  return geometry.map((mesh, index) => <mesh key={index} geometry={mesh} receiveShadow>
+    <meshStandardMaterial color={EXAM_ASPHALT} map={asphalt} roughness={.98} side={THREE.DoubleSide} />
+  </mesh>);
+}
+
+function CurveApproachMarkings() {
+  const curvedLanes = [B_CURVE_EXIT, C1_CURVE_ROADS[1]];
+  return <>
+    {[-28, -41.5, -55].map(z => <Box key={z} position={[0, .029, z]}
+      size={[.10, .013, 10.8]} color={ENTRY_PAINT} />)}
+    <DirectionArrow x={1.8} z={-63.5} angle={-Math.PI / 2} turn="right" scale={1.16} />
+    {[24.5, 46.8].map(x => <Box key={x} position={[x, .028, INTERSECTION_CENTER.z]}
+      size={[14.8, .013, .10]} color={ENTRY_PAINT} />)}
+    {curvedLanes.map(stage => <DirectionArrow key={stage.points[0].x} {...pathPoint(stage, 4.4)}
+      turn="right" scale={1.16} />)}
+  </>;
+}
+
+const VERTICAL_PARKING_APPROACH = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 7 && stage.points[0].x < 0);
+const B_VERTICAL_PARKING = EXAM_ROUTE.find(stage => stage.returnThroughEntry);
+const VERTICAL_PARKING_EXIT = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 8 && !stage.hazard);
+
+function VerticalParkingApproach({ stage, parking, arrowAt }) {
+  const label = pathPoint(parking, parking.mouth - parking.entry - 1);
+  return <>
+    {arrowAt !== undefined && <DirectionArrow {...pathPoint(stage, arrowAt)} turn="right" scale={1.2} />}
+    <RoadLabel text={parking.licence} x={label.x} z={label.z}
+      rotation={-label.angle - Math.PI / 2} width={1.8} length={1.05} />
+  </>;
+}
+
+function VerticalParkingExit() {
+  const stage = VERTICAL_PARKING_EXIT;
+  const corners = [{ x: -85.4, z: -11.8 }, { x: -85.4, z: -71.4 }, { x: -1.8, z: -71.4 }];
+  return <>
+    {corners.map(point => {
+      const at = locationOnPath(stage, point).at;
+      return <DirectionArrow key={at} {...pathPoint(stage, Math.max(1.2, at - 3.1))} turn="right" scale={1.2} />;
+    })}
+  </>;
+}
+
+const RAIL_APPROACH = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 8 && stage.hazard);
+
+function RailApproach() {
+  const turn = locationOnPath(RAIL_APPROACH, { x: 86, z: -8.2 }).at;
+  return <>
+    <RoadStrip stage={roadSection(RAIL_APPROACH, 7, turn - 4)} center={-1.8} halfWidth={.055} height={.026} color="#efc650" />
+    <DirectionArrow {...pathPoint(RAIL_APPROACH, turn - 5.5)} turn="left" scale={1.25} />
+    <DirectionArrow {...pathPoint(RAIL_APPROACH, RAIL_APPROACH.length - 5.5)} scale={1.16} />
+  </>;
+}
+
+function IntersectionPaint() {
+  const { x, z } = INTERSECTION_CENTER;
+  const stopWidth = INTERSECTION_HALF_WIDTH - .35;
+  return <>
+    {EXAM_ROUTE.filter(stage => stage.pass).map(stage => {
+      const stop = intersectionStopPoint(stage);
+      const crosswalk = intersectionCrosswalk(stage);
+      const arrow = pathPoint(stage, 1.9);
+      const entry = pathPoint(stage, -1.4);
+      const lateral = stopWidth / 2;
+      const stopLine = stage.northSouth
+        ? { ...stop, x: x - Math.sin(stop.angle) * lateral }
+        : { ...stop, z: z + Math.cos(stop.angle) * lateral };
+      const axisX = stage.northSouth ? x : (entry.x + stop.x) / 2;
+      const axisZ = stage.northSouth ? (entry.z + stop.z) / 2 : z;
+      return <React.Fragment key={stage.pass}>
+        <Zebra name={`intersection-crosswalk-${stage.pass}`} {...crosswalk} count={14} />
+        <TransverseMark name={`intersection-stop-${stage.pass}`} point={stopLine} width={stopWidth} />
+        {stage.pass !== 4 && <TransverseMark name={`intersection-entry-${stage.pass}`}
+          point={stage.northSouth ? { ...entry, x } : { ...entry, z }}
+          width={2 * INTERSECTION_HALF_WIDTH - .12} color={ENTRY_PAINT} />}
+        <Box position={[axisX, .029, axisZ]} size={[Math.hypot(stop.x - entry.x, stop.z - entry.z), .012, .1]}
+          rotation={[0, -stop.angle, 0]} color="#efc650" />
+        <DirectionArrow {...arrow} name={`intersection-arrow-${stage.pass}`} turn={stage.direction} scale={1.08} />
+      </React.Fragment>;
+    })}
+    {INTERSECTION_MANDATORY_SIGNS.map(sign => <RoadsideSign key={sign.id} {...sign} kind={sign.direction} />)}
   </>;
 }
 
 function StartApproach({ texture }) {
+  const start = EXAM_ROUTE[0];
+  const gate = pathPoint(start, start.entryAt);
+  const hill = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'hill');
+  const hillFoot = hill.points[0].x;
+  const crossing = pedestrianCrossing(EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'pedestrian'));
+  const firstPaintX = START_APPROACH.points[0].x + 1;
   return <>
-    <RoadStrip stage={START_APPROACH} texture={texture} color={EXAM_ASPHALT} />
-    <RoadLabel text="XUẤT PHÁT" x={-77.7} z={66} rotation={-Math.PI / 2} width={3.2} length={1.12} />
-    <DirectionArrow x={-72.8} z={66} angle={0} />
-    {[-1, 1].map(side => <React.Fragment key={side}>
-      <Box position={[-69, 0.015, 66 + side * 3.36]} size={[40, 0.012, 0.09]} color="#eae6d7" />
-    </React.Fragment>)}
+    <RoadStrip stage={START_APPROACH} surface texture={texture} color={EXAM_ASPHALT} />
+    <TransverseMark name="start-line" point={gate} width={HILL_PAINT_WIDTH} color={ROAD_PAINT} />
+    <RoadLabel text="XUẤT PHÁT" x={gate.x - 1.36} z={gate.z} rotation={-gate.angle - Math.PI / 2} width={6.25} length={1.4} />
+    {Array.from({ length: Math.floor((hillFoot - firstPaintX) / 4) }, (_, i) => firstPaintX + 1 + i * 4)
+      .filter(x => Math.abs(x - gate.x) > 3 && Math.abs(x - crossing.x) > crossing.depth / 2 + 2.4 && x < hillFoot - 3)
+      .map(x => <Box key={x} position={[x, .026, gate.z]} size={[1.8, .012, .1]} color={ROAD_PAINT} />)}
+    {[-1, 1].map(side =>
+      <DirectionArrow key={side} x={gate.x + 4} z={gate.z + side * 1.62} angle={gate.angle} scale={1.17} />)}
     <FlowerBed x={-70.5} z={73.2} radius={2.1} seed={24} />
-    <Sign text="TUYẾN THI →" position={[-69.2, 1.65, 60.9]} rotation={-Math.PI / 2}
-      width={2.2} color="#efcc76" ink="#283c35" />
   </>;
 }
 
-export function RoadLabel({ text, x, z, rotation = 0, width = 1.8, length = 1.8 }) {
+export function RoadLabel({ text, x, z, rotation = 0, width = 1.8, length = 1.8, ink = ROAD_PAINT }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.height = 128;
@@ -507,14 +709,14 @@ export function RoadLabel({ text, x, z, rotation = 0, width = 1.8, length = 1.8 
     ctx.font = 'bold 72px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f5efd9';
+    ctx.fillStyle = ink;
     ctx.fillText(text, canvas.width / 2, 65, canvas.width - 12);
     const label = new THREE.CanvasTexture(canvas);
     label.colorSpace = THREE.SRGBColorSpace;
     return label;
-  }, [text, width, length]);
+  }, [text, width, length, ink]);
   useEffect(() => () => texture.dispose(), [texture]);
-  return <group position={[x, 0.036, z]} rotation-y={rotation}>
+  return <group name={`road-label:${text}`} position={[x, 0.036, z]} rotation-y={rotation}>
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[width, length]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} />
@@ -523,23 +725,40 @@ export function RoadLabel({ text, x, z, rotation = 0, width = 1.8, length = 1.8 
 }
 
 function CourseKerbs() {
-  const ref = useRef(null);
+  const kerbs = useRef(null);
+  const edgeLines = useRef(null);
   useLayoutEffect(() => {
     const transform = new THREE.Object3D();
     const color = new THREE.Color();
-    ROAD_KERBS.forEach(({ x, z, angle, color: paint }, index) => {
-      transform.position.set(x, 0.062, z);
+    ROAD_KERBS.forEach(({ x, z, angle, halfLength, inside, edgeLine, color: paint }, index) => {
+      transform.position.set(x, .062, z);
       transform.rotation.y = -angle;
+      transform.scale.x = 2 * halfLength / CURB_SIZE[0];
       transform.updateMatrix();
-      ref.current.setMatrixAt(index, transform.matrix);
-      ref.current.setColorAt(index, color.set(paint));
+      kerbs.current.setMatrixAt(index, transform.matrix);
+      kerbs.current.setColorAt(index, color.set(paint));
+      const inset = inside * .60;
+      transform.position.set(edgeLine?.x ?? x - Math.sin(angle) * inset, .026,
+        edgeLine?.z ?? z + Math.cos(angle) * inset);
+      transform.rotation.y = -(edgeLine?.angle ?? angle);
+      transform.scale.x = (2 * (edgeLine?.halfLength ?? halfLength) + .035) / CURB_SIZE[0];
+      transform.updateMatrix();
+      edgeLines.current.setMatrixAt(index, transform.matrix);
     });
-    ref.current.instanceMatrix.needsUpdate = true;
+    kerbs.current.instanceMatrix.needsUpdate = true;
+    kerbs.current.instanceColor.needsUpdate = true;
+    edgeLines.current.instanceMatrix.needsUpdate = true;
   }, []);
-  return <instancedMesh ref={ref} args={[undefined, undefined, ROAD_KERBS.length]} receiveShadow>
-    <boxGeometry args={CURB_SIZE} />
-    <meshStandardMaterial roughness={0.87} />
-  </instancedMesh>;
+  return <>
+    <instancedMesh ref={kerbs} args={[undefined, undefined, ROAD_KERBS.length]} receiveShadow>
+      <boxGeometry args={CURB_SIZE} />
+      <meshStandardMaterial roughness={.85} />
+    </instancedMesh>
+    <instancedMesh name="road-edge-lines" ref={edgeLines} args={[undefined, undefined, ROAD_KERBS.length]} receiveShadow>
+      <boxGeometry args={[CURB_SIZE[0], .008, .085]} />
+      <meshStandardMaterial color={ROAD_PAINT} roughness={.91} />
+    </instancedMesh>
+  </>;
 }
 
 function FlowerBed({ x, z, radius = 1, seed = 0 }) {
@@ -563,35 +782,86 @@ function FlowerBed({ x, z, radius = 1, seed = 0 }) {
   </group>;
 }
 
-function Zebra({ x, z, angle = 0, width = 7.35, depth = 1.52, count = 9 }) {
-  return <group position={[x, 0.024, z]} rotation-y={-angle}>
+function Zebra({ x, z, angle = 0, width = 7.35, depth = 1.52, count = 9, name }) {
+  return <group name={name} position={[x, 0.024, z]} rotation-y={-angle}>
     {Array.from({ length: count }, (_, i) => <Box key={i}
       position={[0, 0, width * ((i + 0.5) / count - 0.5)]}
       size={[depth, 0.012, width / count * 0.59]} color="#f3efe3" />)}
   </group>;
 }
 
-function RoadsideSign({ x, z, rotation, kind = 'pedestrian' }) {
+function RoadsideSign({ id, x, z, rotation, kind = 'pedestrian', value }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 160;
     const ctx = canvas.getContext('2d');
-    if (kind === 'pedestrian') {
-      ctx.fillStyle = '#235b78';
-      ctx.fillRect(0, 0, 160, 160);
+    if (kind === 'minimum' || kind === 'maximum') {
+      const minimum = kind === 'minimum';
+      ctx.beginPath();
+      ctx.arc(80, 80, 72, 0, Math.PI * 2);
+      ctx.fillStyle = minimum ? '#2168ad' : '#fff9eb';
+      ctx.fill();
+      ctx.strokeStyle = minimum ? '#fff9eb' : '#bb302a';
+      ctx.lineWidth = minimum ? 6 : 13;
+      ctx.stroke();
+      ctx.fillStyle = minimum ? '#fff9eb' : '#252f34';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 70px sans-serif';
+      ctx.fillText(String(value), 80, 83);
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
     }
-    ctx.fillStyle = '#fff9eb';
+    if (['straight', 'left', 'right', 'parking'].includes(kind)) {
+      ctx.fillStyle = '#2168ad';
+      ctx.beginPath();
+      if (kind !== 'parking') ctx.arc(80, 80, 74, 0, Math.PI * 2);
+      else ctx.rect(8, 8, 144, 144);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#fff9eb';
+      ctx.stroke();
+      ctx.fillStyle = '#fff9eb';
+      if (kind === 'straight') {
+        ctx.beginPath();
+        [[80, 32], [112, 75], [91, 75], [91, 126], [69, 126], [69, 75], [48, 75]].forEach(([px, py], index) =>
+          index ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+        ctx.closePath();
+        ctx.fill();
+      } else if (kind === 'parking') {
+        ctx.textAlign = 'center';
+        ctx.font = '700 91px sans-serif';
+        ctx.fillText('P', 80, value ? 97 : 107);
+        if (value) {
+          ctx.font = '700 24px sans-serif';
+          ctx.fillText(value, 80, 130);
+        }
+      } else {
+        if (kind === 'right') { ctx.translate(160, 0); ctx.scale(-1, 1); }
+        ctx.beginPath();
+        [[34, 62], [72, 35], [72, 51], [89, 51], [106, 63], [110, 83], [110, 124],
+          [89, 124], [89, 85], [86, 75], [72, 73], [72, 89]].forEach(([px, py], index) =>
+          index ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+        ctx.closePath();
+        ctx.fill();
+      }
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return map;
+    }
+    ctx.fillStyle = '#ffd855';
     ctx.beginPath();
     ctx.moveTo(80, 19);
     ctx.lineTo(145, 132);
     ctx.lineTo(15, 132);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#b6322c';
+    ctx.lineWidth = 11;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
     if (kind === 'rail') {
-      ctx.strokeStyle = '#b6322c';
-      ctx.lineWidth = 11;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
       ctx.fillStyle = '#252f34';
       ctx.fillRect(61, 76, 38, 33);
       ctx.fillStyle = '#fff9eb';
@@ -632,74 +902,102 @@ function RoadsideSign({ x, z, rotation, kind = 'pedestrian' }) {
         points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
         ctx.stroke();
       }
-      ctx.fillRect(44, 120, 72, 4);
+      for (let x = 50; x < 118; x += 13) ctx.fillRect(x, 119, 7, 5);
     }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   }, [kind]);
   useEffect(() => () => texture.dispose(), [texture]);
-  return <group position={[x, 1.72, z]} rotation-y={rotation}>
+  return <group name={id} position={[x, 1.72, z]} rotation-y={rotation}>
     <Box position={[0, -0.7, -0.055]} size={[0.085, 2, 0.085]} color="#586864" />
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[0.72, 0.72]} />
       <meshStandardMaterial map={texture} roughness={0.72} transparent alphaTest={0.5} side={THREE.DoubleSide} />
     </mesh>
+    {kind === 'rail' && [-1, 1].map(side => <Box key={side} position={[0, -.51, .027]}
+      size={[.52, .075, .027]} rotation={[0, 0, side * Math.PI / 4]} color="#f6f3e9" />)}
   </group>;
 }
 
-function PedestrianCourse({ stage }) {
-  const { x, depth, center, signs, width } = pedestrianCrossing(stage);
-  const { stop } = stage.course;
+function PedestrianPaint({ course }) {
+  const { x, depth, center, sign } = pedestrianCrossing({ course });
+  const { stop } = course;
   return <>
-    <Box position={[stop.x, 0.023, center]} size={[0.24, 0.012, width]} color="#f9f5e9" />
-    <Zebra x={x} z={center} width={width} depth={depth} count={10} />
-    <RoadLabel text="NHƯỜNG ĐƯỜNG" x={stop.x - 1.16} z={center} rotation={-Math.PI / 2} width={4.5} length={0.9} />
+    <TransverseMark name="pedestrian-entry-line" point={{ x: stop.judgeFrom, z: center, angle: 0 }} width={HILL_PAINT_WIDTH} color={ENTRY_PAINT} />
+    <RoadsideSign id="pedestrian-warning" {...sign} />
+    <Box name="pedestrian-stop-line" position={[stop.x, .031, center]} size={[.22, .012, HILL_PAINT_WIDTH]} color={ROAD_PAINT} />
+    <Zebra name="pedestrian-crosswalk" x={x} z={center} width={HILL_PAINT_WIDTH} depth={depth} count={6} />
+    <RoadLabel text="DỪNG" x={stop.x - 1.24} z={center} rotation={-Math.PI / 2} width={3.8} length={1.08} />
+  </>;
+}
+
+function PedestrianCourse({ stage }) {
+  const { x, depth, center } = pedestrianCrossing(stage);
+  return <>
+    <PedestrianPaint course={stage.course} />
     {[-1, 1].map(side => {
       const edge = center + side * ROAD_HALF_WIDTH;
       return <group key={side}>
         <Box position={[x, 0.038, edge + side * 0.93]} size={[depth + 0.62, 0.076, 1.94]} color="#c8c2ae" />
         <Box position={[x, 0.038, edge + side * 0.38]} size={[depth - 0.22, 0.082, 0.36]} color="#c7944e" />
-        <Box position={[stop.x - 3.65, 0.023, edge - side * 0.18]} size={[6.5, 0.012, 0.095]} color="#ebe5d4" />
-        <Box position={[x + 4.05, 0.023, edge - side * 0.18]} size={[5.2, 0.012, 0.095]} color="#ebe5d4" />
       </group>;
     })}
-    {signs.map(sign => <RoadsideSign key={sign.z} {...sign} />)}
     <RoadsideSign {...crossingWarningSignPosition(stage.course)} kind="stop" />
   </>;
 }
 
 function ExamCourseMarkings({ stage, asphalt, inactive }) {
-  const { course, frame, entry, exit, bays } = stage;
+  const { course, frame, entry, exit, bays, mouth } = stage;
   const gates = { entry, exit, top: -8.8, bottom: -1.4 };
   const vertical = stage.lesson === 7;
-  return <group position={[frame.x, 0, frame.z]} rotation-y={-frame.angle}>
-    <group position-z={5.1}>
-      {bays ? <>
-        <Area zone={{ left: entry, right: exit, top: -4.83, bottom: vertical ? 5.2 : 3.8 }} color="#5f625d" opacity={1} />
-        {!vertical && <Box position={[(entry + exit) / 2, 0.019, 3.67]} size={[exit - entry, 0.034, 0.24]} color="#464946" />}
-        {parkingKerbs(stage).map(({ x, z, color }) =>
-          <Box key={x} position={[x, 0.061, z]} size={[2.12, 0.122, 0.23]} color={color} />)}
-        {Array.from({ length: Math.floor((exit - entry) / 5) }, (_, i) =>
-          <Box key={i} position={[entry + 2.5 + i * 5, 0.023, -3.05]} size={[1.65, 0.012, 0.08]} color="#d4d7c9" />)}
-        {bays.map(bay => <React.Fragment key={bay.bay}>
-          <Box position={[(bay.zone.left + bay.zone.right) / 2, 0.005, (bay.zone.top + bay.zone.bottom) / 2]}
-            size={[bay.zone.right - bay.zone.left, 0.016, bay.zone.bottom - bay.zone.top]} color="#898e82" />
-          {bay.lines.map(line => <Box key={line.id} position={[line.x, 0.026, line.z]}
-            size={[line.width, 0.012, line.length]} color="#f8f1d9" />)}
-          <RoadLabel text={'Ô ' + bay.bay} x={(bay.zone.left + bay.zone.right) / 2}
-            z={(bay.zone.top + bay.zone.bottom) / 2} rotation={frame.angle} />
-        </React.Fragment>)}
-        {!inactive && [entry, exit].map((x, i) => <Box key={x} position={[x, 0.025, -5.1]}
-          size={[0.14, 0.012, 7.4]} color={i === 0 ? '#efc650' : '#e6eddf'} />)}
-      </> : course.stop?.type === 'pedestrian' ? <PedestrianCourse stage={stage} />
-        : <CourseMarkings course={{ ...course, gates }} guides={false} asphalt={asphalt} />}
+  if (inactive) return null;
+  return <group>
+    <group position={[frame.x, 0, frame.z]} rotation-y={-frame.angle} scale-z={frame.mirrored ? -1 : 1}>
+      <group position-z={5.1}>
+        {bays ? <>
+          {vertical && <Area zone={{ left: Math.min(mouth - .75, entry - PARKING_MOUTH_OVERLAP), right: entry + .02, top: VERTICAL_PARKING_EDGES.top, bottom: VERTICAL_PARKING_EDGES.bottom }}
+            color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.02} />}
+          <Area zone={{ left: entry, right: exit, top: vertical ? VERTICAL_PARKING_EDGES.top : -4.83,
+            bottom: vertical ? VERTICAL_PARKING_EDGES.bottom : .75 }}
+            color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.016} />
+          {parkingKerbs(stage).map(({ x, z, angle, length, inside, color }) => <React.Fragment key={x + ',' + z}>
+            <Box position={[x, .061, z]} rotation={[0, -angle, 0]} size={[length, .122, .23]} color={color} />
+            <Box position={[x - Math.sin(angle) * inside * .19, .031, z + Math.cos(angle) * inside * .19]}
+              rotation={[0, -angle, 0]} size={[length + .03, .009, .08]} color={ROAD_PAINT} />
+          </React.Fragment>)}
+          {!vertical && <Box position={[(entry + exit) / 2, .025, -6.9]}
+            size={[exit - entry, .013, .105]} color="#efc650" />}
+          {bays.map(bay => <React.Fragment key={bay.bay}>
+            {vertical ? <>
+              <Area zone={{ left: bay.zone.left - .32, right: bay.zone.right + .32, top: VERTICAL_PARKING_EDGES.bottom - .01, bottom: bay.zone.bottom + .35 }}
+                color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.017} />
+              <Box position={[(bay.zone.left + bay.zone.right) / 2, .032, bay.zone.bottom - .3]}
+                size={[bay.zone.right - bay.zone.left, .010, .12]} color={ENTRY_PAINT} />
+            </> : <Area zone={{ left: bay.zone.left - .28, right: bay.zone.right + .28,
+              top: bay.zone.top - .08, bottom: bay.zone.bottom + .43 }}
+              color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.017} />}
+            {!vertical && <>
+              <Box name="parallel-bay-entry" position={[(bay.zone.left + bay.zone.right) / 2, .032, bay.zone.top]}
+                size={[bay.zone.right - bay.zone.left, .013, .11]} color="#efc650" />
+              <Box position={[bay.zone.right - .35, .032, (bay.zone.top + bay.zone.bottom) / 2]}
+                size={[.095, .013, bay.zone.bottom - bay.zone.top]} color="#efc650" />
+              <RoadLabel text="B" x={(bay.zone.left + bay.zone.right) / 2} z={bay.zone.top - 1.02}
+                rotation={-Math.PI / 2} width={.95} length={.95} />
+              <DirectionArrow x={bay.zone.right - 1} z={bay.zone.top - 2.35} angle={0} turn="straight-right" scale={1.09} />
+            </>}
+          </React.Fragment>)}
+          {vertical && <Box position={[entry + 1.4, .032, (VERTICAL_PARKING_EDGES.top + VERTICAL_PARKING_EDGES.bottom) / 2]}
+            size={[.14, .014, VERTICAL_PARKING_EDGES.bottom - VERTICAL_PARKING_EDGES.top]} color={ENTRY_PAINT} />}
+        </> : course.stop?.type === 'pedestrian' ? <PedestrianCourse stage={stage} />
+          : <CourseMarkings course={{ ...course, gates }} guides={false} asphalt={asphalt} />}
+      </group>
     </group>
   </group>;
 }
 
 const YARD_BEDS = [[-78, -62, 0.92], [-42, -63, 1.15], [-24, -62, 1.12], [-36, 19, 1.1], [-53, 19, 1.2],
-  [11, -29, 1.15], [27, -49, 1.04], [43, -52, 1.36], [60, -52, 1.2], [32, 53, 1.2], [-33, 59, 1.15]];
+  [11, -29, 1.15], [21, -47, 1.04], [51, -47, 1.36], [62, -60, 1.2], [32, 53, 1.2], [-33, 59, 1.15]];
 
 function YardPlanting() {
   return YARD_PLANTING.map(([x, z], i) => <group key={x + ',' + z}>
@@ -797,7 +1095,7 @@ const ExamYard = memo(function ExamYard({ northSouth, eastWest, seconds, weather
     <group scale={[profile.scale, 1, profile.scale]}>
     <Surroundings scenery={scenery} fullYard />
     <Box position={[center, -0.28, middle]} size={[right - left + 67, 0.45, bottom - top + 67]} color="#668052" />
-    <mesh position={[center, -0.05, middle]} rotation-x={-Math.PI / 2} receiveShadow>
+    <mesh renderOrder={-3} position={[center, -0.05, middle]} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[right - left + 67, bottom - top + 67]} />
       <meshStandardMaterial map={grass} roughness={1} />
     </mesh>
@@ -815,85 +1113,64 @@ const ExamYard = memo(function ExamYard({ northSouth, eastWest, seconds, weather
     {YARD_BEDS.map(([x, z, radius], i) => <FlowerBed key={x + ',' + z} x={x} z={z} radius={radius} seed={i} />)}
     {YARD_LIGHTS.map(([x, z]) => <YardLight key={x} x={x} z={z} />)}
     <StartApproach texture={asphalt} />
-    <WheelTrackGuidance licence={profile.id} texture={asphalt} />
-    <LessonSigns profile={profile} />
-    {ROAD_JOINTS.map((stage, index) => <RoadStrip key={index} stage={stage} color={EXAM_ASPHALT} texture={asphalt} />)}
+    <WheelTrackGuidance texture={asphalt} />
+    <ParkingSigns profile={profile} />
+    {ROAD_JOINTS.map((stage, index) => <RoadStrip key={index} stage={stage} surface color={EXAM_ASPHALT} texture={asphalt} height={.015 + index * .00012} />)}
     <CourseKerbs />
-    <mesh position={[INTERSECTION_CENTER.x, 0.013, INTERSECTION_CENTER.z]} rotation-x={-Math.PI / 2} receiveShadow>
+    <mesh renderOrder={-2} position={[INTERSECTION_CENTER.x, 0.013, INTERSECTION_CENTER.z]} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[11.3, 11.3]} />
-      <meshStandardMaterial map={asphalt} color={EXAM_ASPHALT} roughness={0.97} />
+      <meshStandardMaterial map={asphalt} color={EXAM_ASPHALT} roughness={0.97} depthWrite={false} />
     </mesh>
-    <Zebra x={0} z={-6.25} angle={Math.PI / 2} />
-    <Zebra x={0} z={-13.75} angle={Math.PI / 2} />
-    <Zebra x={-4.5} z={-10} angle={0} />
-    <Zebra x={4.5} z={-10} angle={0} />
-    {Array.from({ length: 30 }, (_, i) => -43.5 + i * 3).filter(x => Math.abs(x) > 8).map(x => <Box key={x} position={[x, 0.022, INTERSECTION_CENTER.z]}
-      size={[1.35, 0.012, 0.10]} color="#e8e6d9" />)}
+    <IntersectionPaint />
+    <CurveEntryPavement asphalt={asphalt} />
+    <CurveApproachMarkings />
+    <VerticalParkingApproach stage={VERTICAL_PARKING_APPROACH} parking={B_VERTICAL_PARKING} arrowAt={VERTICAL_PARKING_APPROACH.length - 9} />
+    <VerticalParkingApproach stage={B2_PARKING_ROADS[0]} parking={B2_PARKING_ROADS[1]} arrowAt={2.8} />
+    <VerticalParkingApproach stage={C1_PARKING_ROADS[0]} parking={C1_PARKING_ROADS[1]} arrowAt={4.4} />
+    <RoadsideSign {...B2_PARKING_SIGN} kind="parking" value={B2_PARKING_SIGN.text} />
+    <VerticalParkingExit />
+    <RoadsideSign {...C1_PARKING_SIGN} kind="parking" value={C1_PARKING_SIGN.text} />
+    <RailApproach />
+    <FinishParking />
+    <SpeedApproach profile={profile} />
+    <SpeedJunctionPaint asphalt={asphalt} />
+    <SpeedExitMarkings parallelParking={profile.id === "B"} />
     {TRAFFIC_POSTS.map(([x, z, rotation, axis]) => <TrafficPost key={x + ',' + z} x={INTERSECTION_CENTER.x + x}
       z={INTERSECTION_CENTER.z + z} rotation={rotation} light={lights[axis]} />)}
     {INTERSECTION_CURBS.map(({ x, z, halfSize }) => <group key={x + ',' + z}>
       <Box position={[x, 0.06, z]} size={[halfSize * 2, 0.12, halfSize * 2]} color="#a8a393" />
       <FlowerBed x={x} z={z} radius={halfSize * 0.79} />
     </group>)}
-    {OTHER_CLASS_ROADS.map((stage, i) => {
-      const { edges, label } = CLASS_LANE_EDGES[i];
-      const touchesWheelTrack = stage === WHEEL_TRACK_CONNECTOR || stage === WHEEL_TRACK_SIDE_ROAD;
-      return <React.Fragment key={stage.className + stage.section}>
-        <RoadStrip stage={stage} halfWidth={stage.halfWidth} height={0.002 + i * 0.00035}
-          color={touchesWheelTrack ? EXAM_ASPHALT : BRANCH_ASPHALT} texture={asphalt} />
-        {edges.map(({ line, offset }, index) => <RoadStrip key={index} stage={line} center={offset}
-          halfWidth={0.045} height={0.011} color="#d4d1bf" />)}
-        {label && <RoadLabel text={stage.className} x={label.x} z={label.z} rotation={-label.angle - Math.PI / 2}
-          width={stage === WHEEL_TRACK_SIDE_ROAD ? 1.85 : undefined} length={stage === WHEEL_TRACK_SIDE_ROAD ? 1.35 : undefined} />}
-      </React.Fragment>;
-    })}
-    {OTHER_CLASS_PARKING.map(({ className, opening, zone }) => {
-      const { left, right, top, bottom } = zone;
-      return <React.Fragment key={className}>
-        <Area zone={zone} color="#535f5b" opacity={1} />
-        {(opening === 'right' ? [top, bottom] : [top]).map(z => <Box key={z} position={[(left + right) / 2, 0.022, z]}
-          size={[right - left, 0.012, 0.12]} color="#e7dfbf" />)}
-        {(opening === 'bottom' ? [left, right] : [left]).map(x => <Box key={x}
-          position={[x, 0.022, (top + bottom) / 2]} size={[0.12, 0.012, bottom - top]} color="#e7dfbf" />)}
-        <RoadLabel text={className} x={(left + right) / 2} z={(top + bottom) / 2} />
-      </React.Fragment>;
-    })}
+    {C1_YARD_ROADS.map((stage, i) => <React.Fragment key={i}>
+      <RoadStrip stage={stage.pavement ?? stage} surface color={EXAM_ASPHALT} texture={asphalt} height={.004 + i * .0004} />
+      {stage.course && <ExamCourseMarkings stage={stage} asphalt={asphalt} />}
+      {stage.kind === 'corners' && <TransverseMark name="z-entry-C1" stage={stage} at={.9} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />}
+      {stage.kind === 'curves' && <CurveEntranceMarkings stage={stage} licence="C1" />}
+    </React.Fragment>)}
     {EXAM_ROUTE.map((stage, index) => <React.Fragment key={index}>
-      {stage.kind !== 'finish' && <RoadStrip stage={stage === FINISH_APPROACH ? FINISH_ROAD : stage}
-        color={EXAM_ASPHALT} texture={asphalt} height={0.006 + index * 0.00025} />}
-      {['curves', 'corners'].includes(stage.kind) && [-1, 1].map(side =>
-        <RoadStrip key={side} stage={stage.kind === 'curves' ? CURVE_LANE_EDGES : stage}
-          center={side * (ROAD_HALF_WIDTH - 0.06)} halfWidth={0.055} height={0.021} color="#f0ebd5" />)}
-      {stage.kind === 'curves' && <CurveEntranceMarkings stage={stage} />}
-      {stage.bays && !(profile.id === 'C1' && stage.course.id === 'ghep-ngang') && <DirectionArrow {...pathPoint(stage, 3.1)} />}
+      {stage.kind !== 'finish' && <RoadStrip stage={stage === FINISH_APPROACH ? FINISH_ROAD : stage.pavement ?? stage}
+        surface color={EXAM_ASPHALT} texture={asphalt} height={0.006 + index * 0.00025} />}
+      {stage.kind === 'corners' && <TransverseMark name="z-entry-B" stage={stage} at={.9} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />}
+      {stage.kind === 'curves' && <CurveEntranceMarkings stage={stage} licence="B" />}
+      {stage.course?.id === 'ghep-ngang' && profile.id === 'B' && <DirectionArrow {...pathPoint(stage, 3.1)} />}
       {stage.course && <ExamCourseMarkings stage={stage} asphalt={asphalt}
         inactive={profile.id === 'C1' && stage.course.id === 'ghep-ngang'} />}
-      {(stage.kind === 'speed' ? profile.id === 'B' : ['start', 'finish', 'intersection'].includes(stage.kind)) &&
-        <TransverseMark stage={stage} at={stage.entryAt ?? 0} width={stage.pass || stage.kind === 'finish' ? 3.15 : undefined} color="#efc650" />}
-      {stage.kind === 'intersection' && <TransverseMark point={intersectionStopPoint(stage)} width={3.65} />}
-      {stage.kind === 'intersection' && <DirectionArrow {...pathPoint(stage, 2.15)} turn={stage.direction} />}
-      {stage.kind === 'speed' && profile.id === 'B' && <>
-        <TransverseMark stage={stage} at={25} />
-        <SpeedLaneLabels stage={stage} />
-      </>}
+      {stage.kind === 'speed' && profile.id === 'B' && <SpeedLanePaint stage={stage} profile={profile} />}
       {stage.kind === 'finish' && <FinishMarkings stage={stage} />}
       {['link', 'curves', 'corners', 'finish'].includes(stage.kind) && Array.from({ length: Math.floor(stage.length / 18) }, (_, i) => {
         const at = 9 + i * 18;
-        if (stage === WHEEL_TRACK_APPROACH && at >= WHEEL_TRACK_TURN - 9) return null;
-        if ((stage.kind === 'curves' && i === 0) || (stage.kind === 'link' && stage.lesson === 8 && stage.hazard && i === 0)) return null;
+        if (stage === B_CURVE_EXIT || stage === VERTICAL_PARKING_APPROACH || stage === VERTICAL_PARKING_EXIT || stage === RAIL_APPROACH
+          || stage === SPEED_APPROACH || stage === SPEED_EXIT || stage === FINISH_APPROACH || stage.kind === 'finish'
+          || (stage === WHEEL_TRACK_APPROACH)) return null;
+        if (stage.kind === 'curves' || stage.kind === 'link' && (stage.lesson === 6 || stage.lesson === 8 && stage.hazard && i === 0)) return null;
         if (stage.kind === 'link' && stage.lesson === 7 && !stage.hazard && stage.length - at < 16) return null;
         const { x, z, angle } = pathPoint(stage, at);
+        if (Math.hypot(x - INTERSECTION_CENTER.x, z - INTERSECTION_CENTER.z) < 11) return null;
         return <DirectionArrow key={i} x={x} z={z} angle={angle} />;
       })}
     </React.Fragment>)}
     </group>
-    {profile.id === 'C1' && profile.route.filter(stage => stage.kind === 'speed').map(stage =>
-      <React.Fragment key="c1-speed">
-        <TransverseMark stage={stage} at={0} width={ROAD_HALF_WIDTH * 2 * profile.scale} color="#efc650" />
-        <TransverseMark stage={stage} at={25} width={ROAD_HALF_WIDTH * 2 * profile.scale} />
-        <TransverseMark stage={stage} at={50} width={ROAD_HALF_WIDTH * 2 * profile.scale} />
-        <SpeedLaneLabels stage={stage} scale={profile.scale} />
-      </React.Fragment>)}
+    {profile.id === 'C1' && <SpeedLanePaint stage={profile.route.find(stage => stage.kind === 'speed')} profile={profile} />}
   </>;
 });
 
@@ -943,7 +1220,6 @@ function PracticeYard({ course, guides, weather, scenery }) {
     {Array.from({ length: Math.floor((length - 3) / 4) }, (_, i) => left + 5 + i * 4).map(x => <Box key={x}
       position={[x, 0.007, -8.75]} size={[1.65, 0.012, 0.105]} color="#c9b57a" />)}
     {[15.2, 16.0, 16.8].map(x => <Cone key={x} x={x} z={-3.55} />)}
-    <Sign text="SÂN SA HÌNH" position={[right - 0.5, 1.54, -5.85]} rotation={-Math.PI / 2} width={2.75} />
     <CourseMarkings course={course} guides={guides} asphalt={asphalt} />
   </>;
 }

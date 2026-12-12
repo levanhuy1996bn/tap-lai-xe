@@ -1,16 +1,47 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { advanceDat, datHistory, datPoint, DAT_LANE, DAT_LONG_ROUTE, DAT_ROUTES, DAT_SAVE_INTERVAL, formatDatDistance, generateDatRoute, newDatRun, shiftDatGear, toggleDatEngine, toggleDatHandbrake } from '../src/dat.js';
+import { advanceDat, createDeliveryRoute, datHistory, datPoint, DAT_LANE, DAT_LONG_ROUTE, DAT_ROUTES, DAT_SAVE_INTERVAL, formatDatDistance, generateDatExploration, generateDatRoute, newDatRun, shiftDatGear, toggleDatEngine, toggleDatHandbrake } from '../src/dat.js';
+import { DELIVERY_APRON, DELIVERY_BAY, deliveryCategories, deliveryGuidance } from '../src/dat-delivery.js';
+import { requestDriveShift } from '../src/drive-controls.js';
+import { advanceDatTraffic } from '../src/dat-traffic.js';
 import { datSignal, datWalker, planDatWalkingPaths } from '../src/dat-streets.js';
 import { DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from '../src/dat-vehicle-types.js';
 import { carFootprint, overlapsFootprint, rectangleFootprint } from '../src/driving.js';
 import { locationOnPath, path, pathPoint } from '../src/exam-layout.js';
 import { createProgressStore } from '../src/progress.js';
-import { VEHICLES } from '../src/vehicles.js';
+import { DAT_EXPLORATION_VEHICLES, DAT_TRAINING_VEHICLES, VEHICLES } from '../src/vehicles.js';
 
 const STEP = 1 / 120;
 const clamp = value => Math.max(0, Math.min(1, value));
+
+test('DAT exploration generates a connected variant by seed and supports two heavy vehicles', () => {
+  const first = generateDatExploration('alpha');
+  const same = generateDatExploration('alpha');
+  const second = generateDatExploration('beta');
+  assert.equal(first.sectors.length, 6);
+  assert.ok(first.metres > 3000);
+  assert.deepEqual(first.main, same.main);
+  assert.deepEqual(first.objects, same.objects);
+  assert.notDeepEqual(first.main, second.main);
+  assert.ok(first.objects.filter(object => object.style === 'speed').length >= 6);
+  for (const branch of first.sideRoads.filter(road => road.kind === 'trail')) {
+    assert.ok(locationOnPath(first.main, branch.points.at(-1)).distance < .01);
+  }
+  for (const id of ['truck-c1', 'volvo-fh-container']) {
+    const model = DAT_EXPLORATION_VEHICLES.find(vehicle => vehicle.id === id);
+    assert.ok(!DAT_TRAINING_VEHICLES.some(vehicle => vehicle.id === id));
+    const run = newDatRun(first, model);
+    const manual = model.transmission === 'manual';
+    const controls = { brake: true, clutch: Number(manual) };
+    hold(run, controls, .35);
+    toggleDatEngine(run.car, controls);
+    shiftDatGear(run.car, manual ? '1' : 'D', controls);
+    toggleDatHandbrake(run.car, controls);
+    hold(run, { throttle: true, slowClutch: true }, 2);
+    assert.ok(run.car.travel > .3, `${id} drove ${run.car.travel} m`);
+  }
+});
 
 function stoppedTrafficScenario(vehicle, clearance) {
   const route = {
@@ -51,11 +82,60 @@ test('DAT rebound and camera strength reflect impact, and a hit does not trap th
   assert.ok(car.speed < 0);
   assert.ok(car.impact.strength > .5);
   assert.ok(!overlapsFootprint(carFootprint(car), bot.footprint));
+  const contact = { player: car.x, bot: bot.x };
   hold(run, { brake: true }, .5);
+  assert.ok(car.x < contact.player - .04 && bot.x > contact.bot + .04);
   assert.match(car.notice, /Xe chạm ô tô/);
   shiftDatGear(car, 'R', { brake: true });
   hold(run, { throttle: true }, 1.2);
   assert.ok(car.speed < 0 && !car.notice);
+});
+
+test('DAT oncoming traffic pulls right, then leaves room for a reversing player', () => {
+  const route = { ...DAT_ROUTES[0], objects: [], junctions: [], trafficPlan: [
+    { at: 50, vehicle: DAT_CARS[0], direction: -1, speed: 4, cruising: 8 },
+  ] };
+  const { car } = newDatRun(route);
+  const [bot] = car.datTraffic;
+  Object.assign(car, { x: 39, z: bot.z, yaw: -Math.PI / 2 });
+  for (let i = 0; i < 180; i++) advanceDatTraffic(route, car, car.x, STEP);
+  assert.ok(bot.z < car.z - .35);
+  assert.ok(bot.speed < 1);
+  const stoppedAt = bot.at;
+  for (let i = 0; i < 90; i++) {
+    car.x -= .025;
+    advanceDatTraffic(route, car, car.x, STEP);
+  }
+  assert.ok(stoppedAt - bot.at < 1);
+  assert.ok(!overlapsFootprint(carFootprint(car), bot.footprint));
+});
+
+test('DAT accepts F, I and D on the same continuous brake press', () => {
+  const run = newDatRun(DAT_ROUTES[0]);
+  const { car } = run;
+  const heldSpace = { brake: true };
+  toggleDatHandbrake(car, heldSpace);
+  advanceDat(run, heldSpace, STEP);
+  toggleDatEngine(car, heldSpace);
+  advanceDat(run, heldSpace, STEP);
+  assert.equal(requestDriveShift(car, 'D', heldSpace), null);
+  assert.equal(car.gear, 'D');
+  assert.equal(car.speed, 0);
+  assert.equal(car.notice, '');
+});
+
+test('DAT landscape keeps the bridge deck above water and supports a raised levee', () => {
+  const plains = DAT_ROUTES.find(route => route.scenery === 'plains');
+  const [bridge] = plains.bridges;
+  assert.ok(bridge.waterY < plains.heightAt(bridge.x, bridge.z));
+  for (const offset of [-18, 18]) {
+    const bank = datPoint(plains.main, bridge.at, offset);
+    assert.ok(plains.terrainAt(bank.x, bank.z) < bridge.waterY);
+  }
+  const levee = datPoint(plains.main, plains.leveeAt);
+  const field = datPoint(plains.main, plains.leveeAt, 18);
+  assert.ok(plains.heightAt(levee.x, levee.z) > plains.terrainAt(field.x, field.z) + 1);
+  assert.ok(plains.village);
 });
 
 test('DAT light bicycle contact leaves the rider upright, while a harder hit separates bike and rider', () => {
@@ -114,6 +194,61 @@ function drive(run, checkpoint = run.route.checkpoints.length) {
     advanceDat(run, { ...steerTo(car, aim), throttle: car.speed < safeSpeed, brake: car.speed > safeSpeed + .3 }, STEP);
   }
 }
+
+test('C1 delivery follows GPS through the route and requires a secured reverse park', () => {
+  const route = createDeliveryRoute();
+  const truck = VEHICLES.find(vehicle => vehicle.id === 'truck-c1');
+  const run = newDatRun(route, truck);
+  const { car } = run;
+  assert.notEqual(run.id, newDatRun(route, truck).id);
+  assert.ok(car.datTraffic.some(bot => bot.direction === 1 && bot.vehicle.kind === 'car'));
+  assert.ok(car.datTraffic.some(bot => bot.direction === -1 && bot.vehicle.kind === 'motorcycle'));
+  const trafficStart = car.datTraffic[0].at;
+  assert.equal(deliveryGuidance(run).direction, 'right');
+  drive(run);
+  assert.notEqual(car.datTraffic[0].at, trafficStart);
+  assert.ok(car.datTraffic.every(bot => !bot.footprint || bot.z < DELIVERY_APRON.top));
+  assert.equal(run.delivery.phase, 'parking');
+  assert.equal(run.completed, false);
+  assert.equal(deliveryGuidance(run).direction, 'reverse');
+
+  const pedals = { brake: true, clutch: 1 };
+  hold(run, pedals, 1.1);
+  shiftDatGear(car, 'R', pedals);
+  for (let tick = 0; tick < 20 / STEP && car.x > 209; tick++) {
+    advanceDat(run, { throttle: car.x > 210, brake: car.x <= 210, clutch: car.x <= 210 ? 1 : 0 }, STEP);
+    if (car.x <= 210 && Math.abs(car.speed) < .02) break;
+  }
+  assert.ok(run.delivery.reversedIn);
+  assert.equal(run.completed, false);
+  shiftDatGear(car, 'N', pedals);
+  toggleDatHandbrake(car, pedals);
+  hold(run, pedals, .2);
+  assert.equal(run.delivery.result?.score, 100);
+  assert.equal(run.completed, true);
+  assert.equal(run.savedMilestone, 0);
+});
+
+test('delivery refuses a shortcut and a truck outside the bay, then reports distinct deductions', () => {
+  const route = createDeliveryRoute();
+  const run = newDatRun(route, VEHICLES.find(vehicle => vehicle.id === 'truck-c1'));
+  const { car, delivery } = run;
+  const centerZ = (DELIVERY_BAY.top + DELIVERY_BAY.bottom) / 2;
+  Object.assign(car, { x: 209, z: centerZ, yaw: -Math.PI / 2 });
+  hold(run, {}, .1);
+  assert.equal(run.completed, false);
+  delivery.phase = 'parking';
+  hold(run, {}, .1);
+  assert.equal(run.completed, false);
+  Object.assign(delivery, { reversedIn: true, line: true, contact: true });
+  car.z = centerZ + 1.2;
+  hold(run, {}, .1);
+  assert.equal(run.completed, false);
+  car.z = centerZ + .6;
+  hold(run, {}, .1);
+  assert.equal(run.delivery.result?.score, 65);
+  assert.deepEqual(deliveryCategories(run.delivery.result).map(item => item.deduction), [0, 10, 10, 15]);
+});
 
 test('three short DAT routes complete and old journal entries still add up', () => {
   const data = new Map();

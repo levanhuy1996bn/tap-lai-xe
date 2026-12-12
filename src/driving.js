@@ -8,9 +8,9 @@ export const TIRES = DEFAULT_VEHICLE.tires;
 export const PENALTY = 5;
 export const BOUNDS = { left: -16, right: 19, top: -13.8, bottom: 13.8 };
 
-export function automaticGear(speedKmh, current = 1, upshiftAt = 24) {
+export function automaticGear(speedKmh, current = 1, upshiftAt = 24, downshiftAt = upshiftAt - 2) {
   if (speedKmh > upshiftAt) return 2;
-  if (speedKmh < upshiftAt - 2) return 1;
+  if (speedKmh < downshiftAt) return 1;
   return current;
 }
 
@@ -212,7 +212,7 @@ export function moveTowards(value, target, distance) {
   return value + Math.sign(target - value) * Math.min(Math.abs(target - value), distance);
 }
 
-const FORWARD_CREEP_SPEED = 9 / 3.6;
+const AUTOMATIC_CREEP_SPEED = 9 / 3.6;
 
 function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
   if (car.gear === 'P') return 0;
@@ -221,15 +221,14 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
   const driven = car.engineOn && direction !== 0;
   const coupling = driven ? manual?.coupling ?? 1 : 0;
   const speedLimit = Math.min(input.driveSpeed ?? car.course.driveSpeed ?? 4.2, manual?.gearSpeed ?? Infinity,
-    direction < 0 ? 2.35 : Infinity);
+    direction < 0 ? (manual ? 2.35 : AUTOMATIC_CREEP_SPEED) : Infinity);
   const speedInGear = car.speed * direction;
   const power = input.brake ? 0 : Math.max(0, Math.min(throttle * car.vehicle.acceleration, speedLimit - speedInGear));
   const resistance = .26 + coupling * (1 - throttle) * (.14 + .016 * Math.abs(car.speed));
   const coast = moveTowards(car.speed, 0, resistance * dt);
-  const creepForce = Math.max(.42, .85 + resistance - 16 * Math.max(0, grade));
-  const creep = !driven || manual || input.brake || input.throttle ? 0 : direction > 0
-    ? Math.min(Math.max(0, FORWARD_CREEP_SPEED - coast), creepForce * dt)
-    : speedInGear <= .65 ? .42 * (1 - throttle) * dt : 0;
+  const creepForce = Math.max(.42, .85 + resistance - 16 * Math.max(0, grade * direction));
+  const creep = !driven || manual || input.brake || input.throttle ? 0
+    : Math.min(Math.max(0, AUTOMATIC_CREEP_SPEED - coast * direction), creepForce * dt);
   const driveDelta = direction * coupling * (power * dt + creep);
   return moveTowards(coast + driveDelta - 9.81 * grade * dt, 0, brake * 8.5 * dt);
 }
@@ -248,8 +247,8 @@ function updateSteering(car, input, dt) {
   }
   const gap = target - car.steer;
   const gentle = input.touchSteering || (!steering && input.mobileControls);
-  const acceleration = gentle ? 2.1 : 3.4;
-  const maxRate = gentle ? .72 : steering ? .98 : 1.25;
+  const acceleration = steering ? (gentle ? 1.15 : 1.55) : gentle ? 1.65 : 2.75;
+  const maxRate = steering ? (gentle ? .44 : .57) : gentle ? .60 : 1.10;
   const goalRate = Math.sign(gap) * Math.min(maxRate, Math.sqrt(2 * acceleration * Math.abs(gap)));
   if (car.steerRate * gap <= 0) car.steerRate = 0;
   car.steerRate = moveTowards(car.steerRate, goalRate, dt * acceleration);
@@ -269,8 +268,9 @@ function moveVehicle(car, input, dt) {
   const manual = isManual(car.vehicle) ? manualPower(car, input, dt, grade, coastingSpeed) : null;
   const targetSpeed = input.brake || input.handbrake || car.gear === 'P' ? 0
     : manual ? manual.speed : (car.gear === 'N' || !car.engineOn) ? coastingSpeed
-    : driveDirection * (input.throttle ? (driveDirection > 0 ? input.driveSpeed ?? car.course.driveSpeed ?? 4.2 : 2.35)
-      : driveDirection > 0 ? FORWARD_CREEP_SPEED : .65) - grade * (input.throttle ? 5 : 11);
+    : driveDirection * (driveDirection < 0 ? input.reverseSpeed ?? AUTOMATIC_CREEP_SPEED
+      : input.throttle ? input.driveSpeed ?? car.course.driveSpeed ?? 4.2 : AUTOMATIC_CREEP_SPEED)
+        - grade * (input.throttle ? 5 : 11);
   const acceleration = input.brake || input.handbrake ? 7.8 : manual?.acceleration
     ?? (input.throttle && driveDirection > 0 ? car.vehicle.acceleration : 2.65);
   const gearDirection = driveDirection || Number(Boolean(manual) && car.gear !== 'N');

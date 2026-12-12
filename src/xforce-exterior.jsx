@@ -189,18 +189,18 @@ function FrontLights({ side, nose, signal }) {
   </>;
 }
 
-function RearLights({ side, tail, signal }) {
+function RearLights({ side, tail, signal, brake }) {
   const mirror = points => points.map(([x,y,z]) => [x*side,y,tail+z + Math.max(0, (x - .5) * .28)]);
   if (signal) return <Panel points={mirror([[.747,.902,-.082],[.775,.925,-.095],[.778,.836,-.075],[.753,.808,-.068]])}
     color="#ffb833" light />;
   return <>
-    <Panel points={mirror([[.214,1.011,.012],[.603,1.038,-.029],[.739,1.081,-.109],[.815,1.064,-.191],
-      [.795,.856,-.133],[.754,.799,-.093],[.715,.949,-.077],[.238,.969,.015]])} color="#511a22" gloss />
+    {!brake && <Panel points={mirror([[.214,1.011,.012],[.603,1.038,-.029],[.739,1.081,-.109],[.815,1.064,-.191],
+      [.795,.856,-.133],[.754,.799,-.093],[.715,.949,-.077],[.238,.969,.015]])} color="#511a22" gloss />}
     <Panel points={mirror([[.236,1.001,.017],[.592,1.027,-.025],[.742,1.066,-.109],[.783,1.046,-.163],
       [.772,.858,-.101],[.753,.837,-.085],[.749,1.014,-.102],[.605,1.000,-.019],[.248,.978,.019]])}
-      color="#eb5660" light />
-    <RoundedPart position={[side*.581,.419,tail-.066]} size={[.180,.034,.037]} radius={.009}
-      rotation-y={side*.32} color="#ae363a" />
+      color={brake ? '#ff2028' : '#eb5660'} light />
+    {!brake && <RoundedPart position={[side*.581,.419,tail-.066]} size={[.180,.034,.037]} radius={.009}
+      rotation-y={side*.32} color="#ae363a" />}
   </>;
 }
 
@@ -343,6 +343,12 @@ export const XforceExterior = memo(function XforceExterior({ vehicle, frontWheel
     <RoundedPart position={[0,1.553,.559]} size={[1.264,.059,.422]} radius={.027}
       rotation-x={.10} color={roof} metalness={.27} />
     <RoundedPart position={[0,1.527,.787]} size={[.341,.020,.027]} radius={.008} color="#aa3740" />
+    <group name="brake-lamps" visible={false} ref={node => { signals.current.brake = node; }}>
+      {[-1, 1].map(side => <RearLights key={side} side={side} tail={tail + .006} brake />)}
+      <mesh position={[0, 1.527, .803]}>
+        <boxGeometry args={[.341, .020, .01]} /><meshBasicMaterial color="#ff2028" toneMapped={false} />
+      </mesh>
+    </group>
     <RoundedPart position={[0,1.681,.067]} size={[.094,.061,.188]} radius={.026} rotation-x={-.11} color={roof} />
     <Grille nose={nose} />
     <RoundedPart position={[0,.451,tail-.104]} size={[1.50,.180,.219]} radius={.057} color="#272b31" />

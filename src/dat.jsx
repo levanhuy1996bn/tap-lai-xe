@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, CircleAlert, Clock3, Flag, Maximize, Minimize, Mountain, Settings, Trees } from 'lucide-react';
-import { datRpc, useProgress } from './account.jsx';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, CircleAlert, Clock3, Flag, Maximize, Minimize, Mountain, Settings, Trees } from 'lucide-react';
+import { datRpc, deliveryRpc, useProgress } from './account.jsx';
 import {
   advanceDat, datHistory, DAT_LONG_ROUTE, DAT_ROUTES, DAT_SAVE_INTERVAL, DAT_TARGETS, formatDatDistance as distance, newDatRun,
-  generateDatRoute,
+  createDeliveryRoute, generateDatExploration, generateDatRoute,
 } from './dat.js';
+import { DELIVERY_BAY, deliveryCategories, deliveryGuidance } from './dat-delivery.js';
+import { pendingDeliveryReceipts, saveDeliveryReceipt } from './dat-delivery-journal.js';
 import { loadDrivingSettings, saveDrivingSettings } from './driving-settings.js';
 import { DAT_WEATHER, datDayPart, datHour, datTimestamp } from './dat-clock.js';
 import { isManual } from './manual-driving.js';
@@ -14,7 +16,7 @@ import { DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsF
 import DrivingSettingsPanel from './driving-settings-panel.jsx';
 import { MANUAL_QUALIFICATION_HOME } from './qualification.js';
 import { Simulator } from './simulator.jsx';
-import { DAT_REGISTERED_VEHICLES, DAT_TRAINING_VEHICLES, DEFAULT_VEHICLE } from './vehicles.js';
+import { DAT_EXPLORATION_VEHICLES, DAT_REGISTERED_VEHICLES, DAT_TRAINING_VEHICLES, DEFAULT_VEHICLE } from './vehicles.js';
 
 const ICONS = { city: Building2, highlands: Mountain, plains: Trees };
 const DATE = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -26,43 +28,104 @@ const SIM_TIME = new Intl.DateTimeFormat('vi-VN', {
 });
 const elapsed = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const DEFAULT_INPUT = { throttle: false, brake: false, left: false, right: false, clutch: 0, slowClutch: false };
-function DatMap({ run }) {
+const MAP_SCALE = 1.65;
+const MAP_WIDTH = 264;
+const MAP_HEIGHT = 176;
+
+function DatMap({ route, x, z, yaw }) {
   const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas.getContext('2d');
-    const { left, right, top, bottom } = run.route.bounds;
-    const zoom = Math.min((canvas.width - 20) / (right - left), (canvas.height - 16) / (bottom - top));
-    const x = value => (value - (left + right) / 2) * zoom + canvas.width / 2;
-    const y = value => (value - (top + bottom) / 2) * zoom + canvas.height / 2;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    function trace({ points }, color, width) {
+  const roads = useMemo(() => {
+    const { left, right, top, bottom } = route.bounds;
+    const layer = document.createElement('canvas');
+    layer.width = Math.ceil((right - left) * MAP_SCALE);
+    layer.height = Math.ceil((bottom - top) * MAP_SCALE);
+    const ctx = layer.getContext('2d');
+    ctx.setTransform(MAP_SCALE, 0, 0, MAP_SCALE, -left * MAP_SCALE, -top * MAP_SCALE);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    function trace(road, color, width) {
       ctx.beginPath();
-      for (const [i, point] of points.entries()) {
-        if (i) ctx.lineTo(x(point.x), y(point.z));
-        else ctx.moveTo(x(point.x), y(point.z));
-      }
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.moveTo(road.points[0].x, road.points[0].z);
+      for (const point of road.points) ctx.lineTo(point.x, point.z);
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.stroke();
     }
-    run.route.sideRoads.forEach(branch => trace(branch, '#a9b8a0', 4));
-    trace(run.route.main, '#476957', 7);
+    for (const branch of route.sideRoads) trace(branch, branch.kind === 'trail' ? '#b59b71' : '#81918a', branch.width * 2);
+    trace(route.main, '#cddbd5', 8);
+    if (route.delivery) {
+      const { left, right, top, bottom } = DELIVERY_BAY;
+      ctx.fillStyle = '#e7bc55';
+      ctx.fillRect(left, top, right - left, bottom - top);
+    }
+    return layer;
+  }, [route]);
+  useEffect(() => {
+    const ctx = ref.current.getContext('2d');
+    const { left, top } = route.bounds;
+    const anchorX = MAP_WIDTH / 2, anchorY = MAP_HEIGHT / 2;
+    ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+    ctx.drawImage(roads, anchorX - (x - left) * MAP_SCALE, anchorY - (z - top) * MAP_SCALE);
+    ctx.save();
+    ctx.translate(anchorX, anchorY);
+    ctx.rotate(-yaw);
     ctx.beginPath();
-    ctx.arc(x(run.car.x), y(run.car.z), 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#f4d06b';
-    ctx.fill();
-    ctx.strokeStyle = '#21392d';
+    ctx.moveTo(0, -12);
+    ctx.lineTo(7, 7);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(-7, 7);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd46e';
+    ctx.strokeStyle = '#192b25';
     ctx.lineWidth = 2;
+    ctx.fill();
     ctx.stroke();
-  });
-  return <canvas ref={ref} className="dat-map" width="400" height="130" aria-label="Sơ đồ tuyến DAT và vị trí xe" role="img" />;
+    ctx.restore();
+    ctx.fillStyle = '#e7f2ed';
+    ctx.font = 'bold 15px system-ui';
+    ctx.fillText('B', MAP_WIDTH - 24, 23);
+  }, [roads, route, x, z, yaw]);
+  return <canvas ref={ref} className="dat-map" width={MAP_WIDTH} height={MAP_HEIGHT}
+    aria-label="Bản đồ nhỏ DAT, hướng bắc ở phía trên" role="img" />;
 }
 
-function DatDrive({ run, onExit, weather, setWeather }) {
+const DELIVERY_ARROWS = { right: ArrowRight, left: ArrowLeft, straight: ArrowUp, reverse: ArrowDown, return: ArrowLeft };
+
+function DeliveryGps({ run }) {
+  const guidance = deliveryGuidance(run);
+  const Arrow = DELIVERY_ARROWS[guidance.direction];
+  return <aside className="delivery-gps" aria-label="GPS giao hàng">
+    <Arrow size={24} aria-hidden="true" />
+    <div><strong>{guidance.text}</strong>
+      <span>{guidance.metres === null ? 'Chợ ven sông' : `${distance(guidance.metres)} · Chợ ven sông`}</span></div>
+  </aside>;
+}
+
+function DeliveryScore({ result }) {
+  return <ul className="delivery-score">
+      {deliveryCategories(result).map(({ label, deduction }) => <li key={label}>
+        <span>{label}</span><strong>{deduction ? `−${deduction}` : 'Đạt'}</strong>
+      </li>)}
+    </ul>;
+}
+
+function DeliveryResult({ result, save, retry, onExit }) {
+  return <>
+    <h2>Đã giao hàng · {result.score}/100</h2>
+    <DeliveryScore result={result} />
+    <p>{save?.saved ? 'Đã lưu vào nhật ký giao hàng.'
+      : save?.migrationMissing ? 'Supabase cần cập nhật để nhận phiếu.'
+      : save ? 'Chưa gửi được phiếu lên Supabase.' : 'Đang lưu phiếu kết quả…'}</p>
+    {save?.queued && <p>Phiếu đã lưu tạm trên thiết bị. Mở nhật ký để gửi lại.</p>}
+    {save && !save.saved && !save.queued && <p>Hãy thử gửi lại trước khi rời màn này.</p>}
+    {save && !save.saved && <button type="button" className="button button-light" onClick={retry}>Thử lưu lại</button>}
+    <button type="button" className="button exam-primary" onClick={() => onExit()}>Về danh sách chặng</button>
+  </>;
+}
+
+function DatDrive({ run, onExit, weather, setWeather, userId }) {
   const { car, route } = run;
+  const localTrip = Boolean(route.exploration || route.delivery);
   const manual = isManual(car.vehicle);
   const nextTransmission = manual ? 'automatic' : 'manual';
   const [view, setView] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches ? 'chase' : 'driver');
@@ -88,6 +151,7 @@ function DatDrive({ run, onExit, weather, setWeather }) {
   const [pausing, setPausing] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [deliverySave, setDeliverySave] = useState(null);
   const saving = useRef(null);
   const saveFailed = useRef(false);
   const paused = useRef(false);
@@ -98,6 +162,17 @@ function DatDrive({ run, onExit, weather, setWeather }) {
   const held = useRef(new Map());
   const compact = touchLayout && expanded;
   const [portrait, setPortrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
+  const deliveryResult = run.delivery?.result;
+  const saveDelivery = useCallback(async () => {
+    if (!deliveryResult || !userId) return;
+    setDeliverySave(null);
+    const { line_crossed, misaligned, collision } = deliveryResult;
+    setDeliverySave(await saveDeliveryReceipt({
+      p_user: userId, p_trip: run.id, p_seconds: Math.min(86400, Math.max(1, Math.round(run.elapsed))),
+      p_line_crossed: line_crossed, p_misaligned: misaligned, p_collision: collision,
+    }));
+  }, [deliveryResult, userId, run]);
+  useEffect(() => { void saveDelivery(); }, [saveDelivery]);
   const syncInputs = useCallback(() => {
     const active = new Set(held.current.values());
     inputs.current = {
@@ -163,6 +238,7 @@ function DatDrive({ run, onExit, weather, setWeather }) {
       event.preventDefault();
       if (pedal) updateControl(event.code, pedal, true);
       else if (!event.repeat) {
+        syncInputs();
         if (gear) changeGear(gear);
         if (signal) toggleSignal(signal);
         if (action === 'engine') changeEngine();
@@ -173,15 +249,15 @@ function DatDrive({ run, onExit, weather, setWeather }) {
       }
     }
     function keyup(event) { updateControl(event.code, null, false); }
-    window.addEventListener('keydown', keydown);
-    window.addEventListener('keyup', keyup);
+    window.addEventListener('keydown', keydown, true);
+    window.addEventListener('keyup', keyup, true);
     window.addEventListener('blur', clear);
     return () => {
-      window.removeEventListener('keydown', keydown);
-      window.removeEventListener('keyup', keyup);
+      window.removeEventListener('keydown', keydown, true);
+      window.removeEventListener('keyup', keyup, true);
       window.removeEventListener('blur', clear);
     };
-  }, [car, changeEngine, changeGear, changeHandbrake, clear, manual, toggleBelt, toggleHazards, toggleSignal, updateControl]);
+  }, [car, changeEngine, changeGear, changeHandbrake, clear, manual, syncInputs, toggleBelt, toggleHazards, toggleSignal, updateControl]);
   const toggleExpanded = useCallback(() => {
     clear();
     setExpanded(current => !current);
@@ -241,15 +317,15 @@ function DatDrive({ run, onExit, weather, setWeather }) {
 
   const report = useCallback(() => {
     const target = (run.completed ? Math.ceil : Math.floor)(run.checkpoint / DAT_SAVE_INTERVAL);
-    if (run.savedMilestone < target && !saveFailed.current) void saveMilestones();
+    if (!localTrip && run.savedMilestone < target && !saveFailed.current) void saveMilestones();
     render(value => value + 1);
-  }, [run, saveMilestones]);
+  }, [run, localTrip, saveMilestones]);
 
   async function pauseTrip(targetTransmission) {
     paused.current = true;
     setPausing(true);
     const target = Math.floor(run.checkpoint / DAT_SAVE_INTERVAL);
-    if (run.savedMilestone >= target || await saveMilestones()) onExit(targetTransmission);
+    if (localTrip || run.savedMilestone >= target || await saveMilestones()) onExit(targetTransmission);
     else {
       paused.current = false;
       setPausing(false);
@@ -261,18 +337,18 @@ function DatDrive({ run, onExit, weather, setWeather }) {
     ? 'Phố ven sông' : sector?.route.title;
   const clock = new Date(datTimestamp(car));
   const switchTrip = run.completed ? null : <button type="button" className="button button-light" disabled={pausing}
-    onClick={() => { settingsDialog.current.close(); void pauseTrip(nextTransmission); }}>
-    Đổi sang {TRANSMISSIONS[nextTransmission]}
+    onClick={() => { settingsDialog.current.close(); void pauseTrip(localTrip ? undefined : nextTransmission); }}>
+    {localTrip ? 'Thoát chuyến' : `Đổi sang ${TRANSMISSIONS[nextTransmission]}`}
   </button>;
 
   return <main className="shell dat-shell">
     <header className="intro">
       <div><h1>{route.title}<span>.</span></h1><p>{route.detail}</p></div>
       <div className="dat-run-actions">
-        {switchTrip}
+        {!localTrip && switchTrip}
         <button type="button" className="button button-light" onClick={() => run.completed ? onExit() : void pauseTrip()}
-          disabled={pausing || (run.completed && !receipt)}><ArrowLeft size={16} />
-          {pausing ? 'Đang lưu…' : run.completed ? 'Về nhật ký DAT' : 'Lưu và dừng'}
+          disabled={pausing || (run.completed && !localTrip && !receipt)}><ArrowLeft size={16} />
+          {localTrip ? 'Thoát chuyến' : pausing ? 'Đang lưu…' : run.completed ? 'Về nhật ký DAT' : 'Lưu và dừng'}
         </button>
       </div>
     </header>
@@ -306,20 +382,24 @@ function DatDrive({ run, onExit, weather, setWeather }) {
         <Simulator course={car.course} session={session} inputs={inputs} view={view} signal={signal} hazards={hazards} belt={belt}
           vehicle={car.vehicle} onFrame={report} mirrorRefs={mirrorRefs} settings={settings} handbrake={car.handbrake}
           datRoute={route} stepExam={step} />
-        <DriveMirrors view={view} settings={settings} xforce={car.vehicle.id === 'xforce'} mirrorRefs={mirrorRefs} />
+        <DriveMirrors view={view} settings={settings} xforce={car.vehicle.id === 'xforce'}
+          truck={car.vehicle.commercial || car.vehicle.licence === 'C1'} mirrorRefs={mirrorRefs} />
         <DriveHud car={car} signal={signal} hazards={hazards} onSignal={toggleSignal} onHazards={toggleHazards} />
+        {!run.completed && <DatMap route={route} x={car.x} z={car.z} yaw={car.yaw} />}
+        {run.delivery && !run.completed && <DeliveryGps run={run} />}
         {!run.completed && (saveError || car.notice) && <div className="notice" role="status"><CircleAlert size={16} />{saveError || car.notice}</div>}
         {run.completed && <div className="exam-ready"><div className="exam-result" role="status">
-          <h2>Đã hoàn thành chặng DAT</h2>
-          {receipt ? <>
+          {run.delivery ? <DeliveryResult result={deliveryResult} save={deliverySave} retry={saveDelivery} onExit={onExit} /> : <>
+          <h2>{route.exploration ? 'Đã đến cuối bản đồ' : 'Đã hoàn thành chặng DAT'}</h2>
+          {route.exploration ? <button type="button" className="button exam-primary" onClick={() => onExit()}>Về trang chọn xe</button> : receipt ? <>
             <p>Supabase đã cộng {distance(receipt.credited_metres)} · {elapsed(receipt.seconds)}</p>
             <button type="button" className="button exam-primary" onClick={() => onExit()}>Xem nhật ký DAT</button>
           </> : saveError ? <button type="button" className="button exam-primary" onClick={saveMilestones}>Thử lưu lại</button>
-            : <p>Đang chờ Supabase xác nhận…</p>}
+            : <p>Đang chờ Supabase xác nhận…</p>}</>}
         </div></div>}
       </div>
       <DriveControls key={(portrait ? 'portrait' : 'landscape') + (compact ? '-compact' : '')} car={car} settings={settings} touchLayout={touchLayout} compact={compact} onInput={(action, down) => updateControl(action, action, down)}
-        onSteer={value => { wheel.current = value; syncInputs(); }} clutchPosition={clutchPosition}
+        onSteer={value => { wheel.current = value; syncInputs(); }} clutchPosition={clutchPosition} clutchHeld={inputs.current.clutch === 1}
         onClutchPosition={position => {
           setClutchPosition(position);
           clutchPositionRef.current = position / 100;
@@ -329,11 +409,13 @@ function DatDrive({ run, onExit, weather, setWeather }) {
         signal={signal} onSignal={toggleSignal} belt={belt} onBelt={toggleBelt} hazards={hazards} onHazards={toggleHazards} />
     </section>
     <section className="card dat-drive-notes" aria-labelledby="dat-drive-help">
-      <div><DatMap run={run} /><progress max={route.metres} value={metres} aria-label="Tiến độ chặng DAT" /></div>
+      <div><progress max={route.metres} value={metres} aria-label="Tiến độ chặng DAT" /></div>
       <div>
         <h2 id="dat-drive-help">Hướng dẫn chạy chặng</h2>
         <p>Giữ phanh chân{manual ? ' và đạp hết côn' : ''}, bấm <strong>Máy</strong> (<kbd>I</kbd>), vào số rồi hạ phanh tay.</p>
-        <p>Đi theo tuyến chính đến vạch kết thúc. Nếu rẽ nhánh, quay lại đúng điểm đã rời tuyến để tiếp tục ghi nhận.</p>
+        <p>{route.delivery ? 'Đi theo GPS đến vạch căn lùi. Lùi vào ô viền vàng, dừng hẳn, về N rồi kéo phanh tay.'
+          : route.exploration ? 'Bạn có thể rẽ nhánh để khám phá. Phiên này không cộng km DAT hạng B.'
+          : 'Đi theo tuyến chính đến vạch kết thúc. Nếu rẽ nhánh, quay lại đúng điểm đã rời tuyến để tiếp tục ghi nhận.'}</p>
         <p>{manual ? <>Giữ <kbd>C</kbd> để đạp côn trước khi chuyển số. <kbd>Shift+1</kbd> · <kbd>Shift+2</kbd> · <kbd>3–5</kbd> Số tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>I</kbd> Nổ máy</>
           : <><kbd>D</kbd> Tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>P</kbd> Đỗ</>}</p>
         {saveError && <p className="dat-control-notice" role="alert">{saveError}{!run.completed && <> <button
@@ -366,13 +448,18 @@ function DatTripList({ trips }) {
 }
 
 export default function Dat() {
-  const { records } = useProgress();
+  const { records, user } = useProgress();
+  const userId = user?.id;
   const [run, setRun] = useState(null);
   const [vehicleId, setVehicleId] = useState(null);
   const [remote, setRemote] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [weather, setWeather] = useState('clear');
+  const [explorationVehicle, setExplorationVehicle] = useState(DEFAULT_VEHICLE.id);
+  const [deliveryHistory, setDeliveryHistory] = useState(null);
+  const [deliveryError, setDeliveryError] = useState('');
+  const [deliveryLoading, setDeliveryLoading] = useState(false);
   const legacy = datHistory(records);
   const swapAvailable = hasVehicleChoices(remote);
   const vehicle = vehicleFor(vehicleId ?? remote?.active?.vehicle_id) ?? DEFAULT_VEHICLE;
@@ -397,6 +484,38 @@ export default function Dat() {
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const refreshDeliveries = useCallback(async () => {
+    if (!userId) return;
+    setDeliveryLoading(true);
+    setDeliveryError('');
+    try {
+      const pending = pendingDeliveryReceipts(userId);
+      const synced = await Promise.all(pending.map(saveDeliveryReceipt));
+      setDeliveryHistory(await deliveryRpc('history'));
+      if (synced.some(receipt => !receipt.saved)) setDeliveryError('Còn phiếu giao hàng chờ đồng bộ.');
+    } catch (error) {
+      setDeliveryError(['PGRST202', '42883'].includes(error?.code)
+        ? 'Cần cập nhật Supabase để mở nhật ký giao hàng.'
+        : 'Chưa tải được nhật ký giao hàng.');
+    } finally {
+      setDeliveryLoading(false);
+    }
+  }, [userId]);
+  useEffect(() => { void refreshDeliveries(); }, [refreshDeliveries]);
+
+  function openExploration() {
+    const model = DAT_EXPLORATION_VEHICLES.find(vehicle => vehicle.id === explorationVehicle);
+    const seed = Array.from(crypto.getRandomValues(new Uint32Array(2)), word => word.toString(36)).join('-');
+    setRun(newDatRun(generateDatExploration(seed), model));
+    window.scrollTo(0, 0);
+  }
+
+  function openDelivery() {
+    const truck = DAT_EXPLORATION_VEHICLES.find(vehicle => vehicle.licence === 'C1');
+    setRun(newDatRun(createDeliveryRoute(), truck));
+    window.scrollTo(0, 0);
+  }
 
   function chooseTransmission(mode) {
     if (mode === transmission) return;
@@ -427,11 +546,12 @@ export default function Dat() {
     }
   }
 
-  if (run) return <DatDrive key={run.id} run={run} weather={weather} setWeather={setWeather}
+  if (run) return <DatDrive key={run.id} run={run} weather={weather} setWeather={setWeather} userId={userId}
     onExit={mode => {
       if (mode) chooseTransmission(mode);
       setRun(null);
-      void refresh();
+      if (run.delivery?.result) void refreshDeliveries();
+      if (!run.route.exploration && !run.route.delivery) void refresh();
       window.scrollTo(0, 0);
     }} />;
 
@@ -489,6 +609,37 @@ export default function Dat() {
         </li>;
       })}
     </ul>
+    <section className="card dat-history dat-explore" aria-labelledby="dat-explore-title">
+      <div><h2 id="dat-explore-title">Khám phá liên vùng</h2>
+        <p>Bản đồ mới mỗi chuyến · Khoảng 4 km · Có xe tải C1 và đầu kéo container.</p>
+        <p>Chạy thử tự do, không cộng km DAT hạng B.</p></div>
+      <label className="dat-picker">Xe khám phá
+        <select value={explorationVehicle} onChange={event => setExplorationVehicle(event.target.value)}>
+          {DAT_EXPLORATION_VEHICLES.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
+        </select>
+      </label>
+      <button type="button" className="button exam-primary" onClick={openExploration}>Lái khám phá <ArrowRight size={16} /></button>
+    </section>
+    <section className="card dat-history dat-explore" aria-labelledby="dat-delivery-title">
+      <div><h2 id="dat-delivery-title">Giao hàng C1</h2>
+        <p>Lái xe tải từ kho ra chợ theo GPS. Lùi vào ô giao hàng để nhận điểm chuyến.</p></div>
+      <button type="button" className="button exam-primary" onClick={openDelivery}>Nhận chuyến <ArrowRight size={16} /></button>
+    </section>
+    <section className="card dat-history" aria-labelledby="delivery-history-title">
+      <div className="dat-history-heading">
+        <h2 id="delivery-history-title">Nhật ký giao hàng C1</h2>
+        <button type="button" className="button button-light" disabled={deliveryLoading} onClick={refreshDeliveries}>Tải lại</button>
+      </div>
+      {deliveryError && <p role="status">{deliveryError}</p>}
+      {deliveryLoading && <p role="status">Đang tải phiếu giao hàng…</p>}
+      {deliveryHistory?.length ? <div className="delivery-journal">
+        {deliveryHistory.map(result => <details key={result.trip_id}>
+          <summary><span>Kho → Chợ ven sông <small>{DATE.format(new Date(result.completed_at))} · {elapsed(result.seconds)}</small></span>
+            <strong>{result.score}/100</strong></summary>
+          <DeliveryScore result={result} />
+        </details>)}
+      </div> : deliveryHistory && !deliveryError && <p>Chưa có chuyến giao hàng đã lưu.</p>}
+    </section>
     <section className="card dat-history" aria-labelledby="dat-history-title">
       <div className="dat-history-heading"><h2 id="dat-history-title">Nhật ký DAT</h2>
         {remote && <strong>{distance(remote.automatic + remote.manual)}</strong>}

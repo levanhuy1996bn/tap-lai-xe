@@ -13,6 +13,9 @@ test('turn signals, steering, and gear shortcuts are unambiguous on both transmi
     assert.deepEqual(press('Numpad2', manual), { signal: 'right' });
     assert.deepEqual(press('ArrowLeft', manual), { pedal: 'left' });
     assert.deepEqual(press('ArrowRight', manual), { pedal: 'right' });
+    assert.deepEqual(press('ArrowDown', manual), {});
+    assert.deepEqual(press('Space', manual), { pedal: 'brake' });
+    assert.deepEqual(press('KeyS', manual), { pedal: 'brake' });
     assert.deepEqual(press('KeyA', manual), {});
   }
   for (const gear of ['P', 'R', 'N', 'D']) assert.deepEqual(press('Key' + gear), { gear });
@@ -59,8 +62,8 @@ test('cold starts and automatic direction changes require the foot brake', () =>
   assert.equal(car.gear, 'R');
 });
 
-test('automatic D creeps up to 9 km/h after both brakes are released', () => {
-  for (const progressivePedals of [false, true]) {
+test('automatic gears creep up to 9 km/h after both brakes are released', () => {
+  for (const [gear, direction, progressivePedals] of [['D', 1, false], ['D', 1, true], ['R', -1, false], ['R', -1, true]]) {
     const car = coldStart(newSession({ start: { x: 0, z: 0, yaw: 0 }, lines: [], heightAt: () => 0 },
       { left: -100, right: 100, top: -100, bottom: 100 }));
     const drive = (brake, brakePressure) => {
@@ -70,13 +73,13 @@ test('automatic D creeps up to 9 km/h after both brakes are released', () => {
     };
     const brake = { brake: true };
     toggleDriveEngine(car, brake);
-    requestDriveShift(car, 'D', brake);
+    requestDriveShift(car, gear, brake);
     drive(false, 0);
     assert.equal(car.speed, 0);
     toggleDriveHandbrake(car, brake);
     drive(true, 1);
     assert.equal(car.speed, 0);
     drive(false, 0);
-    assert.equal(car.speed * 3.6, 9);
+    assert.equal(car.speed * direction * 3.6, 9);
   }
 });

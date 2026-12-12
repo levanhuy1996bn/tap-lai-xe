@@ -94,6 +94,8 @@ test('digital steering starts gently, reaches full lock when held, and eases bac
   step(12);
   assert.ok(car.steer - shortPress > shortPress * 2);
   step(120);
+  assert.ok(car.steer < car.vehicle.steerLimit);
+  step(60);
   assert.equal(car.steer, car.vehicle.steerLimit);
 
   step(12, { progressiveSteering: true, steeringReturn: false });

@@ -25,7 +25,7 @@ export function assessStop(state, course, sample) {
     if (gap > STOP_TOLERANCE + ROUNDING) {
       fault(state, 'Dừng xe chưa đúng vị trí · Dừng trước vạch quá 50 cm', 5, 'stop-early', sample);
     } else if (gap < -ROUNDING) {
-      fault(state, 'Dừng xe chưa đúng vị trí · Dừng quá vạch', hill ? 0 : 5, hill ? 'hill-overrun' : 'stop-overrun', sample);
+      fault(state, 'Dừng xe quá vị trí', hill ? 0 : 5, hill ? 'hill-overrun' : 'stop-overrun', sample);
     } else {
       state.events.push({ kind: 'received', label: 'Đã nhận bài · Dừng đúng vị trí', audio: 'received' });
     }

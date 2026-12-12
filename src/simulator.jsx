@@ -236,7 +236,9 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
     const lit = period != null && (performance.now() - period) % 760 < 380;
     signals.current.left.visible = lit && (hazards != null || signal?.direction === 'left');
     signals.current.right.visible = lit && (hazards != null || signal?.direction === 'right');
+    if (signals.current.brake) signals.current.brake.visible = Boolean(control.brake) && !car.done;
     const driver = view === 'driver';
+    camera.near = driver || view === 'cabin' ? .045 : .38;
     const cabinView = vehicle.cabinView;
     const cabin = view === 'cabin' && (vehicle.id === 'xforce' || cabinView);
     if (driver || cabin) {
@@ -262,31 +264,36 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
       camera.position.set(eye.x, ground + 2.35, eye.z);
       camera.lookAt(target.x, ground + .78, target.z);
     } else if (view === 'chase' || view === 'side') {
-      const eye = view === 'side' ? worldPoint(car, 6.3, 3.6) : worldPoint(car, 0, 6.8);
-      const focus = worldPoint(car, 0, -3.6);
+      const closeYardView = fullYard && view === 'chase';
+      const longBody = datRoute ? Math.max(0, vehicle.body.rear - 2)
+        : closeYardView ? Math.max(0, vehicle.body.rear - 2.5) * .65 : 0;
+      const chaseDistance = closeYardView ? 5.55 : 6.8;
+      const eye = view === 'side' ? worldPoint(car, 6.3 + longBody, 3.6 + longBody * .6) : worldPoint(car, 0, chaseDistance + longBody);
+      const focus = worldPoint(car, 0, -3.6 + longBody * .42);
       if (!fullYard && !road && !datRoute) {
         eye.x = THREE.MathUtils.clamp(eye.x, BOUNDS.left + 0.25, BOUNDS.right - 0.25);
         eye.z = THREE.MathUtils.clamp(eye.z, BOUNDS.top + 0.25, BOUNDS.bottom - 0.25);
       }
-      const close = 1 - Math.min(1, Math.hypot(eye.x - car.x, eye.z - car.z) / 6.8);
-      camera.fov = (size.width / size.height < 1.25 ? 65 : 54) + close * 9;
+      const close = 1 - Math.min(1, Math.hypot(eye.x - car.x, eye.z - car.z) / chaseDistance);
+      const portrait = size.width / size.height < 1.25;
+      camera.fov = (portrait ? 65 : 54) - (closeYardView ? 6 : 0) + close * 9;
       camera.up.set(0, 1, 0);
-      camera.position.set(eye.x, Math.max(ground, heightAt(eye.x, eye.z)) + 3.35 + close * 1.7, eye.z);
+      camera.position.set(eye.x, Math.max(ground, heightAt(eye.x, eye.z)) + (closeYardView ? 3.95 : 3.35) + close * 1.7 + longBody * .48, eye.z);
       camera.lookAt(focus.x, ground + 0.35, focus.z);
     } else {
-      camera.fov = size.width / size.height < 1.25 ? 53 : 44;
-      camera.up.set(0, 0, -1);
-      const cameraGround = datRoute ? ground : 0;
-      const parkingTour = tour && ['vertical', 'parallel'].includes(car.course.id);
-      const focus = fullYard || road || datRoute ? worldPoint(car, parkingTour ? 10 : 0, -8) : car.course.focus;
-      camera.position.set(car.x + THREE.MathUtils.clamp((focus.x - car.x) / 2, -6, 6),
-        cameraGround + (tour ? 39 : fullYard || road || datRoute ? 30 : car.course.finish ? 23 : 18), (car.z + focus.z) / 2);
-      camera.lookAt(camera.position.x, cameraGround, camera.position.z);
+      const portrait = size.width / size.height < 1.25;
+      const focus = worldPoint(car, 0, fullYard ? -7.1 : -6.5);
+      const eye = worldPoint(car, 0, fullYard ? 6.8 : -.7);
+      const cameraGround = datRoute || fullYard ? ground : 0;
+      camera.fov = fullYard ? (portrait ? 52 : 46) : (portrait ? 51 : 45);
+      camera.up.set(-Math.sin(car.yaw), 0, -Math.cos(car.yaw));
+      camera.position.set(eye.x, cameraGround + (fullYard ? 24.5 : road || datRoute ? 27.5 : car.course.finish ? 22 : 18), eye.z);
+      camera.lookAt(focus.x, cameraGround, focus.z);
     }
     const shake = cameraImpact.current;
     if (shake.car !== car) Object.assign(shake, { car, event: null, time: 1 });
     if (car.impact && shake.event !== car.impact) Object.assign(shake, { event: car.impact, time: 0 });
-    if (!reducedMotion && shake.time < 0.48) {
+    if (!reducedMotion && view !== 'overhead' && shake.time < 0.48) {
       const hardHit = shake.event.kind === 'collision';
       const strength = (shake.event.strength ?? (hardHit ? 1 : 0.52)) * Math.pow(1 - shake.time / 0.48, 2);
       const wave = shake.time * 51;
@@ -359,7 +366,8 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
     lastReport.current += delta;
     if (lastReport.current >= 0.08) {
       lastReport.current = 0;
-      onFrame({ ...car, score: score(car), step: lessonStep(car), faults: car.faults.slice() });
+      onFrame({ ...car, score: score(car), step: lessonStep(car), faults: car.faults.slice(),
+        pedalInputs: { throttle: Boolean(control.throttle), brake: Boolean(control.brake) } });
     }
   }, 1);
 

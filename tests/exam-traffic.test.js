@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceExam, advanceExamClock, examSignal, newExam, startExam } from '../src/driving-exam.js';
-import { EXAM_ROUTE, OTHER_CLASS_ROADS, pathPoint } from '../src/exam-layout.js';
+import { EXAM_ROUTE, examProfile, pathPoint, pointDistance, toWorld } from '../src/exam-layout.js';
 import { advanceExamTraffic, newExamTraffic, trafficSnapshot } from '../src/exam-traffic.js';
 
 const dt = 1 / 120;
@@ -59,16 +59,38 @@ test('bots wait for the player to leave and each completes all 11 exercises', ()
   assert.deepEqual(player.journal, []);
 });
 
-test('both parking exercises have three separate bays and the other classes have distinct branches', () => {
-  const parking = EXAM_ROUTE.filter(stage => stage.bays);
-  assert.deepEqual(parking.map(stage => stage.course.id), ['ghep-doc', 'ghep-ngang']);
-  for (const stage of parking) {
-    assert.deepEqual(stage.bays.map(bay => bay.bay), [1, 2, 3]);
-    assert.ok(stage.bays.every((bay, index) => !index || stage.bays[index - 1].zone.right < bay.zone.left));
-    assert.ok(stage.bays.every(bay => stage.entry < bay.zone.left && stage.exit > bay.staging.x));
+test('vertical parking has two separate B sites and one C1 site', () => {
+  const routes = [examProfile({ licence: 'B' }, 1).route, examProfile({ licence: 'B' }, 2).route,
+    examProfile({ licence: 'C1' }).route];
+  const sites = routes.map(route => route.find(stage => stage.site));
+  const [b1, , c1] = sites;
+  assert.ok(b1.frame.x < c1.frame.x / examProfile({ licence: 'C1' }).scale);
+  for (const [index, stage] of sites.entries()) {
+    const route = routes[index];
+    const exit = route[route.indexOf(stage) + 1];
+    assert.ok(stage.returnThroughEntry);
+    const { left, right, top, bottom } = stage.bays[0].zone;
+    const mouth = pathPoint(stage, 0);
+    const bay = toWorld(stage.frame, (left + right) / 2, (top + bottom) / 2);
+    const across = (bay.z - mouth.z) * Math.cos(mouth.angle) - (bay.x - mouth.x) * Math.sin(mouth.angle);
+    assert.ok(across < 0);
+    assert.ok(pointDistance(pathPoint(stage, 0), pathPoint(exit, 0)) < .001);
+    assert.ok(Math.cos(pathPoint(stage, 0).angle - pathPoint(exit, 0).angle) < -.99);
   }
-  assert.deepEqual(OTHER_CLASS_ROADS.map(({ section, className }) => [section, className]),
-    [['Nối', 'C'], ['S', 'C'], ['Z', 'C'], ['P', 'C']]);
+  assert.deepEqual(sites.map(stage => [stage.site, stage.bays.length]), [['B1', 1], ['B2', 1], ['C1', 1]]);
+  for (const [index, stage] of sites.entries()) {
+    assert.ok(sites.slice(index + 1).every(other => pointDistance(stage.frame, other.frame) > 12));
+  }
+  const crossingIndex = EXAM_ROUTE.findIndex(stage => stage.pass === 2);
+  const [crossing, firstTurn, parking] = EXAM_ROUTE.slice(crossingIndex, crossingIndex + 3);
+  assert.equal(parking, b1);
+  assert.ok(firstTurn.length < 32);
+  assert.ok(pointDistance(pathPoint(crossing, crossing.length), pathPoint(firstTurn, 0)) < 0.01);
+  assert.ok(pointDistance(pathPoint(firstTurn, firstTurn.length), pathPoint(b1, 0)) < 0.01);
+
+  const parallel = EXAM_ROUTE.find(stage => stage.course?.id === 'ghep-ngang');
+  assert.deepEqual(parallel.bays.map(bay => bay.bay), [1, 2, 3]);
+  assert.ok(parallel.bays.every((bay, index) => !index || parallel.bays[index - 1].zone.right < bay.zone.left));
 });
 
 test('the four approaches alternate in opposing pairs every 15 seconds', () => {
@@ -87,17 +109,19 @@ test('the four approaches alternate in opposing pairs every 15 seconds', () => {
 });
 
 test('a bot waits before an occupied parking bay and resumes once it is clear', () => {
-  const player = playerWithPermission();
+  const player = newExam({ parkingBay: 2 });
+  startExam(player);
+  advanceExamClock(player, 0, 'left');
   const traffic = newExamTraffic();
   const [bot] = traffic;
-  const parkingIndex = EXAM_ROUTE.findIndex(stage => stage.course?.id === 'ghep-doc');
-  const connector = EXAM_ROUTE[parkingIndex - 1];
+  const { route } = player.profile;
+  const parkingIndex = route.findIndex(stage => stage.course?.id === 'ghep-doc');
+  const connector = route[parkingIndex - 1];
   const waitingPoint = pathPoint(connector, connector.length - 3.8);
-  const occupiedPoint = pathPoint(EXAM_ROUTE[parkingIndex], 7);
+  const occupiedPoint = pathPoint(route[parkingIndex], 7);
 
   player.elapsed = 10;
   player.routeIndex = parkingIndex;
-  player.parkingBay = bot.exam.parkingBay;
   Object.assign(player.car, occupiedPoint);
   startExam(bot.exam);
   advanceExamClock(bot.exam, 0, 'left');

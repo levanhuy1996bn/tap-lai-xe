@@ -4,11 +4,13 @@ import { datPoint } from './dat-geometry.js';
 import { datSignal, datWalker } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from './dat-vehicle-types.js';
-import { advanceCrashedTraffic } from './dat-impact.js';
+import { datRoadWidth } from './dat.js';
+import { advanceCrashedTraffic, advanceTrafficRecoil } from './dat-impact.js';
 const SPAWN_GAP = 9;
 const SPAWN_BUFFER = 18;
 const PED_WIDTH = .48;
 const TRAFFIC_ORDER = [DAT_CARS, DAT_MOTORCYCLES, DAT_CARS, DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES, DAT_CARS, DAT_BICYCLES];
+const DELIVERY_TRAFFIC = [DAT_CARS, DAT_MOTORCYCLES];
 const laneOffset = vehicle => vehicle.kind === 'bicycle' ? 2.62 : vehicle.kind === 'motorcycle' ? 2.28 : 1.8;
 
 function takeVehicle(deck, random, decks) {
@@ -23,22 +25,28 @@ function takeVehicle(deck, random, decks) {
   return decks.get(deck).pop();
 }
 
-function trafficPose(route, bot, at) {
-  const { x, z, angle } = datPoint(route.main, at, bot.direction * laneOffset(bot.vehicle));
+const trafficLane = (route, vehicle) => laneOffset(vehicle) + (route.exploration ? .6 : 0);
+
+function trafficPose(route, bot, at, laneShift = bot.laneShift ?? 0) {
+  const road = route.trafficRoad ?? route.main;
+  const offset = trafficLane(route, bot.vehicle) + laneShift;
+  const { x, z, angle } = datPoint(road, at, bot.direction * offset);
   const pose = { x, z, yaw: -angle - bot.direction * Math.PI / 2,
-    visible: bot.active && at > 2 && at < route.main.length - 2 };
+    visible: bot.active && at > 2 && at < road.length - 2 };
   return { ...pose, footprint: pose.visible ? carFootprint({ ...pose, vehicle: bot.vehicle }) : null };
 }
 
 export function datTrafficPlan(route, random) {
-  const laneCount = Math.max(4, Math.ceil(route.main.length / 98));
+  const length = (route.trafficRoad ?? route.main).length;
+  const laneCount = route.delivery ? 3 : Math.max(4, Math.ceil(length / 98));
+  const order = route.delivery ? DELIVERY_TRAFFIC : TRAFFIC_ORDER;
   const decks = new Map();
   return [-1, 1].flatMap((direction, lane) => Array.from({ length: laneCount }, (_, index) => {
-    const vehicle = takeVehicle(TRAFFIC_ORDER[(index + lane * 2) % TRAFFIC_ORDER.length], random, decks);
+    const vehicle = takeVehicle(order[(index + lane * (route.delivery ? 1 : 2)) % order.length], random, decks);
     const riding = vehicle.kind === 'bicycle';
     const cruising = (riding ? 4.2 : 10.4) + random() * (riding ? 1.7 : 3.3);
     return {
-      at: 22 + (index + .16 + random() * .3) * (route.main.length - 46) / laneCount,
+      at: 22 + (index + .16 + random() * .3) * (length - 46) / laneCount,
       direction, vehicle, speed: cruising * .81, cruising, dayOnly: (index + lane) % 3 !== 0,
     };
   }));
@@ -123,13 +131,15 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
   advanceWalkers(car, dt, quiet);
   const cars = car.datTraffic;
   if (!cars.length) return;
-  const lane = datPoint(route.main, playerAt);
+  const road = route.trafficRoad ?? route.main;
+  if (route.trafficRoad) playerAt = locationOnPath(road, car).at;
+  const lane = datPoint(road, playerAt);
   const lateral = -(car.x - lane.x) * Math.sin(lane.angle) + (car.z - lane.z) * Math.cos(lane.angle);
-  const length = route.main.length;
+  const length = road.length;
   const playerBody = carFootprint(car);
   const fallen = cars.filter(bot => bot.crash);
   const pedestrianStations = [...car.datWalkers.values()].filter(walker => walker.pose && walker.person.cross).map(walker =>
-    ({ at: locationOnPath(route.main, walker.pose).at, pose: walker.pose }));
+    ({ at: locationOnPath(road, walker.pose).at, pose: walker.pose }));
   for (const bot of cars) {
     const { direction, vehicle } = bot;
     if (bot.bump) {
@@ -138,6 +148,15 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     }
     if (bot.crash) {
       advanceCrashedTraffic(route, bot, car, dt);
+      continue;
+    }
+    if (bot.recoil) {
+      const sliding = advanceTrafficRecoil(route, bot, car, dt);
+      bot.at = locationOnPath(road, bot).at;
+      const center = datPoint(road, bot.at);
+      bot.laneShift = direction * (-(bot.x - center.x) * Math.sin(center.angle)
+        + (bot.z - center.z) * Math.cos(center.angle)) - trafficLane(route, vehicle);
+      if (!sliding) bot.recoil = null;
       continue;
     }
     if (quiet && bot.dayOnly && Math.abs(bot.at - playerAt) > 105) {
@@ -159,11 +178,12 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       if (cars.some(other => other !== bot && other.active && other.direction === direction && Math.abs(other.at - entry) < SPAWN_GAP)) continue;
       bot.active = true;
       bot.at = entry;
+      bot.laneShift = 0;
       bot.speed = 0;
     }
 
     const front = -vehicle.body.front;
-    const desiredLane = laneOffset(vehicle);
+    const desiredLane = trafficLane(route, vehicle);
     let gap = Infinity;
     for (const other of cars) {
       const separation = (other.at - bot.at) * direction;
@@ -172,9 +192,18 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       }
     }
     const playerGap = (playerAt - bot.at) * direction;
-    if (Math.abs(lateral - direction * desiredLane) < 1.85 && playerGap > 0) {
-      gap = Math.min(gap, playerGap - front - 2.5);
+    const opposing = Math.cos(car.yaw - bot.yaw) < -.45;
+    const lateralClearance = vehicle.body.halfWidth + car.vehicle.body.halfWidth + .42;
+    const shoulderRoom = Math.max(0, datRoadWidth(route, bot.at) - desiredLane - vehicle.body.halfWidth - .27);
+    const alongside = playerGap > -6 && playerGap < 19;
+    const laneConflict = Math.abs(lateral - direction * desiredLane) < lateralClearance;
+    const yieldToPlayer = opposing && alongside && laneConflict;
+    const laneShift = moveTowards(bot.laneShift ?? 0, yieldToPlayer ? shoulderRoom : 0, dt * (yieldToPlayer ? 1.45 : .65));
+    if (Math.abs(lateral - direction * (desiredLane + laneShift)) < lateralClearance && playerGap > 0) {
+      const playerEnd = opposing ? -car.vehicle.body.front : car.vehicle.body.rear;
+      gap = Math.min(gap, playerGap - front - playerEnd - (opposing ? 1.25 : 1.1));
     }
+    if (car.datClock < (bot.yieldUntil ?? 0)) gap = 0;
     for (const junction of route.junctions) {
       const line = direction === 1 ? junction.crossingAt - 2.2 : junction.at + 7.7;
       const separation = (line - bot.at) * direction - front - .24;
@@ -183,7 +212,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     for (const walker of pedestrianStations) {
       const separation = (walker.at - bot.at) * direction - front - .65;
       if (separation < 0 || separation > 24) continue;
-      const target = datPoint(route.main, walker.at, direction * desiredLane);
+      const target = datPoint(road, walker.at, direction * desiredLane);
       if (Math.hypot(walker.pose.x - target.x, walker.pose.z - target.z) < 1.9) gap = Math.min(gap, separation);
     }
 
@@ -192,16 +221,22 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     bot.speed = moveTowards(bot.speed, targetSpeed, (bot.speed > targetSpeed ? 4.8 : 1.6) * dt);
     const step = Math.min(bot.speed * dt, Math.max(0, gap));
     const at = bot.at + step * direction;
-    const pose = trafficPose(route, bot, at);
+    const pose = trafficPose(route, bot, at, laneShift);
     if (pose.footprint) {
       const previous = bot.footprint ?? trafficPose(route, bot, bot.at).footprint ?? pose.footprint;
       const blocks = obstacle => obstacle && blockingFootprintContact(previous, pose.footprint, obstacle);
-      if (blocks(playerBody) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
+      const steeringAside = laneShift !== (bot.laneShift ?? 0);
+      const nearby = other => Math.abs(pose.x - other.x) < 8 && Math.abs(pose.z - other.z) < 8;
+      const blockedAside = steeringAside && (route.objects.some(object => nearby(object) && blocks(object.footprint))
+        || cars.some(other => other !== bot && other.footprint && nearby(other) && blocks(other.footprint))
+        || pedestrianStations.some(({ pose: person }) => nearby(person)
+          && blocks(rectangleFootprint(person.x, person.z, person.angle, PED_WIDTH, PED_WIDTH))));
+      if (blockedAside || blocks(playerBody) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
         bot.speed = 0;
         continue;
       }
     }
     bot.travel += step;
-    Object.assign(bot, pose, { at });
+    Object.assign(bot, pose, { at, laneShift });
   }
 }

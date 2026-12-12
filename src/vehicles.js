@@ -28,6 +28,7 @@ const ISUZU = vehicle({
 });
 const VOLVO = vehicle({
   id: 'volvo-fh-container', label: 'Volvo FH 460 · Container 40 ft', design: 'volvo', paint: '#a7422f', commercial: true,
+  acceleration: 1.25, steerDegrees: 32, eye: [-.52, 3.12, -3.75],
   wheelbase: 3.80, halfWidth: 1.275, front: -5.13, rear: 11.40, tireOffset: 1.06, wheelRadius: .51,
   extraAxles: [1.37, 7.62, 8.92, 10.22], mirror: { height: 2.86, z: -4.43 },
   cabinView: { eye: [-.20, 3.29, -2.62], target: [-.07, 2.51, -4.48] },
@@ -85,6 +86,7 @@ export const SELECTABLE_VEHICLES = VEHICLES.filter(vehicle => !vehicle.retired);
 export const DAT_REGISTERED_VEHICLES = VEHICLES.filter(vehicle => vehicle.licence !== 'C1')
   .map(vehicle => vehicle === VF5 ? { ...vehicle, id: 'electric' } : vehicle);
 export const DAT_TRAINING_VEHICLES = DAT_REGISTERED_VEHICLES.filter(vehicle => !vehicle.retired);
+export const DAT_EXPLORATION_VEHICLES = [...DAT_TRAINING_VEHICLES, INITIAL_VEHICLES.find(model => model.licence === 'C1'), VOLVO];
 export const DEFAULT_VEHICLE = VEHICLES[0];
 export const FLEET_GALLERY = [DEFAULT_VEHICLE, BMW, MERCEDES, VF5, VF3, ISUZU, VOLVO];
 export const SEDAN_VEHICLE = VEHICLES.find(model => model.id === 'sedan');

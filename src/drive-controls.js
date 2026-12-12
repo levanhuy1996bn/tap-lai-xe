@@ -7,7 +7,7 @@ const WAITING_SHIFT = 'Đang phanh · Sẽ vào số ';
 const WAITING_CLUTCH = 'Đang đạp côn · Chờ vào số ';
 
 export const DRIVE_PEDALS = {
-  ArrowUp: 'throttle', KeyW: 'throttle', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake',
+  ArrowUp: 'throttle', KeyW: 'throttle', KeyS: 'brake', Space: 'brake',
   ArrowLeft: 'left', ArrowRight: 'right', KeyC: 'clutch', KeyV: 'slowClutch',
 };
 

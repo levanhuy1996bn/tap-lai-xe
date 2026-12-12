@@ -29,7 +29,8 @@ export function bumpDatTraffic(bot, normal, closing) {
   const side = Math.abs(right) < .18 ? 1 : Math.sign(right);
   bot.bump = { remaining: .65, strength: Math.min(1, closing / 7), side };
   if ((kind !== 'bicycle' && kind !== 'motorcycle') || closing < 1.25) {
-    bot.speed = Math.max(0, bot.speed - closing * .22);
+    bot.speed = 0;
+    if (closing >= 1.25) bot.recoil = slidePose(bot, normal, Math.min(3.1, closing * .34), .14, side);
     return;
   }
 
@@ -68,6 +69,20 @@ function riderFootprint(pose) {
   const offset = lean * .58;
   return rectangleFootprint(pose.x + Math.cos(pose.yaw) * offset, pose.z - Math.sin(pose.yaw) * offset,
     -pose.yaw - Math.PI / 2, .90, .56 + Math.abs(lean) * 1.15);
+}
+
+export function advanceTrafficRecoil(route, bot, car, dt) {
+  const pose = bot.recoil;
+  const nearby = other => Math.abs(other.x - pose.x) < 9 && Math.abs(other.z - pose.z) < 9;
+  const blockers = [carFootprint(car), ...route.objects.filter(nearby).map(object => object.footprint)];
+  for (const other of car.datTraffic) {
+    if (other !== bot && other.footprint && nearby(other)) blockers.push(other.footprint);
+    if (other.crash?.riderFootprint && nearby(other.crash.riderFootprint)) blockers.push(other.crash.riderFootprint);
+  }
+  bot.footprint = advanceSlide(pose, dt, 5.3, value => carFootprint({ ...value, vehicle: bot.vehicle }), route, blockers);
+  bot.x = pose.x;
+  bot.z = pose.z;
+  return pose.vx !== 0 || pose.vz !== 0;
 }
 
 export function advanceCrashedTraffic(route, bot, car, dt) {

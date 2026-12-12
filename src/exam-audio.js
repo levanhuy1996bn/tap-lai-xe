@@ -40,6 +40,12 @@ export function createExamAudio(folder = 'sa-hinh') {
     if (failure >= 0) {
       stop();
       events = events.slice(Math.max(0, failure - 1), failure + 1);
+    } else {
+      const urgent = events.findLastIndex(event => event.kind === 'hazard' || event.kind === 'hazard-clear');
+      if (urgent >= 0) {
+        stop();
+        events = events.slice(urgent);
+      }
     }
 
     const version = generation;
@@ -87,6 +93,9 @@ export function createExamAudio(folder = 'sa-hinh') {
 
   return {
     enable,
+    preload(names) {
+      if (context) names.forEach(name => { void buffer(name); });
+    },
     play,
     engine,
     stop,

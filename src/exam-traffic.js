@@ -1,5 +1,6 @@
-import { INTERSECTION_CENTER, intersectionStopDistance, locationOnPath, pathPoint, pointDistance, toLocal, toWorld } from './exam-layout.js';
+import { INTERSECTION_CENTER, intersectionStopDistance, locationOnPath, pathPoint, pointDistance, SPEED_TEST_THRESHOLD, toLocal, toLocalYaw, toWorld } from './exam-layout.js';
 import { advanceExam, advanceExamClock, examSignal, newExam, startExam } from './driving-exam.js';
+import { courseForVehicle } from './courses.js';
 import { shift, worldPoint } from './driving.js';
 import { DEFAULT_VEHICLE, VEHICLES } from './vehicles.js';
 import { CLUTCH_SHIFT_POINT, isManual } from './manual-driving.js';
@@ -66,7 +67,7 @@ function manualInput(exam, stage, input) {
     const gear = at >= 9 && at < 25 && state.usedLowGear ? profile.upperGear : profile.lowerGear;
     if (car.gear !== gear) {
       input.throttle = false;
-      if (at >= 25 && car.speed * 3.6 > profile.speedLimit - 1) {
+      if (at >= 25 && car.speed * 3.6 >= SPEED_TEST_THRESHOLD) {
         input.clutch = 1;
         input.brake = true;
       } else selectGear(car, gear, input);
@@ -82,9 +83,10 @@ function parkingInput(bot, stage, local, input) {
   const { frame } = stage;
   const { course } = car;
   const approachZ = course.staging.z;
-  const yaw = wrap(car.yaw + frame.angle);
+  const returnThroughEntry = stage.returnThroughEntry;
+  const yaw = wrap(toLocalYaw(frame, car.yaw));
   const aligned = Math.abs(car.speed) < 0.025;
-  const steer = (x, z, reverse) => Object.assign(input, steerTo(car, toWorld(frame, x, z), reverse));
+  const steer = (x, z, reverse) => Object.assign(input, steerTo({ ...car, ...local, yaw }, { x, z }, reverse));
   const turn = (direction, target, next) => {
     input[direction] = true;
     const turningTowardLargerYaw = direction === (car.gear === 'R' ? 'right' : 'left');
@@ -124,16 +126,20 @@ function parkingInput(bot, stage, local, input) {
     case 'depart-turn':
       turn('left', course.turnYaw - 0.011, 'depart-align');
       break;
-    case 'depart-straight':
-      steer(course.focus.x, approachZ + 0.9);
-      input.brake = stopAt(car.speed, local.z - approachZ + 3.37);
+    case 'depart-straight': {
+      const turningRadius = car.vehicle.wheelbase / Math.tan(car.vehicle.steerLimit);
+      const turnAt = -5.1 + turningRadius;
+      steer(course.focus.x, turnAt - 1);
+      input.brake = stopAt(car.speed, local.z - turnAt);
       if (input.brake && aligned) bot.parkingStep = 'depart-align';
       break;
+    }
     case 'depart-align':
-      turn('right', -Math.PI / 2 + 0.014, 'leave');
+      if (returnThroughEntry) turn('left', Math.PI / 2 - 0.014, 'leave');
+      else turn('right', -Math.PI / 2 + 0.014, 'leave');
       break;
     case 'leave':
-      steer(local.x + 5, -5.1);
+      steer(local.x + (returnThroughEntry ? -5 : 5), -5.1);
       input.throttle = Math.abs(local.z + 5.1) < 1.2;
       break;
   }
@@ -145,8 +151,10 @@ export function botInput(bot, stage) {
   const input = { belt: true, throttle: true };
   if (stage.course) {
     const local = toLocal(stage.frame, car.x, car.z);
-    if (parkedCourse(stage)) parkingInput(bot, stage, local, input);
-    else {
+    if (parkedCourse(stage)) {
+      parkingInput(bot, stage, local, input);
+      if (stage.frame.mirrored) [input.left, input.right] = [input.right, input.left];
+    } else {
       Object.assign(input, steerTo(car, toWorld(stage.frame, local.x + 6, car.course.axis ?? -5.1)));
       if (stage.course.stop && !car.stopAssessment.resolved) {
         const front = worldPoint(car, 0, car.vehicle.body.front);
@@ -159,20 +167,30 @@ export function botInput(bot, stage) {
     return input;
   }
   const location = locationOnPath(stage, car, exam.stage.progress);
-  Object.assign(input, steerTo(car, pathPoint(stage, Math.min(stage.length + 4, location.at + 2.9))));
+  const next = exam.profile.route[exam.routeIndex + 1];
+  const target = pathPoint(stage, Math.min(stage.length + 4, location.at + 2.9));
+  if (stage.kind === 'start') target.z += 1.7 * exam.profile.scale * Math.max(0, Math.min(1, (stage.length - location.at) / 8));
+  if (next?.course?.finish) {
+    const track = courseForVehicle(next.course, car.vehicle);
+    const axleLine = toWorld(next.frame, next.entry, track.axis);
+    const align = Math.max(0, Math.min(1, 1 - (stage.length - location.at - 3) / 12));
+    target.z += (axleLine.z - next.points[0].z) * align;
+  }
+  Object.assign(input, steerTo(car, target));
   if (stage.kind === 'start' && exam.stage.progress < stage.entryAt + 4.8) input.signal = 'left';
-  if (stage.pass) {
-    input.signal = stage.direction;
-    if (!exam.stage.crossedStop && examSignal(exam, stage.pass).color === 'red') {
-      const front = worldPoint(car, 0, car.vehicle.body.front);
-      const gap = intersectionStopDistance(stage, front);
+  if (stage.pass) input.signal = stage.direction;
+  const crossing = stage.pass ? stage : next?.pass ? next : null;
+  if (crossing && !(stage.pass && exam.stage.crossedStop) && examSignal(exam, crossing.pass).color === 'red') {
+    const front = worldPoint(car, 0, car.vehicle.body.front);
+    const gap = intersectionStopDistance(crossing, front);
+    if (gap < 10) {
       input.throttle = gap > 2;
-      input.brake = stopAt(car.speed, gap - 0.26);
+      input.brake = stopAt(car.speed, gap - .26);
     }
   }
   if (stage.kind === 'speed' && exam.stage.progress >= 25.5) {
     input.throttle = false;
-    if (!isManual(car.vehicle)) input.brake = car.speed * 3.6 > exam.profile.speedLimit - 4;
+    if (!isManual(car.vehicle)) input.brake = car.speed * 3.6 > SPEED_TEST_THRESHOLD - 3;
   }
   if (stage.kind === 'finish') {
     input.signal = 'right';
@@ -227,7 +245,7 @@ function holdReason(bot, others) {
     const otherStage = other.profile.route[other.routeIndex];
     const otherCar = other.car;
     // A driver already inside a reserved area may clear it before the next vehicle enters.
-    if (parking && parking !== stage && otherStage === parking && other.parkingBay === exam.parkingBay) return 'Chờ ô ghép';
+    if (parking && parking !== stage && otherStage === parking && (parking.site || other.parkingBay === exam.parkingBay)) return 'Chờ ô ghép';
     const crossingOccupied = pointDistance(otherCar, crossingCenter) < 6.5 * scale
       || (otherStage.pass && other.stageStartedAt !== null && other.routeIndex > exam.routeIndex);
     if (crossing && !exam.stage.crossedStop
@@ -295,7 +313,8 @@ export function advanceExamTraffic(traffic, player, dt) {
       advanceExamClock(exam, bot.time * 1000, undefined, false);
       const input = botInput(bot, stage);
       bot.signal = input.signal;
-      advanceExam(exam, input, dt, nearbyCars);
+      // Parking scripted traffic uses walking pace while reversing without throttle.
+      advanceExam(exam, { ...input, reverseSpeed: input.throttle ? 2.35 : .65 }, dt, nearbyCars);
     }
   }
 }

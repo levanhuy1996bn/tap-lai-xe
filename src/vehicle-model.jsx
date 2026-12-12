@@ -208,6 +208,15 @@ function Wheels({ vehicle, frontWheels, spinningWheels }) {
   </group>;
 }
 
+function BrakeLamps({ signals, x, y, z, width, height, angle = 0 }) {
+  return <group name="brake-lamps" visible={false} ref={node => { signals.current.brake = node; }}>
+    {[-1, 1].map(side => <mesh key={side} position={[side * x, y, z]} rotation-y={side * angle}>
+      <boxGeometry args={[width, height, .009]} />
+      <meshBasicMaterial color="#ff2028" toneMapped={false} />
+    </mesh>)}
+  </group>;
+}
+
 function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal }) {
   const { body, paint, mirror } = vehicle;
   const rear = body.rear;
@@ -234,6 +243,7 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal })
     {[1.17, 1.24, 1.31, 1.38].map(y => <Box key={y} position={[0, y, front - .044]} size={[.85, .019, .019]}
       color={CHROME} metalness={.32} />)}
     <Box position={[0, .72, rear]} size={[2.02, .16, .12]} color="#48514a" />
+    <BrakeLamps signals={signals} x={.755} y={.92} z={rear + .1} width={.21} height={.082} />
     <Plate z={rear + .067} y={.83} />
     {decal && <Plate z={rear + .065} y={2.59} text={decal} color="#efce72" size={[.73, .15]} />}
     {[-1, 1].map(side => <group key={side}>
@@ -267,6 +277,8 @@ export function Exterior(props) {
   if (props.vehicle.commercial) return <group>
     <ContactShadow body={props.vehicle.body} />
     <FreightBody {...props} />
+    <BrakeLamps signals={props.signals} x={props.vehicle.body.halfWidth * .6} y={.77}
+      z={props.vehicle.body.rear + .07} width={.38} height={.069} />
     <Wheels {...props} />
   </group>;
   return props.vehicle.licence === 'C1' ? <TruckExterior {...props} /> : <CarExterior {...props} />;
@@ -306,6 +318,10 @@ const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheel
     </>}
     {glc && <GLCRear tail={tail} width={width} />}
     {electric && <VinFastRear vf3={vf3} tail={tail} width={width} />}
+    <BrakeLamps signals={signals} x={(glc ? .57 : electric ? .611 : .664) * width}
+      y={glc ? 1.013 : vf3 ? .899 : vf5 ? .548 : lampY + (hatch ? .045 : .022)}
+      z={tail + (glc || electric ? .098 : .022)} width={glc || electric ? .15 : hatch ? .095 : .25}
+      height={hatch ? .15 : .044} angle={electric ? .21 : glc ? 0 : .28} />
     {!glc && !electric && <RoundedPart position={[0, vf3 ? .52 : .38, tail - .078]} size={[(design ? 1.29 : 1.52) * width, .10, .14]} radius={.039} color={TRIM} />}
     {!electric && !glc && <Box position={[0, .59, tail - .015]} size={[.39, .024, .033]} color={CHROME} metalness={.4} />}
     {design && !electric && <group position={[0, glc ? 1.068 : .738, tail + .023]}><FleetBadge design={design} scale={.78} back /></group>}

@@ -27,6 +27,12 @@ export async function datRpc(action, params) {
   return data;
 }
 
+export async function deliveryRpc(action, params) {
+  const { data, error } = await supabase.rpc(`truong_lai_c1_delivery_${action}`, params);
+  if (error) throw error;
+  return data;
+}
+
 export async function manualProfile(enroll = false) {
   const { data, error } = await supabase.rpc(enroll ? 'truong_lai_enroll_manual_profile' : 'truong_lai_manual_profile');
   if (error) throw error;

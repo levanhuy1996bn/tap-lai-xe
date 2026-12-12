@@ -7,6 +7,7 @@ import { datJunctions, datKerbs, DAT_SIGNAL_POST, planDatWalkingPaths } from './
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
 import { bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
+import { DELIVERY_APRON, DELIVERY_DEPOT, DELIVERY_MARKET, newDeliveryId, updateDeliveryParking } from './dat-delivery.js';
 
 export { shiftDriveGear as shiftDatGear, toggleDriveEngine as toggleDatEngine, toggleDriveHandbrake as toggleDatHandbrake } from './drive-controls.js';
 export { datPoint } from './dat-geometry.js';
@@ -110,26 +111,57 @@ function sceneryObjects(route, jitter) {
       }
     }
   }
-  return objects;
+  for (const bridge of route.bridges) {
+    for (const side of [-1, 1]) {
+      const point = datPoint(main, bridge.at, side * (route.width + .22));
+      objects.push(solid('bridge-rail', 'lan can cầu', point, 17, .24));
+    }
+  }
+  if (route.village) {
+    for (const side of [-1, 1]) {
+      const point = datPoint(main, route.village.at, side * (route.width + .65));
+      objects.push(solid('village-post', 'cổng làng', point, .57, .57));
+      for (let i = 0; i < 3; i++) addBuilding(datPoint(main, route.village.at + 9 + i * 10, side * 11), 3 + i * .35, i, false);
+    }
+  }
+  const buildings = objects.filter(object => object.kind === 'building');
+  return objects.filter(object => object.kind !== 'tree' || (
+    route.bridges.every(bridge => Math.hypot(object.x - bridge.x, object.z - bridge.z) > 52
+      || route.terrainAt(object.x, object.z) > bridge.waterY + .15)
+    && buildings.every(building => Math.hypot(object.x - building.x, object.z - building.z) > 6)));
 }
 
 function routeSigns(route) {
+  const sectors = route.sectors ?? [{ at: 0, route }];
   const markers = [
     ...[...new Map(route.sideRoads.map(branch => [branch.at, branch])).values()].map(branch =>
       [branch.at - 9, branch.kind === 'trail' ? 'ĐƯỜNG MÒN' : 'GIAO LỘ']),
-    ...(route.sectors ?? [{ at: 0, route }]).flatMap(sector => sector.route.highwayAt === undefined
-      ? [] : [[sector.at + sector.route.highwayAt - 8, 'NHẬP CAO TỐC']]),
+    ...sectors.flatMap(({ at, route: section }) => [
+      [at + 24, section.scenery === 'city' ? '40' : '50', 'speed'],
+      ...section.bridges.map(bridge => [at + bridge.at - 16, 'CẦU', 'warning']),
+      ...(section.roughAt === null ? [] : [[at + section.roughAt - 25, 'ĐƯỜNG GẬP GHỀNH', 'warning']]),
+      ...(section.leveeAt === null ? [] : [[at + section.leveeAt - 25, 'ĐƯỜNG LÊN ĐÊ', 'warning']]),
+      ...section.townCrossings.map(crossing => [at + crossing - 23, 'NGƯỜI ĐI BỘ', 'warning']),
+      ...(section.scenery === 'highlands' ? [[at + 42, 'DỐC VÀ ĐƯỜNG CONG', 'warning']] : []),
+      ...(section.highwayAt === undefined ? [] : [[at + section.highwayAt - 8, 'NHẬP CAO TỐC'],
+        [at + section.highwayAt + 39, '80', 'speed']]),
+      ...(section.destinationAt === undefined ? [] : [[at + section.destinationAt + 6, 'PHỐ VEN SÔNG'],
+        [at + section.destinationAt + 15, '40', 'speed']]),
+    ]),
   ];
-  return markers.flatMap(([at, text]) => {
+  const signs = [];
+  for (const [at, text, style] of markers) {
     for (const shift of [0, -3, 3, -6, 6, -9, 9, -12]) {
       const station = at + shift;
       const point = datPoint(route.main, station, datRoadWidth(route, station) + 1.3);
-      if (route.sideRoads.every(branch => locationOnPath(branch, point).distance > branch.width + .85)) {
-        return [sign({ ...point, angle: point.angle + Math.PI / 2 }, text, { height: 1.6 })];
+      if (station > START + 3 && station < route.finishAt - 3 && signs.every(other => Math.hypot(other.x - point.x, other.z - point.z) > 4)
+        && route.sideRoads.every(branch => locationOnPath(branch, point).distance > branch.width + .85)) {
+        signs.push(sign({ ...point, angle: point.angle + Math.PI / 2 }, text, { height: 1.6, style }));
+        break;
       }
     }
-    return [];
-  });
+  }
+  return signs;
 }
 
 function placeRidges(main, sideRoads, width, jitter) {
@@ -169,7 +201,6 @@ function fieldPlots(route, jitter) {
       for (const offset of [20, 43, 67]) {
         const point = datPoint(route.main, at + jitter(5), side * (offset + jitter(1.5)));
         if (route.sideRoads.some(branch => locationOnPath(branch, point).distance < branch.width + 19)) continue;
-        if (point.x > 4 && point.x < 96 && Math.abs(point.z - 57) < 13) continue;
         fields.push({ ...point, length: 27 + jitter(3), width: 13 + jitter(2), hue: Math.floor(3 + jitter(3)) });
       }
     }
@@ -184,8 +215,8 @@ function defineRoute(spec, seed) {
   const jitter = amount => seed ? (random() * 2 - 1) * amount : 0;
   const destinationAt = id === 'dong-bang' ? main.length - 82 : undefined;
   const arrivalJunction = destinationAt === undefined ? [] : [destinationAt + 38];
-  const townCrossings = id === 'do-thi' ? [58, 237] : arrivalJunction;
-  const townSections = id === 'do-thi' ? [{ from: 0, to: 249 }]
+  const townCrossings = id === 'do-thi' ? [...new Set(branches.filter(branch => branch.kind === 'street').map(branch => branch.at))] : arrivalJunction;
+  const townSections = id === 'do-thi' ? [{ from: 0, to: spec.highwayAt - 11 }]
     : arrivalJunction.map(() => ({ from: destinationAt, to: main.length }));
   const sideSpecs = [...branches, ...arrivalJunction.flatMap(at => [-1, 1].map(side =>
     ({ at, kind: 'street', ends: [[at, side * 26], [at + 5, side * 56]] })))];
@@ -196,7 +227,7 @@ function defineRoute(spec, seed) {
       const point = datPoint(main, along, across);
       return [point.x, point.z];
     }), { radius: 8 });
-    return { ...branch, at, rejoins, kind, width: kind === 'trail' ? 1.75 : 3.4 };
+    return { ...branch, at, rejoins, kind, width: kind === 'trail' ? 1.75 : spec.width >= 4.8 ? 4.3 : 3.4 };
   });
   const finishAt = main.length - END_BUFFER;
   function elevation(at) {
@@ -205,9 +236,36 @@ function defineRoute(spec, seed) {
       return height + peak * Math.sin(Math.PI * fraction) ** 2;
     }, 0);
   }
-  function heightAt(x, z) {
-    return elevation(locationOnPath(main, { x, z }).at);
-  }
+  const plains = spec.scenery === 'plains';
+  const highlands = spec.scenery === 'highlands';
+  const bridges = (plains ? [.113] : highlands ? [.625] : []).map(fraction => {
+    const at = main.length * fraction;
+    return { ...datPoint(main, at), at, waterY: elevation(at) - 1.12 };
+  });
+  const village = plains ? datPoint(main, main.length * .265) : null;
+  const roughAt = highlands ? main.length * .39 : null;
+  const leveeAt = plains ? main.length * .442 : null;
+  const envelope = (at, center, radius) => center === null ? 0 : Math.max(0, 1 - ((at - center) / radius) ** 2) ** 2;
+  const baseHeightAt = (x, z) => elevation(locationOnPath(main, { x, z }).at);
+  const heightAt = (x, z) => {
+    const { at, distance } = locationOnPath(main, { x, z });
+    const taper = Math.max(0, 1 - Math.max(0, distance - spec.width - .9) / 7);
+    return elevation(at) + taper * (1.28 * envelope(at, leveeAt, 25)
+      + .19 * envelope(at, roughAt, 23) * Math.sin((at - roughAt) * 1.3));
+  };
+  const terrainAt = (x, z) => {
+    const ground = heightAt(x, z);
+    for (const bridge of bridges) {
+      const dx = x - bridge.x, dz = z - bridge.z;
+      const along = dx * Math.cos(bridge.angle) + dz * Math.sin(bridge.angle);
+      const across = -dx * Math.sin(bridge.angle) + dz * Math.cos(bridge.angle);
+      const bend = Math.sin(across * .10) * Math.min(2.2, Math.max(0, Math.abs(across) - 5) * .18);
+      const bank = Math.max(0, Math.min(1, (Math.abs(along - bend) - 5) / 5));
+      const end = Math.max(0, Math.min(1, (51 - Math.abs(across)) / 7));
+      return ground + (Math.min(ground, bridge.waterY - .85) - ground) * (1 - bank) * end;
+    }
+    return ground;
+  };
   let metres = 0;
   for (let at = START; at < finishAt; at++) {
     const next = Math.min(at + 1, finishAt);
@@ -221,8 +279,11 @@ function defineRoute(spec, seed) {
   };
   const ridges = spec.scenery === 'highlands' ? placeRidges(main, sideRoads, spec.width, jitter) : [];
   const route = { ...options, id, main, sideRoads, ridges, startAt: START, finishAt, metres: Math.round(metres), bounds,
-    heightAt, checkpoints, destinationAt, highwayEnd: destinationAt, townCrossings, townSections };
-  route.fields = fieldPlots(route, jitter);
+    heightAt, baseHeightAt, terrainAt, bridges, village, roughAt, leveeAt, checkpoints, destinationAt, highwayEnd: destinationAt, townCrossings, townSections };
+  route.fields = fieldPlots(route, jitter).filter(field => bridges.every(bridge => {
+    const along = (field.x - bridge.x) * Math.cos(bridge.angle) + (field.z - bridge.z) * Math.sin(bridge.angle);
+    return Math.abs(along) > 12 + field.length / 2;
+  }));
   return decorateRoute(route, sceneryObjects(route, jitter), random, seed);
 }
 
@@ -256,7 +317,7 @@ const DAT_SPECS = [
 ];
 export const DAT_ROUTES = DAT_SPECS.map(spec => defineRoute(spec));
 
-function connectRoutes(routes, seed) {
+function connectRoutes(routes, seed, exploration = false) {
   const points = [], sectors = [], sideRoads = [], ridges = [], townCrossings = [], townSections = [];
   let x = 0, z = 0, at = 0;
   for (const [index, route] of routes.entries()) {
@@ -275,23 +336,28 @@ function connectRoutes(routes, seed) {
   const main = { ...routes[0].main, points, length: at };
   const finishAt = main.length - END_BUFFER;
   const sectorAt = at => sectors.findLast(sector => at >= sector.at) ?? sectors[0];
-  const heightAt = (x, z) => {
-    const sector = sectors.findLast(sector => x >= sector.x) ?? sectors[0];
-    return sector.route.heightAt(x - sector.x, z - sector.z);
+  const sampleSector = name => (x, z) => {
+    const sector = sectors.findLast(item => x >= item.x) ?? sectors[0];
+    return sector.route[name](x - sector.x, z - sector.z);
   };
+  const heightAt = sampleSector('heightAt');
+  const terrainAt = sampleSector('terrainAt');
+  const baseHeightAt = sampleSector('baseHeightAt');
   const checkpoints = Array.from({ length: Math.ceil((finishAt - START) / CHECKPOINT_SPACING) }, (_, i) =>
     Math.min(finishAt, START + (i + 1) * CHECKPOINT_SPACING));
   let metres = 0;
   for (let at = START; at < finishAt; at++) {
     const next = Math.min(at + 1, finishAt);
     const a = pathPoint(main, at), b = pathPoint(main, next);
-    metres += Math.hypot(next - at, heightAt(b.x, b.z) - heightAt(a.x, a.z));
+    metres += Math.hypot(next - at, baseHeightAt(b.x, b.z) - baseHeightAt(a.x, a.z));
   }
   const route = {
     id: 'lien-tuyen', title: 'Liên tuyến DAT', detail: 'Phố trung tâm → Cao nguyên → Đồng bằng → Phố ven sông.',
-    main, sideRoads, ridges, sectors, sectorAt, heightAt, checkpoints, townCrossings, townSections,
+    main, sideRoads, ridges, sectors, sectorAt, heightAt, terrainAt, checkpoints, townCrossings, townSections,
     startAt: START, finishAt, metres: Math.round(metres),
     bounds: { left: -45, right: x + 45, top: Math.min(...points.map(p => p.z)) - 110, bottom: Math.max(...points.map(p => p.z)) + 110 },
+    ...(exploration && { id: 'kham-pha', title: 'Khám phá liên vùng',
+      detail: 'Lái qua sáu khu nối liền. Đường chính, độ dốc và các nhánh thay đổi theo từng bản đồ.', exploration, seed }),
   };
   const objects = sectors.flatMap(({ route: sector, x, z, next }) => sector.sceneryObjects.filter(object =>
     !next || object.kind !== 'rail' || object.at < sector.main.length - 27).map(object => ({
@@ -302,6 +368,63 @@ function connectRoutes(routes, seed) {
 }
 
 export const DAT_LONG_ROUTE = connectRoutes(DAT_ROUTES);
+
+export function createDeliveryRoute() {
+  const approach = [[0, 0], [45, 0], [82, -12], [115, -12], [149, 0], [186, 0]];
+  const route = defineRoute({
+    id: 'giao-hang-c1', title: 'Giao hàng C1', detail: 'Chở hàng từ kho đến chợ ven sông, sau đó lùi vào ô giao hàng.',
+    scenery: 'city', width: 4.8, radius: 12,
+    vertices: [...approach, [186, 34], [198, 48], [245, 48]],
+    grades: [], branches: [], seed: 'delivery-c1-v1', delivery: true,
+  });
+  const apron = DELIVERY_APRON;
+  const deliveryObjects = [DELIVERY_DEPOT, DELIVERY_MARKET].flatMap(site => [
+    solid('delivery-building', site.name, { ...site, angle: 0 }, 9, 7, { market: site === DELIVERY_MARKET }),
+    sign({ x: site.x + 6, z: site.z - 4, angle: Math.PI / 2 }, site.text, { height: 1.6 }),
+  ]);
+  const cornerAt = (x, z) => locationOnPath(route.main, { x, z }).at;
+  const street = { ...path('dat-branch', null, [[171, 0], [259, 0]]), kind: 'connector', width: route.width, at: cornerAt(186, 0) };
+  const trafficRoad = path('dat', null, [...approach, [259, 0]], { radius: 12 });
+  const delivery = {
+    ...route,
+    bounds: { ...route.bounds, right: 304 },
+    sideRoads: [street],
+    trafficRoad,
+    objects: [...route.objects.filter(object => (object.at ?? 0) > 26
+      && !(object.x > apron.left - 8 && object.z > apron.top - 7)
+      && !(object.x > 169 && Math.abs(object.z) < 9)),
+      ...deliveryObjects],
+    deliverySteps: [
+      { at: cornerAt(186, 0), direction: 'right', text: 'Rẽ phải vào đường chợ' },
+      { at: cornerAt(190, 40), direction: 'left', text: 'Theo cua trái vào sân giao hàng' },
+      { at: route.finishAt, direction: 'straight', text: 'Tiến tới vạch căn lùi' },
+    ],
+  };
+  return { ...delivery, trafficPlan: datTrafficPlan(delivery, datRandom('c1-market-traffic-v1')) };
+}
+
+export function generateDatExploration(seed) {
+  const random = datRandom(`dat-explore-v1:${seed}`);
+  const sections = [...DAT_SPECS, DAT_SPECS[1], DAT_SPECS[2], DAT_SPECS[0]].map((spec, index) => {
+    const scale = 1.38 + random() * .37;
+    const sway = (random() - .5) * 28;
+    const width = 4.8;
+    const [endX] = spec.vertices.at(-1);
+    const vertices = spec.vertices.map(([x, z], i) => [x * scale,
+      z + (i > 1 && i < spec.vertices.length - 2 ? sway * Math.sin(Math.PI * x / endX) : 0)]);
+    const length = path('dat', null, vertices, { radius: spec.radius * 1.5 }).length;
+    const stationScale = length / DAT_ROUTES[DAT_SPECS.indexOf(spec)].main.length;
+    return defineRoute({ ...spec, width, radius: spec.radius * 1.5, vertices,
+      highwayAt: spec.highwayAt === undefined ? undefined : spec.highwayAt * stationScale,
+      grades: spec.grades.map(([from, to, peak]) => [from * stationScale, to * stationScale, peak * (.85 + random() * .3)]),
+      branches: spec.branches.map(({ at, rejoins, kind, ends }) => ({
+        at: at * stationScale, kind, ends: ends.map(([along, offset]) => [along * stationScale, offset]),
+        rejoins: rejoins === undefined ? undefined : Math.min(length, rejoins * stationScale),
+      })),
+    }, `${seed}:${index}`);
+  });
+  return connectRoutes(sections, seed, true);
+}
 
 export function generateDatRoute(routeId, tripId) {
   if (routeId === DAT_LONG_ROUTE.id) return connectRoutes(DAT_SPECS.map(spec => defineRoute(spec, tripId)), tripId);
@@ -319,7 +442,7 @@ export function datHighway(route, at, distancePastEntry = 28) {
 export function newDatRun(route, vehicle, saved) {
   const checkpoint = Math.min((saved?.milestone ?? 0) * DAT_SAVE_INTERVAL, route.checkpoints.length);
   const progress = route.checkpoints[checkpoint - 1] ?? route.startAt;
-  const start = datPoint(route.main, progress, DAT_LANE);
+  const start = datPoint(route.main, progress, route.exploration ? route.sectors[0].route.width / 2 : DAT_LANE);
   const car = newSession({
     id: 'chay-dat', title: route.title, lines: [], heightAt: route.heightAt,
     start: { ...start, yaw: -start.angle - Math.PI / 2 },
@@ -329,8 +452,9 @@ export function newDatRun(route, vehicle, saved) {
   car.datStartedAt = saved?.started_at ? Date.parse(saved.started_at) : Date.now();
   car.datTraffic = newDatTraffic(route, progress, quietDatTraffic(datHour(car)));
   car.datWalkers = datWalkers(route);
-  return { id: saved?.id ?? crypto.randomUUID(), route, car, checkpoint, progress, elapsed: saved?.seconds ?? 0,
-    savedMilestone: saved?.milestone ?? 0, pedalPressure: { throttle: 0, brake: 0 }, completed: false };
+  return { id: saved?.id ?? (route.delivery ? newDeliveryId() : route.seed ?? crypto.randomUUID()), route, car, checkpoint, progress, elapsed: saved?.seconds ?? 0,
+    savedMilestone: saved?.milestone ?? 0, pedalPressure: { throttle: 0, brake: 0 }, completed: false,
+    ...(route.delivery && { delivery: { phase: 'drive', reversedIn: false, line: false, contact: false } }) };
 }
 
 export function advanceDat(run, input, dt) {
@@ -359,13 +483,21 @@ export function advanceDat(run, input, dt) {
   pedalPressure.brake = moveTowards(pedalPressure.brake, Number(Boolean(input.brake)), dt * (input.brake ? 2.4 : 6));
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
     driveSpeed: (onRoad ? fastRoad ? 80 : 44 : onBranch ? 27 : 10) / 3.6 }, dt);
+  if (run.recoil) {
+    const { x, z, speed } = run.recoil;
+    car.x += x * speed * dt;
+    car.z += z * speed * dt;
+    run.recoil.speed = moveTowards(speed, 0, dt * 5.5);
+    if (!run.recoil.speed) run.recoil = null;
+  }
   if (car.stalls > stalls) car.notice = 'Chết máy. Về N, giữ phanh và đạp hết côn để nổ máy lại.';
   if (car.started) run.elapsed += dt;
-  if (car.travel !== previous.travel) {
+  if (car.x !== previous.x || car.z !== previous.z) {
     const { halfWidth, front, rear } = car.vehicle.body;
+    const reach = Math.max(Math.abs(front), rear) + 16;
     const hitRidge = route.ridges.some(ridge => {
       // Skip distant ridges before calculating the positions of the vehicle corners.
-      if (Math.abs(car.x - ridge.x) > ridge.radiusX + 5 || Math.abs(car.z - ridge.z) > ridge.radiusZ + 5) return false;
+      if (Math.abs(car.x - ridge.x) > ridge.radiusX + reach || Math.abs(car.z - ridge.z) > ridge.radiusZ + reach) return false;
       return [-halfWidth, halfWidth].some(side => [front, rear].some(end => {
         const { x, z } = worldPoint(car, side, end);
         return ((x - ridge.x) / ridge.radiusX) ** 2 + ((z - ridge.z) / ridge.radiusZ) ** 2 <= .94 ** 2;
@@ -374,7 +506,8 @@ export function advanceDat(run, input, dt) {
     const footprint = carFootprint(car);
     const previousFootprint = carFootprint({ ...previous, vehicle: car.vehicle });
     const blocking = other => other && blockingFootprintContact(previousFootprint, footprint, other);
-    const obstacle = route.objects.find(object => blocking(object.footprint));
+    const obstacle = route.objects.find(object => Math.abs(object.x - car.x) <= reach
+      && Math.abs(object.z - car.z) <= reach && blocking(object.footprint));
     let traffic;
     let normal;
     for (const bot of car.datTraffic) {
@@ -390,18 +523,22 @@ export function advanceDat(run, input, dt) {
         return blocking(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48));
       });
     if (hitRidge || obstacle || traffic || pedestrian) {
+      if (run.delivery) run.delivery.contact = true;
       const fixed = obstacle || hitRidge;
       const contact = obstacle ?? (hitRidge ? 'mountain' : traffic ?? pedestrian);
       const notice = obstacle ? `Xe chạm ${obstacle.name}. Lùi lại hoặc đổi hướng.`
         : hitRidge ? MOUNTAIN_STOP : traffic ? trafficImpactNotice(traffic.vehicle)
           : 'Dừng xe và nhường đường cho người đi bộ.';
+      run.recoil = null;
       let rebound = 0;
       if (run.blockedBy !== contact) {
         if (traffic && !fixed) {
           const closing = trafficImpactSpeed(traffic, normal, (car.x - previous.x) / dt, (car.z - previous.z) / dt);
           car.impact = { kind: 'collision', strength: .18 + Math.min(.82, closing / 9) };
           run.trafficNotice = { text: notice, until: car.datClock + .9 };
+          traffic.yieldUntil = car.datClock + 1.45;
           bumpDatTraffic(traffic, normal, closing);
+          if (closing > 1.25) run.recoil = { x: -normal.x, z: -normal.z, speed: Math.min(2.2, closing * .26) };
           if (closing > 1.25 && Math.abs(car.speed) > 1.25) {
             rebound = -Math.sign(car.speed) * Math.min(1.15, Math.abs(car.speed) * .13, closing * .13);
           }
@@ -443,11 +580,15 @@ export function advanceDat(run, input, dt) {
     run.checkpoint++;
     run.progress = next;
     if (next === route.finishAt) {
-      run.completed = true;
-      car.done = true;
-      car.speed = 0;
+      if (run.delivery) run.delivery.phase = 'parking';
+      else {
+        run.completed = true;
+        car.done = true;
+        car.speed = 0;
+      }
     }
   }
+  if (run.delivery) updateDeliveryParking(run, previous);
 }
 
 export function datHistory(records) {

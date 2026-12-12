@@ -11,7 +11,8 @@ const Practice = lazy(() => import('./practice.jsx'));
 const Theory = lazy(() => import('./theory/theory.jsx'));
 const Dat = lazy(() => import('./dat.jsx'));
 const FleetGallery = lazy(() => import('./fleet-gallery.jsx'));
-const currentRoute = () => window.location.hash.slice(1);
+const YardGuide = lazy(() => import('./yard-guide.jsx'));
+const currentRoute = () => window.location.hash.slice(1) || 'ly-thuyet';
 
 function QualificationFlow({ track, href, records, overview }) {
   const progress = qualificationProgress(records, track);
@@ -52,7 +53,7 @@ function App() {
   return <>
     <header className="site-header">
       <div className="header-inner">
-        <a className="brand" href="#sa-hinh">
+        <a className="brand" href={import.meta.env.BASE_URL}>
           <span className="brand-mark"><CarFront size={22} strokeWidth={2.2} /></span>
           <span>Trường Lái Ảo</span>
         </a>
@@ -68,7 +69,7 @@ function App() {
       </div>
     </header>
     <Suspense key={user?.id ?? 'guest'} fallback={<p className="shell loading-state" role="status">Đang tải bài luyện tập…</p>}>
-      {fleet ? <FleetGallery /> : theory ? <Theory key="practice-theory" /> : user ? dat ? <Dat /> : track
+      {fleet ? <FleetGallery /> : theory ? <Theory key="practice-theory" /> : user ? dat ? <Dat key={user.id} /> : track
         ? track === MANUAL_QUALIFICATION
           ? <ManualQualification renderExam={overview => <QualificationFlow track={track} href={href} records={records} overview={overview} />} />
           : <QualificationFlow track={track} href={href} records={records} />
@@ -83,6 +84,7 @@ function App() {
               <a className="button button-light" href="#ly-thuyet">Học lý thuyết</a>
             </div>
           </section> : <p className="loading-state" role="status">Đang kiểm tra phiên đăng nhập…</p>}
+          {route === 'sa-hinh' && <YardGuide />}
         </main>}
     </Suspense>
   </>;
