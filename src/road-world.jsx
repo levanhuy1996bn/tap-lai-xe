@@ -2,14 +2,14 @@ import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three';
 import { asphaltTexture, Box, RoadLabel, RoadStrip, Sign, Tree, YardLighting } from './yard.jsx';
 import {
-  ROAD_BUILDING_DEPTH, ROAD_BUILDING_WIDTH, ROAD_BUILDINGS, ROAD_EDGE, ROAD_KERB_HEIGHT, ROAD_KERB_WIDTH, ROAD_KERBS,
-  ROAD_LIMIT, ROAD_PATH, ROAD_SIGN_POSITIONS, ROAD_START, ROAD_STOP, ROAD_TREE_POSITIONS, roadPoint, rightEdge, STOP_BAY,
+  DEFAULT_ROAD_LAYOUT, ROAD_BUILDING_DEPTH, ROAD_BUILDING_WIDTH, ROAD_EDGE, ROAD_KERB_HEIGHT, ROAD_KERB_WIDTH,
+  ROAD_LIMIT, ROAD_START, ROAD_STOP, rightEdge,
 } from './road-layout.js';
 
-const ROAD_MARKS = Array.from({ length: Math.floor(ROAD_PATH.length / 7) }, (_, i) => roadPoint(3 + i * 7));
 const BAY_POINTS = [ROAD_STOP.entry, ROAD_STOP.start, ROAD_STOP.end, ROAD_STOP.exit];
 
-function Bay({ texture }) {
+function Bay({ texture, layout }) {
+  const { point: roadPoint, bay: STOP_BAY } = layout;
   const points = BAY_POINTS.map(at => roadPoint(at, (rightEdge(at) + ROAD_EDGE) / 2));
   return <>
     {points.slice(1).map((p, i) => {
@@ -40,18 +40,18 @@ function Bay({ texture }) {
   </>;
 }
 
-const RoadScenery = memo(function RoadScenery({ scenery }) {
+const RoadScenery = memo(function RoadScenery({ scenery, layout }) {
   const city = scenery === 'city';
   const hills = scenery === 'highlands';
   return <>
-    {ROAD_TREE_POSITIONS.map(({ x, z, scale }, index) => <Tree key={index} x={x} z={z} seed={20 + index} scale={scale} />)}
-    {ROAD_BUILDINGS.map(({ x, z }, index) => {
+    {layout.trees.map(({ x, z, scale }, index) => <Tree key={index} x={x} z={z} seed={20 + index} scale={scale} />)}
+    {layout.buildings.map(({ x, z }, index) => {
       const height = city ? 6 + index % 3 * 3 : 3.1;
       if (hills) return <mesh key={index} position={[x, -1.2, z + (z < 0 ? -15 : 18)]} scale={[15, 6 + index % 3 * 2.5, 13]}>
         <icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#758971" />
       </mesh>;
       return <group key={index} position={[x, 0, z]}>
-        <Box position={[0, height / 2, 0]} size={[ROAD_BUILDING_WIDTH, height, ROAD_BUILDING_DEPTH]} color={index % 2 ? '#aeb6a1' : '#d1be9b'} />
+        <Box position={[0, height / 2, 0]} size={[ROAD_BUILDING_WIDTH, height, ROAD_BUILDING_DEPTH]} color={city ? ['#7faac7', '#d7a47c', '#7eb8a2', '#dec47b'][index % 4] : index % 2 ? '#aeb6a1' : '#d1be9b'} />
         <Box position={[0, height + .15, 0]} size={[8.7, .3, 5.85]} color={city ? '#78837b' : '#95564a'} />
         {[-2.6, 0, 2.6].map(window => <Box key={window}
           position={[window, height * .62, index % 2 ? 2.67 : -2.67]} size={[1.37, 1.08, .07]} color="#5c7478" />)}
@@ -60,11 +60,11 @@ const RoadScenery = memo(function RoadScenery({ scenery }) {
   </>;
 });
 
-function RoadKerbs() {
+function RoadKerbs({ kerbs }) {
   const mesh = useRef(null);
   useLayoutEffect(() => {
     const transform = new THREE.Object3D();
-    ROAD_KERBS.forEach(({ x, z, angle, length }, i) => {
+    kerbs.forEach(({ x, z, angle, length }, i) => {
       transform.position.set(x, ROAD_KERB_HEIGHT / 2, z);
       transform.rotation.y = -angle;
       transform.scale.set(length, ROAD_KERB_HEIGHT, ROAD_KERB_WIDTH);
@@ -73,31 +73,33 @@ function RoadKerbs() {
     });
     mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current.computeBoundingSphere();
-  }, []);
-  return <instancedMesh ref={mesh} args={[undefined, undefined, ROAD_KERBS.length]} receiveShadow>
+  }, [kerbs]);
+  return <instancedMesh ref={mesh} args={[undefined, undefined, kerbs.length]} receiveShadow>
     <boxGeometry /><meshStandardMaterial color="#c4bfb0" />
   </instancedMesh>;
 }
 
-export const RoadWorld = memo(function RoadWorld({ weather, scenery }) {
+export const RoadWorld = memo(function RoadWorld({ weather, scenery, layout = DEFAULT_ROAD_LAYOUT }) {
   const asphalt = useMemo(asphaltTexture, []);
   useEffect(() => () => asphalt.dispose(), [asphalt]);
-  const start = roadPoint(ROAD_START);
-  const [limit, parking] = ROAD_SIGN_POSITIONS;
+  const start = layout.point(ROAD_START);
+  const [limit, parking] = layout.signs;
+  const marks = useMemo(() => Array.from({ length: Math.floor(layout.main.length / 7) },
+    (_, i) => layout.point(3 + i * 7)), [layout]);
   return <>
     <YardLighting weather={weather} fullYard />
     <Box position={[228, -.23, -.5]} size={[680, .44, 265]} color="#798c51" />
-    <RoadStrip stage={ROAD_PATH} halfWidth={ROAD_EDGE} texture={asphalt} color="#9da7a6" />
-    <RoadKerbs />
+    <RoadStrip stage={layout.main} halfWidth={ROAD_EDGE} texture={asphalt} color="#9da7a6" />
+    <RoadKerbs kerbs={layout.kerbs} />
     {[-ROAD_EDGE + .12, ROAD_EDGE - .12].map(side =>
-      <RoadStrip key={side} stage={ROAD_PATH} center={side} halfWidth={.048} height={.018} color="#deded0" />)}
-    {ROAD_MARKS.map(({ x, z, angle }) => <Box key={x} position={[x, .022, z]} size={[2.55, .01, .1]}
+      <RoadStrip key={side} stage={layout.main} center={side} halfWidth={.048} height={.018} color="#deded0" />)}
+    {marks.map(({ x, z, angle }) => <Box key={x} position={[x, .022, z]} size={[2.55, .01, .1]}
       rotation={[0, -angle, 0]} color="#e7c969" />)}
     <Box position={[start.x, .023, start.z + ROAD_EDGE / 2]} size={[.15, .01, ROAD_EDGE - .28]} color="#eae4d1" />
     <Sign text={'TỐC ĐỘ ' + ROAD_LIMIT} position={[limit.x, 1.09, limit.z]} rotation={-Math.PI / 2} width={1.85} height={.68} />
     <Sign text="Ô DỪNG XE" position={[parking.x, 1.12, parking.z]} rotation={-Math.PI / 2} width={1.92} height={.68}
       color="#456479" ink="#f6f3e1" />
-    <Bay texture={asphalt} />
-    <RoadScenery scenery={scenery} />
+    <Bay texture={asphalt} layout={layout} />
+    <RoadScenery scenery={scenery} layout={layout} />
   </>;
 });

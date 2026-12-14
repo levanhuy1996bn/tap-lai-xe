@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { advanceExam, advanceExamClock, examSignal, newExam, startExam } from '../src/driving-exam.js';
 import { EXAM_ROUTE, examProfile, pathPoint, pointDistance, toWorld } from '../src/exam-layout.js';
 import { advanceExamTraffic, newExamTraffic, trafficSnapshot } from '../src/exam-traffic.js';
+import { DEFAULT_VEHICLE } from '../src/vehicles.js';
 
 const dt = 1 / 120;
 
@@ -63,13 +64,23 @@ test('vertical parking has two separate B sites and one C1 site', () => {
   const routes = [examProfile({ licence: 'B' }, 1).route, examProfile({ licence: 'B' }, 2).route,
     examProfile({ licence: 'C1' }).route];
   const sites = routes.map(route => route.find(stage => stage.site));
-  const [b1, , c1] = sites;
+  const [b1, b2, c1] = sites;
   assert.ok(b1.frame.x < c1.frame.x / examProfile({ licence: 'C1' }).scale);
+  assert.ok(b2.bays[0].zone.left - b2.mouth < 17);
+  assert.equal(b2.entryMark, b2.entry);
+  assert.ok(b2.entryMark - b2.mouth < 2);
+  assert.ok(c1.apron.bottom - c1.apron.top > b1.apron.bottom - b1.apron.top + 2);
+  assert.ok(c1.bays[0].zone.bottom - c1.bays[0].zone.top > b1.bays[0].zone.bottom - b1.bays[0].zone.top + 2);
   for (const [index, stage] of sites.entries()) {
     const route = routes[index];
     const exit = route[route.indexOf(stage) + 1];
     assert.ok(stage.returnThroughEntry);
     const { left, right, top, bottom } = stage.bays[0].zone;
+    assert.ok(Math.abs(stage.apron.bottom - top) < 1e-7);
+    if (stage.licence === 'B') {
+      const ratio = (stage.apron.bottom - stage.apron.top) / (DEFAULT_VEHICLE.body.halfWidth * 2);
+      assert.ok(ratio > 3.4 && ratio < 3.6);
+    }
     const mouth = pathPoint(stage, 0);
     const bay = toWorld(stage.frame, (left + right) / 2, (top + bottom) / 2);
     const across = (bay.z - mouth.z) * Math.cos(mouth.angle) - (bay.x - mouth.x) * Math.sin(mouth.angle);

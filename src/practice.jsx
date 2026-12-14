@@ -14,7 +14,7 @@ import {
 } from './driving-exam.js';
 import { createExamAudio } from './exam-audio.js';
 import { advanceRoadExam, newRoadExam, ROAD_DISTANCE, ROAD_FAIL, ROAD_PASS, roadSnapshot, startRoadExam } from './road-exam.js';
-import { ROAD_PATH, ROAD_START, ROAD_ACCELERATE, ROAD_DECELERATE, ROAD_STOP, roadPoint } from './road-layout.js';
+import { ROAD_START, ROAD_ACCELERATE, ROAD_DECELERATE, ROAD_STOP } from './road-layout.js';
 import { loadDrivingSettings, saveDrivingSettings, SCENERY, WEATHER } from './driving-settings.js';
 import DrivingSettingsPanel, { EnvironmentOptions } from './driving-settings-panel.jsx';
 import { B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, EXAM_BOUNDS, examProfile, examRoadHeight, examStartPose, EXAM_ROUTE,
@@ -25,7 +25,7 @@ import { qualificationProgress } from './qualification.js';
 import { HistoryList, useProgress, yardAttempts } from './account.jsx';
 import { readHistory } from './progress.js';
 import { isManual } from './manual-driving.js';
-import { cancelDriveShift, coldStart, continueDriveShift, DRIVE_PEDALS, driveShortcut,
+import { acceptsDriveGearKey, cancelDriveShift, coldStart, continueDriveShift, DRIVE_PEDALS, driveShortcut,
   requestDriveShift, toggleDriveEngine, toggleDriveHandbrake } from './drive-controls.js';
 import { DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsFor } from './drive-ui.jsx';
 import { advanceExamTraffic, botVehicles, newExamTraffic, trafficSnapshot } from './exam-traffic.js';
@@ -255,25 +255,25 @@ function ExamMapView({ car, routeIndex, traffic = [], parkingBay, profile = exam
   return <canvas ref={ref} width={340} height={248} role="img" aria-label="Sân sa hình nhìn từ trên cao" />;
 }
 
-function RoadMap({ progress = ROAD_START }) {
+function RoadMap({ layout, progress = ROAD_START }) {
   const canvas = useRef(null);
   useEffect(() => {
     const { width, height } = canvas.current;
     const ctx = canvas.current.getContext('2d');
-    const scale = (width - 30) / ROAD_PATH.length;
+    const scale = (width - 30) / layout.main.length;
     const x = coordinate => 15 + coordinate * scale;
     const y = coordinate => height * .63 + coordinate * scale;
     ctx.fillStyle = '#e5ede0';
     ctx.fillRect(0, 0, width, height);
     ctx.beginPath();
-    ROAD_PATH.points.forEach((point, index) => index ? ctx.lineTo(x(point.x), y(point.z)) : ctx.moveTo(x(point.x), y(point.z)));
+    layout.main.points.forEach((point, index) => index ? ctx.lineTo(x(point.x), y(point.z)) : ctx.moveTo(x(point.x), y(point.z)));
     ctx.strokeStyle = '#52665e';
     ctx.lineWidth = 7;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
     [ROAD_START, ROAD_ACCELERATE.from, ROAD_DECELERATE.from, ROAD_STOP.start].forEach((at, i) => {
-      const point = roadPoint(at);
+      const point = layout.point(at);
       ctx.fillStyle = '#ecce76';
       ctx.beginPath();
       ctx.arc(x(point.x), y(point.z), 7, 0, Math.PI * 2);
@@ -284,7 +284,7 @@ function RoadMap({ progress = ROAD_START }) {
       ctx.textBaseline = 'middle';
       ctx.fillText(i + 1, x(point.x), y(point.z));
     });
-    const car = roadPoint(progress);
+    const car = layout.point(progress);
     ctx.fillStyle = '#263e34';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
@@ -292,7 +292,7 @@ function RoadMap({ progress = ROAD_START }) {
     ctx.arc(x(car.x), y(car.z), 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  }, [progress]);
+  }, [layout, progress]);
   return <canvas ref={canvas} width="340" height="125" role="img" aria-label="Sơ đồ tuyến đường trường và bốn điểm sát hạch" />;
 }
 
@@ -379,7 +379,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
     let vehicle = savedVehicle(!qualification && !road);
     if (qualification?.transmission === 'manual') vehicle = VEHICLES.find(model => model.id === 'manual');
     if (qualification?.transmission === 'automatic' && isManual(vehicle)) vehicle = DEFAULT_VEHICLE;
-    run.current = road ? newRoadExam(vehicle) : newExam({ vehicle });
+    run.current = road ? newRoadExam(vehicle, crypto.randomUUID()) : newExam({ vehicle });
   }
   const session = useRef(null);
   if (!session.current) session.current = coldStart(assessed ? run.current.car
@@ -461,6 +461,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
   const mirrorRefs = useRef([]);
   const help = useRef(null);
   const [expanded, setExpanded] = useState(() => tour && window.matchMedia(TOUCH_LAYOUT).matches);
+  const [examMapVisible, setExamMapVisible] = useState(() => !window.matchMedia(TOUCH_LAYOUT).matches);
   const [touchLayout, setTouchLayout] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches);
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
   const compact = touchLayout && expanded;
@@ -624,7 +625,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       setExpanded(false);
       traffic.current = [];
       setBots([]);
-      run.current = road ? newRoadExam(vehicle) : newExam({ vehicle });
+      run.current = road ? newRoadExam(vehicle, keepView ? run.current.layout.seed : crypto.randomUUID()) : newExam({ vehicle });
       session.current = run.current.car;
       setResult(road ? roadSnapshot(run.current) : examSnapshot(run.current));
     } else session.current = newSession(nextCourse, tour ? EXAM_BOUNDS : undefined, vehicle);
@@ -698,16 +699,19 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       if (/^(SELECT|INPUT|TEXTAREA)$/.test(event.target.tagName)
         && (event.target.type !== 'range' || event.code.startsWith('Arrow'))) return;
       if (settingsDialog.current?.open || historyDialog.current?.open) return;
-      const { gear, pedal, signal, action } = driveShortcut(event, isManual(session.current.vehicle));
+      const manual = isManual(session.current.vehicle);
+      const { gear, pedal, signal, action } = driveShortcut(event, manual);
       const toggleGuide = !assessed && !tour && event.code === 'KeyG';
       if (!pedal && !gear && !signal && !action && !toggleGuide) return;
       event.preventDefault();
       if (pedal) {
         held.current.add(event.code);
         syncInputs();
+      } else if (gear) {
+        syncInputs();
+        if (acceptsDriveGearKey(event, gear, manual, inputs.current.brake, pendingGear.current)) changeGear(gear);
       } else if (!event.repeat) {
         syncInputs();
-        if (gear) changeGear(gear);
         if (signal) toggleSignal(signal);
         if (action === 'view') viewToggle();
         if (action === 'belt') toggleBelt();
@@ -719,7 +723,9 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
     }
 
     function keyUp(event) {
-      if (held.current.delete(event.code)) syncInputs();
+      if (!held.current.delete(event.code)) return;
+      if (event.code === 'Space') event.preventDefault();
+      syncInputs();
     }
 
     window.addEventListener('keydown', keyDown, true);
@@ -784,7 +790,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       <div className="workbench">
         <section className={'sim hud-' + settings.hud + ' steer-' + settings.steerMode
           + (expanded ? ' sim-expanded' : '') + (truck ? ' sim-c1' : '')
-          + (compact ? ' compact-sim' : '')} aria-label={road ? 'Tuyến lái xe đường trường' : 'Sân tập lái xe'}>
+          + (compact ? ' compact-sim' : '') + (exam ? ' sim-yard-exam' : '')} aria-label={road ? 'Tuyến lái xe đường trường' : 'Sân tập lái xe'}>
           <div className="sim-bar">
             <div className="view-label"><Focus size={18} /><span>Góc nhìn</span></div>
             <div className="sim-actions">
@@ -829,7 +835,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
               </div>
             </div>
             {road ? <figure>
-              <div className="yard-preview-map"><RoadMap /></div>
+              <div className="yard-preview-map"><RoadMap layout={result.roadLayout} /></div>
               <figcaption>Tuyến luyện rút gọn gồm khởi hành, tăng tốc, giảm tốc và dừng vào ô bên phải.</figcaption>
             </figure> : <button type="button" className="button exam-guide-link" aria-controls="yard-guide-title"
               onClick={() => yardGuide.current?.focus()}>
@@ -847,7 +853,21 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
             {guide && <div className={'waypoint' + (guide.highlight ? ' reached' : '')}><Crosshair size={15} />{guide.text}</div>}
             <DriveHud car={car} autoGear={autoGear} rpm={car.engineOn ? result?.rpm : (result?.rpm == null ? null : 0)} signal={signal} hazards={hazards}
               onSignal={toggleSignal} onHazards={toggleHazards} />
-            {assessed && <div className="fullscreen-score">{points}/100 · {countdown}</div>}
+            {road && <div className="fullscreen-score">{points}/100 · {countdown}</div>}
+            {exam && expanded && !finished && <div className="yard-exam-hud">
+              <div className="yard-exam-status" aria-label="Tiến độ lượt thi">
+                <strong>{result.pass ? `Ngã tư · Lượt ${result.pass}`
+                  : result.profile.courses[result.stageIndex].title}</strong>
+                <time aria-label={remaining < 0 ? 'Thời gian quá giờ' : 'Thời gian còn lại'}>{countdown}</time>
+                <span aria-label={`${points} trên 100 điểm`}>{points}/100</span>
+                <button type="button" aria-label="Bản đồ thu nhỏ" aria-expanded={examMapVisible}
+                  aria-controls="yard-exam-map" onClick={() => setExamMapVisible(current => !current)}><Map size={17} /></button>
+              </div>
+              <div id="yard-exam-map" className="yard-exam-map" hidden={!examMapVisible}>
+                {examMapVisible && <ExamMapView car={car} routeIndex={result.routeIndex} traffic={bots}
+                  parkingBay={result.parkingBay} profile={result.profile} />}
+              </div>
+            </div>}
             {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="#sa-hinh">Thoát lái tự do</a>}
             {car.notice && !finished && <div className="notice" role="status"><CircleAlert size={16} />{car.notice}</div>}
             {road && result.status === 'running' && <div className="road-cue" role="status" aria-label="Hiệu lệnh sát hạch viên">
@@ -926,9 +946,9 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
             </ol>}
           </section>}
 
-          <section className="card map-card" aria-label="Sơ đồ sân tập">
+          {!(exam && expanded) && <section className="card map-card" aria-label="Sơ đồ sân tập">
             <div className="card-label"><span className="icon-chip"><Map size={17} /></span> Sơ đồ sân</div>
-            <div className="mini-map">{road ? <RoadMap progress={result.progress} /> : exam || tour ? <ExamMapView car={car} routeIndex={result?.routeIndex} traffic={bots} parkingBay={result?.parkingBay} profile={result?.profile} />
+            <div className="mini-map">{road ? <RoadMap layout={result.roadLayout} progress={result.progress} /> : exam || tour ? <ExamMapView car={car} routeIndex={result?.routeIndex} traffic={bots} parkingBay={result?.parkingBay} profile={result?.profile} />
               : <MapView car={car} guides={showGuides} />}</div>
             <div className="map-legend">
               <span><i className="vehicle-dot" /> Xe</span>
@@ -947,7 +967,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
                     : bot.status === 'withdrawn' ? 'Đã rời lượt'
                     : bot.holding || ('Bài ' + bot.lesson + ((truck ? bot.lesson === 7 : [7, 10].includes(bot.lesson)) ? ' · Ô ' + bot.bay : ''))}</span></li>)}
             </ul>}
-          </section>
+          </section>}
 
           {assessed && <>
             <ExamProgress result={result} />

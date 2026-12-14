@@ -97,11 +97,11 @@ function parkingInput(bot, stage, local, input) {
   switch (bot.parkingStep) {
     case 'approach': {
       const target = course.staging.x + (course.turn ? 0 : 0.02);
-      const lookAhead = local.x + 2;
+      const lookAhead = local.x + (returnThroughEntry && local.x < stage.entry + 6 ? 4 : 2);
       const fraction = Math.min(1, Math.max(0, (lookAhead - (target - 14)) / 8));
       const blend = fraction * fraction * (3 - 2 * fraction);
       steer(lookAhead, -5.1 + (approachZ + 5.1) * blend);
-      input.throttle = local.x < target - 15;
+      input.throttle = !returnThroughEntry && local.x < target - 15;
       input.brake = stopAt(car.speed, target - local.x);
       if (input.brake && aligned && selectGear(car, 'R', input)) bot.parkingStep = 'reverse-in';
       break;
@@ -112,11 +112,13 @@ function parkingInput(bot, stage, local, input) {
     case 'reverse-align':
       turn('left', -Math.PI / 2 + 0.01, 'depart');
       break;
-    case 'reverse-straight':
+    case 'reverse-straight': {
       steer(course.focus.x, course.zone.bottom - 0.75, true);
-      input.brake = stopAt(car.speed, course.zone.bottom - 2.65 - local.z);
+      const parkAt = Math.max(course.zone.bottom - 2.65, course.zone.top - car.vehicle.body.front + .30);
+      input.brake = stopAt(car.speed, parkAt - local.z);
       if (input.brake && aligned) bot.parkingStep = 'depart';
       break;
+    }
     case 'depart':
       input.brake = true;
       if (selectGear(car, isManual(car.vehicle) ? '1' : 'D', input)) {
@@ -128,7 +130,10 @@ function parkingInput(bot, stage, local, input) {
       break;
     case 'depart-straight': {
       const turningRadius = car.vehicle.wheelbase / Math.tan(car.vehicle.steerLimit);
-      const turnAt = -5.1 + turningRadius;
+      const frontWheelSweep = Math.hypot(turningRadius + car.vehicle.tireOffset, car.vehicle.wheelbase);
+      const turnAt = returnThroughEntry
+        ? Math.max(-5.1 + turningRadius, stage.apron.top + frontWheelSweep + .36 * bot.exam.profile.scale)
+        : -5.1 + turningRadius;
       steer(course.focus.x, turnAt - 1);
       input.brake = stopAt(car.speed, local.z - turnAt);
       if (input.brake && aligned) bot.parkingStep = 'depart-align';
@@ -177,6 +182,10 @@ export function botInput(bot, stage) {
     target.z += (axleLine.z - next.points[0].z) * align;
   }
   Object.assign(input, steerTo(car, target));
+  if (next?.apron && stage.length - location.at < 12) {
+    input.throttle = false;
+    input.brake = car.speed > 2.7;
+  }
   if (stage.kind === 'start' && exam.stage.progress < stage.entryAt + 4.8) input.signal = 'left';
   if (stage.pass) input.signal = stage.direction;
   const crossing = stage.pass ? stage : next?.pass ? next : null;

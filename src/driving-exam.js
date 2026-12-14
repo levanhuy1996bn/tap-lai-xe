@@ -1,5 +1,5 @@
 import { advance, automaticGear, carFootprint, newSession, overlapsFootprint, parkingPosition, PENALTY, worldPoint } from './driving.js';
-import { examProfile, examStartPose, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD, VERTICAL_PARKING_EDGES, toLocal, toLocalYaw, toWorld, toWorldYaw } from './exam-layout.js';
+import { examProfile, examStartPose, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, roadHalfWidthAt, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD, toLocal, toLocalYaw, toWorld, toWorldYaw } from './exam-layout.js';
 import { courseForVehicle } from './courses.js';
 import { newStopAssessment, STOP_TOLERANCE } from './stop-assessment.js';
 import { isOnKerb, yardObstacle } from './yard-obstacles.js';
@@ -155,8 +155,12 @@ function gatePosition(stage, at, position) {
 function touchesEntry(exam, stage, at) {
   const { car } = exam;
   return car.vehicle.tires.some(tire => {
-    const { along, across } = gatePosition(stage, at, worldPoint(car, tire.x, tire.z));
-    return along >= -ENTRY_TOLERANCE && Math.abs(across) <= ROAD_HALF_WIDTH * exam.profile.scale;
+    const wheel = worldPoint(car, tire.x, tire.z);
+    const { along, across } = gatePosition(stage, at, wheel);
+    if (along < -ENTRY_TOLERANCE) return false;
+    if (!stage.apron) return Math.abs(across) <= ROAD_HALF_WIDTH * exam.profile.scale;
+    const { z } = toLocal(stage.frame, wheel.x, wheel.z);
+    return z >= stage.apron.top && z <= stage.apron.bottom;
   });
 }
 
@@ -222,7 +226,7 @@ function existingStage(exam, stage, input, dt, nearbyCars) {
   }
   if (stage.returnThroughEntry) {
     if (local.x >= before.x || Math.max(front.x, rear.x) > stage.entry) return;
-    if (rear.z > -5.1 + (VERTICAL_PARKING_EDGES.bottom + 5.1) * exam.profile.scale) {
+    if (rear.z < stage.apron.top || rear.z > stage.apron.bottom) {
       wrongOrder(exam);
       return;
     }
@@ -342,8 +346,10 @@ function pathStage(exam, stage, input, dt, nearbyCars) {
   if (exam.status !== 'running' || exam.stageStartedAt === null) return;
 
   if (['curves', 'corners'].includes(stage.kind)) {
-    const wheelOnEdge = car.vehicle.tires.some(tire =>
-      locationOnPath(stage, worldPoint(car, tire.x, tire.z), state.progress).distance >= laneWidth - 0.12);
+    const wheelOnEdge = car.vehicle.tires.some(tire => {
+      const { distance, at } = locationOnPath(stage, worldPoint(car, tire.x, tire.z), state.progress);
+      return distance >= roadHalfWidthAt(stage, at, profile.scale) - .12;
+    });
     if (wheelOnEdge && state.progress > 4 && state.progress < stage.length - 4) {
       if (state.wheelContact === null || elapsed - state.wheelContact >= 5) {
         const held = state.wheelContact !== null;

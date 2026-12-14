@@ -1,3 +1,5 @@
+import { stoppingVolumeFor } from './course-sensors.js';
+
 export const STOP_TOLERANCE = 0.5;
 const HILL_START_LIMIT = 30;
 const ROUNDING = 1e-6;
@@ -16,9 +18,7 @@ export function assessStop(state, course, sample) {
   const { stop, zone } = course;
   const hill = stop.type === 'hill';
   const { front, rear, axleX, stopped, time } = sample;
-  const inLane = front.z >= zone.top && front.z <= zone.bottom;
-
-  if (!state.resolved && stopped && inLane && front.x >= stop.judgeFrom) {
+  if (!state.resolved && stopped && stoppingVolumeFor(course).containsPoint({ ...front, y: 0 })) {
     const gap = stop.x - front.x;
     state.resolved = true;
     state.firstStop = { axleX, time, gap };

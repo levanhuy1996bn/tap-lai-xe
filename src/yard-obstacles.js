@@ -1,6 +1,6 @@
 import {
   B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, CURVE_ENTRY_FILLETS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS,
-  PARKING_MOUTH_OVERLAP, ROAD_HALF_WIDTH, SPEED_JUNCTION, crossingWarningSignPosition, locationOnPath, offsetRoadVertex, pathPoint, pedestrianCrossing, stopSignPosition, toLocal, toWorld, VERTICAL_PARKING_EDGES,
+  PARKING_MOUTH_OVERLAP, PARKING_MOUTH_RADIUS, ROAD_HALF_WIDTH, SPEED_JUNCTION, crossingWarningSignPosition, locationOnPath, offsetRoadVertex, parkingMouthCurve, pathPoint, pedestrianCrossing, roadHalfWidthAt, stopSignPosition, toLocal, toWorld,
 } from './exam-layout.js';
 import { HILL_PROFILE } from './courses.js';
 import { advance, automaticGear, carFootprint, overlapsFootprint, worldPoint } from './driving.js';
@@ -27,7 +27,7 @@ export const HILL_RAIL_WIDTH = 0.30;
 export const START_APPROACH = { points: [{ x: -93, z: 66, at: 0 }, { x: -83, z: 66, at: 10 }], length: 10 };
 export const TRAINING_OFFICE = { x: -62, z: 35, halfLength: 6.25, halfWidth: 2.3 };
 export const YARD_PLANTING = [[-54, 36], [-42, 18], [-68, -82], [-57, -82], [-44, -82], [30, 53], [46, 56], [63, 55],
-  [6.5, -43], [33, -36], [37, -61.5], [49, -55], [63, -45], [31, -29], [52, -65], [7, 22.8], [-18, 18], [-69, 20]];
+  [6.5, -43], [33, -36], [39, -61.5], [49, -55], [63, -34], [31, -29], [49, -63], [7, 22.8], [-18, 18], [-69, 20]];
 export const YARD_LIGHTS = [[-61, 58], [-27, 58], [9, 60], [-47, -81], [56, -81.5], [-71, -81], [-34, -81],
   [-39, 15], [-65, 15], [12, -25], [44, -65], [79, -61], [7.6, -18]];
 export const TRAFFIC_POSTS = [
@@ -50,12 +50,22 @@ const inside = (zone, x, z, margin) => x >= zone.left - margin && x <= zone.righ
 function onParkingSurface(x, z) {
   return parking.some(stage => {
     const local = toLocal(stage.frame, x, z);
+    const intoApron = Math.max(0, (local.x - stage.mouth) / PARKING_MOUTH_RADIUS);
+    const flare = stage.apron && local.x >= stage.mouth - .7 && local.x < stage.mouth + PARKING_MOUTH_RADIUS
+      ? PARKING_MOUTH_RADIUS * (1 - Math.sqrt(intoApron * (2 - intoApron))) : 0;
     const apron = { left: stage.returnThroughEntry ? Math.min(stage.mouth - .75, stage.entry - PARKING_MOUTH_OVERLAP) : stage.entry,
-      right: stage.exit, top: stage.returnThroughEntry ? VERTICAL_PARKING_EDGES.top : -8.8,
-      bottom: stage.returnThroughEntry ? VERTICAL_PARKING_EDGES.bottom : 3.8 };
-    const acrossMouth = stage.returnThroughEntry && local.x >= apron.left - .6 && local.x <= stage.entry + .6;
-    return inside(apron, local.x, local.z, acrossMouth ? 1.18 : .4)
+      right: stage.exit, top: (stage.apron?.top ?? -8.8) - flare, bottom: (stage.apron?.bottom ?? 3.8) + flare };
+    return inside(apron, local.x, local.z, .4)
       || stage.bays.some(bay => inside(bay.zone, local.x, local.z, .4));
+  });
+}
+
+function isLegacyParkingMouthKerb(x, z, angle) {
+  return parking.some(stage => {
+    if (!stage.apron || Math.abs(Math.cos(angle - stage.frame.angle)) < .6) return false;
+    const local = toLocal(stage.frame, x, z);
+    return local.x >= stage.mouth - PARKING_MOUTH_OVERLAP && local.x <= stage.mouth + PARKING_MOUTH_RADIUS
+      && Math.abs(local.z + 5.1) <= ROAD_HALF_WIDTH + .5;
   });
 }
 
@@ -124,8 +134,9 @@ const intersectionCornerKerbs = [-1, 1].flatMap(sideX => [-1, 1].flatMap(sideZ =
 function kerbEdge(stage, offset) {
   const points = [];
   let length = 0;
-  stage.points.forEach((_, index) => {
-    const { x, z } = offsetRoadVertex(stage.points, index, offset);
+  stage.points.forEach((point, index) => {
+    const width = typeof offset === 'function' ? offset(point.at) : offset;
+    const { x, z } = offsetRoadVertex(stage.points, index, width);
     const previous = points.at(-1);
     if (previous) length += Math.hypot(x - previous.x, z - previous.z);
     points.push({ x, z, at: length });
@@ -143,12 +154,18 @@ function kerbCuts(edge) {
     ...edge.points.slice(1, -1).map(point => point.at)].sort((a, b) => a - b);
 }
 
+function onRoadSurface(road, point, clearance) {
+  const { distance, at } = locationOnPath(road.pavement ?? road, point);
+  return distance < (road.halfWidth ?? roadHalfWidthAt(road, at)) + clearance;
+}
+
 const roadKerbs = roads.flatMap(stage => {
   if (stage.kind === 'intersection' || stage.bays || stage.course?.stop?.type === 'hill') return [];
   const segments = [];
   for (const side of [-1, 1]) {
     const offset = side * ((stage.halfWidth ?? ROAD_HALF_WIDTH) + .21);
-    const edge = kerbEdge(stage.pavement ?? stage, offset);
+    const edge = kerbEdge(stage.pavement ?? stage, stage.curveHalfWidth === undefined ? offset
+      : at => side * (roadHalfWidthAt(stage, at) + .21));
     const paint = stage.pavement && kerbEdge(stage.pavement, offset - side * .60);
     const joints = kerbCuts(edge);
     for (let index = 1; index < joints.length; index++) {
@@ -171,8 +188,9 @@ const roadKerbs = roads.flatMap(stage => {
         (px - corner.x) * side >= -.36 && (px - center.x) * side <= .38
         && pz >= corner.z - .36 && pz <= corner.z + radius + .38)) continue;
       if (Math.abs(px - SPEED_JUNCTION.x) < 2.3 && pz > -72 && pz < -67) continue;
-      if (isInWheelTrackJunction({ x: px, z: pz }) || onParkingSurface(px, pz) || roads.some(road =>
-        road !== stage && locationOnPath(road.pavement ?? road, { x: px, z: pz }).distance < (road.halfWidth ?? ROAD_HALF_WIDTH) + .15)) continue;
+      if (isInWheelTrackJunction({ x: px, z: pz }) || isLegacyParkingMouthKerb(px, pz, from.angle)
+        || onParkingSurface(px, pz) || roads.some(road =>
+        road !== stage && onRoadSurface(road, { x: px, z: pz }, .15))) continue;
       const at = (start + end) / 2;
       const color = kerbBandColor(at);
       const kerb = kerbSegment(from, to, color, -side);
@@ -234,19 +252,37 @@ export function parkingKerbs(stage) {
       ...segments(-1.4, edge, stage.exit, true, 1)];
   }
   const wings = stage.bays.flatMap(({ zone }, index) => segments(
-    index ? stage.bays[index - 1].zone.right + .32 : stage.mouth,
-    zone.left - .32, VERTICAL_PARKING_EDGES.bottom, false, -1));
+    index ? stage.bays[index - 1].zone.right + .32 : stage.mouth + PARKING_MOUTH_RADIUS,
+    zone.left - .32, stage.apron.bottom, false, -1));
   const last = stage.bays.at(-1).zone;
-  return [...bays, ...wings,
-    ...segments(last.right + .32, stage.exit, VERTICAL_PARKING_EDGES.bottom, false, -1),
-    ...segments(stage.mouth, stage.exit, VERTICAL_PARKING_EDGES.top, false, 1),
-    ...(stage.returnThroughEntry ? segments(VERTICAL_PARKING_EDGES.top, VERTICAL_PARKING_EDGES.bottom, stage.exit, true, 1) : []),
-  ].filter(kerb => {
-    if (kerb.x < stage.entry) return true;
-    const point = toWorld(stage.frame, kerb.x, kerb.z);
-    return roads.every(road => road === stage
-      || locationOnPath(road.pavement ?? road, point).distance >= (road.halfWidth ?? ROAD_HALF_WIDTH) + .20);
+  const fillets = [-1, 1].flatMap(side => {
+    const join = (a, b, color) => ({
+      x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, angle: Math.atan2(b.z - a.z, b.x - a.x),
+      length: Math.hypot(b.x - a.x, b.z - a.z) + .012, inside: -side, color,
+    });
+    const mainEdge = parkingMouthCurve(stage, side, 0);
+    let nearest = null;
+    let gap = 1.4;
+    for (const kerb of roadKerbs) {
+      const center = toLocal(stage.frame, kerb.x, kerb.z);
+      if (Math.abs(center.x - stage.mouth) > .36
+        || Math.abs(kerb.cos * stage.frame.cos + kerb.sin * stage.frame.sin) > .25) continue;
+      const clearance = (center.z - mainEdge.z) * side - kerb.halfLength;
+      if (clearance < -.65 || clearance >= gap) continue;
+      gap = clearance;
+      nearest = { x: center.x, z: center.z - side * kerb.halfLength };
+    }
+    const pieces = Array.from({ length: 12 }, (_, i) =>
+      join(parkingMouthCurve(stage, side, Math.PI * i / 24),
+        parkingMouthCurve(stage, side, Math.PI * (i + 1) / 24), CURB_COLORS[Math.floor(i / 6)]));
+    if (nearest && gap > .1) pieces.push(join(nearest, mainEdge, CURB_COLORS[0]));
+    return pieces;
   });
+  return [...fillets, ...bays, ...wings,
+    ...segments(last.right + .32, stage.exit, stage.apron.bottom, false, -1),
+    ...segments(stage.mouth + PARKING_MOUTH_RADIUS, stage.exit, stage.apron.top, false, 1),
+    ...segments(stage.apron.top, stage.apron.bottom, stage.exit, true, 1),
+  ];
 }
 
 const hill = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'hill');

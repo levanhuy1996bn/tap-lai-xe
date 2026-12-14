@@ -17,7 +17,7 @@ export function EnvironmentOptions({ settings, update }) {
   </>;
 }
 
-export default function DrivingSettingsPanel({ dialog, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl }) {
+export default function DrivingSettingsPanel({ dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
   const [section, setSection] = useState('controls');
   const check = (key, label) => <label className="setting-check">
     <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
@@ -26,12 +26,13 @@ export default function DrivingSettingsPanel({ dialog, settings, vehicle, update
     <span>{label} <output>{settings[key]}{unit}</output></span>
     <input type="range" min={min} max={max} step={step} value={settings[key]} onChange={event => update(key, Number(event.target.value))} />
   </label>;
-  return <dialog ref={dialog} className="help driving-settings" aria-labelledby="driving-settings-title">
+  return <dialog ref={dialog} onClose={onClose} className="help driving-settings" aria-labelledby="driving-settings-title">
     <header><h2 id="driving-settings-title">Cài đặt mô phỏng</h2>
       <form method="dialog"><button className="button button-light" aria-label="Đóng cài đặt"><X size={18} /></button></form>
     </header>
     <div className="setting-tabs" aria-label="Nhóm cài đặt">
-      {Object.entries({ controls: 'Điều khiển', cameras: 'Camera', display: 'Hiển thị và âm thanh' }).map(([id, label]) =>
+      {Object.entries({ controls: 'Điều khiển', cameras: 'Camera', display: 'Hiển thị và âm thanh',
+        ...(dataSources && { sources: 'Nguồn dữ liệu' }) }).map(([id, label]) =>
         <button key={id} type="button" className="button button-light" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
     </div>
     {section === 'controls' && <div className="setting-options">
@@ -97,6 +98,7 @@ export default function DrivingSettingsPanel({ dialog, settings, vehicle, update
       {settings.decal && <label>Nội dung tem <input type="text" value={settings.decalText} maxLength={18}
         onChange={event => update('decalText', event.target.value)} /></label>}
     </div>}
+    {section === 'sources' && dataSources && <div className="setting-options">{dataSources}</div>}
     {tripAction && <div className="setting-tabs">{tripAction}</div>}
   </dialog>;
 }

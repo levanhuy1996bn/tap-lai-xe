@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceExam, advanceExamClock, newExam, startExam } from '../src/driving-exam.js';
 import { C1_CURVE_ROADS, C1_PROFILE, C1_WHEEL_ROADS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CURBS, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD,
-  examProfile, examRoadHeight, intersectionCrosswalk, intersectionStopDistance, intersectionStopPoint, locationOnPath, pathPoint,
+  examProfile, examRoadHeight, intersectionCrosswalk, intersectionStopDistance, intersectionStopPoint, locationOnPath, offsetRoadVertex, pathPoint, roadHalfWidthAt,
   pedestrianCrossing, pointDistance, toLocal, toWorld } from '../src/exam-layout.js';
 import { automaticGear, TIRES, newSession, shift, worldPoint } from '../src/driving.js';
 import { newExamTraffic, trafficSnapshot } from '../src/exam-traffic.js';
@@ -22,6 +22,38 @@ function examAt(routeIndex = 0, vehicle) {
   exam.hazardAt = -1;
   return exam;
 }
+
+test('both S courses have two broad bends and full-width straight mouths', () => {
+  const profiles = [
+    [examProfile(), VEHICLES[0]],
+    [C1_PROFILE, VEHICLES.find(vehicle => vehicle.id === 'truck-c1')],
+  ];
+  for (const [profile, vehicle] of profiles) {
+    const stage = profile.route.find(part => part.kind === 'curves');
+    const width = roadHalfWidthAt(stage, stage.length / 2, profile.scale);
+    assert.ok(width >= 3.3 * vehicle.body.halfWidth);
+    assert.ok(width >= .83 * ROAD_HALF_WIDTH * profile.scale);
+    assert.equal(roadHalfWidthAt(stage, 0, profile.scale), ROAD_HALF_WIDTH * profile.scale);
+    assert.equal(roadHalfWidthAt(stage, stage.length, profile.scale), ROAD_HALF_WIDTH * profile.scale);
+    assert.ok(stage.length / profile.scale < 45);
+    assert.equal(pathPoint(stage, 3.4 * profile.scale).angle, Math.PI / 2);
+    assert.equal(pathPoint(stage, stage.length - 3.4 * profile.scale).angle, Math.PI / 2);
+    assert.ok(Math.PI / 2 - pathPoint(stage, stage.length / 2).angle >= 78 * Math.PI / 180);
+    let prior = pathPoint(stage, 0).angle;
+    const turns = [];
+    for (const { at } of stage.points.slice(1)) {
+      const current = pathPoint(stage, at).angle;
+      const turn = Math.sign(current - prior);
+      if (turn && turns.at(-1) !== turn && Math.abs(current - prior) > 1e-5) turns.push(turn);
+      prior = current;
+    }
+    assert.deepEqual(turns, [-1, 1]);
+  }
+  for (const stage of [EXAM_ROUTE.find(part => part.kind === 'curves'), C1_CURVE_ROADS[0]]) {
+    assert.ok(stage.points.every(({ at }, index) => [-1, 1].every(side =>
+      isOnKerb(offsetRoadVertex(stage.points, index, side * (roadHalfWidthAt(stage, at) + .21))))));
+  }
+});
 
 test('the two exam routes join continuously and the pedestrian crossing follows the stop line', () => {
   for (const route of [EXAM_ROUTE, C1_PROFILE.route]) {

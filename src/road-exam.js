@@ -1,8 +1,8 @@
 import { advance, carFootprint, newSession, overlapsFootprint, worldPoint } from './driving.js';
 import { isManual, manualRpm, updateClutch } from './manual-driving.js';
 import {
-  ROAD_ACCELERATE, ROAD_BOUNDS, ROAD_DECELERATE, ROAD_EDGE, ROAD_LANE, ROAD_LIMIT,
-  ROAD_BUILDINGS, ROAD_PATH, ROAD_SIGN_FOOTPRINTS, ROAD_START, ROAD_STOP, ROAD_TREE_POSITIONS, rightEdge, roadPoint, roadPosition,
+  DEFAULT_ROAD_LAYOUT, generateRoadLayout, ROAD_ACCELERATE, ROAD_DECELERATE, ROAD_EDGE, ROAD_LANE, ROAD_LIMIT,
+  ROAD_PATH, ROAD_START, ROAD_STOP, rightEdge,
 } from './road-layout.js';
 
 export const ROAD_SECONDS = 180;
@@ -24,14 +24,15 @@ const PROFILE = { id: 'road', duration: ROAD_SECONDS, courses: STAGES };
 const READY = { title: 'Chờ hiệu lệnh', message: 'Thắt dây an toàn và giữ xe đứng yên.', audio: 'silent' };
 const SECURE = { title: 'Cố định xe', message: 'Cố định xe và kéo phanh tay.', audio: 'secure' };
 
-export function newRoadExam(vehicle) {
-  const start = roadPoint(ROAD_START, ROAD_LANE);
+export function newRoadExam(vehicle, seed) {
+  const layout = seed === undefined ? DEFAULT_ROAD_LAYOUT : generateRoadLayout(seed);
+  const start = layout.point(ROAD_START, ROAD_LANE);
   const car = newSession({
     id: 'duong-truong', title: 'Đường trường hạng B', lines: [], driveSpeed: 12.25,
-    focus: roadPoint(ROAD_START + 15, ROAD_LANE), start: { ...start, yaw: -start.angle - Math.PI / 2 },
-  }, ROAD_BOUNDS, vehicle);
+    focus: layout.point(ROAD_START + 15, ROAD_LANE), start: { ...start, yaw: -start.angle - Math.PI / 2 },
+  }, layout.bounds, vehicle);
   return {
-    car, status: 'ready', stageIndex: 0, stageStartedAt: null, startedAt: null, elapsed: 0,
+    car, layout, status: 'ready', stageIndex: 0, stageStartedAt: null, startedAt: null, elapsed: 0,
     progress: ROAD_START, score: 100, journal: [], events: [], cue: READY, received: false,
     baselineSpeed: 0, held: 0, securedAt: null, departed: false, signalChecked: false, parkingSignal: false,
     speedingFor: 0, speedingCharged: false, overCenter: false, recordedStalls: 0, rpm: null,
@@ -74,10 +75,10 @@ function beginStage(run, index, speed) {
   announce(run, STAGES[index]);
 }
 
-function vehiclePosition(car) {
+function vehiclePosition(car, layout) {
   const { front, rear, halfWidth } = car.vehicle.body;
   const frontAndRear = [front, rear];
-  const corners = frontAndRear.flatMap(z => [-halfWidth, halfWidth].map(x => roadPosition(worldPoint(car, x, z))));
+  const corners = frontAndRear.flatMap(z => [-halfWidth, halfWidth].map(x => layout.position(worldPoint(car, x, z))));
   return {
     corners,
     outside: corners.some(point => point.offset < -ROAD_EDGE - 0.18 || point.offset > rightEdge(point.at) + 0.18
@@ -194,7 +195,7 @@ export function advanceRoadExam(run, input, dt) {
     return;
   }
 
-  const { car } = run;
+  const { car, layout } = run;
   const manual = isManual(car.vehicle);
   if (run.startedAt === null && run.elapsed < DEPART_AT) {
     // The clutch can be prepared at the line. Creep alone does not count as an attempt to depart.
@@ -209,16 +210,16 @@ export function advanceRoadExam(run, input, dt) {
   const hitBoundary = advance(car, input, dt, run.elapsed);
   if (car.travel !== previous.travel) {
     const footprint = carFootprint(car);
-    const hitObject = ROAD_SIGN_FOOTPRINTS.some(object => overlapsFootprint(footprint, object))
-      || ROAD_TREE_POSITIONS.some(object => overlapsFootprint(footprint, object.footprint))
-      || (input.scenery !== 'highlands' && ROAD_BUILDINGS.some(object => overlapsFootprint(footprint, object.footprint)));
+    const hitObject = layout.signFootprints.some(object => overlapsFootprint(footprint, object))
+      || layout.trees.some(object => overlapsFootprint(footprint, object.footprint))
+      || (input.scenery !== 'highlands' && layout.buildings.some(object => overlapsFootprint(footprint, object.footprint)));
     if (hitObject) {
       Object.assign(car, previous, { impact: { kind: 'collision' } });
       fault(run, 'Va chạm với vật cản ven đường', 0, 'outside');
       return;
     }
     const touching = car.vehicle.tires.some(tire => {
-      const { at, offset } = roadPosition(worldPoint(car, tire.x, tire.z));
+      const { at, offset } = layout.position(worldPoint(car, tire.x, tire.z));
       return offset <= -ROAD_EDGE + .08 || offset >= rightEdge(at) - .08;
     });
     if (touching && !run.touchingKerb) {
@@ -229,8 +230,8 @@ export function advanceRoadExam(run, input, dt) {
   }
   const speed = Math.abs(car.speed) * 3.6;
   if (manual) run.rpm = Math.round(manualRpm(car, input) / 50) * 50;
-  run.progress = Math.max(run.progress, roadPosition(car).at);
-  const position = vehiclePosition(car);
+  run.progress = Math.max(run.progress, layout.position(car).at);
+  const position = vehiclePosition(car, layout);
   checkGeneral(run, position, speed, dt, hitBoundary);
   if (run.status !== 'running') return;
 
@@ -246,7 +247,7 @@ export function roadSnapshot(run) {
   if (run.stageIndex === 2) note = (manual ? 'Về số 1. ' : '') + 'Giảm ít nhất 5 km/h, đạt 13–22 km/h.';
   if (run.cue === SECURE) note = 'Về ' + (manual ? 'N' : 'P') + ' và kéo phanh tay (F).';
   return {
-    profile: PROFILE, status: run.status, stageIndex: run.stageIndex, stageStartedAt: run.stageStartedAt,
+    profile: PROFILE, roadLayout: run.layout, status: run.status, stageIndex: run.stageIndex, stageStartedAt: run.stageStartedAt,
     elapsed: run.elapsed, score: run.score, received: run.received, rpm: run.rpm, progress: run.progress,
     cue: run.cue, note, journal: run.journal.slice(), lastEvent: run.events.at(-1),
   };

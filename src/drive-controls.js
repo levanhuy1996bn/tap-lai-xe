@@ -42,6 +42,11 @@ export function driveShortcut({ code, shiftKey }, manual) {
   return action ? { action } : {};
 }
 
+export function acceptsDriveGearKey({ repeat }, gear, manual, brake, pending) {
+  if (!gear || gear === pending) return false;
+  return !repeat || (!manual && brake && (gear === 'D' || gear === 'R'));
+}
+
 export function coldStart(car) {
   car.engineOn = false;
   car.handbrake = true;

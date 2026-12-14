@@ -3,10 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   DAT_BUILDING_DEPTH, DAT_BUILDING_WIDTH, DAT_POLE_WIDTH, DAT_RAIL_LENGTH, DAT_RAIL_WIDTH,
-  datHighway, datPoint, datRoadWidth,
+  datPoint, datRoadWidth, datTrunkAt,
 } from './dat.js';
+import { datPaintPlan } from './dat-paint.js';
+import { DAT_TRUNK_LANES } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
-import { DAT_KERB_HEIGHT, DAT_SIGNAL_POST, datSignal } from './dat-streets.js';
+import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal } from './dat-streets.js';
+import { DAT_SCENERY_CHUNK, datChunk, datChunkKey } from './dat-road-lab.js';
 import { asphaltTexture, Box, grassTexture, Sign, Tree } from './yard.jsx';
 import { Exterior } from './vehicle-model.jsx';
 import { DatEnvironment } from './dat-weather.jsx';
@@ -54,8 +57,9 @@ function Surface({ road, route, left, right, lift = .014, color, texture, roughn
 function Terrain({ route, texture, snow }) {
   const { left, right, top, bottom } = route.bounds;
   const geometry = useMemo(() => {
+    const cell = Math.max(3, (right - left) / 600, (bottom - top) / 250);
     const ground = new THREE.PlaneGeometry(right - left + 30, bottom - top + 30,
-      Math.ceil((right - left) / 3), Math.ceil((bottom - top) / 3));
+      Math.ceil((right - left) / cell), Math.ceil((bottom - top) / cell));
     ground.rotateX(-Math.PI / 2);
     ground.translate((left + right) / 2, 0, (top + bottom) / 2);
     const points = ground.attributes.position;
@@ -71,63 +75,256 @@ function Terrain({ route, texture, snow }) {
 }
 
 function RoadPaint({ route }) {
-  const mesh = useRef(null);
-  const paint = useMemo(() => {
-    const marks = [];
-    for (let at = 5; at < route.main.length - 4; at += 7) {
-      const highway = datHighway(route, at);
-      if (route.sideRoads.some(road => Math.abs(at - road.at) < 5) ||
-        route.junctions.some(junction => Math.abs(at - junction.crossingAt) < 3)) continue;
-      for (const offset of highway ? [-3.55, -.15, .15, 3.55] : [0]) {
-        const point = datPoint(route.main, at, offset);
-        const drop = getHeight(route, datPoint(route.main, at + 1, offset)) - getHeight(route, datPoint(route.main, at - 1, offset));
-        marks.push({ point, y: getHeight(route, point, .036), pitch: Math.atan(drop / 2),
-          length: highway && Math.abs(offset) < 1 ? 7 : 2.8, color: Math.abs(offset) > 1 ? '#eeeede' : '#e9c761' });
-      }
-    }
-    return marks;
-  }, [route]);
-  useLayoutEffect(() => {
-    const transform = new THREE.Object3D();
+  const pavement = route.pavement;
+  const plan = useMemo(() => datPaintPlan(route, pavement), [route, pavement]);
+  const geometry = useMemo(() => {
+    const vertices = [], indices = [], colors = [];
     const color = new THREE.Color();
-    paint.forEach(({ point, y, pitch, length, color: ink }, index) => {
-      transform.position.set(point.x, y, point.z);
-      transform.rotation.set(0, -point.angle, pitch, 'YXZ');
-      transform.scale.set(length, .014, .105);
-      transform.updateMatrix();
-      mesh.current.setMatrixAt(index, transform.matrix);
-      mesh.current.setColorAt(index, color.set(ink));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [paint]);
-  const junctions = [...new Set(route.sideRoads.filter(road => road.kind === 'street').map(road => road.at))];
+    for (const line of plan.lines) {
+      const { road, a, b, fromOffset, toOffset, width, color: ink } = line;
+      const start = vertices.length / 3;
+      const lift = road === route.main ? .037 : .061;
+      color.set(ink);
+      for (const [at, offset] of [[a, fromOffset], [b, toOffset]]) {
+        for (const side of [-1, 1]) {
+          const p = datPoint(road, at, offset + side * width / 2);
+          vertices.push(p.x, getHeight(route, p, lift), p.z);
+          colors.push(color.r, color.g, color.b);
+        }
+      }
+      indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
+    }
+    return new THREE.BufferGeometry()
+      .setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+      .setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+      .setIndex(indices);
+  }, [route, plan]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return <>
-    <instancedMesh ref={mesh} args={[null, null, paint.length]} receiveShadow>
-      <boxGeometry /><meshStandardMaterial />
-    </instancedMesh>
-    {junctions.map(at => {
-      const p = datPoint(route.main, at - 6);
-      const stop = datPoint(route.main, at - 8.2, datRoadWidth(route, at - 8.2) / 2);
-      return <group key={at} position={[p.x, getHeight(route, p, .054), p.z]} rotation-y={-p.angle}>
-        {Array.from({ length: 11 }, (_, i) => <Box key={i} position={[0, 0, (i - 5) * .64]} size={[2.15, .014, .32]} color="#f2f0df" />)}
-        <Box position={[-2.2, getHeight(route, stop) - getHeight(route, p), datRoadWidth(route, at - 8.2) / 2]}
-          size={[.21, .015, datRoadWidth(route, at - 8.2) - .24]} color="#f2f0df" />
+    <mesh geometry={geometry}><meshBasicMaterial vertexColors side={THREE.DoubleSide} /></mesh>
+    <RoadArrows route={route} arrows={plan.arrows} />
+    <BikeLanePaint route={route} pavement={pavement} />
+    {route.junctions.flatMap(junction => [-1, 1].map(direction => {
+      const at = direction < 0 ? junction.crossingAt : junction.reverseCrossingAt;
+      const stopAt = direction < 0 ? junction.stopAt : junction.reverseStopAt;
+      const p = datPoint(route.main, at);
+      const width = datRoadWidth(route, at);
+      const stopWidth = datRoadWidth(route, stopAt);
+      const stop = datPoint(route.main, stopAt, -direction * stopWidth / 2);
+      const stripes = Math.floor((width - .32) / .64);
+      return <group key={`${junction.at}:${direction}`}>
+        <group position={[p.x, getHeight(route, p, .054), p.z]} rotation-y={-p.angle}>
+          {Array.from({ length: stripes * 2 + 1 }, (_, i) =>
+            <Box key={i} position={[0, 0, (i - stripes) * .64]} size={[2.15, .014, .32]} color="#f2f0df" />)}
+        </group>
+        <group position={[stop.x, getHeight(route, stop, .054), stop.z]} rotation-y={-stop.angle}>
+          <Box position={[0, 0, 0]} size={[.21, .015, stopWidth - .28]} color="#f2f0df" />
+        </group>
       </group>;
-    })}
+    }))}
   </>;
 }
 
+function RoadArrows({ route, arrows }) {
+  const ref = useRef(null);
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-.13, -1.65);
+    shape.lineTo(.13, -1.65);
+    shape.lineTo(.13, .62);
+    shape.lineTo(.5, .62);
+    shape.lineTo(0, 1.65);
+    shape.lineTo(-.5, .62);
+    shape.lineTo(-.13, .62);
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const marker = new THREE.Object3D();
+    arrows.forEach((point, index) => {
+      marker.position.set(point.x, getHeight(route, point, .072), point.z);
+      marker.rotation.y = point.yaw;
+      marker.updateMatrix();
+      ref.current.setMatrixAt(index, marker.matrix);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [arrows, route]);
+  return arrows.length ? <instancedMesh ref={ref} args={[geometry, undefined, arrows.length]}>
+    <meshBasicMaterial color="#f0eee2" side={THREE.DoubleSide} />
+  </instancedMesh> : null;
+}
+
+function BikeLanePaint({ route, pavement }) {
+  const mesh = useRef(null);
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 192;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#eeeede';
+    ctx.font = 'bold 26px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('XE', 48, 65);
+    ctx.fillText('MÁY', 48, 106);
+    ctx.beginPath();
+    ctx.moveTo(48, 136);
+    ctx.lineTo(35, 158);
+    ctx.lineTo(43, 158);
+    ctx.lineTo(43, 177);
+    ctx.lineTo(53, 177);
+    ctx.lineTo(53, 158);
+    ctx.lineTo(61, 158);
+    ctx.closePath();
+    ctx.fill();
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const marks = useMemo(() => {
+    const points = [];
+    for (let at = 24; at < route.main.length - 10; at += 54) {
+      if (!datTrunkAt(route, at) || route.sideRoads.some(road =>
+        Math.abs(at - road.at) < 9 || Math.abs(at - road.rejoins) < 9)) continue;
+      for (const side of [-1, 1]) {
+        const offset = side * DAT_TRUNK_LANES.motorcycleCentre;
+        if ([-1.6, 0, 1.6].some(delta => pavement(datPoint(route.main, at + delta, offset),
+          { ignore: route.main, margin: .35 }))) continue;
+        points.push({ ...datPoint(route.main, at, offset), side });
+      }
+    }
+    return points;
+  }, [route, pavement]);
+  useLayoutEffect(() => {
+    if (!mesh.current) return;
+    const decal = new THREE.Object3D();
+    marks.forEach((p, i) => {
+      decal.position.set(p.x, getHeight(route, p, .056), p.z);
+      decal.rotation.set(-Math.PI / 2, 0, -p.angle - p.side * Math.PI / 2, 'YXZ');
+      decal.updateMatrix();
+      mesh.current.setMatrixAt(i, decal.matrix);
+    });
+    mesh.current.instanceMatrix.needsUpdate = true;
+    mesh.current.computeBoundingSphere();
+  }, [route, marks]);
+  return marks.length ? <instancedMesh ref={mesh} args={[undefined, undefined, marks.length]}>
+    <planeGeometry args={[1.55, 3.1]} /><meshStandardMaterial map={texture} transparent alphaTest={.45} depthWrite={false} />
+  </instancedMesh> : null;
+}
+
+const CITY_PALETTES = [
+  ['#e5a077', '#f9d4a6', '#ad5945'],
+  ['#739fcb', '#d1e5f5', '#426591'],
+  ['#6ba88f', '#c5e3c3', '#376757'],
+  ['#dec06b', '#fff0ba', '#957840'],
+  ['#c8837a', '#f8cfc4', '#804d55'],
+  ['#a59dbc', '#e4dceb', '#615778'],
+];
+
+function cityFacade(index, floors) {
+  const [wall, trim, accent] = CITY_PALETTES[index % CITY_PALETTES.length];
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const ground = 198;
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, 128, 256);
+  ctx.fillStyle = trim;
+  ctx.fillRect(0, 4, 128, 8);
+  ctx.fillRect(3, 0, 6, ground);
+  ctx.fillRect(119, 0, 6, ground);
+  const storey = (ground - 18) / floors;
+  for (let floor = 0; floor < floors; floor++) {
+    const y = 14 + storey * floor;
+    const height = storey * .68;
+    const columns = index % 3 === 0 ? [23, 75] : [15, 52, 89];
+    const width = columns.length === 2 ? 30 : 24;
+    for (const x of columns) {
+      ctx.fillStyle = trim;
+      ctx.fillRect(x - 3, y - 2, width + 6, height + 4);
+      ctx.fillStyle = '#284a62';
+      ctx.fillRect(x, y, width, height);
+      ctx.fillStyle = '#4c8198';
+      ctx.fillRect(x + 2, y + 2, width * .4, height * .84);
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + width / 2 - 1, y, 2, height);
+      ctx.fillRect(x, y + height * .45, width, 1.5);
+      if ((floor + index) % 3 === 0) {
+        ctx.fillStyle = '#476948';
+        ctx.fillRect(x - 2, y + height, width + 4, 4);
+      }
+    }
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, y + storey - 5, 128, 3);
+  }
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, ground, 128, 58);
+  ctx.fillStyle = '#293f4a';
+  ctx.fillRect(13, 218, 66, 35);
+  ctx.fillRect(93, 217, 22, 39);
+  ctx.fillStyle = '#497284';
+  ctx.fillRect(16, 220, 59, 26);
+  ctx.fillStyle = trim;
+  ctx.fillRect(8, 203, 111, 10);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function Building({ height, index, city }) {
-  const wall = ['#d4b993', '#b5c4bf', '#d5cbc0', '#b6a29b'][index % 4];
-  const floors = city ? Math.floor(height / 2.5) - 1 : 1;
+  const floors = Math.max(1, Math.round((height - 2.8) / 2.5));
+  const facade = useMemo(() => city ? cityFacade(index, floors) : null, [city, floors, index]);
+  useEffect(() => () => facade?.dispose(), [facade]);
+  const [wall, trim, accent] = city ? CITY_PALETTES[index % CITY_PALETTES.length] : ['#d4b993', '#bba98c', '#a75440'];
   return <>
-    <Box position={[0, height / 2, 0]} size={[DAT_BUILDING_WIDTH, height, DAT_BUILDING_DEPTH]} color={wall} />
-    <Box position={[0, height + .15, 0]} size={[DAT_BUILDING_WIDTH + .4, .3, DAT_BUILDING_DEPTH + .4]} color={city ? '#68827d' : '#a75440'} />
-    {Array.from({ length: floors }, (_, level) => [-1, 1].map(side =>
-      <Box key={level + ':' + side} position={[0, 1.8 + level * 2.5, side * 3.51]} size={[6.5, .93, .035]} color="#4d6c76" />))}
-    <Box position={[2.2, .99, 3.52]} size={[1.28, 1.98, .035]} color="#566259" />
+    <mesh position={[0, height / 2, 0]} receiveShadow>
+      <boxGeometry args={[DAT_BUILDING_WIDTH, height, DAT_BUILDING_DEPTH]} />
+      {city ? ['side', 'side', 'roof', 'wall', 'front', 'back'].map((face, i) =>
+        <meshStandardMaterial key={face + i} attach={`material-${i}`}
+          color={i === 2 ? trim : i === 3 ? wall : '#ffffff'}
+          map={i === 2 || i === 3 ? null : facade} roughness={.86} />)
+        : <meshStandardMaterial color={wall} roughness={.86} />}
+    </mesh>
+    <Box position={[0, height + .15, 0]} size={[DAT_BUILDING_WIDTH + .4, .3, DAT_BUILDING_DEPTH + .4]} color={accent} />
+    {city ? <>
+      <Box position={[0, height + .41, 0]} size={[DAT_BUILDING_WIDTH * (index % 2 ? .86 : .57), .24, DAT_BUILDING_DEPTH * .79]} color={trim} />
+      {[-1, 1].map(side => <Box key={side} position={[0, height * .22, side * (DAT_BUILDING_DEPTH / 2 + .16)]}
+        size={[DAT_BUILDING_WIDTH * .82, .16, .42]} color={accent} />)}
+    </> : <>
+      {[-1, 1].map(side => <Box key={side} position={[-1.25, 1.8, side * (DAT_BUILDING_DEPTH / 2 + .01)]}
+        size={[3.3, .93, .035]} color="#4d6c76" />)}
+      <Box position={[2.2, .99, 3.52]} size={[1.28, 1.98, .035]} color="#566259" />
+    </>}
+  </>;
+}
+
+const VILLAGE_WALLS = ['#e3c799', '#d9d1b1', '#b8cabc', '#dbb6a3', '#c3b9a3'];
+const VILLAGE_ROOFS = ['#9a493b', '#6f443d', '#a6533e', '#505d58'];
+
+function VillageHouse({ width, depth, height, index }) {
+  const roof = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-.5, 0);
+    shape.lineTo(0, 1);
+    shape.lineTo(.5, 0);
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+  }, []);
+  useEffect(() => () => roof.dispose(), [roof]);
+  const front = depth / 2;
+  return <>
+    <Box position={[0, height / 2, 0]} size={[width, height, depth]} color={VILLAGE_WALLS[index % VILLAGE_WALLS.length]} />
+    <mesh geometry={roof} position={[0, height, -front - .28]} scale={[width + .55, 1.3, depth + .56]} receiveShadow>
+      <meshStandardMaterial color={VILLAGE_ROOFS[index % VILLAGE_ROOFS.length]} roughness={.88} />
+    </mesh>
+    <Box position={[0, .99, front + .025]} size={[1.2, 1.98, .05]} color="#5c483a" />
+    <Box position={[0, .09, front + .28]} size={[1.6, .18, .56]} color="#afaa91" />
+    {(height > 4 ? [1.6, 3.7] : [1.6]).flatMap(y => [-1, 1].map(side => <Box key={`${y}:${side}`}
+      position={[side * width * .28, y, front + .03]} size={[1.22, .88, .045]} color="#486469" />))}
   </>;
 }
 
@@ -141,24 +338,47 @@ function MountainRidges({ route }) {
     </mesh>);
 }
 
+function VillagePowerLines({ route }) {
+  const geometry = useMemo(() => {
+    const positions = [];
+    const poles = route.powerPoles;
+    for (let i = 1; i < poles.length; i++) {
+      const a = poles[i - 1], b = poles[i];
+      if (b.at - a.at > 52) continue;
+      const ya = getHeight(route, a, 6.1), yb = getHeight(route, b, 6.1);
+      for (const lateral of [-.48, 0, .48]) {
+        const point = t => [
+          a.x + (b.x - a.x) * t - Math.sin(a.angle) * lateral,
+          ya + (yb - ya) * t - .85 * 4 * t * (1 - t),
+          a.z + (b.z - a.z) * t + Math.cos(a.angle) * lateral,
+        ];
+        for (let s = 0; s < 12; s++) positions.push(...point(s / 12), ...point((s + 1) / 12));
+      }
+    }
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  }, [route]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <lineSegments geometry={geometry}><lineBasicMaterial color="#333a36" /></lineSegments>;
+}
+
 function Scenery({ route }) {
-  const { main } = route;
   const plains = route.scenery === 'plains';
+  const villageWidth = route.village && datRoadWidth(route, route.village.at);
   return <>
-    <MountainRidges route={route} />
+    {route.powerPoles.length > 1 && <VillagePowerLines route={route} />}
     {plains && <RiceFields route={route} />}
     {route.bridges.map(bridge => <group key={bridge.at} position={[bridge.x, bridge.waterY, bridge.z]} rotation-y={-bridge.angle}>
       <Box position={[0, -.04, 0]} size={[18, .08, 95]} color="#3d7e8c" roughness={.28} />
       <Box position={[0, getHeight(route, bridge) - bridge.waterY - .23, 0]}
-        size={[16.4, .42, route.width * 2 + .64]} color="#939998" />
+        size={[16.4, .42, datRoadWidth(route, bridge.at) * 2 + .64]} color="#939998" />
       {[-1, 1].map(side => <Box key={side} position={[side * 6.3, getHeight(route, bridge) - bridge.waterY - .92, 0]}
-        size={[.65, 1.55, route.width * 2 + .6]} color="#868e88" />)}
+        size={[.65, 1.55, datRoadWidth(route, bridge.at) * 2 + .6]} color="#868e88" />)}
     </group>)}
     {route.village && <group position={[route.village.x, getHeight(route, route.village), route.village.z]}
       rotation-y={-route.village.angle}>
-      <Box position={[0, 4.42, 0]} size={[.62, .56, route.width * 2 + 1.8]} color="#d5b18a" />
-      <Box position={[0, 4.8, 0]} size={[1.08, .27, route.width * 2 + 2.35]} color="#914737" />
-      <Sign text="LÀNG BÌNH AN" position={[-.344, 4.42, 0]} rotation={-Math.PI / 2} width={3.05} height={.45}
+      <Box position={[0, 4.42, 0]} size={[.62, .56, villageWidth * 2 + 1.8]} color="#d5b18a" />
+      <Box position={[0, 4.8, 0]} size={[1.08, .27, villageWidth * 2 + 2.35]} color="#914737" />
+      <Sign text={route.id === 'bui-xa' ? 'BÙI XÁ' : 'CỔNG LÀNG'} position={[-.344, 4.42, 0]} rotation={-Math.PI / 2} width={3.05} height={.45}
         color="#6e382c" ink="#ffe2ac" post={false} />
     </group>}
   </>;
@@ -177,14 +397,15 @@ function RiceFields({ route }) {
       transform.scale.set(field.length, .14, field.width);
       transform.updateMatrix();
       mesh.current.setMatrixAt(index * 8, transform.matrix);
-      mesh.current.setColorAt(index * 8, color.set(shades[field.hue]));
+      mesh.current.setColorAt(index * 8, color.set(field.corn ? '#877743' : shades[field.hue]));
       for (let row = 0; row < 7; row++) {
         const offset = (row - 3) * field.width / 8;
-        transform.position.set(field.x - Math.sin(field.angle) * offset, y + .028, field.z + Math.cos(field.angle) * offset);
-        transform.scale.set(field.length - .35, .035, .23);
+        transform.position.set(field.x - Math.sin(field.angle) * offset, y + (field.corn ? .19 : .028),
+          field.z + Math.cos(field.angle) * offset);
+        transform.scale.set(field.length - .35, field.corn ? .38 : .035, field.corn ? .52 : .23);
         transform.updateMatrix();
         mesh.current.setMatrixAt(index * 8 + 1 + row, transform.matrix);
-        mesh.current.setColorAt(index * 8 + 1 + row, color.set('#607d38'));
+        mesh.current.setColorAt(index * 8 + 1 + row, color.set(field.corn ? '#587238' : '#607d38'));
       }
     });
     mesh.current.instanceMatrix.needsUpdate = true;
@@ -215,6 +436,24 @@ function Terrace({ object, ground }) {
 function DatSidewalks({ route }) {
   const curbs = useRef(null);
   const sidewalks = useRef(null);
+  const tiles = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    const colors = ['#ded3c2', '#cbbcac', '#e6dbcb'];
+    ctx.fillStyle = '#8c8073';
+    ctx.fillRect(0, 0, 96, 96);
+    for (let row = 0; row < 3; row++) {
+      for (let column = 0; column < 3; column++) {
+        ctx.fillStyle = colors[(row * 2 + column) % colors.length];
+        ctx.fillRect(column * 32 + 1, row * 32 + 1, 30, 30);
+      }
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, []);
+  useEffect(() => () => tiles.dispose(), [tiles]);
   useLayoutEffect(() => {
     if (!curbs.current || !sidewalks.current) return;
     const transform = new THREE.Object3D();
@@ -224,10 +463,9 @@ function DatSidewalks({ route }) {
       transform.scale.set(p.length, DAT_KERB_HEIGHT, .28);
       transform.updateMatrix();
       curbs.current.setMatrixAt(index, transform.matrix);
-      const x = p.x - p.side * Math.sin(p.angle) * .85;
-      const z = p.z + p.side * Math.cos(p.angle) * .85;
+      const { x, z } = p.sidewalk;
       transform.position.set(x, route.heightAt(x, z) + DAT_KERB_HEIGHT / 2 - .017, z);
-      transform.scale.set(p.length, DAT_KERB_HEIGHT, 1.56);
+      transform.scale.set(p.length, DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH);
       transform.updateMatrix();
       sidewalks.current.setMatrixAt(index, transform.matrix);
     });
@@ -242,9 +480,48 @@ function DatSidewalks({ route }) {
       <boxGeometry /><meshStandardMaterial color="#d0d0c0" />
     </instancedMesh>
     <instancedMesh ref={sidewalks} args={[undefined, undefined, route.kerbs.length]} receiveShadow>
-      <boxGeometry /><meshStandardMaterial color="#b5ada2" />
+      <boxGeometry /><meshStandardMaterial map={tiles} roughness={.88} />
     </instancedMesh>
   </>;
+}
+
+function BranchGuardrails({ route }) {
+  const beams = useRef(null);
+  const posts = useRef(null);
+  const rails = route.branchRails;
+  const supports = useMemo(() => rails.filter(rail => rail.post), [rails]);
+  useLayoutEffect(() => {
+    if (!beams.current || !posts.current) return;
+    const part = new THREE.Object3D();
+    rails.forEach((rail, i) => {
+      part.position.set(rail.x, 0, rail.z);
+      const rise = getHeight(route, rail.b) - getHeight(route, rail.a);
+      part.position.y = (getHeight(route, rail.a) + getHeight(route, rail.b)) / 2 + .61;
+      part.rotation.set(0, -rail.angle, Math.atan2(rise, rail.length), 'YXZ');
+      part.scale.set(Math.hypot(rail.length, rise), .2, .17);
+      part.updateMatrix();
+      beams.current.setMatrixAt(i, part.matrix);
+    });
+    supports.forEach((rail, i) => {
+      part.position.set(rail.x, getHeight(route, rail) + .32, rail.z);
+      part.rotation.set(0, -rail.angle, 0);
+      part.scale.set(.12, .64, .14);
+      part.updateMatrix();
+      posts.current.setMatrixAt(i, part.matrix);
+    });
+    for (const { current } of [beams, posts]) {
+      current.instanceMatrix.needsUpdate = true;
+      current.computeBoundingSphere();
+    }
+  }, [route, rails, supports]);
+  return rails.length ? <>
+    <instancedMesh ref={beams} args={[undefined, undefined, rails.length]} receiveShadow>
+      <boxGeometry /><meshStandardMaterial color="#b6c4bf" metalness={.28} roughness={.59} />
+    </instancedMesh>
+    <instancedMesh ref={posts} args={[undefined, undefined, supports.length]} receiveShadow>
+      <boxGeometry /><meshStandardMaterial color="#788984" />
+    </instancedMesh>
+  </> : null;
 }
 
 const LIGHT_COLORS = { red: '#ff3230', yellow: '#ffc12e', green: '#33ed77' };
@@ -284,7 +561,7 @@ function DatPedestrian({ route, person, session, index }) {
 }
 
 function DatCityLife({ route, session }) {
-  return route.junctions.map((junction, junctionIndex) => <React.Fragment key={junction.at}>
+  return [...route.junctions, ...route.villageWalking].map((junction, junctionIndex) => <React.Fragment key={`${junction.at}:${junctionIndex}`}>
     {junction.lights.map(point => <DatTrafficLight key={point.turn} point={point} route={route} junction={junction} session={session} />)}
     {junction.people.map((person, i) => <DatPedestrian key={i} route={route} person={person}
       session={session} index={junctionIndex * 3 + i} />)}
@@ -361,11 +638,80 @@ function SpeedSign({ text, position, angle }) {
   </group>;
 }
 
+function WarningSign({ code, position, angle }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    ctx.beginPath();
+    ctx.moveTo(80, 12);
+    ctx.lineTo(150, 138);
+    ctx.lineTo(10, 138);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#fbd451';
+    ctx.fill();
+    ctx.strokeStyle = '#be3027';
+    ctx.lineWidth = 11;
+    ctx.stroke();
+    if (code === 'W.209') {
+      ctx.fillStyle = '#1d2422';
+      ctx.fillRect(65, 56, 30, 64);
+      ['#ef5a46', '#f9c83f', '#46a76a'].forEach((paint, i) => {
+        ctx.fillStyle = paint;
+        ctx.beginPath();
+        ctx.arc(80, 68 + 20 * i, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(39, 114);
+      ctx.quadraticCurveTo(57, 113, 62, 94);
+      ctx.quadraticCurveTo(70, 70, 79, 94);
+      ctx.quadraticCurveTo(84, 107, 90, 99);
+      ctx.quadraticCurveTo(100, 81, 109, 104);
+      ctx.quadraticCurveTo(114, 114, 121, 114);
+      ctx.strokeStyle = '#1d2422';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, [code]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <group name={code} position={position} rotation-y={-angle}>
+    <Box position={[0, -.76, -.06]} size={[.085, 1.78, .085]} color="#596562" />
+    <mesh><planeGeometry args={[.92, .92]} /><meshBasicMaterial map={texture} transparent alphaTest={.45} /></mesh>
+  </group>;
+}
+
 function RoadsideObjects({ route, objects = route.objects }) {
   return objects.map((object, index) => {
     const { x, z, angle, kind } = object;
     const y = getHeight(route, object);
     if (kind === 'traffic') return null;
+    if (kind === 'village-pond' || kind === 'village-well') {
+      const well = kind === 'village-well';
+      return <group key={index} position={[x, y, z]}>
+        <mesh position={[0, well ? .36 : .02, 0]} receiveShadow>
+          <cylinderGeometry args={[object.radius, object.radius, well ? .72 : .14, well ? 20 : 34]} />
+          <meshStandardMaterial color={well ? '#ada994' : '#928460'} roughness={.96} />
+        </mesh>
+        <mesh position={[0, well ? .725 : .11, 0]} rotation-x={-Math.PI / 2} scale={[1, well ? 1 : .91, 1]} receiveShadow>
+          <circleGeometry args={[object.radius - (well ? .22 : .7), 34]} />
+          <meshStandardMaterial color={well ? '#27494b' : '#427e79'} roughness={.28} />
+        </mesh>
+      </group>;
+    }
+    if (kind === 'village-banyan') return <group key={index} position={[x, y, z]}>
+      <Box position={[0, 1.45, 0]} size={[1.25, 2.9, 1.2]} color="#654e37" />
+      {[-1, 0, 1].map((side, i) => <mesh key={side} position={[side * 1.65, 4.2 + Number(side === 0), i % 2 ? .8 : -.7]}
+        scale={[3.1, 1.9, 2.75]} castShadow receiveShadow>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color={side === 0 ? '#446f33' : '#557e3d'} flatShading />
+      </mesh>)}
+    </group>;
     if (kind === 'delivery-building') return <group key={index} position={[x, y, z]}>
       <Box position={[0, 1.8, 0]} size={[9, 3.6, 7]} color={object.market ? '#cdad7a' : '#a7b4b0'} />
       <Box position={[0, 3.65, 0]} size={[9.35, .22, 7.35]} color={object.market ? '#a44937' : '#45625a'} />
@@ -385,16 +731,30 @@ function RoadsideObjects({ route, objects = route.objects }) {
     if (kind === 'rail') return <Box key={index} position={[x, y + .57, z]}
       rotation={[0, -angle, 0]} size={[DAT_RAIL_LENGTH, .19, DAT_RAIL_WIDTH]} color="#aebdb9" />;
     if (kind === 'sign' && object.style === 'speed') return <SpeedSign key={index} text={object.text} angle={angle} position={[x, y + object.height, z]} />;
-    if (kind === 'sign') return <Sign key={index} text={object.text} position={[x, y + object.height, z]} rotation={-angle}
-      width={object.stop ? .8 : 2.75} height={object.stop ? .58 : .68} fontSize={object.stop ? 42 : 66}
-      color={object.stop ? '#a93d39' : object.style === 'warning' ? '#efcb70' : object.text.includes('CAO TỐC') ? '#246148' : '#395e71'}
-      ink={object.style === 'warning' ? '#302616' : '#fff3d8'} />;
+    if (kind === 'sign' && object.style?.startsWith('W.')) return <WarningSign key={index}
+      code={object.style} angle={angle} position={[x, y + object.height, z]} />;
+    if (kind === 'sign' && object.style === 'place-name') return <Sign key={index} text={object.text}
+      position={[x, y + object.height, z]} rotation={-angle} width={2.65} height={.48}
+      color="#174a80" ink="#fffdf1" />;
+    if (kind === 'sign' && object.style === 'street-name') return <group key={index} position={[x, y, z]} rotation-y={-angle}>
+      <Box position={[0, 1.24, 0]} size={[.085, 2.48, .085]} color="#596562" />
+      <Sign text={object.text} position={[0, 2.48, .055]} width={2.65} height={.38}
+        color="#174a80" ink="#fffdf1" post={false} />
+      <Sign text={object.secondary} position={[0, 2.03, -.055]} rotation={Math.PI / 2} width={2.45} height={.37}
+        color="#174a80" ink="#fffdf1" post={false} />
+    </group>;
+    if (kind === 'utility-pole') return <group key={index} position={[x, y, z]} rotation-y={-angle}>
+      <Box position={[0, 3.16, 0]} size={[.26, 6.32, .26]} color="#99968b" />
+      <Box position={[0, 5.94, 0]} size={[.16, .12, 1.2]} color="#4f5149" />
+      {[-.48, 0, .48].map(side => <Box key={side} position={[0, 6.03, side]} size={[.13, .18, .13]} color="#dbd8c5" />)}
+    </group>;
     if (kind === 'pole') return <group key={index} position={[x, y, z]}>
       <Box position={[0, 2.3, 0]} size={[DAT_POLE_WIDTH, 4.6, DAT_POLE_WIDTH]} color="#687773" />
       <Box position={[0, 4.6, 0]} size={[.43, .14, .59]} color="#e8e4cf" />
     </group>;
     return <group key={index} position={[x, y - .14, z]} rotation-y={-angle}>
-      {kind === 'building' ? <Building city={object.city} height={object.height} index={object.index} />
+      {kind === 'building' ? object.villageHouse ? <VillageHouse {...object} />
+        : <Building city={object.city} height={object.height} index={object.index} />
         : <Tree x={0} z={0} scale={object.scale} seed={object.seed} />}
     </group>;
   });
@@ -417,31 +777,30 @@ function DeliveryMarkings({ route }) {
   </>;
 }
 
-const ROADSIDE_CHUNK_WIDTH = 180;
-const roadsideChunk = x => Math.floor(x / ROADSIDE_CHUNK_WIDTH);
-
 function ExplorationScenery({ route, session }) {
-  const [chunk, setChunk] = useState(() => roadsideChunk(session.current.x));
+  const [chunk, setChunk] = useState(() => ({ x: datChunk(session.current.x), z: datChunk(session.current.z) }));
   const currentChunk = useRef(chunk);
   useFrame(() => {
-    const next = roadsideChunk(session.current.x);
-    if (next === currentChunk.current) return;
+    const next = { x: datChunk(session.current.x), z: datChunk(session.current.z) };
+    if (next.x === currentChunk.current.x && next.z === currentChunk.current.z) return;
     currentChunk.current = next;
     setChunk(next);
   });
   const objectsByChunk = useMemo(() => {
     const groups = new Map();
     for (const object of route.objects) {
-      const id = roadsideChunk(object.x);
+      const id = datChunkKey(datChunk(object.x), datChunk(object.z));
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id).push(object);
     }
     return groups;
   }, [route]);
-  const left = (chunk - 1) * ROADSIDE_CHUNK_WIDTH;
-  const right = (chunk + 2) * ROADSIDE_CHUNK_WIDTH;
+  const neighborhood = Array.from({ length: 25 }, (_, i) =>
+    datChunkKey(chunk.x - 2 + i % 5, chunk.z - 2 + Math.floor(i / 5)));
+  const left = (chunk.x - 2) * DAT_SCENERY_CHUNK;
+  const right = (chunk.x + 3) * DAT_SCENERY_CHUNK;
   return <>
-    {[chunk - 1, chunk, chunk + 1].map(id => objectsByChunk.has(id) &&
+    {neighborhood.map(id => objectsByChunk.has(id) &&
       <RoadsideObjects key={id} route={route} objects={objectsByChunk.get(id)} />)}
     {route.sectors.map(sector => sector.x + sector.route.bounds.right >= left && sector.x + sector.route.bounds.left <= right &&
       <group key={sector.at} position={[sector.x, 0, sector.z]}><Scenery route={sector.route} /></group>)}
@@ -454,14 +813,13 @@ export const DatWorld = memo(function DatWorld({ route, weather, session }) {
   useEffect(() => () => { texture.dispose(); grass.dispose(); }, [texture, grass]);
   const left = useMemo(() => at => -datRoadWidth(route, at), [route]);
   const right = useMemo(() => at => datRoadWidth(route, at), [route]);
-  const leftLine = useMemo(() => [at => left(at) + .1, at => left(at) + .22], [left]);
-  const rightLine = useMemo(() => [at => right(at) - .22, at => right(at) - .1], [right]);
   const trailLift = useMemo(() => (x, z) => {
     const point = locationOnPath(route.main, { x, z });
     const clear = Math.max(0, Math.min(1, (point.distance - datRoadWidth(route, point.at)) / .55));
     return -.11 + clear * .115;
   }, [route]);
   const { left: x0, right: x1, top: z0, bottom: z1 } = route.bounds;
+  const asphalt = weather === 'rain' ? '#78878f' : weather === 'snow' ? '#b7c2ce' : '#b2bbbe';
   return <>
     <DatEnvironment weather={weather} session={session} route={route} />
     <mesh position={[(x0 + x1) / 2, -3, (z0 + z1) / 2]} rotation-x={-Math.PI / 2}>
@@ -469,18 +827,18 @@ export const DatWorld = memo(function DatWorld({ route, weather, session }) {
       <meshStandardMaterial color={weather === 'snow' ? '#d9e2e1' : '#7f975b'} roughness={1} />
     </mesh>
     <Terrain route={route} texture={grass} snow={weather === 'snow'} />
+    <MountainRidges route={route} />
     <DatSidewalks route={route} />
+    <BranchGuardrails route={route} />
     <Surface road={route.main} route={route} left={left} right={right} texture={texture}
-      color={weather === 'rain' ? '#78878f' : weather === 'snow' ? '#b7c2ce' : '#b2bbbe'}
+      color={asphalt}
       roughness={weather === 'rain' ? .58 : .97} />
-    <Surface road={route.main} route={route} left={leftLine[0]} right={leftLine[1]} color="#eae9da" lift={.036} />
-    <Surface road={route.main} route={route} left={rightLine[0]} right={rightLine[1]} color="#eae9da" lift={.036} />
     {route.sideRoads.map((branch, i) => <Surface key={i} road={branch} route={route} left={constant(-branch.width)} right={constant(branch.width)}
-      color={branch.kind === 'trail' ? '#a98b60' : '#9fa8a6'} texture={branch.kind === 'trail' ? undefined : texture}
-      lift={branch.kind === 'trail' ? trailLift : .045} />)}
+      color={branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
+      roughness={weather === 'rain' ? .58 : .97} lift={branch.kind === 'trail' ? trailLift : .024} />)}
     <RoadPaint route={route} />
     {route.delivery && <DeliveryMarkings route={route} />}
-    {route.exploration ? <ExplorationScenery route={route} session={session} /> : <>
+    {route.exploration || route.continuous ? <ExplorationScenery route={route} session={session} /> : <>
       {route.sectors ? route.sectors.map(sector => <group key={sector.at} position={[sector.x, 0, sector.z]}>
         <Scenery route={sector.route} />
       </group>) : <Scenery route={route} />}
@@ -488,7 +846,7 @@ export const DatWorld = memo(function DatWorld({ route, weather, session }) {
     </>}
     <DatCityLife route={route} session={session} />
     {session.current.datTraffic.map((bot, index) => <DatTrafficVehicle key={index} route={route} bot={bot} session={session} />)}
-    {(() => {
+    {!route.exploration && !route.continuous && (() => {
       const p = datPoint(route.main, route.finishAt);
       return <Box position={[p.x, getHeight(route, p, .053), p.z]} size={[.3, .018, right(route.finishAt) * 2]}
         rotation={[0, -p.angle, 0]} color="#fff1cc" />;

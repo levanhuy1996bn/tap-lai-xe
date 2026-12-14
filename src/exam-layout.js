@@ -7,14 +7,34 @@ const SOUTH = Math.PI / 2;
 const LANE = -5.1;
 export const PARKING_APPROACH_Z = LANE + 4.1;
 export const PARKING_MOUTH_OVERLAP = 3.8;
-export const VERTICAL_PARKING_EDGES = { top: -8.25, bottom: 1.6 };
+export const PARKING_MOUTH_RADIUS = 1.6;
+const VERTICAL_PARKING_EDGES = { top: -6.25, bottom: .1 };
+const TRUCK_PARKING_EDGES = { top: -6.6, bottom: .25 };
+
+export function parkingMouthCurve(stage, side, angle) {
+  const edge = side < 0 ? stage.apron.top : stage.apron.bottom;
+  return {
+    x: stage.mouth + PARKING_MOUTH_RADIUS * (1 - Math.cos(angle)),
+    z: edge + side * PARKING_MOUTH_RADIUS * (1 - Math.sin(angle)),
+  };
+}
 export const SPEED_TEST_THRESHOLD = 20;
 export const SPEED_JUNCTION = { x: 0, z: -73.2 };
 export const PARKING_BAY_COUNT = 3;
 const BAY_SPACING = 16;
+const C1_SCALE = 1.32;
 
 export const EXAM_BOUNDS = { left: -96, right: 94, top: -87, bottom: 77 };
 export const ROAD_HALF_WIDTH = 3.7;
+
+export function roadHalfWidthAt(stage, at, scale = 1) {
+  const approachWidth = ROAD_HALF_WIDTH * scale;
+  if (stage.curveHalfWidth === undefined) return approachWidth;
+  const transition = Math.max(0, Math.min(1, at / stage.widthTransition,
+    (stage.length - at) / stage.widthTransition));
+  const blend = transition * transition * (3 - 2 * transition);
+  return approachWidth + (stage.curveHalfWidth - approachWidth) * blend;
+}
 export const INTERSECTION_CENTER = { x: 0, z: -10 };
 export const INTERSECTION_HALF_WIDTH = ROAD_HALF_WIDTH + 1.8;
 const INTERSECTION_CROSSWALK_OFFSET = 6.15;
@@ -135,24 +155,37 @@ function existing(lesson, x, z, angle, entry, exit, mirrored = false) {
   return { ...path('course', lesson, points.map(p => [p.x, p.z])), course, frame, entry, exit };
 }
 
-function parkingArea(lesson, x, z, angle, site, apronEnd = 17) {
+function parkingArea(lesson, x, z, angle, site, { entry = -9 } = {}) {
   const vertical = lesson === 7;
+  const truck = site === 'C1';
+  const apron = truck ? TRUCK_PARKING_EDGES : VERTICAL_PARKING_EDGES;
   const count = vertical ? 1 : PARKING_BAY_COUNT;
-  const stage = existing(lesson, x, z, angle, -9, vertical ? apronEnd : 19 + (count - 1) * BAY_SPACING, vertical);
+  const exit = vertical ? (truck ? 12.4 : 11.8) : 19 + (count - 1) * BAY_SPACING;
+  const stage = existing(lesson, x, z, angle, entry, exit, vertical);
   const { course } = stage;
-  const dz = (vertical ? -1.55 : PARKING_APPROACH_Z) - LANE;
-  const pocketOffset = vertical ? VERTICAL_PARKING_EDGES.bottom - course.zone.top : dz;
+  const dz = (vertical ? apron.bottom - 3.15 : PARKING_APPROACH_Z) - LANE;
+  const pocketOffset = vertical ? apron.bottom - course.zone.top : dz;
   const bays = Array.from({ length: count }, (_, index) => {
     const dx = index * BAY_SPACING;
     const shiftPoint = p => p && { ...p, x: p.x + dx, z: p.z + dz };
-    const { left, right, top, bottom } = course.zone;
+    const { left, right, top } = course.zone;
+    const end = vertical ? top + (truck ? 6.3 : 6) : course.zone.bottom;
+    const extraHalfWidth = truck ? .08 : 0;
     return {
       ...course, bay: site === 'B2' ? 2 : index + 1, staging: shiftPoint(course.staging), turn: shiftPoint(course.turn), focus: { ...shiftPoint(course.focus), z: course.focus.z + pocketOffset },
-      zone: { left: left + dx, right: right + dx, top: top + pocketOffset, bottom: bottom + pocketOffset },
-      lines: course.lines.map(line => ({ ...line, x: line.x + dx, z: line.z + pocketOffset })),
+      zone: { left: left + dx - extraHalfWidth, right: right + dx + extraHalfWidth,
+        top: top + pocketOffset, bottom: end + pocketOffset },
+      lines: course.lines.map(line => ({
+        ...line,
+        x: line.x + dx + (line.id === 'left' ? -extraHalfWidth : line.id === 'right' ? extraHalfWidth : 0),
+        z: (vertical ? line.id === 'back' ? end : (top + end) / 2 : line.z) + pocketOffset,
+        length: vertical && line.id !== 'back' ? end - top : line.length,
+        width: line.id === 'back' ? line.width + 2 * extraHalfWidth : line.width,
+      })),
     };
   });
-  return { ...stage, bays, site, licence: vertical ? site === "C1" ? "C1" : "B" : undefined, returnThroughEntry: vertical };
+  return { ...stage, bays, site, licence: vertical ? site === "C1" ? "C1" : "B" : undefined, returnThroughEntry: vertical,
+    ...(vertical && { apron }) };
 }
 
 function intersection(pass, lesson, vertices, direction) {
@@ -167,8 +200,8 @@ const SPEED_START = [25, -75];
 const SPEED_END = [-25, -75];
 
 const S_CONNECTOR_Z = -71.4;
-const S_ENTRY_Z = -62;
-const S_EXIT_Z = -25;
+const S_ENTRY_Z = -60;
+const S_EXIT_Z = -29;
 const B_CURVE_X = 32;
 const C1_CURVE_X = 58;
 export const CURVE_ENTRY_FILLETS = [[B_CURVE_X, -1], [B_CURVE_X, 1], [C1_CURVE_X, -1]].map(([x, side]) => {
@@ -183,17 +216,33 @@ export const CURVE_ENTRY_FILLETS = [[B_CURVE_X, -1], [B_CURVE_X, 1], [C1_CURVE_X
     },
   };
 });
-const sRoad = (x) => path('curves', 6, [
-  [x, S_ENTRY_Z], [x, -56], [x + 5, -51], [x + 13, -51], [x + 18, -46],
-  [x + 18, -41], [x + 13, -36], [x + 8, -36], [x + 4, -32], [x + 4, S_EXIT_Z],
-], { radius: 8 });
+function sRoad(x, curveHalfWidth) {
+  // Steer out and back in two opposing bends, easing the steering around their shared tangent.
+  const lead = 4;
+  const steps = 64;
+  const bend = [point(0, 0)];
+  for (let i = 0; i < steps; i++) {
+    const turn = 1 - Math.abs(2 * (i + .5) / steps - 1);
+    const angle = (82 * Math.PI / 180) * turn ** 2 * (3 - 2 * turn);
+    const previous = bend.at(-1);
+    bend.push(point(previous.x + Math.sin(angle), previous.z + Math.cos(angle)));
+  }
+  const scale = (S_EXIT_Z - S_ENTRY_Z - 2 * lead) / bend.at(-1).z;
+  const points = measurePath([point(x, S_ENTRY_Z),
+    ...bend.map(offset => point(x + offset.x * scale, S_ENTRY_Z + lead + offset.z * scale)),
+    point(x + bend.at(-1).x * scale, S_EXIT_Z)]);
+  return { kind: 'curves', lesson: 6, points, length: points.at(-1).at, curveHalfWidth, widthTransition: 7.5 };
+}
 const curveApproach = (x) => path('link', 6, [
   [1.8, -23], [1.8, S_CONNECTOR_Z], [x, S_CONNECTOR_Z], [x, S_ENTRY_Z],
 ], { radius: 7 });
-const curveExit = (x) => path('link', 7, [[x + 4, S_EXIT_Z], [x + 4, -11.8], [14, -11.8]]);
+const curveExit = ({ points }) => {
+  const { x, z } = points.at(-1);
+  return path('link', 7, [[x, z], [x, -11.8], [14, -11.8]]);
+};
 const carCurveApproach = curveApproach(B_CURVE_X);
-const carCurves = sRoad(B_CURVE_X);
-const carCurveExit = curveExit(B_CURVE_X);
+const carCurves = sRoad(B_CURVE_X, 3.1);
+const carCurveExit = curveExit(carCurves);
 
 function wheelTrack(x, z) {
   const stage = existing(4, x, z, WEST, -7, 9.6);
@@ -268,9 +317,9 @@ const truckBranch = { ...truckTrackApproach, length: truckTrackApproach.length -
 
 export const C1_WHEEL_ROADS = [truckBranch, truckTrack, truckCorners];
 
-const truckCurves = sRoad(C1_CURVE_X);
+const truckCurves = sRoad(C1_CURVE_X, 3.2);
 const truckCurveApproach = curveApproach(C1_CURVE_X);
-const truckCurveExit = curveExit(C1_CURVE_X);
+const truckCurveExit = curveExit(truckCurves);
 const curveFork = locationOnPath(truckCurveApproach, { x: B_CURVE_X - 8, z: S_CONNECTOR_Z }).at;
 const curveMerge = locationOnPath(truckCurveExit, { x: B_CURVE_X - 4, z: -11.8 }).at;
 export const C1_CURVE_ROADS = [
@@ -280,19 +329,23 @@ export const C1_CURVE_ROADS = [
 ];
 
 const B2_LANE_Z = -37;
-const b2Parking = { ...parkingArea(7, -61, B2_LANE_Z, EAST, 'B2', 14.3), mouth: PARKING_WEST_X + ROAD_HALF_WIDTH + 61 };
-const b2ParkingApproach = path('link', 7, [[-14, -11.8], PARKING_WEST_TURN, [PARKING_WEST_X, B2_LANE_Z], [-70, B2_LANE_Z]]);
-const b2ParkingExit = path('link', 8, [[-70, B2_LANE_Z], [PARKING_WEST_X, B2_LANE_Z], PARKING_NORTH_TURN, ...PARKING_TO_RAIL]);
+const B2_LANE_X = -68;
+const b2Mouth = PARKING_WEST_X + ROAD_HALF_WIDTH - B2_LANE_X;
+const b2Entry = b2Mouth + PARKING_MOUTH_RADIUS + .15;
+const b2Parking = { ...parkingArea(7, B2_LANE_X, B2_LANE_Z, EAST, 'B2', { entry: b2Entry }), mouth: b2Mouth, entryMark: b2Entry };
+const b2EntryPoint = [B2_LANE_X + b2Entry, B2_LANE_Z];
+const b2ParkingApproach = path('link', 7, [[-14, -11.8], PARKING_WEST_TURN, [PARKING_WEST_X, B2_LANE_Z], b2EntryPoint]);
+const b2ParkingExit = path('link', 8, [b2EntryPoint, [PARKING_WEST_X, B2_LANE_Z], PARKING_NORTH_TURN, ...PARKING_TO_RAIL]);
 const b2Fork = locationOnPath(b2ParkingApproach, { x: PARKING_WEST_X, z: -24 }).at;
 const b2Merge = locationOnPath(b2ParkingExit, { x: PARKING_WEST_X, z: -48 }).at;
 export const B2_PARKING_ROADS = [
-  roadPart(b2ParkingApproach, b2Fork),
+  parkingLink(roadPart(b2ParkingApproach, b2Fork), b2Parking, true),
   b2Parking,
-  roadPart(b2ParkingExit, 0, b2Merge),
+  parkingLink(roadPart(b2ParkingExit, 0, b2Merge), b2Parking, false),
 ];
 
 const C1_PARKING_LANE_X = -23;
-const truckParking = { ...parkingArea(7, C1_PARKING_LANE_X, -56, SOUTH, 'C1', 12.5), mouth: S_CONNECTOR_Z + ROAD_HALF_WIDTH + 56 };
+const truckParking = { ...parkingArea(7, C1_PARKING_LANE_X, -56, SOUTH, 'C1'), mouth: S_CONNECTOR_Z + ROAD_HALF_WIDTH + 56 };
 const truckParkingApproach = path('link', 7, [
   [-14, -11.8], PARKING_WEST_TURN, PARKING_NORTH_TURN, [C1_PARKING_LANE_X, S_CONNECTOR_Z], [C1_PARKING_LANE_X, -65],
 ]);
@@ -300,9 +353,9 @@ const truckParkingExit = path('link', 8, [[C1_PARKING_LANE_X, -65], [C1_PARKING_
 const truckForkAt = locationOnPath(truckParkingApproach, { x: -35, z: S_CONNECTOR_Z }).at;
 const truckMergeAt = locationOnPath(truckParkingExit, { x: -12, z: S_CONNECTOR_Z }).at;
 export const C1_PARKING_ROADS = [
-  roadPart(truckParkingApproach, truckForkAt),
+  parkingLink(roadPart(truckParkingApproach, truckForkAt), truckParking, true),
   truckParking,
-  roadPart(truckParkingExit, 0, truckMergeAt),
+  parkingLink(roadPart(truckParkingExit, 0, truckMergeAt), truckParking, false),
 ];
 
 function roadPart(stage, start, end = stage.length) {
@@ -315,6 +368,13 @@ function roadPart(stage, start, end = stage.length) {
       { ...pathPoint(stage, end), at: end },
     ].map(point => ({ ...point, at: point.at - start })),
   };
+}
+
+function parkingLink(stage, parking, entering) {
+  const mouth = toWorld(parking.frame, parking.mouth, LANE);
+  const { at } = locationOnPath(stage, mouth);
+  // The full route still guides the turn. The apron supplies the asphalt beyond its mouth.
+  return { ...stage, pavement: entering ? roadPart(stage, 0, at) : roadPart(stage, at) };
 }
 
 const hill = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'hill');
@@ -374,7 +434,6 @@ export function locationOnPath(stage, position, near = null) {
 }
 
 // The truck uses a wider version of the yard, with its own sensors and a 50 m speed section.
-const C1_SCALE = 1.32;
 const c1LocalZ = z => LANE + (z - LANE) * C1_SCALE;
 const scaleLocalPoint = p => p && { ...p, x: p.x * C1_SCALE, z: c1LocalZ(p.z) };
 
@@ -398,10 +457,11 @@ function scaleTruckStage(stage) {
     ...stage, points: stage.points.map(({ x, z, at }) => ({ x: x * C1_SCALE, z: z * C1_SCALE, at: at * C1_SCALE })),
     length: stage.length * C1_SCALE,
   };
-  for (const key of ['entryAt', 'stopAt', 'finishAt', 'entry', 'exit']) {
+  for (const key of ['entryAt', 'stopAt', 'finishAt', 'entry', 'exit', 'curveHalfWidth', 'widthTransition']) {
     if (stage[key] !== undefined) scaled[key] = stage[key] * C1_SCALE;
   }
   if (frame) scaled.frame = { ...frame, x: frame.x * C1_SCALE, z: frame.z * C1_SCALE };
+  if (stage.apron) scaled.apron = { top: c1LocalZ(stage.apron.top), bottom: c1LocalZ(stage.apron.bottom) };
   if (course) scaled.course = scaleTruckCourse(course);
   if (bays) scaled.bays = bays.map(scaleTruckCourse);
   return scaled;

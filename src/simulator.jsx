@@ -226,8 +226,9 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
     const axle = worldPoint(car, 0, -vehicle.wheelbase);
     const pitch = Math.atan2(heightAt(axle.x, axle.z) - ground, vehicle.wheelbase);
     body.current.visible = !(exam && profile.id === 'C1' && showBots && result?.status === 'passed');
-    body.current.position.set(car.x, ground, car.z);
-    body.current.rotation.set(pitch, car.yaw, 0, 'YXZ');
+    const suspension = datRoute && !reducedMotion ? car.datBody : null;
+    body.current.position.set(car.x, ground + (suspension?.heave ?? 0), car.z);
+    body.current.rotation.set(pitch + (suspension?.pitch ?? 0), car.yaw, suspension?.roll ?? 0, 'YXZ');
     steeringWheel.current.rotation.z = -car.steer / vehicle.steerLimit * THREE.MathUtils.degToRad(steeringWheelRange(vehicle, settings) / 2);
     if (speedNeedle.current) speedNeedle.current.rotation.z = -THREE.MathUtils.degToRad(150 + Math.min(60, Math.abs(car.speed * 3.6)) * 4);
     frontWheels.current.forEach(wheel => { if (wheel) wheel.rotation.y = -car.steer; });
@@ -247,15 +248,16 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
       const narrowXforceCabin = xforce && size.width < size.height;
       const cabinEye = narrowXforceCabin ? [-.04, 1.61, -.55] : cabinView?.eye ?? [eyeX + .23, 1.61, -.72];
       const cabinTarget = narrowXforceCabin ? [.09, 1.01, -1.77] : cabinView?.target ?? [-.06, 1.058, -1.77];
+      const datSeatLift = driver && datRoute ? (xforce ? .12 : .10) : 0;
       const eye = worldPoint(car, cabin ? cabinEye[0] : eyeX,
-        (cabin ? cabinEye[2] : xforce ? eyeZ + .12 : eyeZ) - settings.seatDepth / 100);
+        (cabin ? cabinEye[2] : eyeZ + (xforce ? .12 : 0) - datSeatLift) - settings.seatDepth / 100);
       const focus = cabin ? worldPoint(car, cabinTarget[0], cabinTarget[2])
         : worldPoint(car, eyeX + (xforce ? .20 : .09), -12);
       camera.fov = cabin ? 63 : size.width / size.height < 1.25 ? 70 : xforce ? 64 : 59;
       camera.up.set(0, 1, 0);
       const eyeHeight = heightAt(eye.x, eye.z);
-      camera.position.set(eye.x, (cabin ? cabinEye[1] : eyeY) + eyeHeight + settings.seatHeight / 100, eye.z);
-      camera.lookAt(focus.x, eyeHeight + (cabin ? cabinTarget[1] : (xforce ? -.36 : .43) + 6 * Math.sin(pitch)), focus.z);
+      camera.position.set(eye.x, (cabin ? cabinEye[1] : eyeY) + eyeHeight + datSeatLift + settings.seatHeight / 100, eye.z);
+      camera.lookAt(focus.x, eyeHeight + (cabin ? cabinTarget[1] : (xforce ? -.36 : .43) + datSeatLift * 1.4 + 6 * Math.sin(pitch)), focus.z);
     } else if (view === 'front') {
       const eye = worldPoint(car, .66, vehicle.body.front - 5.6);
       const target = worldPoint(car, 0, (vehicle.body.front + vehicle.body.rear) / 2);
@@ -373,7 +375,7 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
 
   return <>
     {datRoute ? <DatWorld route={datRoute} weather={settings.weather} session={session} />
-      : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} />
+      : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} layout={result?.roadLayout} />
       : <Yard course={course} guides={guides} fullYard={exam || tour} lights={result?.intersectionLights}
         weather={settings.weather} scenery={settings.scenery} profile={examProfile(vehicle)} />}
     {(exam || tour) && settings.pathGuide && <PathGuide session={session} view={view} />}

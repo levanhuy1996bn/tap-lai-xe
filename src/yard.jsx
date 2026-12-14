@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, CURVE_ENTRY_FILLETS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS, INTERSECTION_HALF_WIDTH,
-  crossingWarningSignPosition, intersectionCrosswalk, intersectionStopPoint, locationOnPath, offsetRoadVertex, pathPoint, pedestrianCrossing, PARKING_MOUTH_OVERLAP, ROAD_HALF_WIDTH, SPEED_JUNCTION, SPEED_TEST_THRESHOLD, stopSignPosition, VERTICAL_PARKING_EDGES } from './exam-layout.js';
+  crossingWarningSignPosition, intersectionCrosswalk, intersectionStopPoint, locationOnPath, offsetRoadVertex, parkingMouthCurve, pathPoint, pedestrianCrossing, PARKING_MOUTH_OVERLAP, roadHalfWidthAt, ROAD_HALF_WIDTH, SPEED_JUNCTION, SPEED_TEST_THRESHOLD, stopSignPosition } from './exam-layout.js';
 import { HILL_HALF_WIDTH, HILL_PROFILE, roadHeight } from './courses.js';
 import { STOP_TOLERANCE } from './stop-assessment.js';
 import { WEATHER } from './driving-settings.js';
@@ -300,7 +300,8 @@ function StopMarkings({ course, guides, asphalt }) {
     </>}
     {hill && <Box name="hill-stop-line" position={[stop.x, height + 0.028, center]}
       size={[0.16, 0.015, HILL_PAINT_WIDTH]} rotation={rotation} color="#fbf5df" />}
-    {(hill || (gates && stop.type === 'rail')) && <RoadsideSign {...stopSignPosition(course)} kind="stop" />}
+    {(hill || stop.type === 'rail') && <RoadsideSign id={hill ? 'hill-stop-sign' : 'rail-stop-sign'}
+      {...stopSignPosition(course)} kind="stop" />}
     {stop.type === 'pedestrian' && <>
       <PedestrianPaint course={course} />
       <RoadsideSign {...crossingWarningSignPosition(course)} kind="stop" />
@@ -316,7 +317,7 @@ function StopMarkings({ course, guides, asphalt }) {
         size={[2.12, 0.022, 0.19]} color="#482e26" />)}
       {[5.1, 6.55].map(offset => <Box key={offset} position={[stop.x + offset, 0.038, railCenter]}
         size={[0.095, 0.034, railLength]} color="#aeb8ba" metalness={.43} />)}
-      <RoadsideSign {...crossingWarningSignPosition(course)} kind="rail" />
+      <RoadsideSign id="rail-warning" {...crossingWarningSignPosition(course)} kind="rail" />
     </>}
     {!gates && <Box position={[stop.exit, 0.019, center]} size={[0.1, 0.013, width]} color="#ede8d5" />}
     {guides && <>
@@ -364,11 +365,13 @@ function CourseMarkings({ course, guides, asphalt }) {
 
 export function RoadStrip({ stage, center = 0, halfWidth = ROAD_HALF_WIDTH, height = 0.006, color, texture, surface = false }) {
   const geometry = useMemo(() => {
+    // Joined pavement strips share their surface. Vertical slab faces would render as dark seams where strips overlap.
     const vertices = [];
     const indices = [];
     const uvs = [];
-    stage.points.forEach((_, index) => {
-      for (const offset of [center - halfWidth, center + halfWidth]) {
+    stage.points.forEach((point, index) => {
+      const width = surface && stage.curveHalfWidth !== undefined ? roadHalfWidthAt(stage, point.at) : halfWidth;
+      for (const offset of [center - width, center + width]) {
         const { x, z } = offsetRoadVertex(stage.points, index, offset);
         vertices.push(x, height, z);
         uvs.push(x / 13, z / 13);
@@ -381,7 +384,7 @@ export function RoadStrip({ stage, center = 0, halfWidth = ROAD_HALF_WIDTH, heig
     strip.setIndex(indices);
     strip.computeVertexNormals();
     return strip;
-  }, [stage, center, halfWidth, height]);
+  }, [stage, center, halfWidth, height, surface]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} renderOrder={surface ? -2 : 0} receiveShadow>
     <meshStandardMaterial color={color} map={texture} roughness={0.98} side={THREE.DoubleSide} depthWrite={!surface} />
@@ -576,8 +579,8 @@ function CurveEntranceMarkings({ stage, licence }) {
   return <>
     <RoadLabel text={licence} x={label.x} z={label.z}
       rotation={-label.angle - Math.PI / 2} width={1.8} length={1.15} />
-    <TransverseMark name={`s-entry-${licence}`} point={entry} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />
-    <TransverseMark name={`s-exit-${licence}`} point={exit} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />
+    <TransverseMark name={`s-entry-${licence}`} point={entry} width={roadHalfWidthAt(stage, 3.4) * 2 - .1} color={ENTRY_PAINT} />
+    <TransverseMark name={`s-exit-${licence}`} point={exit} width={roadHalfWidthAt(stage, stage.length - 4.1) * 2 - .1} color={ENTRY_PAINT} />
   </>;
 }
 
@@ -619,13 +622,10 @@ const VERTICAL_PARKING_APPROACH = EXAM_ROUTE.find(stage => stage.kind === 'link'
 const B_VERTICAL_PARKING = EXAM_ROUTE.find(stage => stage.returnThroughEntry);
 const VERTICAL_PARKING_EXIT = EXAM_ROUTE.find(stage => stage.kind === 'link' && stage.lesson === 8 && !stage.hazard);
 
-function VerticalParkingApproach({ stage, parking, arrowAt }) {
+function VerticalParkingLabel({ parking }) {
   const label = pathPoint(parking, parking.mouth - parking.entry - 1);
-  return <>
-    {arrowAt !== undefined && <DirectionArrow {...pathPoint(stage, arrowAt)} turn="right" scale={1.2} />}
-    <RoadLabel text={parking.licence} x={label.x} z={label.z}
-      rotation={-label.angle - Math.PI / 2} width={1.8} length={1.05} />
-  </>;
+  return <RoadLabel text={parking.licence} x={label.x} z={label.z}
+    rotation={-label.angle - Math.PI / 2} width={1.8} length={1.05} />;
 }
 
 function VerticalParkingExit() {
@@ -659,6 +659,10 @@ function IntersectionPaint() {
       const crosswalk = intersectionCrosswalk(stage);
       const arrow = pathPoint(stage, 1.9);
       const entry = pathPoint(stage, -1.4);
+      const entryWidth = (INTERSECTION_HALF_WIDTH - .06) * (stage.pass === 1 ? 1 : 2);
+      const entryLine = stage.northSouth
+        ? { ...entry, x: x - (stage.pass === 1 ? Math.sin(entry.angle) * entryWidth / 2 : 0) }
+        : { ...entry, z };
       const lateral = stopWidth / 2;
       const stopLine = stage.northSouth
         ? { ...stop, x: x - Math.sin(stop.angle) * lateral }
@@ -669,8 +673,7 @@ function IntersectionPaint() {
         <Zebra name={`intersection-crosswalk-${stage.pass}`} {...crosswalk} count={14} />
         <TransverseMark name={`intersection-stop-${stage.pass}`} point={stopLine} width={stopWidth} />
         {stage.pass !== 4 && <TransverseMark name={`intersection-entry-${stage.pass}`}
-          point={stage.northSouth ? { ...entry, x } : { ...entry, z }}
-          width={2 * INTERSECTION_HALF_WIDTH - .12} color={ENTRY_PAINT} />}
+          point={entryLine} width={entryWidth} color={ENTRY_PAINT} />}
         <Box position={[axisX, .029, axisZ]} size={[Math.hypot(stop.x - entry.x, stop.z - entry.z), .012, .1]}
           rotation={[0, -stop.angle, 0]} color="#efc650" />
         <DirectionArrow {...arrow} name={`intersection-arrow-${stage.pass}`} turn={stage.direction} scale={1.08} />
@@ -907,7 +910,7 @@ function RoadsideSign({ id, x, z, rotation, kind = 'pedestrian', value }) {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
-  }, [kind]);
+  }, [kind, value]);
   useEffect(() => () => texture.dispose(), [texture]);
   return <group name={id} position={[x, 1.72, z]} rotation-y={rotation}>
     <Box position={[0, -0.7, -0.055]} size={[0.085, 2, 0.085]} color="#586864" />
@@ -915,8 +918,13 @@ function RoadsideSign({ id, x, z, rotation, kind = 'pedestrian', value }) {
       <planeGeometry args={[0.72, 0.72]} />
       <meshStandardMaterial map={texture} roughness={0.72} transparent alphaTest={0.5} side={THREE.DoubleSide} />
     </mesh>
-    {kind === 'rail' && [-1, 1].map(side => <Box key={side} position={[0, -.51, .027]}
-      size={[.52, .075, .027]} rotation={[0, 0, side * Math.PI / 4]} color="#f6f3e9" />)}
+    {kind === 'rail' && <group name="rail-crossbuck" position={[0, -.51, .027]}>
+      {[-1, 1].map(side => <group key={side} rotation-z={side * Math.PI / 4}>
+        <Box position={[0, 0, 0]} size={[.52, .075, .027]} color="#f6f3e9" />
+        {[-1, 1].map(end => <Box key={end} position={[end * .22, 0, .016]}
+          size={[.08, .075, .006]} color="#b6322c" />)}
+      </group>)}
+    </group>}
   </group>;
 }
 
@@ -947,8 +955,29 @@ function PedestrianCourse({ stage }) {
   </>;
 }
 
+function ParkingMouthFillets({ stage, asphalt }) {
+  const shapes = useMemo(() => [-1, 1].map(side => {
+    const shape = new THREE.Shape();
+    const edge = side < 0 ? stage.apron.top : stage.apron.bottom;
+    const mouth = parkingMouthCurve(stage, side, 0);
+    shape.moveTo(stage.mouth, -edge);
+    shape.lineTo(stage.mouth - .4, -edge);
+    shape.lineTo(stage.mouth - .4, -mouth.z);
+    for (let index = 0; index <= 12; index++) {
+      const point = parkingMouthCurve(stage, side, Math.PI * index / 24);
+      shape.lineTo(point.x, -point.z);
+    }
+    shape.closePath();
+    return shape;
+  }), [stage]);
+  return <mesh position-y={.021} rotation-x={-Math.PI / 2} receiveShadow>
+    <shapeGeometry args={[shapes]} />
+    <meshStandardMaterial color={EXAM_ASPHALT} map={asphalt} roughness={.98} />
+  </mesh>;
+}
+
 function ExamCourseMarkings({ stage, asphalt, inactive }) {
-  const { course, frame, entry, exit, bays, mouth } = stage;
+  const { course, frame, entry, exit, bays, mouth, apron } = stage;
   const gates = { entry, exit, top: -8.8, bottom: -1.4 };
   const vertical = stage.lesson === 7;
   if (inactive) return null;
@@ -956,10 +985,10 @@ function ExamCourseMarkings({ stage, asphalt, inactive }) {
     <group position={[frame.x, 0, frame.z]} rotation-y={-frame.angle} scale-z={frame.mirrored ? -1 : 1}>
       <group position-z={5.1}>
         {bays ? <>
-          {vertical && <Area zone={{ left: Math.min(mouth - .75, entry - PARKING_MOUTH_OVERLAP), right: entry + .02, top: VERTICAL_PARKING_EDGES.top, bottom: VERTICAL_PARKING_EDGES.bottom }}
+          {vertical && <ParkingMouthFillets stage={stage} asphalt={asphalt} />}
+          {vertical && <Area zone={{ left: Math.min(mouth - .75, entry - PARKING_MOUTH_OVERLAP), right: entry + .02, ...apron }}
             color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.02} />}
-          <Area zone={{ left: entry, right: exit, top: vertical ? VERTICAL_PARKING_EDGES.top : -4.83,
-            bottom: vertical ? VERTICAL_PARKING_EDGES.bottom : .75 }}
+          <Area zone={{ left: entry, right: exit, top: apron?.top ?? -4.83, bottom: apron?.bottom ?? .75 }}
             color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.016} />
           {parkingKerbs(stage).map(({ x, z, angle, length, inside, color }) => <React.Fragment key={x + ',' + z}>
             <Box position={[x, .061, z]} rotation={[0, -angle, 0]} size={[length, .122, .23]} color={color} />
@@ -970,7 +999,7 @@ function ExamCourseMarkings({ stage, asphalt, inactive }) {
             size={[exit - entry, .013, .105]} color="#efc650" />}
           {bays.map(bay => <React.Fragment key={bay.bay}>
             {vertical ? <>
-              <Area zone={{ left: bay.zone.left - .32, right: bay.zone.right + .32, top: VERTICAL_PARKING_EDGES.bottom - .01, bottom: bay.zone.bottom + .35 }}
+              <Area zone={{ left: bay.zone.left - .32, right: bay.zone.right + .32, top: apron.bottom - .01, bottom: bay.zone.bottom + .35 }}
                 color={EXAM_ASPHALT} texture={asphalt} opacity={1} y={.017} />
               <Box position={[(bay.zone.left + bay.zone.right) / 2, .032, bay.zone.bottom - .3]}
                 size={[bay.zone.right - bay.zone.left, .010, .12]} color={ENTRY_PAINT} />
@@ -987,8 +1016,8 @@ function ExamCourseMarkings({ stage, asphalt, inactive }) {
               <DirectionArrow x={bay.zone.right - 1} z={bay.zone.top - 2.35} angle={0} turn="straight-right" scale={1.09} />
             </>}
           </React.Fragment>)}
-          {vertical && <Box position={[entry + 1.4, .032, (VERTICAL_PARKING_EDGES.top + VERTICAL_PARKING_EDGES.bottom) / 2]}
-            size={[.14, .014, VERTICAL_PARKING_EDGES.bottom - VERTICAL_PARKING_EDGES.top]} color={ENTRY_PAINT} />}
+          {vertical && <Box name={`vertical-parking-entry-${stage.site}`} position={[stage.entryMark ?? entry + 1.4, .032, (apron.top + apron.bottom) / 2]}
+            size={[.14, .014, apron.bottom - apron.top]} color={ENTRY_PAINT} />}
         </> : course.stop?.type === 'pedestrian' ? <PedestrianCourse stage={stage} />
           : <CourseMarkings course={{ ...course, gates }} guides={false} asphalt={asphalt} />}
       </group>
@@ -996,8 +1025,8 @@ function ExamCourseMarkings({ stage, asphalt, inactive }) {
   </group>;
 }
 
-const YARD_BEDS = [[-78, -62, 0.92], [-42, -63, 1.15], [-24, -62, 1.12], [-36, 19, 1.1], [-53, 19, 1.2],
-  [11, -29, 1.15], [21, -47, 1.04], [51, -47, 1.36], [62, -60, 1.2], [32, 53, 1.2], [-33, 59, 1.15]];
+const YARD_BEDS = [[-78, -62, 0.92], [-42, -63, 1.15], [-27.2, -62, 1.12], [-36, 19, 1.1], [-53, 19, 1.2],
+  [11, -29, 1.15], [21, -47, 1.04], [51, -47, 1.36], [65, -60, 1.2], [32, 53, 1.2], [-33, 59, 1.15]];
 
 function YardPlanting() {
   return YARD_PLANTING.map(([x, z], i) => <group key={x + ',' + z}>
@@ -1117,16 +1146,16 @@ const ExamYard = memo(function ExamYard({ northSouth, eastWest, seconds, weather
     <ParkingSigns profile={profile} />
     {ROAD_JOINTS.map((stage, index) => <RoadStrip key={index} stage={stage} surface color={EXAM_ASPHALT} texture={asphalt} height={.015 + index * .00012} />)}
     <CourseKerbs />
-    <mesh renderOrder={-2} position={[INTERSECTION_CENTER.x, 0.013, INTERSECTION_CENTER.z]} rotation-x={-Math.PI / 2} receiveShadow>
-      <planeGeometry args={[11.3, 11.3]} />
+    <mesh renderOrder={-2} position={[INTERSECTION_CENTER.x, -.012, INTERSECTION_CENTER.z]} receiveShadow>
+      <boxGeometry args={[11.3, .05, 11.3]} />
       <meshStandardMaterial map={asphalt} color={EXAM_ASPHALT} roughness={0.97} depthWrite={false} />
     </mesh>
     <IntersectionPaint />
     <CurveEntryPavement asphalt={asphalt} />
     <CurveApproachMarkings />
-    <VerticalParkingApproach stage={VERTICAL_PARKING_APPROACH} parking={B_VERTICAL_PARKING} arrowAt={VERTICAL_PARKING_APPROACH.length - 9} />
-    <VerticalParkingApproach stage={B2_PARKING_ROADS[0]} parking={B2_PARKING_ROADS[1]} arrowAt={2.8} />
-    <VerticalParkingApproach stage={C1_PARKING_ROADS[0]} parking={C1_PARKING_ROADS[1]} arrowAt={4.4} />
+    <VerticalParkingLabel parking={B_VERTICAL_PARKING} />
+    <VerticalParkingLabel parking={B2_PARKING_ROADS[1]} />
+    <VerticalParkingLabel parking={C1_PARKING_ROADS[1]} />
     <RoadsideSign {...B2_PARKING_SIGN} kind="parking" value={B2_PARKING_SIGN.text} />
     <VerticalParkingExit />
     <RoadsideSign {...C1_PARKING_SIGN} kind="parking" value={C1_PARKING_SIGN.text} />
@@ -1142,13 +1171,13 @@ const ExamYard = memo(function ExamYard({ northSouth, eastWest, seconds, weather
       <FlowerBed x={x} z={z} radius={halfSize * 0.79} />
     </group>)}
     {C1_YARD_ROADS.map((stage, i) => <React.Fragment key={i}>
-      <RoadStrip stage={stage.pavement ?? stage} surface color={EXAM_ASPHALT} texture={asphalt} height={.004 + i * .0004} />
+      {!stage.apron && <RoadStrip stage={stage.pavement ?? stage} surface color={EXAM_ASPHALT} texture={asphalt} height={.004 + i * .0004} />}
       {stage.course && <ExamCourseMarkings stage={stage} asphalt={asphalt} />}
       {stage.kind === 'corners' && <TransverseMark name="z-entry-C1" stage={stage} at={.9} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />}
       {stage.kind === 'curves' && <CurveEntranceMarkings stage={stage} licence="C1" />}
     </React.Fragment>)}
     {EXAM_ROUTE.map((stage, index) => <React.Fragment key={index}>
-      {stage.kind !== 'finish' && <RoadStrip stage={stage === FINISH_APPROACH ? FINISH_ROAD : stage.pavement ?? stage}
+      {stage.kind !== 'finish' && !stage.apron && <RoadStrip stage={stage === FINISH_APPROACH ? FINISH_ROAD : stage.pavement ?? stage}
         surface color={EXAM_ASPHALT} texture={asphalt} height={0.006 + index * 0.00025} />}
       {stage.kind === 'corners' && <TransverseMark name="z-entry-B" stage={stage} at={.9} width={TRACK_ENTRY_WIDTH} color={ENTRY_PAINT} />}
       {stage.kind === 'curves' && <CurveEntranceMarkings stage={stage} licence="B" />}
