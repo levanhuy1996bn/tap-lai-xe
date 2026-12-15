@@ -16,6 +16,16 @@ export default function Guide({links}){
       <div><b>Thao tác</b><b><Keyboard size={17}/> Bàn phím</b><b><Smartphone size={17}/> Cảm ứng</b></div>
       {lessons.map(([title,key,touch],i)=><div key={title}><strong>{i+1}. {title}</strong><span>{key}</span><span>{touch}</span></div>)}
     </section>
+    <section className="guide-delivery">
+      <h2>Giao hàng tận tay</h2>
+      <ol>
+        <li><strong>Nhận hàng</strong> Dừng ở điểm lấy hàng và chọn “Nhận hàng”.</li>
+        <li><strong>Đỗ bên phải</strong> Theo mũi tên vào vòng đỗ, đúng chiều xe. Nếu người nhận ở bên kia đường, hãy tìm chỗ quay đầu.</li>
+        <li><strong>Xuống xe</strong> Nhấn Enter hoặc chạm “Xuống xe”. Đi theo chỉ dẫn đến cách người nhận tối đa 3 m.</li>
+        <li><strong>Bàn giao</strong> Chọn “Bàn giao tận tay”. Chờ biên nhận, rồi quay về xe và nhấn Enter hoặc chạm “Lên xe”.</li>
+      </ol>
+      <p>Trên điện thoại, vuốt thanh thao tác khi đi bộ để xem thêm nút. Nếu máy nóng, mở Cài đặt và bật Tiết kiệm pin.</p>
+    </section>
     <section className="guide-links"><h2>Chơi tiếp ở đâu?</h2>
       {links.map(([url,name,Icon],i)=><a key={url} href={'#'+url}><Icon/><strong>{name}</strong><span>{tips[i]}</span></a>)}
     </section>

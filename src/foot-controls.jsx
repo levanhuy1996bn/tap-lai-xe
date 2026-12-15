@@ -3,7 +3,7 @@ import React from 'react';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Footprints} from 'lucide-react';
 import {outfits} from './game/on-foot.js';
 
-export default function FootControls({car,choose,update,canBorrow,borrow,openRoom,shop}) {
+export default function FootControls({car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
   const drag = React.useRef(null);
   const p = car.onFoot;
   const b=p.bike;
@@ -54,8 +54,8 @@ export default function FootControls({car,choose,update,canBorrow,borrow,openRoo
           onClick={()=>{b.energy=100;refresh()}}>{motor==='electric'?'Sạc':'Đổ xăng'}</button>}
         {!car.careerCycle && <button onClick={()=>borrow(null)}>Trả xe</button>}
       </> : <>
-      <button onClick={()=>{p.waveUntil=performance.now()+2400}}>Vẫy tay</button>
-      <select aria-label="Ngoại hình nhân vật"  value={p.outfit} onChange={e=>choose(Number(e.target.value))}>
+      <button onClick={()=>{p.waveUntil=performance.now()+2400;focusDriving()}}>Vẫy tay</button>
+      <select aria-label="Ngoại hình nhân vật"  value={p.outfit} onChange={e=>{choose(Number(e.target.value));focusDriving()}}>
         {outfits.map(([label],i)=><option key={i} value={i}>{label}</option>)}
       </select>
       {canBorrow && <select aria-label="Mượn xe đạp" value="" onChange={e=>borrow(bicycles.find(v=>v.id===e.target.value))}>

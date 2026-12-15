@@ -362,7 +362,7 @@ export function careerRun(profile,previous,arrival=false) {
   // The rental is a room at the tiled house, not ownership of the lot.
   const lot=profile.home==='room'?'tile':profile.home;
   if(!contract && !arrival && profile.homes?.includes(profile.home) && Object.hasOwn(homes,lot)){
-    const bay=homeBay(lot);
+    const bay=homeBay(lot,model);
     const mid=(model.body.front+model.body.rear)/2;
     Object.assign(run.car,bay,{z:bay.z-mid*Math.cos(bay.yaw)});
     run.progress=locationOnPath(route.main,run.car).at;

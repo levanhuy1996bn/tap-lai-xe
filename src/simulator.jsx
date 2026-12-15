@@ -1,4 +1,4 @@
-import {frameBudget} from './game/frame-budget.js';
+import {frameBudget,frameDue} from './game/frame-budget.js';
 import {wheelTravel,datGrip} from './dat-physics.js';
 import StreetEvents from './street-events.jsx';
 import {createDriveFilm,cameraResponse,vehicleFinish} from './drive-film.js';
@@ -8,7 +8,7 @@ import { footCamera, outfits } from './game/on-foot.js';
 import { WalkerModel } from './dat-people.jsx';
 import { VehicleLights } from './road-equipment.jsx';
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { roadHeight } from './courses.js';
 import { advance, BOUNDS, lessonStep, score, worldPoint } from './driving.js';
@@ -527,6 +527,21 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
   </>;
 }
 
+function BatteryLoop(){
+  const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{
+    let request,next=0;
+    function tick(now){
+      const target=frameDue(next,now);
+      if(target!==next){next=target;invalidate()}
+      request=requestAnimationFrame(tick);
+    }
+    request=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(request);
+  },[invalidate]);
+  return null;
+}
+
 function FrameMonitor({sample,output,onResolution}){
   useFrame(({viewport},delta)=>{
     const stats=sample(delta);
@@ -540,15 +555,17 @@ function FrameMonitor({sample,output,onResolution}){
 export const Simulator = memo(function Simulator(props) {
   const quality = QUALITY[props.settings.quality];
   const output=useRef();
-  const limit=Math.min(window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
+  const saver=props.settings.batterySaver===true;
+  const limit=Math.min(saver?1:Infinity,window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
   // Keep the canvas prop in sync, otherwise HUD renders restore the original DPR.
   const adaptive=props.settings.adaptive;
-  const sample=useMemo(()=>frameBudget(limit,adaptive),[limit,adaptive]);
+  const sample=useMemo(()=>frameBudget(limit,adaptive,saver),[limit,adaptive,saver]);
   const [dpr,setDpr]=React.useState(limit);
   useLayoutEffect(()=>setDpr(limit),[sample,limit]);
-  return <><Canvas dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
+  return <><Canvas frameloop={saver?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
     gl={{ antialias: props.settings.quality!=='low', powerPreference: 'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
+    {saver&&<BatteryLoop/>}
     <FrameMonitor sample={sample} onResolution={setDpr} output={output}/>
     <DriveScene {...props} />
   </Canvas>{props.settings.showFps&&<span ref={output} className="frame-stats">FPS…</span>}</>;

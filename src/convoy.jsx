@@ -1,3 +1,4 @@
+import {pollVisible,pollMs} from './game/poll.js';
 import {DAT_REGIONS,frontierName} from './dat-frontier.js';
 import PlateEditor from './plate-editor.jsx';
 import {readPlate} from './game/plate.js';
@@ -26,11 +27,11 @@ export default function Convoy(){
       try{
         const {data,error}=await supabase.rpc('vdo_worlds',{});
         if(!closed)list(!error&&data?.counts?data:null);
-      }catch{if(!closed)list(null)}
+        return !error;
+      }catch{if(!closed)list(null);return false}
     }
-    load();
-    const id=setInterval(load,20000);
-    return ()=>{closed=true;clearInterval(id)};
+    const stop=pollVisible(load,pollMs.directory);
+    return ()=>{closed=true;stop()};
   },[run,refresh]);
   async function restore(ticket){
     const {data,error}=await supabase.rpc('vdo_worlds',{p_restore:ticket});

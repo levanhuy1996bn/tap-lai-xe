@@ -1,3 +1,4 @@
+import {homePad} from './game/homes.js';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
 import {Attendant,RoadsideLot} from './roadside-life.jsx';
 import { OutdoorLife, WaitingArea } from './street-life.jsx';
@@ -1079,6 +1080,7 @@ function ServiceStop({ place, route, session }) {
   if(place.regional)return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
     <RegionalLot place={place}/>
   </group>;
+  const {depth,offset}=homePad(session.current.vehicle);
   if(place.home)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
     <Box position={[0,-.07,0]} size={[8,.24,7.4]} color="#b9afa0"/>
     <Box position={[-2,1.68,0]} size={[3.7,3.35,5.5]} color={place.home==='tile'?'#fff1c9':'#a6dace'}/>
@@ -1086,8 +1088,9 @@ function ServiceStop({ place, route, session }) {
     <Box position={[-2.9,1.16,2.77]} size={[1.05,2.3,.09]} color="#654135"/>
     <Shutters position={[-1.2,1.6,2.8]} evening={false}/>
     <Sign text={label} rotation={0} post={false} position={[-2,2.88,2.84]} width={3.25} height={.6} color={color} ink="#ffffff"/>
-    {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,0]} size={[.09,.025,7.2]} color="#fff7de"/>)}
-    <Box position={[2,.075,-3.55]} size={[3.75,.025,.1]} color="#ffe06b"/>
+    {offset>0 && <Box position={[2,-.08,-offset]} size={[4,.24,depth+.2]} color="#b9afa0"/>}
+    {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,-offset]} size={[.09,.025,depth]} color="#fff7de"/>)}
+    <Box position={[2,.075,.05-depth/2-offset]} size={[3.75,.025,.1]} color="#ffe06b"/>
   </group>;
   const service = kind === 'energy' || kind === 'garage';
   return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0 ? Math.PI : 0)}>

@@ -3,7 +3,7 @@ import {outfits} from './game/on-foot.js';
 import React,{useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Exterior} from './vehicle-model.jsx';
-import {poseInterval} from './game/realtime-convoy.js';
+import {poseInterval,peerSignalLit} from './game/realtime-convoy.js';
 import {models} from './game/convoy.js';
 
 function Companion({route,net,member}){
@@ -38,7 +38,8 @@ export function ConvoyCar({route,net,member}){
     const s=net.peers.get(member.id);
     body.current.visible=!!s&&!net.blocked.includes(member.id);
     if(!body.current.visible)return;
-    const t=Math.min(1,(performance.now()-s.at)/poseInterval);
+    const now=performance.now();
+    const t=Math.min(1,(now-s.at)/poseInterval);
     const x=s.prev.x+(s.x-s.prev.x)*t,z=s.prev.z+(s.z-s.prev.z)*t;
     // Ghost cars can overlap when a passenger returns to their own vehicle.
     const car=net.run.car,dx=x-car.x,dz=z-car.z;
@@ -54,7 +55,7 @@ export function ConvoyCar({route,net,member}){
     body.current.rotation.set(Math.atan2(route.heightAt(x-Math.sin(yaw)*w,z-Math.cos(yaw)*w)-h,w),yaw,0,'YXZ');
     for(const wheel of front.current)if(wheel)wheel.rotation.y=-s.steer;
     for(const wheel of wheels.current)if(wheel)wheel.rotation.x-=s.speed*dt/model.wheelRadius;
-    for(const side of ['left','right'])if(signals.current[side])signals.current[side].visible=s.clock%.76<.38&&(s.signal===side||s.signal==='both');
+    for(const side of ['left','right'])if(signals.current[side])signals.current[side].visible=peerSignalLit(s,side,now);
     if(signals.current.brake)signals.current.brake.visible=s.brake;
   });
   return <><Companion route={route} net={net} member={member}/><group ref={body} visible={false}>

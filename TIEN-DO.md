@@ -2,6 +2,53 @@
 
 Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 15/12/2026 · Phase 9.7 và 9.8 · Đã thử cục bộ
+
+- **9.7** Cấu hình cache Vercel cho tệp tĩnh. Giảm số lần đọc bảng xếp hạng, danh sách phòng và bạn bè, tạm ngừng đọc nền khi ẩn trang hoặc mất mạng, giãn lần thử lại đến 120 giây. Giữ nhịp chat, vị trí xe và xác nhận hành trình. Ước tính Cộng đồng đăng nhập khi không chat giảm từ 570 còn 180 lượt đọc định kỳ mỗi giờ.
+- Thêm [ước tính lưu lượng](tools/usage.mjs), [dự báo hạn mức và phí vượt mức](tools/budget.mjs) và [hướng dẫn vận hành](docs/van-hanh.md). Bản build thử có 44 tệp có mã phiên bản trong assets, tổng gzip 771.281 byte.
+- **9.8** [Kiểm kê 026 chỉ đọc](docs/sql/restore-026.sql) đối chiếu 23 bảng game và tập ID Auth. PGlite chạy 001–026, phục hồi bản sao độc lập, kiểm tra quyền và sổ cái, phát hiện thay đổi 1 đồng dù số dòng không đổi, hoàn tác và đối chiếu lại thành công.
+- Build đạt, 276/276 kiểm thử Node đạt, SQL đạt. Chrome cục bộ đạt 24 lượt mở trang và thử Đoàn xe hai phiên với máy chủ mô phỏng. Không thêm migration, không thay đổi production.
+- Còn kiểm tra header sau deploy, nhập số liệu thật từng gói, xác nhận lịch sao lưu và diễn tập khôi phục Supabase tách biệt. Tiếp theo là 9.9 Beta công khai sau khi kiểm tra các điều kiện còn lại.
+
+## 15/12/2026 · Phase 9.4–9.6 · Đã thử cục bộ
+
+### 9.4 · Hiệu năng
+
+- Thêm tùy chọn Tiết kiệm pin trong cài đặt lái xe, mặc định tắt. Mục tiêu 30 FPS, tỉ lệ điểm ảnh tối đa 1×, ngưỡng tự điều chỉnh độ phân giải riêng. Mô phỏng vật lý vẫn dùng bước 1/120 giây. Kiểm thử bộ hẹn khung hình ở 60, 90, 120 và 144 Hz.
+- Chrome trên máy tính mô phỏng cảm ứng, đồ họa Thấp, cùng điểm giao trà sữa trên Vite dev. Khi tắt ghi nhận 60 FPS, bộ nhớ JavaScript 278–294 MiB và sự kiện tải trang sau 73 ms. Khi bật ghi nhận 34 FPS, 267–302 MiB và 74 ms. Game có thể vẽ thêm khung hình khi cảnh thay đổi. Đây là mẫu ngắn, chưa cho thấy giảm bộ nhớ. Thời gian tải trang chưa bao gồm thời gian mở cảnh 3D.
+- Còn đo RAM toàn tiến trình, thời gian đến lúc điều khiển được xe, nhiệt và mức hao pin trên điện thoại thật trong phiên dài.
+
+### 9.5 · Quyền truy cập và giao dịch
+
+- Khóa thao tác điểm danh khi đang gửi, dùng lại mã yêu cầu khi thử lại cùng ngày và phiên bản hồ sơ. Nếu phản hồi bị mất, đọc lại hồ sơ online để xác nhận quà trước khi báo lỗi.
+- [Truy vấn kiểm tra chỉ đọc](docs/sql/check-024.sql) kiểm tra thêm quyền cấp riêng từng cột. PGlite thử cấp nhầm quyền sửa số dư trong giao dịch kiểm thử rồi hoàn tác, xác minh hai tài khoản không đọc được ví hay sổ giao dịch của nhau, từ chối ghi trực tiếp và chỉ ghi một khoản khi gửi lại yêu cầu giao hàng.
+- Không thêm migration. Chưa chạy truy vấn trên Supabase thật. Hồ sơ khách vẫn lưu trên máy và có thể chỉnh sửa, không dùng làm bằng chứng số dư online.
+
+### 9.6 · Hướng dẫn và cảm ứng
+
+- Hướng dẫn khởi hành trên màn hình hẹp có nhãn bàn phím và cảm ứng riêng. Thêm bốn bước giao tận tay, cách đỗ đúng chiều và phím Enter.
+- Thanh thao tác đi bộ vuốt ngang, vùng chạm 44–46 px, thu gọn thông tin nhiệm vụ ở màn hình ngang thấp, tách bản đồ và bộ đếm FPS.
+- [Kiểm tra giao hàng](tests/integration/beta-mobile.mjs) ở 360×800, 800×360, 320×640 và 640×320. Bảy nhóm hiển thị và điều khiển lúc đi bộ không giao nhau ở cả hai chế độ. Dùng Vite dev cổng 5197 và Playwright như 9.3, chạy `node tests/integration/beta-mobile.mjs` và chạy lại với `SAVER=0`.
+- Build đạt, 273/273 kiểm thử Node đạt, SQL 009–026 đạt trên PGlite. Còn thử thao tác đa chạm trên iOS và Android. Tiếp theo là 9.7 theo dõi hạn mức và chi phí Vercel, Supabase.
+
+## 15/12/2026 · Phase 9.0–9.3 · Đã thử cục bộ
+
+Đã tách giai đoạn chuẩn bị Beta và phát hành thành [lộ trình đến 10.0](Vietnam-Driving-Online-Master-Plan.md). Beta công khai dự kiến ở 9.9.
+
+| Phase | Đã làm và kiểm tra | Còn thử |
+| --- | --- | --- |
+| 9.0 | [Kiểm tra giao diện khách](tests/integration/beta-pages.mjs) trên Chrome ở 360 và 1366 px. Cả 24 lượt mở 12 màn hình đều có nội dung, không lỗi JavaScript hay tràn ngang toàn trang. | Kiểm tra chồng nút trong game và màn hình xoay trên máy thật. |
+| 9.1 | Giữ lực bò của xe tự động khi mới nhấn nhẹ ga D/R trên đường tự do. Thử phanh sau đánh lái trên đường khô và mưa với xe khám phá và xe công việc. Chạy lại kiểm thử va chạm, giao thông AI và trường lái. | Thử cảm giác lái bằng cảm ứng và khi FPS thấp. |
+| 9.2 | [Thử 21 loại việc](tests/beta-career.test.js) với từng xe đủ điều kiện theo hai bảng giá. Kiểm tra XP, tiền và từ chối trả lặp. Tăng chiều dài ô đỗ xe khách từ 7,2 lên 10,4 m tại hai nhà, đồng bộ vạch đỗ, điểm xuất phát và kiểm tra thân xe. Giữ giới hạn tọa độ trục xe của SQL. Chạy lại kiểm thử mua bán, gara, nhà và kinh doanh. | Lái xe khách vào sân từ ngoài đường trên cả hai lô, thử giao dịch tài khoản thật. |
+| 9.3 | Trả điều khiển cho game sau khi vẫy tay hoặc đổi áo để Enter lên xe. Xi nhan xe khác tiếp tục nháy khi đỗ. Bỏ gói vị trí cũ khi luồng đang hoạt động và gửi lại tư thế sau kết nối. [Hai phiên Chrome](tests/integration/beta-convoy.mjs) cùng vào Ven biển, xuống xe, vẫy tay, lên xe, chọn GPS, chat, báo cáo và chặn. Kiểm tra kết bạn và tin nhắn bằng SQL cục bộ. | Thử phòng bốn tài khoản qua mạng thật, mất mạng và kết nối lại với Supabase Realtime. |
+
+### Kiểm tra ngày 15/12/2026
+
+- Build thành công. Bộ Node đạt 272/272, chạy lại riêng 4/4 kiểm thử Đoàn xe sau khi thêm tình huống gói tin đến trễ. Kiểm tra SQL với PGlite và migration 009–026 đạt. Không thêm migration hoặc biến môi trường triển khai.
+- Chạy từ thư mục dự án sau khi nạp cấu hình shell bằng `source "$HOME/.bash_profile"`. Dùng `npm run build`, `node --test tests/*.test.js` và `node tests/integration/career-pg.mjs`.
+- Kiểm thử tích hợp dùng Playwright, Chromium và @electric-sql/pglite trong môi trường thử riêng. Chạy `node tests/integration/beta-pages.mjs` với Vite preview cổng 4173. Chạy `node tests/integration/beta-convoy.mjs` với Vite dev cổng 5197. Có thể đặt VDO_URL trỏ tới localhost và CHROME_CHANNEL=chrome để dùng Chrome.
+- Hai phiên dùng tài khoản mô phỏng, PGlite và BroadcastChannel trên cùng máy. Chưa triển khai Vercel hay kiểm tra Supabase thật. Tiếp theo là 9.4 đo hiệu năng.
+
 ## 15/12/2026 · Phase 8.8 và 8.9 · Đã thử cục bộ
 
 - 8.8 · Enter thay E. Ô giao tận tay đặt sát lề bên phải, có vạch và hướng mũi tên, kiểm tra góc xe và khoảng cách. Ưu tiên cửa bên phải. Thêm khay trà sữa, sọt nông sản, kiện vật liệu và túi rác. Khách tiến lại nhận hàng, hành khách lên xuống xe mượt hơn.

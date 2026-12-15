@@ -1,3 +1,4 @@
+import {drivingMs} from './game/poll.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
 import {lessons,firstStep} from './game/first-drive.js';
@@ -403,7 +404,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     const timer=setInterval(()=>{
       if(!net.connected||net.riding)return;
       net.pose(hazards!=null?'both':signal?.direction??null);
-    },200);
+    },drivingMs.pose);
     return ()=>clearInterval(timer);
   },[net,car,hazards,signal]);
   const step = useCallback((input, dt) => {
@@ -534,7 +535,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </aside>}
         {!walking && <DriveHud car={car} autoGear={car.engineOn?car.driveGear:0} signal={signal} hazards={hazards} onSignal={toggleSignal} onHazards={toggleHazards} />}
         {!run.completed && <DatMiniMap events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />}
-        {walking ? <FootControls car={car} shop={shop} openRoom={site=>{
+        {walking ? <FootControls focusDriving={focusDriving} car={car} shop={shop} openRoom={site=>{
             clear();setInside(site??'wardrobe');visit.current.showModal();
           }} update={updateControl} canBorrow={!net && canWalk && (!mission || mission.free) && !coach.current}
           borrow={model=>{

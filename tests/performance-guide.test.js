@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {frameBudget} from '../src/game/frame-budget.js';
+import {frameBudget,frameDue} from '../src/game/frame-budget.js';
 import {firstStep} from '../src/game/first-drive.js';
 
 function seconds(tick,fps,count){
@@ -61,4 +61,21 @@ test('yard and road share steering for B and C1 without changing parking lock',(
       assert.equal(yard.steer,vehicle.steerLimit);
     }
   }
+});
+
+test('battery saver targets 30 fps across refresh rates and skips missed frames',()=>{
+  for(const hz of [60,90,120,144]){
+    let next=0,count=0;
+    for(let i=0;i<hz*10;i++){
+      const target=frameDue(next,1000*i/hz);
+      if(target!==next)count++;
+      next=target;
+    }
+    assert.equal(count,300);
+    assert.ok(frameDue(next,20000)>20000);
+  }
+  const tick=frameBudget(1,true,true);
+  assert.equal(seconds(tick,30,10).dpr,1);
+  assert.equal(seconds(tick,18,2).dpr,.75);
+  assert.equal(seconds(tick,30,10).dpr,1);
 });

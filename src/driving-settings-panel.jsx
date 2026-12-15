@@ -91,6 +91,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
           {Object.entries(QUALITY).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
+      {check('batterySaver','Tiết kiệm pin · mục tiêu 30 FPS, tối đa 1×')}
       {check('adaptive','Tự giảm độ phân giải khi FPS thấp')}
       {check('showFps','Hiện FPS và tỉ lệ điểm ảnh')}
       {!dat && <>

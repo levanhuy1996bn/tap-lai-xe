@@ -200,7 +200,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 
 <a id="vdo-life"></a>
-## Phase 5.12–9.0 · Cuộc sống trong thế giới mở Việt Nam
+## Phase 5.12–10.0 · Cuộc sống trong thế giới mở Việt Nam
 
 Đã duyệt hướng phát triển ngày 15/12/2026. Đã triển khai bước đầu 5.12 và 5.13. Đã thử 6.0 và 6.0.1–6.0.4 cục bộ. Đã thử 6.1–6.9 cục bộ. Phase 7.0 đã thử cục bộ, còn đo trên điện thoại thật và cân bằng hao mòn. Nền tảng từ 5.11 gồm lái tự do trong Nghề nghiệp, bảng việc, GPS, gara, nhà có điểm đỗ và đoàn xe. Người chơi có thể khám phá mà không nhận việc.
 
@@ -226,9 +226,9 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 6.9.1 | Đoàn xe 4 người và bảng tháng trên Supabase, frontend Vercel | Đã chạy migration 021, còn kiểm tra Realtime thật |
 | 7.0 | Đồ họa anime, vật lý ô tô và tối ưu | Thử đường mưa, nghiêng thân xe, giảm xóc từng bánh, bụi bẩn, rửa xe, hao mòn và thay phụ tùng. Đo thời gian khung hình khi qua ranh giới vùng đông dân trên máy tính và điện thoại. |
 
-### Lộ trình 7.1–9.0 · Duyệt ngày 15/12/2026
+### Lộ trình 7.1–10.0 · Duyệt ngày 15/12/2026
 
-Đã thử cục bộ 7.1 đợt đầu và 7.2–8.9. Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+Đã thử cục bộ 7.1 đợt đầu và 7.2–9.8. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
 
 | Phase | Phạm vi | Kiểm tra trước khi chốt |
 |---|---|---|
@@ -251,7 +251,17 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 8.7 | Âm thanh xe · Đã thử cục bộ | Tiếng máy theo xe và tải ga, đồng bộ trường lái và thế giới tự do. Còn nghe thử trên thiết bị thật |
 | 8.8 | Hoạt cảnh · Đã thử cục bộ | Enter lên xuống xe, khách lên xuống, đỗ bên phải và bê hàng giao tận tay |
 | 8.9 | Kinh tế · Đã thử cục bộ | Cước đường dài, phí giao tận tay và chi phí ô tô theo hồ sơ. Còn chạy SQL 026 sau 025 |
-| 9.0 | Beta và phát hành | Chạy thử có người chơi, xử lý lỗi chặn, kiểm tra sao lưu, khôi phục và triển khai chính thức |
+| 9.0 | Rà soát trước Beta | Mở các màn hình chính ở hai kích thước, ghi lỗi tải và tràn ngang |
+| 9.1 | Cảm giác lái và giao thông | Thử ga tiến, lùi, đánh lái, phanh, va chạm và phản ứng của xe AI |
+| 9.2 | Nghề nghiệp và kinh tế | Kiểm tra từng nghề, thưởng, mua bán xe, gara, nhà và kinh doanh |
+| 9.3 | Chơi cùng nhau | Kiểm tra vị trí, nối lại, bạn bè, tin nhắn và thao tác trong đoàn |
+| 9.4 | Hiệu năng | Đã thử chế độ tiết kiệm pin, FPS, bộ nhớ JS và tải trang cục bộ. Còn đo RAM tổng, nhiệt và pin khi chơi lâu trên điện thoại thật |
+| 9.5 | Bảo mật | Đã thử quyền theo cột, cách ly hồ sơ, chống nhận lặp và đối chiếu giao dịch trên PGlite. Còn đối chiếu quyền trên Supabase thật |
+| 9.6 | Giao diện và hướng dẫn | Đã bổ sung hướng dẫn giao hàng và kiểm tra nút khi xoay màn hình mô phỏng. Còn thử cảm ứng thực tế |
+| 9.7 | Chi phí vận hành | Đã thử cache tĩnh ở mức cấu hình, giảm lượt đọc và thêm [dự báo chi phí](docs/van-hanh.md). Còn đo trên dự án thật |
+| 9.8 | Khôi phục | Đã phục hồi và đối chiếu 24 nhóm dữ liệu trên PGlite. Còn diễn tập bản sao Supabase tách biệt |
+| 9.9 | Beta công khai | Thu phản hồi, phân loại và sửa lỗi chặn, thử lại trên thiết bị và mạng thật |
+| 10.0 | Phát hành | Xác nhận không còn lỗi chặn, chuẩn bị quay lui và theo dõi sau triển khai |
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

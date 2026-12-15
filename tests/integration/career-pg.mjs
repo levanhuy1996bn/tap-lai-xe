@@ -5,6 +5,10 @@ const db=new PGlite();
 const uid=n=>'00000000-0000-4000-8000-00000000000'+n;
 await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$;
 insert into auth.users values('${uid(1)}'),('${uid(2)}');set app.uid='${uid(1)}';`);
+await db.exec('create role supabase_auth_admin; create table auth.identities(provider text,email text)');
+for(const file of fs.readdirSync('supabase/migrations').filter(f=>/^\d{8}000[1-8]_/.test(f)).sort())
+  await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
+await db.query("insert into public.truong_lai_progress values($1,'restore-test','{}',now())",[uid(1)]);
 await db.exec(fs.readFileSync('supabase/migrations/202612150009_vdo_career.sql','utf8'));
 await db.exec(fs.readFileSync('supabase/migrations/202612150010_career_stops.sql','utf8'));
 await db.exec('set role anon');
@@ -606,6 +610,9 @@ for(const starter89 of [false,true]){
  const scale=starter89?9:1;
  assert.equal(paid.balance,5000000+(125000+20000+279*20)*scale);
  assert.equal((await deliver(pose)).balance,paid.balance);
+ const ledger=await db.query("select amount from public.vdo_ledger where request_id=$1 and action='deliver'",[trip]);
+ assert.equal(ledger.rows.length,1);
+ assert.equal(Number(ledger.rows[0].amount),paid.balance-5000000);
  await age();
  const repaired=await call('service','repair',crypto.randomUUID(),3);
  assert.equal(repaired.balance,paid.balance-4*500*scale);
@@ -614,7 +621,40 @@ for(const starter89 of [false,true]){
  assert.equal(filled.balance,repaired.balance-Math.ceil(100-repaired.garage.xforce.energy)*200*scale);
 }
 await db.exec('reset role');
-assert.equal(Number((await db.query(report83)).rows[0].unexpected_rpc_access),0);
+// Audit the final schema, including column-only grants after a restore.
+const inventory=fs.readFileSync('docs/sql/restore-026.sql','utf8');
+const snapshot=async conn=>(await conn.query(inventory)).rows;
+const expected=await snapshot(db);
+assert.equal(expected.length,24);
+const archive=await db.dumpDataDir();
+const recovered=new PGlite({loadDataDir:archive});
+try{
+  assert.deepEqual(await snapshot(recovered),expected);
+  assert.deepEqual((await recovered.query(report83)).rows,(await db.query(report83)).rows);
+  await recovered.exec('begin');
+  await recovered.query('update public.vdo_profiles set balance=balance+1 where owner=$1',[driver83]);
+  const altered=await snapshot(recovered);
+  const wallet=rows=>rows.find(r=>r.relation==='public.vdo_profiles');
+  assert.equal(wallet(altered).records,wallet(expected).records);
+  assert.notEqual(wallet(altered).fingerprint,wallet(expected).fingerprint);
+  assert.notDeepEqual(wallet(altered).totals,wallet(expected).totals);
+  await recovered.exec('rollback');
+  assert.deepEqual(await snapshot(recovered),expected);
+}finally{await recovered.close()}
+const finalAudit=(await db.query(report83)).rows[0];
+for(const key of ['missing_rls','unexpected_table_access','unexpected_rpc_access'])
+  assert.equal(Number(finalAudit[key]),0,key);
+await db.exec('begin; grant update(balance) on public.vdo_profiles to authenticated');
+assert.ok(Number((await db.query(report83)).rows[0].unexpected_table_access)>0);
+await db.exec('rollback');
+await login(driver83);
+for(const table of ['vdo_profiles','vdo_ledger']){
+  const foreign=await db.query('select count(*) as n from public.'+table+' where owner<>$1',[driver83]);
+  assert.equal(Number(foreign.rows[0].n),0);
+}
+await assert.rejects(db.query('update public.vdo_profiles set balance=0'),/permission denied/);
+await assert.rejects(db.query('delete from public.vdo_ledger'),/permission denied/);
+await db.exec('reset role');
 await db.exec('reset role;create or replace function auth.uid() returns uuid language sql as $$select null::uuid$$;set role anon');
 const guests69=[];
 for(let i=0;i<5;i++)guests69.push(await rpc('public',null,crypto.randomUUID(),opts));

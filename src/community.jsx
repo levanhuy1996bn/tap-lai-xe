@@ -1,3 +1,4 @@
+import {pollVisible,pollMs} from './game/poll.js';
 import Friends from './friends.jsx';
 import React,{useEffect,useState} from 'react';
 import {supabase} from './account.jsx';
@@ -12,12 +13,14 @@ export default function Community(){
     let disposed=false;
     async function load(){
       if(!supabase){setFailed(true);return}
-      const {data,error}=await supabase.rpc('vdo_board');
-      if(!disposed){setFailed(!!error);if(data)setBoard(data)}
+      try{
+        const {data,error}=await supabase.rpc('vdo_board');
+        if(!disposed){setFailed(!!error);if(data)setBoard(data)}
+        return !error;
+      }catch{if(!disposed)setFailed(true);return false}
     }
-    load();
-    const timer=setInterval(()=>{if(!document.hidden)load()},30000);
-    return ()=>{disposed=true;clearInterval(timer)};
+    const stop=pollVisible(load,pollMs.board);
+    return ()=>{disposed=true;stop()};
   },[attempt]);
   return <main className="shell community">
     <header className="career-wallet">

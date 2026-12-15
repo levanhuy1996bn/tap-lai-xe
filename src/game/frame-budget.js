@@ -1,5 +1,5 @@
 // Measure whole windows so a single shader compilation cannot change resolution.
-export function frameBudget(ceiling,adaptive){
+export function frameBudget(ceiling,adaptive,saver=false){
   let elapsed=0,frames=0,trend=0,dpr=ceiling;
   return delta=>{
     if(delta<=0||delta>1){elapsed=frames=trend=0;return}
@@ -9,12 +9,19 @@ export function frameBudget(ceiling,adaptive){
     const fps=Math.round(frames/elapsed);
     elapsed=frames=0;
     if(adaptive){
-      trend=fps<32?Math.min(0,trend)-1:fps>=53?Math.max(0,trend)+1:0;
+      trend=fps<(saver?24:32)?Math.min(0,trend)-1:fps>=(saver?29:53)?Math.max(0,trend)+1:0;
       if(trend<=-2||trend>=5){
-        dpr=Math.min(ceiling,Math.max(.75,dpr+(trend<0?-.25:.125)));
+        dpr=Math.min(ceiling,Math.max(Math.min(ceiling,.75),dpr+(trend<0?-.25:.125)));
         trend=0;
       }
     }
     return {fps,dpr};
   };
+}
+
+// A 30 Hz target needs its own thresholds to avoid permanent downscaling.
+export function frameDue(next,now){
+  const period=1000/30;
+  if(now+.5<next)return next;
+  return now-next>=period?now+period:next+period;
 }

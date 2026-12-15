@@ -1,3 +1,4 @@
+import {pollVisible,pollMs} from './game/poll.js';
 import {newId} from './uuid.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Copy,Users,RefreshCw} from 'lucide-react';
@@ -47,16 +48,14 @@ function Contacts(){
       if(action==='read')setOffline(true);
       else setStatus(action==='invite'?'Không gửi được lời mời. Kiểm tra mã bạn bè.':
         'Chưa xác nhận được thao tác. Hãy làm mới và kiểm tra quyền, xe hoặc số dư.');
+      return false;
     }finally{pending.current=false;setBusy(false)}
   }
-  useEffect(()=>{
-    const sync=()=>{if(!document.hidden)send('read',current.current,null,true)};
-    sync();
-    const timer=setInterval(sync,8000);
-    window.addEventListener('online',sync);
-    document.addEventListener('visibilitychange',sync);
-    return ()=>{clearInterval(timer);window.removeEventListener('online',sync);document.removeEventListener('visibilitychange',sync)};
-  },[]);
+  const chatting=!!current.current && tab==='Tin nhắn';
+  useEffect(()=>pollVisible(
+    ()=>send('read',current.current,null,true),
+    chatting?pollMs.chat:pollMs.contacts,{immediate:!data}
+  ),[chatting]);
   useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[data?.notes.at(-1)?.id,tab]);
   const peer=current.current;
   const friend=data?.friends.find(f=>f.code===peer);

@@ -1,10 +1,11 @@
+import {drivingMs} from './poll.js';
 import {newId} from '../uuid.js';
 import {datPoint,followRide,generateDatExploration} from '../dat.js';
 import {DAT_REGIONS} from '../dat-frontier.js';
 import {spawn} from './convoy.js';
 
-export const poseInterval=200;
-const heartbeat=3000;
+export const poseInterval=drivingMs.pose;
+const heartbeat=drivingMs.heartbeat;
 const errors={
   'Already joined':'Tài khoản đang trong đoàn. Nếu vừa mất mạng, chờ 35 giây rồi thử lại.',
   'Room full':'Phòng đã đủ 4 người.',
@@ -30,6 +31,11 @@ export function validPose(p){
     &&Math.abs(p.x)<1e7&&Math.abs(p.z)<1e7&&Math.abs(p.speed)<=50&&Math.abs(p.steer)<2
     &&Math.abs(p.yaw)<1e5&&[null,'left','right','both'].includes(p.signal);
 }
+// Idle poses arrive every 2.4 s. Advance the blink locally between packets.
+export function peerSignalLit(peer,side,now){
+  if(peer.signal!=='both'&&peer.signal!==side)return false;
+  return (peer.clock*1000+Math.max(0,now-peer.at))%760<380;
+}
 export function shouldSend(previous,next,ms){
   return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake'].some(k=>previous[k]!==next[k]);
 }
@@ -50,10 +56,13 @@ export function createConvoy(client,events){
     if(closed||refreshTimer)return;
     refreshTimer=setTimeout(()=>{refreshTimer=null;sync()},350);
   };
-  function receive(p){
+  function receive(p,fallback=false){
     if(!validPose(p)||p.id===net.room.sessionId||!net.team.members.some(m=>m.id===p.id&&!m.riding))return;
     const old=net.peers.get(p.id);
-    net.peers.set(p.id,{...p,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
+    // A delayed broadcast must not rewind a peer or the passenger camera.
+    // Database snapshots use our clock, so don't compare them to remote time.
+    if(!fallback&&old&&!old.fallback&&p.clock<old.clock&&performance.now()-old.at<3200)return;
+    net.peers.set(p.id,{...p,fallback,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
     if(net.riding===p.id)followRide(net.run,p);
   }
   function subscribe(next){
@@ -77,8 +86,9 @@ export function createConvoy(client,events){
         if(channel!==room||closed)return;
         subscribed=state==='SUBSCRIBED';
         if(subscribed){
+          lastPose=null;
           events.status('');
-          await room.track({id});
+          try{await room.track({id})}catch{if(!closed&&channel===room)events.status('Chưa cập nhật được trạng thái có mặt.')}
           refresh();
         }else events.status('Realtime đang nối lại · Tạm đồng bộ chậm qua Supabase.');
       });
@@ -106,7 +116,7 @@ export function createConvoy(client,events){
     for(const m of team.members){
       if(m.id===me||m.riding)continue;
       if(!subscribed||now-(net.peers.get(m.id)?.at??-Infinity)>3200)
-        receive({...m,clock:net.run.car.datClock,speed:0,steer:0,signal:null});
+        receive({...m,clock:net.run.car.datClock,speed:0,steer:0,signal:null},true);
       if(presence.has(m.id))m.away=false;
     }
     events.team(team);events.ranking(result.ranking);events.chat(result.chat);
@@ -151,7 +161,7 @@ export function createConvoy(client,events){
     enqueue('sync',{x,z,yaw,speed}).finally(()=>{pending=false});
   }
   net.pose=signal=>{
-    if(!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
+    if(closed||!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
     const {x,z,yaw,speed,steer,datClock}=net.run.car;
     const frame={foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal};
     const now=performance.now();

@@ -1318,3 +1318,39 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .driving-settings .setting-tabs[aria-label="Nhóm cài đặt"]:has(>:nth-child(4)) {grid-template-columns:1fr 1fr;grid-auto-flow:row;grid-auto-rows:1fr}
   .driving-settings .setting-tabs .button {font-size:13px;padding:6px 4px}
 }
+
+.guide-delivery {grid-column:1/-1;background:#edf3e9;border-radius:18px;padding:clamp(16px,3vw,30px);line-height:1.5}
+.guide-delivery ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px 38px;padding-left:20px}
+.guide-delivery strong {display:block}
+.guide-delivery p {margin:0;color:#385948}
+@media(max-width:540px){
+  .guide-steps div:first-of-type {display:none}
+  .guide-steps div+div {grid-template-columns:1fr;gap:5px;font-size:14px}
+  .guide-steps span::before {display:inline-block;width:86px;color:#456651;font-size:12px;font-weight:700}
+  .guide-steps span:first-of-type::before {content:"Bàn phím"}
+  .guide-steps span:last-of-type::before {content:"Cảm ứng"}
+}
+@media (max-width:950px),(max-height:550px),(pointer:coarse){
+  .dat-sim.compact-sim .dat-viewport .foot-info {
+    top:calc(var(--drive-top) + 50px);left:var(--drive-left);max-width:calc(100% - var(--drive-left) - var(--drive-right) - 106px);
+    display:flex;flex-flow:row nowrap;align-items:center;gap:5px;overflow-x:auto;touch-action:pan-x;
+    overscroll-behavior:contain;padding:3px;scrollbar-width:thin;white-space:nowrap
+  }
+  .dat-sim .foot-info>* {flex:none}
+  .dat-sim .foot-info :is(button,select) {height:44px;min-width:72px;margin:0}
+  .dat-sim .dat-viewport .foot-pad {left:var(--drive-left);bottom:var(--drive-bottom);grid-template-columns:repeat(3,46px)}
+  .dat-sim .dat-viewport .foot-run {right:var(--drive-right);bottom:var(--drive-bottom)}
+  .dat-sim .dat-viewport :is(.foot-pad,.foot-run) button {margin:0;height:46px;min-height:46px}
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .job-hud {
+    top:calc(var(--drive-top) + 108px);left:var(--drive-left);max-width:min(215px,calc(100% - 120px));
+    max-height:calc(100% - var(--drive-top) - var(--drive-bottom) - 216px);overflow:auto;touch-action:pan-y
+  }
+  .dat-sim .job-hud button {min-height:44px;margin:0}
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .dat-map {top:calc(var(--drive-top) + 52px)}
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .frame-stats {top:calc(var(--drive-top) + 126px);right:var(--drive-right);left:auto}
+}
+@media(max-height:500px){
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .job-hud {display:flex;flex-wrap:wrap;max-width:calc(100% - 125px);padding:2px;gap:4px}
+  .dat-sim .dat-viewport:has(.foot-pad) .job-hud>:not(button,[role=alert]) {display:none}
+  .dat-sim .dat-viewport:has(.foot-pad) .job-hud button {flex:1;min-width:0}
+}

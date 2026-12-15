@@ -3,18 +3,20 @@ export const homes = {
   tile:{label:'Nhà mái ngói',price:85000,x:388.8903,z:-111.9033,side:-1},
   garden:{label:'Nhà sân vườn',price:240000,x:938.076,z:-88.8203,side:1},
 };
-export function homeBay(key){
+// Keep both axle orientations inside the server's original parking tolerance.
+export const homePad=vehicle=>vehicle?.id==='coach'?{depth:10.4,offset:1.1}:{depth:7.2,offset:0};
+export function homeBay(key,vehicle){
   const h=homes[key];
-  return {x:h.x-2*h.side,z:h.z,yaw:h.side===1?0:Math.PI};
+  return {x:h.x-2*h.side,z:h.z+h.side*homePad(vehicle).offset,yaw:h.side===1?0:Math.PI};
 }
 export function inHomeBay(car,key){
-  const bay=homeBay(key);
+  const bay=homeBay(key,car.vehicle);
   const {front,rear,halfWidth}=car.vehicle.body;
   const middle=(front+rear)/2, length=(rear-front)/2;
   const sin=Math.sin(car.yaw),cos=Math.cos(car.yaw);
-  return Math.abs(car.speed)<.1 &&
+  return Math.abs(car.speed)<.1 && Math.abs(car.z-homes[key].z)<=3.6 && Math.abs(car.x-bay.x)<=1.85 &&
     Math.abs(car.x+middle*sin-bay.x)+Math.abs(sin)*length+Math.abs(cos)*halfWidth<=1.85 &&
-    Math.abs(car.z+middle*cos-bay.z)+Math.abs(cos)*length+Math.abs(sin)*halfWidth<=3.6;
+    Math.abs(car.z+middle*cos-bay.z)+Math.abs(cos)*length+Math.abs(sin)*halfWidth<=homePad(car.vehicle).depth/2;
 }
 
 export const furnishings={

@@ -241,9 +241,9 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
     governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));
-  const creep = !driven || manual || input.brake || input.throttle || brake > .08 ? 0
+  const creep = !driven || manual || input.brake || (input.throttle && !input.openRoad) || brake > .08 ? 0
     : Math.min(Math.max(0, AUTOMATIC_CREEP_SPEED - coast * direction), creepForce * dt);
-  const driveDelta = direction * coupling * (power * dt + creep);
+  const driveDelta = direction * coupling * Math.max(power * dt, creep);
   return moveTowards(coast + driveDelta - 9.81 * grade * dt, 0,
     Math.min(brakeDemand(car,brake,input.datGrip?.truck), input.longitudinalGrip ?? Infinity) * dt);
 }

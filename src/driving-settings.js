@@ -14,7 +14,7 @@ export const QUALITY = {
 };
 
 export const DEFAULT_SETTINGS = {
-  weather: 'day', scenery: 'plains', quality: 'normal', adaptive:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
+  weather: 'day', scenery: 'plains', quality: 'normal', batterySaver:false, adaptive:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
   engineSound: false, hornEnabled:true, signalSound:true, roadVolume: 75,

@@ -106,8 +106,12 @@ export default function Lobby({links,user,ready}){
     setPanel(tab);setError('');
     if(!dialog.current.open)dialog.current.showModal();
   }
+  const claim=useRef({busy:false});
   async function attend(){
-    if(!profile||claiming||checked)return;
+    if(!profile||claim.current.busy||checked)return;
+    const token=dayInVietnam(Date.now())+'/'+profile.revision;
+    if(claim.current.token!==token)claim.current={token,id:newId()};
+    claim.current.busy=true;
     setClaiming(true);
     setError('');
     try{
@@ -118,16 +122,20 @@ export default function Lobby({links,user,ready}){
         localStorage.setItem(guestKey,JSON.stringify(next));
         return next;
       };
-      const next=user?await careerRpc({p_action:'attendance',p_id:newId(),p_revision:profile.revision}):
+      const next=user?await careerRpc({p_action:'attendance',p_id:claim.current.id,p_revision:profile.revision}):
         navigator.locks?await navigator.locks.request(guestKey,save):save();
       setProfile(next);
       setTime(Date.now());
       const local=checkIn(legacyStamp,next.attendance.day);
       if(saveLobby(id,'attendance',JSON.stringify(local)))setStamp(local);
     }catch{
-      if(user)try{setProfile(await careerRpc({}));}catch{/* retain the current wallet */}
+      if(user)try{
+        const confirmed=await careerRpc({});
+        setProfile(confirmed);
+        if(confirmed.attendance?.day>=dayInVietnam(Date.now()))return;
+      }catch{/* retain the current wallet */}
       setError('Chưa xác nhận được quà. Kiểm tra ví và thử lại.');
-    }finally{setClaiming(false)}
+    }finally{claim.current.busy=false;setClaiming(false)}
   }
   function toggleAudio(){
     if(sound.current){sound.current();sound.current=null;setPlaying(false);}

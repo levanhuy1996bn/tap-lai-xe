@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
-import {createConvoy,validPose,shouldSend} from '../src/game/realtime-convoy.js';
+import {createConvoy,validPose,shouldSend,peerSignalLit} from '../src/game/realtime-convoy.js';
 
 test('pose validation and idle heartbeat',()=>{
   const p={id:'a',x:1,z:2,yaw:0,speed:0,steer:0,clock:0,signal:null};
@@ -20,7 +20,8 @@ test('online retries with the original seat after failed sync',async t=>{
   const result={room:crypto.randomUUID(),me:'a',topic:'private',slot:0,start:Date.now(),
     team:{members:[{id:'a',vehicle:'xforce'}]}};
   let offline=true;
-  const channel={on(){return this},subscribe(cb){cb('SUBSCRIBED')},async track(){}};
+  let pose;
+  const channel={on(type,{event},handler){if(event==='pose')pose=handler;return this},subscribe(cb){cb('SUBSCRIBED')},async track(){}};
   const client={channel:()=>channel,removeChannel(){},rpc(_,args){
     sessions.add(args.p_session);
     return {abortSignal:async()=>offline&&args.p_op==='sync'?{error:Error('offline')}:{data:result}};
@@ -36,6 +37,13 @@ test('online retries with the original seat after failed sync',async t=>{
   await wait(500);
   assert.equal(net.connected,true);
   assert.equal(sessions.size,1);
+  net.team.members.push({id:'b',vehicle:'xforce'});
+  const payload={id:'b',x:1,z:2,yaw:0,speed:0,steer:0,clock:5,signal:null};
+  pose({payload});
+  pose({payload:{...payload,x:2,clock:4}});
+  assert.equal(net.peers.get('b').x,1);
+  pose({payload:{...payload,x:3,clock:6}});
+  assert.equal(net.peers.get('b').x,3);
 });
 
 test('convoy sends gestures and validates the avatar without moving the parked car',()=>{
@@ -49,4 +57,14 @@ test('convoy sends gestures and validates the avatar without moving the parked c
   assert.ok(shouldSend(frame,{...frame,foot:{...foot,waving:true}},200));
   assert.ok(shouldSend(frame,{...frame,foot:null},200));
   assert.equal(shouldSend(frame,structuredClone(frame),200),false);
+});
+
+test('parked peer signals keep blinking between idle packets',()=>{
+  const peer={signal:'left',clock:0,at:100};
+  assert.equal(peerSignalLit(peer,'right',100),false);
+  for(const t of [100,860,1620]){
+    assert.equal(peerSignalLit(peer,'left',t),true);
+    assert.equal(peerSignalLit(peer,'left',t+380),false);
+  }
+  assert.equal(peerSignalLit({...peer,signal:'both'},'right',100),true);
 });

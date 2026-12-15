@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {advance, newSession} from '../src/driving.js';
 import {datGrip,roadSteering} from '../src/dat-physics.js';
 import {roadGear,roadRpm} from '../src/game/drivetrain.js';
-import {DEFAULT_VEHICLE} from '../src/vehicles.js';
+import {DEFAULT_VEHICLE,DAT_EXPLORATION_VEHICLES,WORK_VEHICLES} from '../src/vehicles.js';
 
 function rig(speed,weather='clear',vehicle=DEFAULT_VEHICLE){
   const car=newSession({id:'flat',lines:[],heightAt:()=>0,start:{x:0,z:0,yaw:0}},
@@ -78,4 +78,29 @@ test('opposite high speed corrections settle without steering oscillation',()=>{
   assert.equal(car.steer,0);
   assert.ok(Math.abs(car.lateralAcceleration)<.001);
   assert.ok(Math.abs(car.yaw)<.015);
+});
+
+test('light accelerator pressure keeps automatic creep in D and R',()=>{
+  for(const gear of ['D','R']){
+    const sign=gear==='D'?1:-1;
+    const {step,car}=rig(sign*2.5);
+    car.gear=gear;
+    for(let i=1;i<=480;i++){
+      step(Math.min(i/85,1),0);
+      assert.ok(sign*car.speed>=2.499,gear);
+    }
+    assert.ok(sign*car.speed>4.5);
+  }
+});
+
+test('fleet brakes to rest after a steering correction on dry and wet roads',()=>{
+  for(const model of [...DAT_EXPLORATION_VEHICLES,...WORK_VEHICLES]){
+    for(const weather of ['clear','rain']){
+      const {step,car}=rig(60/3.6,weather,model);
+      for(let i=0;i<20;i++)step(0,0,1);
+      for(let i=0;i<900&&car.speed>0;i++)step(0,1);
+      assert.ok(Number.isFinite(car.yaw)&&Math.abs(car.yaw)<Math.PI/2,model.id);
+      assert.equal(car.speed,0,model.id);
+    }
+  }
 });

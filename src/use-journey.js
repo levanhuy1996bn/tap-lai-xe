@@ -1,3 +1,4 @@
+import {drivingMs} from './game/poll.js';
 import {newId} from './uuid.js';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from './account.jsx';
@@ -46,7 +47,7 @@ export function useJourney(run,profile,lock){
     if(!run||!profile?.care){show('');return}
     last.current='';
     const retry=()=>{if(!document.hidden)void send()};
-    const timer=setInterval(retry,3000);
+    const timer=setInterval(retry,drivingMs.checkpoint);
     window.addEventListener('online',retry);
     document.addEventListener('visibilitychange',retry);
     retry();
