@@ -77,8 +77,10 @@ function App(){
         </nav>
       </div>
     </header>}
-    {user&&<CloudStatus key={user.id} id={user.id} page={page}/>}
-    <BetaBoundary key={route+(user?.id??'guest')}><Suspense key={route+(user?.id??'guest')} fallback={<p className="shell loading-state" role="status">Đang tải…</p>}>{screen()}</Suspense></BetaBoundary>
+    {user&&<CloudStatus key={'cloud:'+user.id} id={user.id} page={page}/>}
+    <BetaBoundary key={'screen:'+route+':'+(user?.id??'guest')}>
+      <Suspense fallback={<p className="shell loading-state" role="status">Đang tải…</p>}>{screen()}</Suspense>
+    </BetaBoundary>
   </>;
 }
 window.addEventListener('error',event=>recordError(event.error,event.lineno));

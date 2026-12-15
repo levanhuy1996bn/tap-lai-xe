@@ -1,3 +1,4 @@
+import {FeedbackCheck,localCheck} from './feedback-check.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {MessageSquarePlus,X} from 'lucide-react';
@@ -6,13 +7,36 @@ import {newId} from './uuid.js';
 import {diagnostics,newerBuild,recordError} from './game/beta.js';
 import './beta.css';
 
-const build=import.meta.env.DEV?'9.9.dev':__BETA_BUILD__;
+const build=import.meta.env.DEV?'9.9.1.dev':__BETA_BUILD__;
+const notices={
+  paused:'Tạm ngừng nhận góp ý. Bạn vẫn có thể sao chép nội dung.',
+  cooldown:'Vui lòng chờ đủ 60 giây giữa hai lần gửi.',
+  hourly:'Bạn đã gửi 3 lần trong một giờ. Hãy thử lại sau.',
+  daily:'Bạn đã gửi 10 lần hôm nay. Hãy quay lại ngày mai.',
+  full:'Hôm nay đã nhận đủ góp ý. Hãy quay lại ngày mai.',
+  challenge:'Chưa xác minh được. Vui lòng thử lại.',
+  login:'Vui lòng đăng nhập lại để gửi góp ý.',
+  busy:'Chưa xác nhận được. Hãy thử lại sau hoặc sao chép nội dung.'
+};
 let checked=0,available=false;
 export function BetaButton({lobby=false}){
   const {user}=useProgress();
   const [update,setUpdate]=useState(available);
   const [info,setInfo]=useState(''),[body,write]=useState(''),[category,choose]=useState('bug');
   const [attach,toggle]=useState(true),[status,show]=useState(''),[busy,lock]=useState(false);
+  const [opened,setOpened]=useState(false),[proof,setProof]=useState('');
+  const [round,reset]=useState(0),[until,setUntil]=useState(0);
+  const [now,setNow]=useState(Date.now);
+  const seconds=Math.max(0,Math.ceil((until-now)/1000));
+  useEffect(()=>{
+    if(!opened||!until)return;
+    const timer=setInterval(()=>{
+      const time=Date.now();
+      setNow(time);
+      if(time>=until)setUntil(0);
+    },1000);
+    return ()=>clearInterval(timer);
+  },[opened,until]);
   const dialog=useRef(),request=useRef({});
   useEffect(()=>{
     if(!lobby||!import.meta.env.PROD)return;
@@ -34,26 +58,42 @@ export function BetaButton({lobby=false}){
     return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',check)};
   },[lobby]);
   function open(){
+    setUpdate(available);
     setInfo(diagnostics(location.hash,innerWidth,innerHeight,navigator.maxTouchPoints>0));
     show('');
+    setOpened(true);setNow(Date.now());
     dialog.current.showModal();
   }
   const message=body.trim();
   async function submit(e){
     e.preventDefault();
-    if(!user||!supabase||message.length<5||request.current.busy)return;
-    const payload={p_category:category,p_body:message,p_build:build,p_diagnostics:attach?info:null};
-    const token=JSON.stringify([user.id,payload]);
+    if(!user||!supabase||!proof||seconds||message.length<5||request.current.busy)return;
+    if(localCheck){
+      setProof('');reset(n=>n+1);
+      show('Đã kiểm tra biểu mẫu trên máy. Chưa gửi dữ liệu lên máy chủ.');
+      return;
+    }
+    const token=JSON.stringify([user.id,category,message,attach]);
     if(request.current.token!==token)request.current={id:newId(),token};
     request.current.busy=true;lock(true);show('');
     try{
-      const {data,error}=await supabase.rpc('vdo_feedback',{...payload,p_ticket:request.current.id});
-      if(error)throw error;
-      if(data!==request.current.id)throw Error();
-      show('Đã gửi · Mã '+data.slice(0,8));write('');request.current={};
-    }catch(error){
-      show(error.message==='Feedback limit'?'Đã gửi 5 phản hồi trong một giờ. Hãy thử lại sau.':'Chưa xác nhận được. Bạn có thể thử lại hoặc sao chép nội dung.');
-    }finally{request.current.busy=false;lock(false)}
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session||session.user.id!==user.id){show(notices.login);return}
+      const ticket=request.current.id;
+      const response=await fetch('/api/feedback',{
+        method:'POST',signal:AbortSignal.timeout(14000),
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+        body:JSON.stringify({ticket,category,body:message,build,diagnostics:attach?info:null,proof})
+      });
+      const data=await response.json();
+      if(!response.ok||ticket!==data.ticket){
+        show(Object.hasOwn(notices,data.code)?notices[data.code]:notices.busy);
+        return;
+      }
+      const time=Date.now();setNow(time);setUntil(time+60000);
+      show('Đã gửi · Mã '+ticket.slice(0,8));write('');request.current={};
+    }catch{show(notices.busy)}
+    finally{request.current.busy=false;lock(false);setProof('');reset(n=>n+1)}
   }
   async function copy(){
     try{
@@ -63,23 +103,27 @@ export function BetaButton({lobby=false}){
   }
   return <>
     <button type="button" className="beta-open" onClick={open}>
-      <MessageSquarePlus size={16}/>{update?'Có bản mới':lobby?'Beta · Góp ý':'Beta · Báo lỗi / Góp ý'}
+      <MessageSquarePlus size={16}/>Góp ý{lobby&&update&&<small> · Có bản mới</small>}
     </button>
-    {createPortal(<dialog className="beta-form" ref={dialog} aria-label="Phản hồi Beta">
+    {createPortal(<dialog className="beta-form" ref={dialog} aria-label="Góp ý" onClose={()=>{setOpened(false);setProof('')}}>
       <form onSubmit={submit}>
-        <header><strong>Beta · {build}</strong><button type="button" aria-label="Đóng phản hồi" onClick={()=>dialog.current.close()}><X/></button></header>
+        <header><strong>Góp ý · {build}</strong><button type="button" aria-label="Đóng phản hồi" onClick={()=>dialog.current.close()}><X/></button></header>
         {update&&lobby&&<button type="button" disabled={busy||!!body} onClick={()=>location.reload()}>Tải lại để cập nhật</button>}
         <div className="beta-row">{[['bug','Báo lỗi'],['idea','Góp ý']].map(([id,label])=>
           <button key={id} type="button" disabled={busy} aria-pressed={category===id} onClick={()=>{choose(id);show('')}}>{label}</button>)}</div>
         <label>{category==='bug'?'Bạn đã làm gì và gặp lỗi ở bước nào?':'Bạn muốn cải thiện điều gì?'}
-          <textarea required maxLength={1500} rows={5} disabled={busy} value={body} onChange={e=>{write(e.target.value);show('')}} placeholder="Ít nhất 5 ký tự. Đừng ghi mật khẩu hay thông tin riêng tư."/>
+          <textarea required maxLength={1000} rows={5} disabled={busy} value={body} onChange={e=>{write(e.target.value);show('')}} placeholder="Ít nhất 5 ký tự. Đừng ghi mật khẩu hay thông tin riêng tư."/>
         </label>
+        <small>{body.length}/1.000 ký tự</small>
         <label><input type="checkbox" disabled={busy} checked={attach} onChange={e=>toggle(e.target.checked)}/> Kèm thông tin kỹ thuật</label>
         {attach&&<small>{info}</small>}
         <small>{user?'Quản trị viên nhận nội dung, mã tài khoản và phiên bản game.':'Khách có thể sao chép phản hồi. Đăng nhập để gửi trực tiếp.'}</small>
+        {user&&<small>Mỗi lần gửi cách nhau 60 giây, tối đa 3 lần/giờ và 10 lần/ngày. Xác minh bằng Cloudflare Turnstile.</small>}
+        {user&&localCheck&&<small>Chế độ thử trên máy · Dùng khóa thử Cloudflare. Mở trang Vercel để gửi góp ý thật.</small>}
+        {opened&&user&&!seconds&&<FeedbackCheck key={round} setProof={setProof}/>}
         <div className="beta-row">
           <button type="button" disabled={busy||!message} onClick={copy}>Sao chép</button>
-          <button disabled={!user||busy||message.length<5} type="submit">{busy?'Đang gửi…':'Gửi phản hồi'}</button>
+          <button disabled={!user||busy||!proof||seconds>0||message.length<5} type="submit">{busy?'Đang gửi…':seconds?'Chờ '+seconds+' giây':localCheck?'Thử biểu mẫu':'Gửi phản hồi'}</button>
         </div>
         {status&&<output>{status}</output>}
       </form>

@@ -14,3 +14,6 @@
   .lobby .lobby-bottom footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
   .lobby .lobby-bottom footer button {justify-content:center;min-height:44px}
 }
+
+.beta-form form {grid-template-columns:minmax(0,1fr)}
+.feedback-check {display:flex;justify-content:center;min-width:0}

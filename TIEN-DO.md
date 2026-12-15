@@ -2,6 +2,18 @@
 
 Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 15/12/2026 · 9.9.1 · Sửa sảnh và thử góp ý trên localhost
+
+- Tách React key của đồng bộ và màn hình khi đường dẫn sảnh rỗng. Vite dev trên localhost, 127.0.0.1 và [::1] dùng widget thử chính thức, nút Thử biểu mẫu không gửi dữ liệu. Bản triển khai giữ xác minh thật. Bổ sung thông báo lỗi Turnstile.
+- Build đạt, không có khóa thử trong JS production. 5/5 kiểm thử liên quan đạt. Chrome 360 px trên 127.0.0.1 với tài khoản mô phỏng mở được sảnh, không cảnh báo trùng key, xác minh bằng widget thử thật và không gọi API góp ý. Còn thử phiên đăng nhập và tên miền Vercel thật.
+
+## 15/12/2026 · Phase 9.9.1 · Chống spam góp ý, đã thử cục bộ
+
+- Đổi nhãn thành Góp ý, giữ hai lựa chọn Báo lỗi và Góp ý, hiển thị số ký tự và đếm ngược. Khách sao chép. Chỉ tải Turnstile khi người dùng đăng nhập mở biểu mẫu.
+- Vercel kiểm tra dữ liệu, giới hạn theo IP trên từng instance, xác minh Turnstile và tài khoản. [028](supabase/migrations/202612150028_feedback_guard.sql) khóa đường gửi cũ, cách 60 giây, 3 lần/giờ, 10 lần/ngày/tài khoản, tối đa 500/ngày toàn hệ thống theo giờ Việt Nam. Có công tắc dừng, tác vụ dọn sau 90 ngày nếu bật Cron và kiểm kê 26 nhóm dữ liệu.
+- Build đạt, 280/280 kiểm thử Node đạt. PGlite chạy 001–028, thử quyền, giới hạn, gửi trùng, đóng nhận, dọn dữ liệu và phục hồi. Chrome cục bộ qua 24 lượt mở trang, kiểm tra gửi với xác minh mô phỏng. Chưa thử khóa thật, lịch Cron hay tải thực tế.
+- Còn [cấu hình Turnstile, Vercel, Supabase Cron và SQL 028](docs/beta.md), triển khai và thử trên tên miền thật. Không ghi dữ liệu production.
+
 ## 15/12/2026 · Phase 9.9 · Đã triển khai code và thử cục bộ
 
 - Thêm Beta ở sảnh, Hướng dẫn và cài đặt lái xe. Báo lỗi hoặc góp ý có xem trước thông tin kỹ thuật và tùy chọn loại bỏ. Khách sao chép, tài khoản đăng nhập gửi trực tiếp. Ghi nhận loại lỗi JS, Promise và React gần nhất trong bộ nhớ tab. Không tự gửi.
