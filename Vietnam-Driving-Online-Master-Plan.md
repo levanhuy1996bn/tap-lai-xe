@@ -228,7 +228,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 ### Lộ trình 7.1–10.0 · Duyệt ngày 15/12/2026
 
-Đã thử cục bộ 7.1 đợt đầu và 7.2–9.8. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+Đã thử cục bộ 7.1 đợt đầu và 7.2–9.8 và phần code 9.9. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
 
 | Phase | Phạm vi | Kiểm tra trước khi chốt |
 |---|---|---|
@@ -260,7 +260,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 9.6 | Giao diện và hướng dẫn | Đã bổ sung hướng dẫn giao hàng và kiểm tra nút khi xoay màn hình mô phỏng. Còn thử cảm ứng thực tế |
 | 9.7 | Chi phí vận hành | Đã thử cache tĩnh ở mức cấu hình, giảm lượt đọc và thêm [dự báo chi phí](docs/van-hanh.md). Còn đo trên dự án thật |
 | 9.8 | Khôi phục | Đã phục hồi và đối chiếu 24 nhóm dữ liệu trên PGlite. Còn diễn tập bản sao Supabase tách biệt |
-| 9.9 | Beta công khai | Thu phản hồi, phân loại và sửa lỗi chặn, thử lại trên thiết bị và mạng thật |
+| 9.9 | Beta công khai | Đã thử [biểu mẫu và thông báo bản mới](docs/beta.md) cục bộ. Còn chạy 027, triển khai, thu phản hồi và sửa lỗi chặn trên thiết bị thật |
 | 10.0 | Phát hành | Xác nhận không còn lỗi chặn, chuẩn bị quay lui và theo dõi sau triển khai |
 
 <a id="vdo-roads"></a>

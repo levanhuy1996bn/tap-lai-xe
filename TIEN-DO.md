@@ -2,6 +2,13 @@
 
 Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 15/12/2026 · Phase 9.9 · Đã triển khai code và thử cục bộ
+
+- Thêm Beta ở sảnh, Hướng dẫn và cài đặt lái xe. Báo lỗi hoặc góp ý có xem trước thông tin kỹ thuật và tùy chọn loại bỏ. Khách sao chép, tài khoản đăng nhập gửi trực tiếp. Ghi nhận loại lỗi JS, Promise và React gần nhất trong bộ nhớ tab. Không tự gửi.
+- Mã bản dựng và thông báo cập nhật tại sảnh, người chơi tự chọn tải lại. [Migration 027](supabase/migrations/202612150027_beta_feedback.sql) tạo bảng riêng có RLS, chỉ cho gửi qua RPC đăng nhập, chống trùng mã, giới hạn 5 lần mỗi giờ mỗi tài khoản.
+- Build đạt, 278/278 kiểm thử Node đạt. PGlite chạy 001–027, thử quyền, gửi lại, giới hạn, phục hồi và đối chiếu 25 nhóm. Chrome cục bộ mở 24 lượt trang, thử giao diện khách 320 px, thông báo bản mới và gửi bỏ thông tin kỹ thuật với tài khoản mô phỏng.
+- Còn chạy 027 trên Supabase thật, deploy Vercel, đối chiếu [hộp phản hồi](docs/sql/beta-inbox.sql), thử thiết bị thật và xử lý phản hồi trước 10.0. Xem [hướng dẫn mở Beta](docs/beta.md).
+
 ## 15/12/2026 · Phase 9.7 và 9.8 · Đã thử cục bộ
 
 - **9.7** Cấu hình cache Vercel cho tệp tĩnh. Giảm số lần đọc bảng xếp hạng, danh sách phòng và bạn bè, tạm ngừng đọc nền khi ẩn trang hoặc mất mạng, giãn lần thử lại đến 120 giây. Giữ nhịp chat, vị trí xe và xác nhận hành trình. Ước tính Cộng đồng đăng nhập khi không chat giảm từ 570 còn 180 lượt đọc định kỳ mỗi giờ.

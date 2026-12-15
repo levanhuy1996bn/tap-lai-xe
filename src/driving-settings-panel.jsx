@@ -1,3 +1,4 @@
+import {BetaButton} from './beta.jsx';
 import PlateEditor from './plate-editor.jsx';
 import React, { useState } from 'react';
 import { CloudSun, Mountain, X } from 'lucide-react';
@@ -104,6 +105,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
       {!online && <PlateEditor id={vehicle.id}/>}
     </div>}
     {section === 'sources' && dataSources && <div className="setting-options">{dataSources}</div>}
+    <BetaButton/>
     {tripAction && <div className="setting-tabs">{tripAction}</div>}
   </dialog>;
 }

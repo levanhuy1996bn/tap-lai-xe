@@ -1,0 +1,16 @@
+.beta-open,.beta-form button {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;min-height:44px;background:#edf3e9;color:#193e34;padding:8px 12px;font:600 14px system-ui;cursor:pointer}
+.lobby-bottom footer .beta-open {color:#ffda7a}
+.beta-form {width:min(440px,94vw);max-height:90dvh;border:0;border-radius:18px;background:#fffdf7;color:#18392e;padding:clamp(14px,4vw,24px);overflow:auto}
+.beta-form::backdrop {background:#0c211ec2}
+.beta-form form {display:grid;gap:14px;line-height:1.45}
+.beta-form header {display:flex;align-items:center;justify-content:space-between}
+.beta-form .beta-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.beta-form button[aria-pressed=true] {background:#204a3d;color:white}
+.beta-form button[type=submit] {background:#ffda7a}
+.beta-form button:disabled {opacity:.55;cursor:default}
+.beta-form textarea {width:100%;margin-top:8px;display:block;font:16px system-ui;padding:10px;border-radius:9px;border:1px solid #9cb1a6;resize:vertical}
+.beta-form small {color:#486359;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .lobby .lobby-bottom footer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+  .lobby .lobby-bottom footer button {justify-content:center;min-height:44px}
+}

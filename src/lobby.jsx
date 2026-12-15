@@ -1,3 +1,4 @@
+import {BetaButton} from './beta.jsx';
 import {newId} from './uuid.js';
 import {personal} from './game/cloud.js';
 import Attendance from './attendance.jsx';
@@ -168,7 +169,7 @@ export default function Lobby({links,user,ready}){
       <nav aria-label="Chế độ chơi">{links.map(([key,text,Icon])=>
         <a key={key} href={'#'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
       <footer>{[['news',Newspaper],['daily',CalendarCheck],['badges',Medal]].map(([tab,Icon])=>
-        <button key={tab} disabled={!ready} onClick={()=>show(tab)}><Icon size={17}/>{tabs[tab]}{tab==='daily' && checked && <Check size={15}/>}</button>)}</footer>
+        <button key={tab} disabled={!ready} onClick={()=>show(tab)}><Icon size={17}/>{tabs[tab]}{tab==='daily' && checked && <Check size={15}/>}</button>)}<BetaButton lobby/></footer>
     </div>
     <dialog ref={dialog} className={'lobby-panel '+panel} aria-labelledby="panel-title">
       <header><h2 id="panel-title">{tabs[panel]}</h2><button aria-label="Đóng" onClick={()=>dialog.current.close()}><X/></button></header>

@@ -621,11 +621,28 @@ for(const starter89 of [false,true]){
  assert.equal(filled.balance,repaired.balance-Math.ceil(100-repaired.garage.xforce.energy)*200*scale);
 }
 await db.exec('reset role');
+// Beta feedback is opt-in, private, idempotent and rate limited per account.
+const beta=fs.readFileSync('supabase/migrations/202612150027_beta_feedback.sql','utf8');
+await db.exec(beta);
+await db.exec(beta);
+const feedback=(ticket,body='Test beta')=>db.query("select public.vdo_feedback($1,'bug',$2,'9.9.test',null)",[ticket,body]);
+const betaTicket=crypto.randomUUID();
+await db.exec('set role anon');
+await assert.rejects(feedback(betaTicket),/permission denied/);
+await login(driver83);
+await assert.rejects(feedback(betaTicket,'a'));
+await assert.rejects(db.query('select * from vdo_private.feedback'));
+await feedback(betaTicket);
+for(let i=0;i<4;i++)await feedback(crypto.randomUUID());
+await assert.rejects(feedback(crypto.randomUUID()),/Feedback limit/);
+await feedback(betaTicket);
+await db.exec('reset role');
+assert.equal(Number((await db.query('select count(*) n from vdo_private.feedback')).rows[0].n),5);
 // Audit the final schema, including column-only grants after a restore.
-const inventory=fs.readFileSync('docs/sql/restore-026.sql','utf8');
+const inventory=fs.readFileSync('docs/sql/restore-027.sql','utf8');
 const snapshot=async conn=>(await conn.query(inventory)).rows;
 const expected=await snapshot(db);
-assert.equal(expected.length,24);
+assert.equal(expected.length,25);
 const archive=await db.dumpDataDir();
 const recovered=new PGlite({loadDataDir:archive});
 try{

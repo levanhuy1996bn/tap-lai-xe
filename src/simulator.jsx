@@ -1,3 +1,4 @@
+import {recordFps} from './game/beta.js';
 import {frameBudget,frameDue} from './game/frame-budget.js';
 import {wheelTravel,datGrip} from './dat-physics.js';
 import StreetEvents from './street-events.jsx';
@@ -546,6 +547,7 @@ function FrameMonitor({sample,output,onResolution}){
   useFrame(({viewport},delta)=>{
     const stats=sample(delta);
     if(!stats)return;
+    recordFps(stats.fps);
     if(viewport.dpr!==stats.dpr)onResolution(stats.dpr);
     if(output.current)output.current.textContent=stats.fps+' FPS · '+stats.dpr.toFixed(2)+'×';
   });

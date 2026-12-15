@@ -1,3 +1,4 @@
+import {BetaButton} from './beta.jsx';
 import React from 'react';
 import {ArrowRight,BookOpen,Keyboard,Smartphone} from 'lucide-react';
 import {lessons} from './game/first-drive.js';
@@ -26,6 +27,7 @@ export default function Guide({links}){
       </ol>
       <p>Trên điện thoại, vuốt thanh thao tác khi đi bộ để xem thêm nút. Nếu máy nóng, mở Cài đặt và bật Tiết kiệm pin.</p>
     </section>
+    <BetaButton/>
     <section className="guide-links"><h2>Chơi tiếp ở đâu?</h2>
       {links.map(([url,name,Icon],i)=><a key={url} href={'#'+url}><Icon/><strong>{name}</strong><span>{tips[i]}</span></a>)}
     </section>

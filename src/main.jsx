@@ -1,3 +1,5 @@
+import {BetaBoundary} from './beta.jsx';
+import {recordError} from './game/beta.js';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Users, BriefcaseBusiness, GraduationCap, CarFront, MapPinned, MessagesSquare, BookOpen, ArrowUpRight } from 'lucide-react';
@@ -76,7 +78,9 @@ function App(){
       </div>
     </header>}
     {user&&<CloudStatus key={user.id} id={user.id} page={page}/>}
-    <Suspense key={route+(user?.id??'guest')} fallback={<p className="shell loading-state" role="status">Đang tải…</p>}>{screen()}</Suspense>
+    <BetaBoundary key={route+(user?.id??'guest')}><Suspense key={route+(user?.id??'guest')} fallback={<p className="shell loading-state" role="status">Đang tải…</p>}>{screen()}</Suspense></BetaBoundary>
   </>;
 }
+window.addEventListener('error',event=>recordError(event.error,event.lineno));
+window.addEventListener('unhandledrejection',event=>recordError(event.reason,null,'Promise'));
 createRoot(document.getElementById('root')).render(<AccountProvider><App/></AccountProvider>);
