@@ -98,7 +98,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
       </>}
       {check('hornEnabled','Còi xe (K)')}
       {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
-      {(dat && settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
+      {(settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
       {check('engineSound', dat ? 'Âm thanh xe, lốp và môi trường' : 'Tiếng động cơ trong lúc lái')}
       {!online && <PlateEditor id={vehicle.id}/>}
     </div>}

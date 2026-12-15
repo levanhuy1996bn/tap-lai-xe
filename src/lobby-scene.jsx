@@ -31,15 +31,31 @@ function Lighting({night}){
   </>;
 }
 
-function Street({night}){
+// Batch identical plaza tiles and lane dashes into two draw calls.
+function RepeatedBoxes({count,size,color,position}){
+  const mesh=useRef();
+  useLayoutEffect(()=>{
+    const matrix=new THREE.Matrix4();
+    for(let i=0;i<count;i++){
+      matrix.makeRotationY(position==='grid'&&i%2?Math.PI/2:0);
+      const offset=Math.floor(i/2);
+      if(position==='grid')matrix.setPosition(i%2?0:offset*1.7-11,0,i%2?offset*1.32-11.6:0);
+      else matrix.setPosition(i*3-27,.017,10);
+      mesh.current.setMatrixAt(i,matrix);
+    }
+    mesh.current.instanceMatrix.needsUpdate=true;
+    mesh.current.computeBoundingSphere();
+  },[count,position]);
+  return <instancedMesh ref={mesh} args={[undefined,undefined,count]}>
+    <boxGeometry args={size}/><meshStandardMaterial color={color}/>
+  </instancedMesh>;
+}
+const Street=React.memo(function Street({night}){
   return <>
     <Box position={[0,-.108,0]} size={[130,.2,100]} color={night?'#424e67':'#c6b9a4'}/>
-    {Array.from({length:14},(_,i)=><group key={i}>
-      <Box position={[i*1.7-11,0,0]} size={[.012,.004,25]} color="#847f79"/>
-      <Box position={[0,0,i*1.32-11.6]} size={[26,.004,.012]} color="#918a81"/>
-    </group>)}
+    <RepeatedBoxes count={28} position="grid" size={[.012,.004,25]} color="#847f79"/>
     <Box position={[0,0,10]} size={[120,.025,7]} color="#505867"/>
-    {Array.from({length:19},(_,i)=><Box key={i} position={[i*3-27,.017,10]} size={[1.55,.008,.09]} color="#ffdf78"/>)}
+    <RepeatedBoxes count={19} position="lane" size={[1.55,.008,.09]} color="#ffdf78"/>
     {[-16,-10,-6,7,11,16].map((x,i)=><group key={x} position={[x,0,5.85]}>
       <Box position={[0,.19,0]} size={[1.75,.38,1.04]} color="#ebe2cf"/>
       <Box position={[0,.41,0]} size={[1.56,.12,.9]} color="#64764c"/>
@@ -75,7 +91,7 @@ function Street({night}){
     </group>)}
     <Box position={[0,1.4,24]} size={[64,.36,.65]} color="#ce5339"/>
   </>;
-}
+});
 
 function Motion({angle,paused,truck}){
   const car=useRef(),walk=useRef(),wheels=useRef([]),time=useRef(0);
@@ -129,6 +145,11 @@ function Display({vehicle,outfit}){
 export default function LobbyScene({vehicle,outfit,paused,night}){
   const angle=useRef(0),drag=useRef(null),invalidate=useRef();
   const mobile=matchMedia('(pointer: coarse)').matches;
+  React.useEffect(()=>{
+    if(!mobile||paused)return;
+    const timer=setInterval(()=>{if(!document.hidden)invalidate.current?.()},1000/30);
+    return ()=>clearInterval(timer);
+  },[mobile,paused]);
   return <div className={'lobby-scene'+(night?' night':'')} aria-label="Kéo để xoay góc nhìn"
     onPointerDown={e=>{drag.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}}
     onPointerMove={e=>{if(drag.current!=null && e.currentTarget.hasPointerCapture(e.pointerId)){
@@ -136,7 +157,7 @@ export default function LobbyScene({vehicle,outfit,paused,night}){
     }}}
     onLostPointerCapture={()=>{drag.current=null}}>
     <Canvas camera={{fov:40,near:.06,far:100}} shadows={!mobile} dpr={mobile?1:[1,1.35]} gl={{alpha:true,antialias:!mobile}}
-      frameloop={paused?'demand':'always'} onCreated={state=>{invalidate.current=state.invalidate}}>
+      frameloop={paused||mobile?'demand':'always'} onCreated={state=>{invalidate.current=state.invalidate}}>
       <Lighting night={night}/><Street night={night}/>
       <Motion angle={angle} paused={paused} truck={(vehicle.licence==='C1'||vehicle.commercial)}/>
       <Display vehicle={vehicle} outfit={outfit}/>

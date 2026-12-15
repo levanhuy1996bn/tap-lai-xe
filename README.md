@@ -32,7 +32,7 @@ Vào **Nghề nghiệp → Vào thế giới** hoặc tiếp tục nhiệm vụ.
 
 Chọn **Khám phá → Xe hai bánh** để chạy thử miễn phí. Dừng hẳn để sạc hoặc đổ xăng. Trong **Gara**, cả hồ sơ mới và cũ có thể mua xe đạp điện (cấp 3, 1 triệu), xe số (cấp 5, 3 triệu) và tay ga (cấp 8, 6 triệu). Về bảng việc để lưu mức tiêu hao trước khi vào gara nạp lại. Hết pin hoặc xăng có cứu hộ miễn phí lên 10%.
 
-- W tăng ga, A/D rẽ, F/S phanh trước/sau, Space phanh cả hai. Xe số có 4 số, C giảm và V tăng. L bật tắt đèn, Z/X bật xi nhan trái/phải, bấm lại để tắt. Khi dừng, E chuyển giữa dắt và lái, trừ lúc đang chở khách.
+- W tăng ga, A/D rẽ, F/S phanh trước/sau, Space phanh cả hai. Xe số có 4 số, C giảm và V tăng. L bật tắt đèn, Z/X bật xi nhan trái/phải, bấm lại để tắt. Khi dừng, Enter chuyển giữa dắt và lái, trừ lúc đang chở khách.
 - Cả ba xe nhận đơn bưu kiện 18 kg và đồ ăn 7 kg. Xe số và tay ga có thêm cuốc xe ôm 65 kg. Chở nặng tăng tiêu hao, giảm gia tốc và kéo dài quãng phanh. Thông số phục vụ gameplay.
 
 ## Khởi nghiệp và điểm danh · Phase 6.2
@@ -46,7 +46,7 @@ Chọn **Khám phá → Xe hai bánh** để chạy thử miễn phí. Dừng h�
 Chọn **Khám phá → Xe hai bánh** để mượn xe cũ hoặc xe thể thao. Khi đang đi bộ trong Khám phá hoặc lái tự do Nghề nghiệp, có thể dùng menu **Mượn xe đạp**. Ô tô giữ ở điểm đỗ. Đạp xe trong phạm vi bản đồ đang tải quanh ô tô.
 
 - W đạp, giữ thêm Shift để tăng sức. A/D rẽ, Q/R hoặc kéo màn hình để xoay camera. Thả W để trôi và hồi sức.
-- F phanh trước, S phanh sau, Space phanh cả hai. Dừng rồi bấm E để dắt xe. W/S dắt tiến hoặc lùi, A/D xoay. Bấm E lần nữa để lên xe.
+- F phanh trước, S phanh sau, Space phanh cả hai. Dừng rồi bấm Enter để dắt xe. W/S dắt tiến hoặc lùi, A/D xoay. Bấm Enter lần nữa để lên xe.
 - Dừng và chọn **Trả xe** để đi bộ. Theo mũi tên về ô tô. Khám phá lưu vị trí xe mượn, chế độ dắt, quãng đường và sức bền. Lái tiếp luôn bắt đầu ở trạng thái đứng yên.
 
 ## Khám phá · Phase 1
@@ -180,13 +180,13 @@ Trong **Nghề nghiệp → Nhà ở**, vào phòng trọ hoặc nhà đã mua. 
 
 Chỉ cho thuê nhà đã mua khi sân trống và nhà không phải điểm xuất phát. Một hợp đồng kéo dài 24 giờ thực. Mở lại hợp đồng để lấy nhà và nhận 5% giá nhà một lần. Thời gian trong game không ảnh hưởng đến hạn thuê.
 
-Ở bảng việc hoặc điện thoại, mở **Ghép đơn** để xem hai điểm giao gần trạm nhận cùng tiền từng chặng. Nhận hàng một lần, giao xong đơn đầu có thể về bảng việc và tiếp tục từ trạm vừa giao. Trà sữa giao bằng ô tô, nông sản, vật liệu và rác cần đỗ trong 10 m, xuống bằng E rồi đến trong 3 m quanh người nhận. Chọn tải C1 tại gara để nhận tuyến xe buýt từ bảng việc chính khi đủ 250 XP.
+Ở bảng việc hoặc điện thoại, mở **Ghép đơn** để xem hai điểm giao gần trạm nhận cùng tiền từng chặng. Nhận hàng một lần, giao xong đơn đầu có thể về bảng việc và tiếp tục từ trạm vừa giao. Với đơn giao tận tay bằng ô tô, đỗ trong ô bên phải theo mũi tên rồi nhấn Enter để bê hàng tới người nhận trong phạm vi 3 m. Chọn tải C1 tại gara để nhận tuyến xe buýt từ bảng việc chính khi đủ 250 XP.
 
 Gara lưu nâng cấp, mâm, tem, màu sơn, năng lượng và hư hỏng theo từng xe. Tình trạng xe được ghi khi đón hoặc nhận hàng, hoàn thành chuyến và chủ động về bảng việc. Bảo dưỡng trong gara dùng tiền ảo. Cứu hộ xe hết năng lượng hoặc hỏng hoàn toàn chỉ khôi phục mức tối thiểu. Nếu bán xe đang chọn, hệ thống chuyển về xe ban đầu. Biển số vẫn lưu riêng trên thiết bị.
 
 Khi chọn ô tô, giao bưu kiện và giao đồ ăn mở ngay. Taxi mở ở 50 XP, giao nhanh ở 100 XP, cứu hộ kích bình ở 150 XP và khách VIP ở 300 XP. Taxi và VIP yêu cầu xe con, tính từ 5 sao, trừ 1 khi trễ, 1 khi dừng cách đích trên 3 m và 2 khi phát sinh hư hỏng. Giao nhanh đúng giờ thêm 30.000 đồng. Đồng hồ chạy từ lúc nhận đến khi bàn giao xong kể cả thời gian tạm dừng. Hoàn thành 3 chuyến trong ngày thưởng 60.000 đồng, 12 chuyến trong tuần thưởng 250.000 đồng. Tự cộng một lần mỗi kỳ theo giờ Việt Nam, tuần bắt đầu thứ Hai.
 
- Mỗi 100 XP lên một cấp và nhận thêm 50.000 đồng ảo. Nhận việc rồi theo GPS, dừng trong 10 m và bấm nhận. Dừng ở đích rồi bấm giao. Nếu cách đích tối đa 3 m sẽ được thêm 10 XP. Đúng giờ và không tăng hư hỏng từ lúc nhận thêm 5 XP. Tiếp tục chuyến từ đầu chặng gần nhất hoặc nhận việc mới từ nơi vừa giao. Gara cho mua, bán lại với 60% giá, chọn và đổi màu xe giữa các chuyến. Xe ban đầu không bán được. Các khoản tiền là tiền ảo.
+ Mỗi 100 XP lên một cấp và nhận thêm 50.000 đồng ảo. Nhận việc rồi theo GPS, dừng trong 10 m và bấm nhận. Với đơn không cần xuống xe, dừng ở đích rồi bấm giao. Nếu cách đích tối đa 3 m sẽ được thêm 10 XP. Đúng giờ và không tăng hư hỏng từ lúc nhận thêm 5 XP. Tiếp tục chuyến từ đầu chặng gần nhất hoặc nhận việc mới từ nơi vừa giao. Gara cho mua, bán lại với 60% giá, chọn và đổi màu xe giữa các chuyến. Xe ban đầu không bán được. Các khoản tiền là tiền ảo.
 
 Kiểm thử SQL độc lập bằng cách cài `@electric-sql/pglite` vào thư mục tạm, sao chép `tests/integration/career-pg.mjs` vào thư mục đó và chạy tệp với Node từ thư mục gốc repo. Bài thử tạo database trong bộ nhớ và giả lập auth.uid(). Không cần khóa Supabase. Nếu thay đổi seed hoặc điểm dịch vụ cần đồng bộ tọa độ và thời gian tối thiểu trong RPC. Vị trí do trình duyệt báo nên chưa dùng thưởng cho xếp hạng cạnh tranh.
 
@@ -220,7 +220,7 @@ Realtime dùng Broadcast tối đa 5 lần/giây và Presence. Khi kênh lỗi, 
 ### Nhân vật, nội thất và kinh doanh · Phase 7.6–7.8
 
 - Sau 021, chạy toàn bộ [migration 022](supabase/migrations/202612150022_regional_business.sql) trong Supabase SQL Editor trước khi triển khai lại Vercel. Kiểm tra dòng 022 có vdo_profiles và vdo_ledger. Đây là bản cập nhật hàm vdo_career. Không cần thêm biến môi trường.
-- Khi dừng xe nhấn **E** để xuống hoặc dắt xe rồi chọn **Tủ đồ**. Khi đi bộ trong đoàn có thể vẫy tay trong bán kính 40 m quanh xe. Nhân vật của người khác cần Realtime Broadcast hoạt động.
+- Khi dừng xe nhấn **Enter** để xuống hoặc dắt xe rồi chọn **Tủ đồ**. Khi đi bộ trong đoàn có thể vẫy tay trong bán kính 40 m quanh xe. Nhân vật của người khác cần Realtime Broadcast hoạt động.
 - Trong lái đơn, đi bộ hoặc dắt xe đến cách công trình dưới 7 m. Chọn **Vào** để nhận kỷ vật ở 7 loại điểm vùng miền, chợ và cửa hàng đang mở. Kỷ vật và trang phục lưu riêng trên trình duyệt. Mở **Nghề nghiệp → Vào phòng → Xem nhà 3D** để xem đồ đã bố trí và kệ kỷ vật.
 - Trong **Nghề nghiệp → Kinh doanh**, đầu tư tiệm hoa từ 120 XP hoặc nhà trà từ 300 XP. Thuê nhân viên tại chỗ không cần xe dự phòng. Chọn đúng chuyên môn để tăng doanh thu. Sau 4 giờ thực, nhận lãi để trả lương và kết thúc ca. Công ty giao hàng vẫn cần tài xế và xe.
 
@@ -268,3 +268,12 @@ Chạy [025](supabase/migrations/202612150025_work_vehicles.sql) sau [024](supab
 | Khách đường dài | 31 | 170 triệu | Chở khách liên tỉnh, chở đoàn tham quan |
 
 Cước tính thêm theo quãng đường. Có thể bán lại trong Gara với 60% giá mua. Chưa hỗ trợ chuyển nhượng ba xe này giữa người chơi.
+
+### Phase 8.8–8.9 · Đỗ xe và giao tận tay
+
+Chạy [SQL 026](supabase/migrations/202612150026_delivery_economy.sql) sau 025 rồi triển khai giao diện cùng phiên bản lên Vercel. Nên hoàn tất các đơn đang chạy trước khi cập nhật. Client cũ thiếu góc xe nên không thể xác nhận đơn giao tận tay sau khi chạy 026. Tải lại game sau khi triển khai.
+
+- Với trà sữa bằng ô tô, nông sản, vật liệu và thu gom rác, hướng đầu xe theo mũi tên trắng và đỗ sát lề phải phía khách. Ô chuyển xanh khi xe dừng hẳn, cách tâm tối đa 3 m, lệch ngang tối đa 0,95 m và lệch hướng tối đa khoảng 26 độ.
+- Nhấn Enter hoặc chạm Xuống xe. Nhân vật cầm hàng tự động. Dùng WASD hoặc nút di chuyển tới phạm vi 3 m quanh khách, chọn Bàn giao tận tay. Đến gần cửa xe và nhấn Enter để trở lại. Enter cũng thay E khi chuyển giữa lái và dắt xe hai bánh.
+- Giá trên bảng việc đã gồm phí. Ô tô thường được thêm 20 ₫ mỗi mét vượt 500 m và 20.000 ₫ cho đơn giao tận tay. Ba xe chuyên dụng vẫn tính 25 ₫ mỗi mét từ đầu tuyến. Xe hai bánh giữ cước riêng.
+- Hồ sơ khởi đầu bằng xe đạp áp dụng hệ số 9 cho cước ô tô và phí giao tận tay, đồng thời áp dụng hệ số 9 cho chi phí nạp năng lượng và sửa ô tô. Hồ sơ cũ giữ phí dịch vụ cũ. Giá mua và bán lại không đổi.

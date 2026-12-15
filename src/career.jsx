@@ -14,7 +14,7 @@ import {encounter} from './job-scene.jsx';
 import {Bus,Truck,Newspaper,Croissant,House,Package,CarFront,Utensils,Timer,Wrench,Crown} from 'lucide-react';
 import {careerRpc} from './account.jsx';
 import {DatDrive} from './dat.jsx';
-import {milestones,challenges,offer,levelInfo,levelReward,jobs,guestKey,guestAction,readGuest,canDrive,careerRun,recipient,handoffHint,readyForJob,money} from './game/career.js';
+import {milestones,challenges,offer,levelInfo,levelReward,jobs,guestKey,guestAction,readGuest,canDrive,careerRun,recipient,handoffDuration,handoffHint,readyForJob,money} from './game/career.js';
 
 const icons={shuttle:Bus,transfer:Bus,sand:Truck,gravel:Truck,intercity:Bus,charter:Bus,tea:Utensils,farm:Package,material:Package,waste:Package,school:CarFront,tour:CarFront,bus:CarFront,paper:Newspaper,bread:Croissant,parcel:Package,taxi:CarFront,food:Utensils,express:Timer,assist:Wrench,vip:Crown};
 function Challenges({profile}){
@@ -126,6 +126,12 @@ function CareerBoard({user,onGuest,garage,resume}) {
         await new Promise(done=>{timer.current=setTimeout(done,scene.duration)});
 
       }
+      if(action==='deliver'&&current.handoff&&!cycle&&run?.car.onFoot){
+        const person=run.car.onFoot,customer=recipient(run.drop);
+        person.facing=Math.atan2(person.x-customer.x,person.z-customer.z);
+        person.givingAt=performance.now();
+        await new Promise(done=>{timer.current=setTimeout(done,handoffDuration)});
+      }
       const token=JSON.stringify([profile.revision,action,key]);
       if(retryAction.current?.token!==token)retryAction.current={token,id:newId()};
       const id=['pickup','deliver','cancel'].includes(action)?active.id:retryAction.current.id;
@@ -133,7 +139,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
       if(user){
         if(action==='deliver'&&(await journey.send(true))===false)return;
         const pos=careerPosition(run?.car);
-        next=await careerRpc({p_action:action,p_key:action==='deliver'&&current.handoff&&!cycle?JSON.stringify([pos.onFoot.x,pos.onFoot.z]):key,p_id:id,p_revision:profile.revision,
+        next=await careerRpc({p_action:action,p_key:action==='deliver'&&current.handoff&&!cycle?JSON.stringify([pos.onFoot.x,pos.onFoot.z,pos.yaw]):key,p_id:id,p_revision:profile.revision,
           p_x:pos?.x,p_z:pos?.z,p_speed:pos?.speed,p_damage:run?.car.damage,p_energy:run?.car.energy});
         if(next.pending==='route'){
           setError(next.midway?'Chưa đủ quãng đường xác nhận. Tiếp tục lái rồi quay lại điểm giao.':'Chưa ghi nhận chặng giữa. Quay lại giữa tuyến rồi lái đến điểm giao.');
@@ -179,6 +185,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
       if(action==='ride')setRun(driveRun(next,null,true));
       if(action==='accept'){setReceipt(null);setRun(driveRun(next,run))}
       if(action==='deliver'){
+        if(run.car.onFoot)run.car.onFoot.carrying=null;
         if(next.active)setRun(driveRun(next,run));
         setNotice(current.title+' hoàn tất · +'+money(next.balance-profile.balance)+' · +'+(next.xp-profile.xp)+' XP');
         const level=levelInfo(next.xp).level;
@@ -187,7 +194,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
       return next;
     }catch{
       setError('Chưa xác nhận được thao tác. Thử lại hoặc về bảng việc để tải lại hồ sơ.');
-    }finally{setExchange(null);lock.current=false;setBusy(false)}
+    }finally{if(run?.car.onFoot)delete run.car.onFoot.givingAt;setExchange(null);lock.current=false;setBusy(false)}
   }
   async function exit(){
     if(lock.current)return false;
@@ -252,7 +259,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
       mission={{...roadside,recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
         hint:walk?car=>handoffHint(car,target):null,dialogue:bulk?current.item+' · '+(exchange?(pickup?'Đang chất vật liệu':'Đang dỡ vật liệu'):pickup?'Điểm bốc hàng':'Trên thùng xe'):walk?current.customer+' · '+current.item+' · Bàn giao trong 3 m':pickup&&active.next?current.item+' + '+jobs[active.next.kind].item:cycle?current.item+' · '+(pickup?'Điểm nhận':current.customer):exchange&&active.kind==='assist'&&!pickup?'Đang hỗ trợ kích bình…':exchange?(passenger?(pickup?'Mình lên xe nhé!':'Cho mình xuống ở đây nhé!'):(pickup?'Mình cất hàng vào cốp nhé!':'Mình lấy hàng từ cốp nhé!')):
           (pickup&&!passenger?'Nhân viên kho':current.customer)+' · '+current.item+(!pickup&&!passenger?' · Trong cốp':''),
-        title:current.title,detail:current.from+' → '+current.to+' · '+money(current.reward)+' · Dừng trong 3 m +10 XP · Đúng giờ, không thêm hư hỏng +5 XP',
+        title:current.title,detail:current.from+' → '+current.to+' · '+money(current.reward)+(walk?' · Đỗ đúng ô bên phải +10 XP':' · Dừng trong 3 m +10 XP')+' · Đúng giờ, không thêm hư hỏng +5 XP',
         label:step+(pickup?current.from:current.to),target,error:error||journey.status,busy,ready,
         action:bulk?(pickup?'Bốc vật liệu':'Dỡ vật liệu'):walk?'Bàn giao tận tay':pickup&&active.next?'Nhận cả hai đơn':passenger?(pickup?'Đón khách':'Trả khách'):(active.kind==='assist'?(pickup?'Nhận bộ kích bình':'Kích bình tại chỗ'):pickup?'Nhận hàng':'Giao hàng'),
         stop:()=>{if(ready(run.car))act(pickup?'pickup':'deliver')}}}/>;
@@ -289,7 +296,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
       if(active && kind!==active.kind)return null;
       const Icon=icons[kind];
       return <article key={kind}><Icon/><h3>{j.title}</h3>
-        {j.handoff&&!cycle&&<small>Xuống xe bàn giao tận tay</small>}
+        {!!j.handoffPay&&<small>Đỗ bên phải, xuống xe bê hàng · Đã gồm {money(j.handoffPay)} giao tận tay</small>}
+        {!!j.distancePay&&<small>Đã gồm {money(j.distancePay)} theo quãng đường</small>}
         {active?.next&&<p>Đơn 2 · {jobs[active.next.kind].title} → {offer({...profile,active:active.next},active.next.kind).to}</p>}
         <p>{j.customer} · {j.item}</p><p>{j.from} → {j.to} · {j.metres} m</p>
         <strong>{money(j.reward)} · +{j.xp} XP</strong>

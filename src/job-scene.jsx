@@ -5,7 +5,7 @@ import {Box,Sign} from './yard.jsx';
 import {trunkPose} from './game/trunk.js';
 import {worldPoint} from './driving.js';
 
-import {recipient,careerPosition} from './game/career.js';
+import {recipient,careerPosition,parkingHint,handoffPose} from './game/career.js';
 const clamp=n=>Math.max(0,Math.min(1,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 export function encounter(car,target,taxi){
@@ -22,7 +22,27 @@ export function encounter(car,target,taxi){
   return {x,z,sign,corner,end,doorZ,length,duration:(taxi?1800:2650)+length*410};
 }
 
-function Parcel({kind}){
+export function Parcel({kind}){
+  if(kind==='tea')return <>
+    <Box position={[0,-.08,0]} size={[.47,.09,.32]} color="#b78650"/>
+    {[-1,1].map(i=>[-1,1].map(j=><group key={i+':'+j} position={[i*.103,0,j*.074]}>
+      <mesh><cylinderGeometry args={[.066,.049,.19,12]}/><meshStandardMaterial color={i===j?'#c89562':'#e6bd88'}/></mesh>
+      <mesh position-y={.102}><cylinderGeometry args={[.071,.071,.019,12]}/><meshStandardMaterial color="#fff5df"/></mesh>
+      <Box position={[.02,.16,0]} size={[.012,.106,.012]} color="#287e67"/>
+    </group>))}
+  </>;
+  if(kind==='waste')return <group>
+    <mesh scale={[.21,.23,.18]}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color="#335750" flatShading/></mesh>
+    <Box position={[0,.22,0]} size={[.085,.08,.085]} color="#e8b538"/>
+  </group>;
+  if(kind==='farm')return <>
+    <Box position={[0,-.03,0]} size={[.47,.21,.33]} color="#aa7742"/>
+    {[-1,0,1].map(i=><mesh key={i} position={[i*.14,.09,0]}><sphereGeometry args={[.085,10,6]}/><meshStandardMaterial color={i?'#719843':'#ec9436'}/></mesh>)}
+  </>;
+  if(kind==='material')return <>
+    {[-1,1].map(i=><Box key={i} position={[0,i*.064,0]} size={[.44,.115,.26]} color="#b36241"/>)}
+    <Box position={[0,0,0]} size={[.046,.27,.27]} color="#efce99"/>
+  </>;
   if(kind==='assist'||kind==='food')return <>
     <Box position={[0,0,0]} size={[.45,.29,.34]} color={kind==='assist'?'#284354':'#df4334'}/>
     <Box position={[0,.09,0]} size={[.46,.045,.35]} color="#ffce68"/>
@@ -60,6 +80,7 @@ function StrandedCar({target,route}){
 function JobBeacon({mission,car,route}){
   const group=useRef(),arrow=useRef(),ring=useRef(),fill=useRef();
   const handoff=!!(mission.recipient&&car.onFoot&&!car.onFoot.bike);
+  const bay=mission.recipient&&!handoff;
   const {x,z}=handoff?mission.recipient:mission.target;
   const y=route.heightAt(x,z);
   const slopeX=(route.heightAt(x+3,z)-route.heightAt(x-3,z))/6;
@@ -69,7 +90,7 @@ function JobBeacon({mission,car,route}){
     const d=Math.hypot(pos.x-x,pos.z-z);
     group.current.visible=!mission.exchange&&d<160;
     if(!group.current.visible)return;
-    const color=d<=3?'#35f09d':'#ffca32';
+    const color=(bay?!parkingHint(car,mission.target):d<=3)?'#35f09d':'#ffca32';
     ring.current.color.set(color);
     fill.current.color.set(color);
     arrow.current.position.y=(handoff?2.5:3.25)+.13*Math.sin(performance.now()*.004);
@@ -78,6 +99,15 @@ function JobBeacon({mission,car,route}){
   });
   return <group ref={group} position={[x,y+.12,z]}>
     <group rotation={[-Math.atan(slopeZ),0,Math.atan(slopeX)]}>
+      {bay&&<group rotation-y={mission.target.yaw}>
+        {[-1,1].map(side=><mesh key={side} position={[side*1.28,.02,0]}>
+          <boxGeometry args={[.1,.03,6]}/><meshBasicMaterial color="#fff9cb"/>
+        </mesh>)}
+        <mesh position={[0,.03,0]}><boxGeometry args={[.24,.035,2.4]}/><meshBasicMaterial color="white"/></mesh>
+        {[-1,1].map(side=><mesh key={side} rotation-y={side*.7} position={[side*.34,.03,-1]}>
+          <boxGeometry args={[.24,.04,1.2]}/><meshBasicMaterial color="white"/>
+        </mesh>)}
+      </group>}
       <mesh rotation-x={-Math.PI/2}>
         <circleGeometry args={[2.83,64]}/>
         <meshBasicMaterial ref={fill} transparent opacity={.18} depthWrite={false} toneMapped={false}/>
@@ -94,7 +124,7 @@ function JobBeacon({mission,car,route}){
       <mesh position-y={.54}>
         <cylinderGeometry args={[.16,.16,.48,12]}/><meshBasicMaterial color="#ffcb39" toneMapped={false}/>
       </mesh>
-      <Sign text={handoff?'NGƯỜI NHẬN':car.careerCycle?'DỪNG TẠI ĐÂY':'ĐỖ TẠI ĐÂY'} position={[0,1.19,0]}
+      <Sign text={handoff?'NGƯỜI NHẬN':bay?'ĐỖ BÊN PHẢI':car.careerCycle?'DỪNG TẠI ĐÂY':'ĐỖ TẠI ĐÂY'} position={[0,1.19,0]}
         color="#113832" ink="#ffdf65" width={2.6} height={.68} fontSize={98} post={false}/>
     </group>
   </group>;
@@ -109,19 +139,22 @@ export function JobScene({mission,car,route}){
     const t=exchange?clamp((performance.now()-exchange.begin)/exchange.duration):0;
     if(mission.bulk)return;
     const {x,z,sign,corner,end,doorZ,length}=exchange??encounter(car,target,taxi);
-    const walk=taxi&&!pickup?1-clamp((t-.32)/.68):clamp(t/(taxi ? .68 : .55));
+    const smooth=v=>v*v*(3-2*v);
+    const walk=taxi?smooth(clamp((pickup?t:1-t)/.68)):clamp(t/.55);
     const approach=clamp(walk/(taxi?1:.8));
     const finish=taxi?0:clamp((walk-.8)/.2);
     const ax=mix(mix(x,corner.x,approach),end.x,finish);
     const az=mix(mix(z,corner.z,approach),end.z,finish);
-    const yaw=walk<1 && exchange? Math.atan2(ax-(finish?end:corner).x,az-(finish?end:corner).z):
+    const yaw=mission.recipient&&car.onFoot?Math.atan2(ax-car.onFoot.x,az-car.onFoot.z):
+      taxi&&!pickup&&exchange?Math.atan2(x-end.x,z-end.z):
+      walk<1 && exchange? Math.atan2(ax-(finish?end:corner).x,az-(finish?end:corner).z):
       Math.atan2(ax-car.x,az-car.z);
     const h=route.heightAt(ax,az),ground=route.heightAt(car.x,car.z);
     const sitting=taxi&&(pickup?t>.84:t<.16);
     actor.current.visible=!sitting;
     actor.current.position.set(ax,h+.04,az);
     actor.current.rotation.y=yaw+(taxi&&!pickup&&walk<1?Math.PI:0);
-    const boarding=taxi?clamp((pickup?t-.68:.32-t)/.16):0;
+    const boarding=taxi?smooth(clamp((pickup?t-.68:.32-t)/.16)):0;
     if(boarding>0){
       const seatPoint=worldPoint(car,sign*.4,doorZ);
       actor.current.position.set(mix(ax,seatPoint.x,boarding),h-.22*boarding,mix(az,seatPoint.z,boarding));
@@ -135,7 +168,7 @@ export function JobScene({mission,car,route}){
     }
     if(taxi){
       seat.current.visible=sitting;
-      const p=worldPoint(car,.39,-.56);
+      const p=worldPoint(car,sign*.4,doorZ);
       seat.current.position.set(p.x,ground+.53,p.z);
       seat.current.rotation.y=car.yaw;
       door.current.visible=!!exchange;
@@ -144,6 +177,17 @@ export function JobScene({mission,car,route}){
       const u=pickup?t:1-t;
       door.current.rotation.y=car.yaw+sign*1.05*Math.min(clamp((u-.53)/.15),clamp((1-u)/.15));
     }else{
+      if(mission.recipient){
+        trunk.current.visible=box.current.visible=false;
+        pose.current.waving=!car.onFoot;
+        if(car.onFoot?.givingAt!=null){
+          const person=car.onFoot;
+          const {advance,ratio,reach}=handoffPose(person,mission.recipient,performance.now());
+          actor.current.position.set(mix(ax,person.x,ratio),mix(h,route.heightAt(person.x,person.z),ratio)+.04,mix(az,person.z,ratio));
+          Object.assign(pose.current,{moving:advance>0&&reach===0,distance:advance,carrying:reach>0});
+        }
+        return;
+      }
       const {open,inside,pivot,position,floor}=trunkPose(car,pickup,t);
       trunk.current.visible=open>0;
       trunk.current.position.set(pivot.x,ground+floor,pivot.z);

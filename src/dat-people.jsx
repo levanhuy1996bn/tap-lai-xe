@@ -91,7 +91,7 @@ export function WalkerModel({ color, index, state, look }) {
       pose(shins.current[i], knee, foot);
       if (shoes.current[i]) shoes.current[i].position.set(x, foot[1] - .035, foot[2] - .04);
       if (arms.current[i]) {
-        const wave=(current?.waving||performance.now()<current?.waveUntil) && i===1;
+        const wave=!current?.carrying&&(current?.waving||performance.now()<current?.waveUntil) && i===1;
         const guiding = current?.bike?.side === -side;
         arms.current[i].rotation.x=guiding ? 1.02 : current?.carrying?1.06:swing*.56;
         arms.current[i].rotation.z=guiding ? side*.3 : wave?2.36+.36*Math.sin(performance.now()/150):side * (current?.reaction?.brace ?? 0);

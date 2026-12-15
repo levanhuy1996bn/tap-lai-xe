@@ -19,7 +19,8 @@ import { examProfile, examRoadHeight } from './exam-layout.js';
 import { botVehicles } from './exam-traffic.js';
 import { RoadWorld } from './road-world.jsx';
 import {usePlate} from './plate-editor.jsx';
-import {JobScene} from './job-scene.jsx';
+import {handoffPose} from './game/career.js';
+import {JobScene,Parcel} from './job-scene.jsx';
 import {ConvoyCar} from './convoy-cars.jsx';
 import { DatWorld } from './dat-world.jsx';
 import { QUALITY, steeringWheelRange } from './driving-settings.js';
@@ -215,8 +216,9 @@ function PlayerBicycle({session,route,bike,outfit}) {
   </>;
 }
 
-function PlayerOnFoot({session, route, outfit}) {
-  const root = useRef();
+function PlayerOnFoot({session, route, outfit, mission}) {
+  const root=useRef(),cargo=useRef();
+  const carrying=session.current.onFoot?.carrying;
   useFrame(() => {
     const p = session.current.onFoot;
     root.current.visible = !!p;
@@ -225,9 +227,14 @@ function PlayerOnFoot({session, route, outfit}) {
       Math.hypot(k.sidewalk.x-p.x,k.sidewalk.z-p.z)<.97);
     root.current.position.set(p.x,route.heightAt(p.x,p.z)+(kerb && !kerb.lowered ? .132 : .026),p.z);
     root.current.rotation.y = p.facing;
+    if(cargo.current){
+      const reach=p.givingAt==null||!mission?.recipient?0:handoffPose(p,mission.recipient,performance.now()).reach;
+      cargo.current.position.set(0,1.08+.06*Math.sin(reach*Math.PI),-.43-.12*reach);
+    }
   });
   return <group ref={root}>
     <WalkerModel color={outfits[outfit][1]} index={outfit} look={session.current.onFoot?.look} state={()=>session.current.onFoot}/>
+    {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
     <mesh rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>
       <circleGeometry args={[1,24]}/><meshBasicMaterial color="#192820" transparent opacity={.26} depthWrite={false}/>
     </mesh>
@@ -255,6 +262,12 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     return ()=>{finish.current?.dispose();finish.current=null;film.current?.dispose();film.current=null};
   },[quality,vehicle]);
   const cameraImpact = useRef({ car: null, event: null, time: 1 });
+  // Third-person mobile starts without mounting a hidden dashboard.
+  // Keep it after first use so camera changes don't recompile materials.
+  const interiorView=view==='driver'||view==='cabin';
+  const [visitedCabin,setVisitedCabin]=React.useState(interiorView);
+  const showCockpit=interiorView||visitedCabin;
+  useLayoutEffect(()=>{if(interiorView)setVisitedCabin(true)},[interiorView]);
   const low=settings.quality==='low';
   const mirror = useMemo(()=>mirrorRenderer(low), [low]);
   const lastMirror=useRef(new WeakMap());
@@ -265,7 +278,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       object.castShadow = false;
       object.receiveShadow = false;
     });
-  }, []);
+  }, [showCockpit,vehicle.id]);
 
   useEffect(() => () => {
     mirror.targets.forEach(target => target.dispose());
@@ -300,7 +313,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     const suspension = datRoute && !reducedMotion ? car.datBody : null;
     body.current.position.set(car.x, ground + (suspension?.heave ?? 0), car.z);
     body.current.rotation.set(pitch + (suspension?.pitch ?? 0), car.yaw, suspension?.roll ?? 0, 'YXZ');
-    steeringWheel.current.rotation.z = -car.steer / vehicle.steerLimit * THREE.MathUtils.degToRad(steeringWheelRange(vehicle, settings) / 2);
+    if(steeringWheel.current)steeringWheel.current.rotation.z = -car.steer / vehicle.steerLimit * THREE.MathUtils.degToRad(steeringWheelRange(vehicle, settings) / 2);
     if (speedNeedle.current) speedNeedle.current.rotation.z = -THREE.MathUtils.degToRad(150 + Math.min(60, Math.abs(car.speed * 3.6)) * 4);
     frontWheels.current.forEach(wheel => { if (wheel) wheel.rotation.y = -car.steer; });
     spinningWheels.current.forEach((wheel,i)=>{
@@ -491,7 +504,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
 
   return <>
     {bike && <PlayerBicycle session={session} route={datRoute} bike={bike} outfit={avatar}/>}
-    {datRoute && !bike && avatar != null && <PlayerOnFoot session={session} route={datRoute} outfit={avatar}/>}
+    {datRoute && !bike && avatar != null && <PlayerOnFoot mission={mission} session={session} route={datRoute} outfit={avatar}/>}
     {events?.length>0 && <StreetEvents events={events} route={datRoute} session={session}/>}
     {mission?.target && <JobScene mission={mission} route={datRoute} car={session.current}/>}
     {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
@@ -505,9 +518,9 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     {exam && showBots && botVehicles(examProfile(vehicle)).map((model, index) =>
       <TrafficCar key={model.id} index={index} vehicle={model} traffic={traffic} />)}
     <group ref={body}>
-      <group ref={cockpit}><Cockpit wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
+      <group ref={cockpit}>{showCockpit&&<Cockpit wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
         inputs={inputs} rpm={result?.rpm} autoGear={result?.autoGear} signal={signal} hazards={hazards}
-        handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} /></group>
+        handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} />}</group>
       {datRoute && <VehicleLights vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
       <group ref={exterior}>{vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate : localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
     </group>

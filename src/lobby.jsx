@@ -9,7 +9,7 @@ import {equipment,tuned} from './game/garage.js';
 import {outfits} from './game/on-foot.js';
 import {readWorld} from './game/world-save.js';
 import {badges,checkIn,continuation,dayInVietnam,readLobby,saveLobby} from './game/lobby.js';
-import LobbyScene from './lobby-scene.jsx';
+const LobbyScene=React.lazy(()=>import('./lobby-scene.jsx'));
 
 class SceneBoundary extends React.Component {
   state={failed:false};
@@ -134,7 +134,7 @@ export default function Lobby({links,user,ready}){
     else try{sound.current=soundscape();setPlaying(true);}catch{setError('Trình duyệt không hỗ trợ âm thanh.');}
   }
   return <main className="lobby">
-    <SceneBoundary><LobbyScene vehicle={vehicle} outfit={outfit} night={night} paused={paused}/></SceneBoundary>
+    <SceneBoundary><React.Suspense fallback={<div className={night?"lobby-scene night":"lobby-scene"}/>}><LobbyScene vehicle={vehicle} outfit={outfit} night={night} paused={paused}/></React.Suspense></SceneBoundary>
     <header className="lobby-top">
       <button className="driver-card" onClick={()=>show('profile')} aria-label="Hồ sơ tài xế">
         <span className="portrait" style={{background:outfits[outfit][1]}}><UserRound/></span>
@@ -180,7 +180,7 @@ export default function Lobby({links,user,ready}){
       {panel==='badges'&&awards.map(([title,detail,earned])=><div key={title} className="panel-row">
         {earned?<Medal color="#b8790b"/>:<Lock/>}<span>{title}<small>{detail}</small></span>{earned&&<Check/>}</div>)}
       {panel==='news'&&<><h3>15.12.2026 · Sảnh mới</h3><p>Trường lái tập hợp lý thuyết, sân sa hình và bài tập kỹ năng. Vào Gara để xem Showroom hoặc lái thử xe.</p>
-        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn E để đi bộ. Giữ Shift để chạy.</p><a href="#truong-lai">Mở Trường lái →</a></>}
+        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p><a href="#truong-lai">Mở Trường lái →</a></>}
       {panel==='alerts'&&(!notices.length?<p>Bạn đã xem hết thông báo.</p>:notices.map(([text,url])=>url==='daily'?
         <button key={url} className="panel-row" disabled={!ready} onClick={()=>show('daily')}>{text}<ChevronRight/></button>:
         <a key={url} className="panel-row" href={'#'+url}>{text}<ChevronRight/></a>))}

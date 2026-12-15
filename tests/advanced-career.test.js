@@ -42,10 +42,12 @@ test('job requirements, passenger ratings and express deadline',()=>{
 });
 test('daily and weekly rewards credited once, even after guest reload',()=>{
   let p=legacyProfile();
+  let fares=0;
   for(let n=1;n<=13;n++){
+    fares+=110000+Math.max(0,offer(p,"food").metres-500)*20;
     p=complete(JSON.parse(JSON.stringify(p)),'food');
     assert.deepEqual(p.history[0].bonuses,n===3?{daily:60000}:n===12?{weekly:250000}:{});
-    assert.equal(p.balance,100000+n*110000+Math.floor(p.xp/100)*50000+(n>=3?60000:0)+(n>=12?250000:0));
+    assert.equal(p.balance,100000+fares+Math.floor(p.xp/100)*50000+(n>=3?60000:0)+(n>=12?250000:0));
   }
 });
 test('Vietnam midnight and Monday reset independently',()=>{

@@ -1,4 +1,3 @@
-import { Box3, Vector3 } from 'three';
 import { LINE_WIDTH } from './courses.js';
 
 const parkingVolumes = new WeakMap();
@@ -6,7 +5,10 @@ const stoppingVolumes = new WeakMap();
 
 // The caller supplies course-local X/Z. Elevation is handled by the road surface.
 function volume(left, right, top, bottom) {
-  return new Box3(new Vector3(left, -Infinity, top), new Vector3(right, Infinity, bottom));
+  return {
+    min:{x:left,z:top}, max:{x:right,z:bottom},
+    containsPoint:({x,z})=>x>=left&&x<=right&&z>=top&&z<=bottom
+  };
 }
 
 export function parkingVolumesFor(course) {

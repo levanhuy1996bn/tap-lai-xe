@@ -63,14 +63,16 @@ function accessible(route,car,door) {
   return true;
 }
 
-export function toggleOnFoot(run, outfit) {
+export function toggleOnFoot(run, outfit, carrying=null) {
   const {route,car} = run;
   if (car.onFoot?.bike || (run.online&&!car.convoy) || run.completed) return false;
   if (Math.abs(car.speed)>.05 || run.recoil) {
     car.notice = 'Dừng hẳn xe để xuống.';
     return false;
   }
-  const door = doors(car).find(d => accessible(route,car,d));
+  const choices=doors(car);
+  if(carrying)choices.reverse();
+  const door = choices.find(d => accessible(route,car,d));
   if (!door) {
     car.notice = car.onFoot ? 'Đến gần cửa xe và chọn bên không bị chắn.' : 'Hai bên xe đều bị chắn. Hãy đỗ ở chỗ khác.';
     return false;
@@ -83,7 +85,7 @@ export function toggleOnFoot(run, outfit) {
     car.speed = 0;
     const point = door.outside;
     car.onFoot = {...point, yaw:car.yaw, facing:car.yaw, distance:0, moving:false,
-      outfit, footprint:bodyAt(point)};
+      outfit, carrying, footprint:bodyAt(point)};
     car.notice = '';
   }
   run.pedalPressure.throttle = run.pedalPressure.brake = 0;
@@ -98,7 +100,7 @@ export function walk(route,car,input,dt) {
   p.moving = false;
   p.running = false;
   if (!x && !z) return;
-  const scale = (input.sprint ? 4.65 : 1.65)*dt/Math.max(1,Math.hypot(x,z));
+  const scale = (input.sprint ? (p.carrying?2.8:4.65) : 1.65)*dt/Math.max(1,Math.hypot(x,z));
   const next = worldPoint(p,x*scale,z*scale);
   if(car.convoy&&distance(next,car)>40&&distance(next,car)>=distance(p,car)){
     car.notice='Trong đoàn, hãy ở trong vòng 40 m quanh xe.';

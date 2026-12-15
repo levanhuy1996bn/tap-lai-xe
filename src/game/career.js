@@ -92,9 +92,12 @@ export function offer(profile,kind){
   const seed=profile.xp+start*7+end;
   const sport=profile.vehicle==='dat-road-bike';
   const motor=careerBike(profile)?.motor;
+  const scale=market(profile)===starterMarket?9:1;
+  const handoffPay=job.handoff&&!motor?20000*scale:0;
+  const distancePay=motor||job.cycle?0:(job.vehicle?metres*25:Math.max(0,metres-500)*20)*scale;
   const reward=motor ? (job.passenger?490000:320000)+metres*(motor==='electric'?240:320) : job.cycle ? job.reward+(sport?255000:0)+Math.max(0,metres-243)*(sport?350:65) :
-    (job.reward+(job.vehicle?metres*25:0))*(market(profile)===starterMarket?9:1);
-  return {...job,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
+    job.reward*scale+distancePay+handoffPay;
+  return {...job,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
     customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[seed%items.length]};
 }
 export const levelReward=50000;
@@ -134,8 +137,39 @@ export function pairedOffers(p,key){
     return {...trip,kind};
   });
 }
-export function recipient({x,z,width,side,angle}){
+// Road normal points toward the shop. The car's right side must face it.
+// Keep the original stop for the NPC and Supabase station coordinates.
+export function handoffBay(stop){
+  const {x,z,angle,width,side}=stop;
+  const offset=side*(width-2.1);
+  return {...stop,x:x-Math.sin(angle)*offset,z:z+Math.cos(angle)*offset,
+    yaw:-angle-side*Math.PI/2,stop};
+}
+export function parkingHint(car,bay){
+  if(!bay?.stop)return 'Tìm ô đỗ bên phải';
+  const dx=car.x-bay.x,dz=car.z-bay.z;
+  const lateral=dx*Math.cos(bay.yaw)-dz*Math.sin(bay.yaw);
+  const distance=Math.hypot(dx,dz);
+  if(distance<=25&&Math.cos(car.yaw-bay.yaw)<-.5)return 'Ngược chiều ô đỗ · Tìm chỗ quay đầu';
+  if(!(distance<=3))return 'Đỗ sát lề phải trong ô vàng';
+  if(!(Math.cos(car.yaw-bay.yaw)>=Math.cos(Math.PI/7)))return 'Chỉnh đầu xe theo mũi tên trên đường';
+  if(Math.abs(lateral)>.95)return lateral>0?'Dịch xe sang trái':'Dịch xe sang phải';
+  if(!(Math.abs(car.speed)<=.05))return 'Dừng hẳn trong ô đỗ';
+  return '';
+}
+export function recipient(target){
+  const {x,z,width,side,angle}=target.stop??target;
   return {x:x-Math.sin(angle)*(width+.55)*side,z:z+Math.cos(angle)*(width+.55)*side};
+}
+// The recipient walks the gap before taking the parcel. The vehicle and
+// player coordinates used to validate the job never move during the animation.
+export const handoffDuration=1300;
+export function handoffPose(person,customer,now){
+  const distance=Math.hypot(customer.x-person.x,customer.z-person.z);
+  const t=Math.min(1,Math.max(0,(now-person.givingAt)/handoffDuration));
+  const advance=Math.max(0,distance-.95)*Math.min(1,t/.72);
+  const reach=Math.min(1,Math.max(0,(t-.72)/.28));
+  return {advance,ratio:advance/Math.max(distance,.001),reach:reach*reach*(3-2*reach)};
 }
 // Camera-relative bearing, using the same yaw as walk() and worldPoint().
 export function handoffGuide(foot,point){
@@ -148,16 +182,16 @@ export function handoffGuide(foot,point){
   return {metres:Math.hypot(dx,dz),side,arrow:['↑','↗','→','↘','↓','↙','←','↖'][index]};
 }
 export function handoffHint(car,target){
-  if(Math.hypot(car.x-target.x,car.z-target.z)>10)return car.onFoot?'Quay lại xe, đỗ cách điểm giao ≤ 10 m':'Đỗ trong phạm vi 10 m';
-  if(!car.onFoot)return 'Dừng xe và chọn Xuống xe (E)';
+  const reason=parkingHint(car,target);
+  if(reason)return car.onFoot?'Quay lại xe · '+reason:reason;
+  if(!car.onFoot)return 'Xuống xe lấy hàng (Enter)';
   if(car.onFoot.bike)return 'Xuống xe hai bánh để giao hàng';
-  return 'Đi bộ tới cách người nhận ≤ 3 m';
+  return 'Bê hàng đến cách người nhận ≤ 3 m';
 }
 export function readyForJob(car,target,walk){
   if(!walk)return canStop(car,target);
   const point=recipient(target);
-  return !!car.onFoot && !car.onFoot.bike && !car.careerCycle && Math.abs(car.speed)<.1 &&
-    Math.hypot(car.x-target.x,car.z-target.z)<=10 &&
+  return !!car.onFoot && !car.onFoot.bike && !car.careerCycle && !parkingHint(car,target) &&
     Math.hypot(car.onFoot.x-point.x,car.onFoot.z-point.z)<=3;
 }
 export function readGuest(storage) {
@@ -302,7 +336,9 @@ export function careerRun(profile,previous,arrival=false) {
     const place=route.places.find(p=>p.id==='vdo3:'+key);
     return {...place.stop,side:place.direction,width:place.width};
   };
-  const pickup=contract ? find(contract.pickup) : arrival ? find(stations[profile.station][0]) : null, drop=contract ? find(contract.drop) : null;
+  const pickup=contract ? find(contract.pickup) : arrival ? find(stations[profile.station][0]) : null;
+  const destination=contract?find(contract.drop):null;
+  const drop=contract?.handoff&&!careerBike(profile)?handoffBay(destination):destination;
   if(previous)return Object.assign(previous,{pickup,drop});
   const cycle=careerBike(profile);
   const model=cycle?fleet[0]:market(profile).fleet.find(v=>v.id===profile.vehicle);

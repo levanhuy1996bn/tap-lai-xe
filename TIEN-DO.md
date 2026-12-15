@@ -2,6 +2,22 @@
 
 Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 15/12/2026 · Phase 8.8 và 8.9 · Đã thử cục bộ
+
+- 8.8 · Enter thay E. Ô giao tận tay đặt sát lề bên phải, có vạch và hướng mũi tên, kiểm tra góc xe và khoảng cách. Ưu tiên cửa bên phải. Thêm khay trà sữa, sọt nông sản, kiện vật liệu và túi rác. Khách tiến lại nhận hàng, hành khách lên xuống xe mượt hơn.
+- 8.9 · Thêm phí giao tận tay và cước ô tô vượt 500 m, điều chỉnh phí dịch vụ ô tô cho hồ sơ khởi đầu bằng xe đạp. Giữ nguyên giá mua, bán lại và cước xe hai bánh. SQL 026 kiểm tra hướng xe khách gửi lên cùng vị trí đỗ và tọa độ người nhận, tính tiền trong giao dịch hiện có.
+- Build Vite đạt. 267/267 kiểm thử Node đạt, gồm xuống và lên lại VF 3, C1 tại tám điểm. Chrome cục bộ thử Enter, giao trà sữa trễ từ Showroom tới Trạm xăng nhận 145.000 ₫ trên hồ sơ cũ. Mô phỏng màn hình 360 px chặn đỗ ngược chiều. PGlite chạy 026 hai lần, từ chối sai hướng, sai làn, thiếu góc xe và sai vị trí khách. Đã kiểm tra cước, phí dịch vụ hai hệ và gửi lại giao dịch không cộng trùng.
+- Còn chạy 026 sau 025 trên Supabase, triển khai Vercel và thử tài khoản online, thiết bị thật. Xem README để cập nhật đồng bộ.
+
+## 15/12/2026 · Phase 8.6 và 8.7 · Đã thử cục bộ
+
+- 8.6 · Tách mã Three.js để lưu đệm riêng, tải cảnh sảnh sau menu, gộp 47 chi tiết lặp thành hai lượt vẽ. Giới hạn hoạt cảnh nền sảnh cảm ứng khoảng 30 lần/giây, vẫn cập nhật khi kéo. Chỉ dựng cabin khi vào góc nhìn trong xe lần đầu. Giữ giới hạn khung hình khi lái như cũ.
+- Build Vite đạt. Gói vehicle-model từ 1.223,62 xuống 345,48 kB, tách riêng three-core 375,41 và three-renderer 350,21 kB. Đây là kích thước từng gói trước nén. Chrome thử trì hoãn tải cảnh 1,8 giây vẫn hiện menu trước canvas.
+- Thử chuyến hướng dẫn trên Chrome mô phỏng 780 × 360, DPR 2. Lần đầu mức thấp trước và sau đều 60 FPS. Sau năm lần thoát, không còn canvas, bộ nhớ JS sau thu gom 44 MB trước và 43 MB sau. Các mẫu ở mức khác chưa đủ thời gian đo FPS ổn định. Chưa kết luận hiệu năng trên máy thật.
+- 8.7 · Tổng hợp âm động cơ Web Audio theo xe, vòng tua, tải ga và góc nhìn. Dùng chung trong trường lái, Khám phá và Nghề nghiệp. Giữ tùy chọn tiếng máy mặc định tắt. Xe điện im khi dừng, xe đạp thường không phát tiếng máy.
+- 265/265 kiểm thử Node đạt. Chrome xác nhận có tín hiệu trên sân tập, Khám phá và bài kỹ năng, đổi góc nhìn được. Xe ben nhận cát trong Nghề nghiệp vẫn giữ một bộ phát động cơ sau giao dịch.
+- Còn đo FPS phiên dài và nghe thử trên điện thoại thật. Không thay đổi SQL, chưa triển khai Vercel.
+
 ## 15/12/2026 · Phase 8.5.3 · Điểm đỗ, giao tận tay và số lùi
 
 - Mũi tên và vòng 3 m tại tâm tính thưởng, đổi màu khi vào vòng. Xe vẫn có thể đỗ trong phạm vi 10 m. Báo phía người nhận khi còn 25 m, chuyển vòng, chỉ hướng và khoảng cách sang người nhận khi xuống xe. Bàn giao trong 3 m.

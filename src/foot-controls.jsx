@@ -77,6 +77,6 @@ export default function FootControls({car,choose,update,canBorrow,borrow,openRoo
       {b && hold('bothBrakes','Phanh cả hai (Space)','Phanh')}
       {!motor && hold('sprint','Giữ Shift khi tiến',b?'Tăng sức':<><Footprints size={18}/> Chạy</>)}
     </div>}
-    <div className="foot-tip">{b ? b.side?'W/S dắt xe · A/D xoay · E lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : 'WASD di chuyển · Shift chạy · Q/R xoay · E lên xe'}</div>
+    <div className="foot-tip">{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
   </>;
 }
