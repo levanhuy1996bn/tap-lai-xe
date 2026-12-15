@@ -1,3 +1,5 @@
+import {TransitBody} from './transit-model.jsx';
+import { stripeMaterial } from './vehicle-stripe.js';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedPart } from './rounded-part.jsx';
@@ -85,7 +87,7 @@ function bodySections(profile, vehicle) {
     [modelZ(vehicle, z), width * vehicle.body.halfWidth / SEDAN_VEHICLE.body.halfWidth, bottom, top]);
 }
 
-function Loft({ sections, color, roof = false, tallRoof = false, topPaint, rearPillar = false }) {
+function Loft({ stripe, sections, color, roof = false, tallRoof = false, topPaint, rearPillar = false }) {
   const geo = useMemo(() => {
     const positions = [];
     const triangles = [];
@@ -124,15 +126,15 @@ function Loft({ sections, color, roof = false, tallRoof = false, topPaint, rearP
     return geometry;
   }, [sections, roof, tallRoof, topPaint, rearPillar]);
   useEffect(() => () => geo.dispose(), [geo]);
-  return <mesh geometry={geo} castShadow receiveShadow>
-    <meshPhysicalMaterial color={color} metalness={roof ? .16 : .25} roughness={roof ? .23 : .34}
+  return <mesh key={stripe} name={roof ? 'glass-shell' : 'body-shell'} geometry={geo} castShadow receiveShadow>
+    <meshPhysicalMaterial {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .23 : .34}
       clearcoat={.45} clearcoatRoughness={.26} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
       metalness={.29} roughness={.32} clearcoat={.44} />}
   </mesh>;
 }
 
-function Plate({ z, y = .49, text = '05', color = '#e8e9dd', size = [.44, .12] }) {
+function Plate({ z, front=false, y = .49, text = '05', color = '#e8e9dd', size = [.44, .12] }) {
   const map = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 72;
@@ -145,7 +147,7 @@ function Plate({ z, y = .49, text = '05', color = '#e8e9dd', size = [.44, .12] }
     return texture;
   }, [text, color]);
   useEffect(() => () => map.dispose(), [map]);
-  return <mesh position={[0, y, z]}>
+  return <mesh position={[0, y, z]} rotation-y={front?Math.PI:0}>
     <planeGeometry args={size} />
     <meshBasicMaterial map={map} />
   </mesh>;
@@ -185,7 +187,7 @@ function Wheels({ vehicle, frontWheels, spinningWheels }) {
         <group scale={wheelRadius / .31} position={[Math.sign(tire.x) * (tireWidth / 2 + .004), 0, 0]} rotation-y={Math.sign(tire.x) * Math.PI / 2}>
           <mesh>
             <ringGeometry args={[.167, .202, 28]} />
-            <meshStandardMaterial color="#a9b1b5" metalness={.49} roughness={.32} />
+            <meshStandardMaterial color={vehicle.rim??'#a9b1b5'} metalness={.49} roughness={.32} />
           </mesh>
           <mesh position-z={-.005}>
             <circleGeometry args={[.175, 24]} />
@@ -194,7 +196,7 @@ function Wheels({ vehicle, frontWheels, spinningWheels }) {
           {vehicle.commercial ? <mesh position-z={.006}><circleGeometry args={[.15, 23]} />
             <meshStandardMaterial color="#8a979c" metalness={.36} roughness={.43} />
           </mesh> : Array.from({ length: spokeCount }, (_, n) => <group key={n} rotation-z={n * Math.PI * 2 / spokeCount}>
-            <Box position={[0, .103, .006]} size={[vehicle.design === 'glc' ? .014 : .041, .158, .015]} color={CHROME} metalness={.53} />
+            <Box position={[0, .103, .006]} size={[vehicle.design === 'glc' ? .014 : .041, .158, .015]} color={vehicle.rim??CHROME} metalness={.53} />
           </group>)}
           {vehicle.commercial && Array.from({ length: 8 }, (_, n) => <group key={n} rotation-z={n * Math.PI / 4}>
             <mesh position={[0, .109, .009]}><circleGeometry args={[.022, 12]} />
@@ -217,7 +219,7 @@ function BrakeLamps({ signals, x, y, z, width, height, angle = 0 }) {
   </group>;
 }
 
-function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal }) {
+function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
   const { body, paint, mirror } = vehicle;
   const rear = body.rear;
   const front = body.front;
@@ -225,6 +227,8 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal })
     <ContactShadow body={body} />
     <Box position={[0, .58, -1.36]} size={[1.46, .27, 5.62]} color="#3d4441" />
     <RoundedPart position={[0, 2.00, -.50]} size={[2.05, 1.95, 4.07]} radius={.05} color="#a7aba6" metalness={.23} />
+    {vehicle.stripe && vehicle.stripe!=='stock' && [-1,1].map(side=><Box key={side}
+      position={[side*1.045,1.69,-.50]} size={[.018,.19,4.02]} color={vehicle.stripe==='gold'?'#ffaa38':'#44dfff'}/>)}
     <Box position={[0, 1.07, -.49]} size={[2.08, .17, 4.04]} color="#4b574e" />
     {Array.from({ length: 11 }, (_, i) => [-1, 1].map(side => <Box key={side + ':' + i}
       position={[side * 1.028, 2.00, -2.34 + i * .35]} size={[.023, 1.74, .041]}
@@ -244,7 +248,7 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal })
       color={CHROME} metalness={.32} />)}
     <Box position={[0, .72, rear]} size={[2.02, .16, .12]} color="#48514a" />
     <BrakeLamps signals={signals} x={.755} y={.92} z={rear + .1} width={.21} height={.082} />
-    <Plate z={rear + .067} y={.83} />
+    {!plate && <Plate z={rear + .067} y={.83} />}
     {decal && <Plate z={rear + .065} y={2.59} text={decal} color="#efce72" size={[.73, .15]} />}
     {[-1, 1].map(side => <group key={side}>
       <Box position={[side * .86, 1.95, -2.85]} size={[.13, .85, .11]} color={paint} />
@@ -268,6 +272,25 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal })
 }
 
 export function Exterior(props) {
+  const {vehicle}=props;
+  const plate=props.plate === undefined ? '' : props.plate || (vehicle.licence==='C1'||vehicle.commercial?'99C-012.34':'99A-012.34');
+  const {front,rear}=vehicle.body;
+  const truck=vehicle.commercial||vehicle.licence==='C1';
+  const xforce=vehicle.id==='xforce';
+  return <>
+    <VehicleShell {...props} plate={plate}/>
+    {plate && <>
+      <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>
+      <Plate z={rear+(xforce ? .044 : truck ? .093 : .108)} y={vehicle.transitId ? .5 : xforce ? .508 : truck ? .82 : .44} text={plate} size={[.53,.135]}/>
+    </>}
+  </>;
+}
+
+function VehicleShell(props) {
+  if(props.vehicle.transitId)return <>
+    <ContactShadow body={props.vehicle.body}/>
+    <TransitBody bulk={props.bulk} vehicle={props.vehicle} wheelRefs={props.spinningWheels} signals={props.signals} frontWheels={props.frontWheels}/>
+  </>;
   if (props.vehicle.id === 'xforce') return <group>
     <ContactShadow body={props.vehicle.body} />
     <XforceExterior {...props} />
@@ -284,7 +307,7 @@ export function Exterior(props) {
   return props.vehicle.licence === 'C1' ? <TruckExterior {...props} /> : <CarExterior {...props} />;
 }
 
-const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheels, signals, vehicle, decal = "TẬP LÁI" }) {
+const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheels, signals, vehicle, plate, decal = null }) {
   const { paint, roof, body, mirror, wheelRadius } = vehicle;
   const hatch = vehicle.id === 'hatchback';
   const electric = vehicle.motor === 'electric';
@@ -305,7 +328,7 @@ const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheel
   const tail = z(1.05);
   return <group>
     <ContactShadow body={body} />
-    <Loft sections={panels} color={paint} />
+    <Loft stripe={vehicle.stripe} sections={panels} color={paint} />
     <Loft sections={windows} color={electric ? '#243745' : '#263d48'} roof tallRoof={glc || vf3} rearPillar={glc} topPaint={design ? roof : undefined} />
     {!design && <RoundedPart position={[0, hatch ? 1.565 : electric ? 1.60 : 1.441, z(hatch ? -.78 : -1.22)]}
       size={[1.12 * width, .056, hatch ? 1.36 : electric ? .86 : 1.05]}
@@ -330,7 +353,7 @@ const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheel
       radius={.026} color={roof} />}
     {hatch && <RoundedPart position={[0, 1.425, z(.59)]} size={[1.24, .071, .25]}
       radius={.034} color={roof} />}
-    <Plate z={tail + .014} />
+    {!plate && <Plate z={tail + .014} />}
     {decal && <Plate z={tail + .036} y={hatch ? .83 : electric ? .58 : .69} text={decal} color="#efce72" size={[.58, .12]} />}
     {[-1, 1].map(side => <group key={side}>
       {!design && <RoundedPart position={[side * .64 * width, .568, nose + .083]}
@@ -424,7 +447,7 @@ function Dial({ needle, accent, position = [-.38, 1.101, -1.989], unit = 'km/h',
   </group>;
 }
 
-function TruckCockpit({ wheel, needle, session }) {
+function TruckCockpit({ wheel, needle, session, automatic=false }) {
   return <group>
     <RoundedPart position={[0, 1.62, -3.98]} size={[2.01, .45, .47]} radius={.105} color="#414849" />
     <RoundedPart position={[0, 1.81, -4.00]} size={[1.89, .16, .42]} radius={.051} color="#4b5558" />
@@ -437,7 +460,7 @@ function TruckCockpit({ wheel, needle, session }) {
       {[-.025, 0, .025].map(y => <Box key={y} position={[0, y, .011]} size={[.08, .006, .008]} color="#7b8280" />)}
     </group>)}
     <Box position={[.19, 1.32, -3.26]} size={[.27, .11, .35]} color="#252c31" />
-    <CabinGearSelector kind="manual" position={[.21, 1.38, -3.28]} session={session} />
+    <CabinGearSelector kind={automatic?"automatic":"manual"} position={[.21, 1.38, -3.28]} session={session} />
     <Box position={[0, 2.61, -3.43]} size={[1.92, .105, 1.53]} color="#727975" />
     {[-1, 1].map(side => <React.Fragment key={side}>
       <Pillar from={[side * .965, 1.74, -4.15]} to={[side * .87, 2.61, -3.96]} />
@@ -456,6 +479,9 @@ function TruckCockpit({ wheel, needle, session }) {
 }
 
 export function Cockpit(props) {
+  if(props.vehicle.transitId)return <group position={[0,props.vehicle.eye[1]-2.29,props.vehicle.body.front+4.35]}>
+    <TruckCockpit {...props} automatic/>
+  </group>;
   if (props.vehicle.id === 'xforce') return <XforceCockpit {...props} />;
   if (props.vehicle.design) return <FleetCockpit {...props} Dial={Dial} Pillar={Pillar} />;
   return props.vehicle.licence === 'C1' ? <TruckCockpit {...props} /> : <CarCockpit {...props} />;

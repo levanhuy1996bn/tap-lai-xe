@@ -6,13 +6,7 @@ export const DELIVERY_APRON = { left: 181, right: 250, top: 26, bottom: 69 };
 export const DELIVERY_DEPOT = { x: 12, z: 13, name: 'Kho hàng', text: 'KHO HÀNG' };
 export const DELIVERY_MARKET = { x: 197, z: 57, name: 'Chợ ven sông', text: 'CHỢ VEN SÔNG' };
 
-export function newDeliveryId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-}
+export {newId as newDeliveryId} from './uuid.js';
 
 const bay = DELIVERY_BAY;
 const centerZ = (bay.top + bay.bottom) / 2;

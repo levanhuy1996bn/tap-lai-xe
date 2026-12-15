@@ -1,3 +1,4 @@
+import {newId} from '../uuid.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleAlert, ClipboardList,
@@ -294,7 +295,7 @@ export default function Theory({ qualification = false }) {
 
   function startNew(fixedNumber, feedbackMode) {
     const next = createAttempt(fixedNumber, Date.now(), feedbackMode);
-    if (qualification) next.key = crypto.randomUUID();
+    if (qualification) next.key = newId();
     setNow(next.startedAt);
     dispatch({ type: 'start', attempt: next });
     openExam(fixedNumber);

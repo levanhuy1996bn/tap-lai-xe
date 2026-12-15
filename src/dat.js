@@ -1,3 +1,9 @@
+import {newId} from './uuid.js';
+import {inFlood} from './game/region-events.js';
+import {cycle} from './game/bicycle.js';
+import { walk } from './game/on-foot.js';
+import { advanceBlockCars, blockCars } from './game/block-traffic.js';
+import { consumeEnergy, impactDamage, servicePoints } from './game/living-world.js';
 import { mountainRelief, mountainWeight, passHeight } from './dat-landscape.js';
 import { advance, blockingFootprintContact, carFootprint, moveTowards, newSession, overlapsFootprint, rectangleFootprint, worldPoint } from './driving.js';
 import { locationOnPath, path, pathPoint } from './exam-layout.js';
@@ -8,11 +14,12 @@ import { BUI_XA_LANES, projectBuiXa } from './dat-bui-xa.js';
 import { DAT_REGIONS, frontierName, WORLD_STEP, frontierBiome, frontierCenter, frontierRoads, worldLinks } from './dat-frontier.js';
 import { roadLabDistricts } from './dat-road-lab.js';
 import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVertices, mountainPass, regionalRingRoads, ruralLoopRoads } from './world-road-generator.js';
-import { datBranchRails, datJunctions, datKerbs, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
+import { branchRailSteps, datBranchRails, datJunctions, kerbSteps, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
-import { bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
-import { datGlancingMotion, datGrip, updateDatBody } from './dat-physics.js';
+import { bumpWalker, walkerFootprint, bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
+import {maintain} from './game/maintenance.js';
+import { suspensionImpulse, datGlancingMotion, datGrip, updateDatBody } from './dat-physics.js';
 import { DELIVERY_APRON, DELIVERY_DEPOT, DELIVERY_MARKET, newDeliveryId, updateDeliveryParking } from './dat-delivery.js';
 
 export { shiftDriveGear as shiftDatGear, toggleDriveEngine as toggleDatEngine, toggleDriveHandbrake as toggleDatHandbrake } from './drive-controls.js';
@@ -75,9 +82,69 @@ export function datMainSpeedLimit(route, at) {
   return settled ? 50 : 80;
 }
 
+// A junction can move the post several metres away from the mapped town
+// edge. Apply the change at the visible sign in the driver's direction.
+export function postedSpeedLimit(route,at,yaw){
+  for(const sign of route.townSigns??[]){
+    if(at<Math.min(sign.boundary,sign.at)||at>Math.max(sign.boundary,sign.at))continue;
+    if(Math.cos(yaw+sign.angle)<=0)continue;
+    const passed=(at-sign.at)*sign.direction>=0;
+    return passed===(sign.style==='R.420')?50:80;
+  }
+  return datMainSpeedLimit(route,at);
+}
 function solid(kind, name, point, length, width, extra = {}) {
   const { x, z, angle, at } = point;
   return { kind, name, x, z, angle, at, ...extra, footprint: rectangleFootprint(x, z, angle, length, width) };
+}
+
+// Fill only unoccupied city lots after reserving the original services and GPS points.
+function openDriveways(route) {
+  const lots=route.places.filter(p=>p.home || ['lot', 'garage', 'parking'].includes(p.kind));
+  const entrance = point => lots.some(p => Math.abs(point.x-p.x)<10 && Math.abs(point.z-p.z)<10 &&
+    Math.abs((point.x-p.x)*Math.cos(p.angle)+(point.z-p.z)*Math.sin(p.angle)) < 3.8);
+  route.objects = route.objects.filter(o => o.kind !== 'sign' ||
+    (!entrance(o) && !route.pavement(o.footprint, {margin: .8})));
+  route.townSigns=route.objects.filter(o=>o.boundary!=null);
+  route.kerbs = route.kerbs.map(k => entrance(k) ? {...k, lowered:true} : k);
+  route.branchRails=route.branchRails.filter(rail=>!lots.some(p=>
+    Math.abs(rail.x-p.x)<10 && Math.abs(rail.z-p.z)<10 &&
+    Math.abs((rail.x-p.x)*Math.cos(p.angle)+(rail.z-p.z)*Math.sin(p.angle))<5));
+}
+
+function fillCityFrontage(world) {
+  const {main,objects,places}=world;
+  for(const [i,sector] of world.sectors.entries()){
+    if(sector.route.biome!=='city')continue;
+    const random=datRandom(world.seed+'/frontage/'+(world.firstSector+i));
+    for(let local=18;local<sector.route.main.length-15;local+=12){
+      const at=sector.at+local;
+      if(world.junctions.some(j=>Math.abs(j.at-at)<20))continue;
+      for(const side of [-1,1]){
+        const index=Math.floor(random()*48);
+        const point=datPoint(main,at,side*(datRoadWidth(world,at)+6.8));
+        if(world.pavement(point,{margin:5.9}) || world.inBay?.(point)
+          || places.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<11))continue;
+        if(objects.some(o=>Math.abs(o.x-point.x)<15 && Math.abs(o.z-point.z)<15 &&
+          Math.hypot(o.x-point.x,o.z-point.z)<6+(o.footprint?Math.hypot(o.footprint.halfLength,o.footprint.halfWidth):2)))continue;
+        objects.push(solid('building','nhà phố',point,DAT_BUILDING_WIDTH,DAT_BUILDING_DEPTH,
+          {city:true,index,height:6.2+index%4*2.85,frontage:true}));
+      }
+    }
+    for(let local=12;local<sector.route.main.length-12;local+=16){
+      const at=sector.at+local;
+      if(world.junctions.some(j=>Math.abs(j.at-at)<18))continue;
+      for(const side of [-1,1]){
+        const point=datPoint(main,at,side*(datRoadWidth(world,at)+3.1));
+        if(world.pavement(point,{margin:2}) || world.inBay?.(point)
+          || places.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<8))continue;
+        if(objects.some(o=>Math.abs(o.x-point.x)<12 && Math.abs(o.z-point.z)<12 &&
+          Math.hypot(o.x-point.x,o.z-point.z)<1.8+(o.footprint?Math.hypot(o.footprint.halfLength,o.footprint.halfWidth):2)))continue;
+        const seed=Math.floor(random()*500);
+        objects.push(solid('tree','cây đường phố',point,.32,.32,{seed,scale:.87+.12*random(),streetTree:true}));
+      }
+    }
+  }
 }
 
 function sign(point, name, extra) {
@@ -233,35 +300,70 @@ function sceneryObjects(route, jitter) {
     && buildings.every(building => Math.hypot(object.x - building.x, object.z - building.z) > 6)));
 }
 
-function routeSigns(route) {
+function routeSigns(route, obstacles) {
   const sectors = route.sectors ?? [{ at: 0, route }];
-  const markers = [
-    ...route.junctions.map(junction => [junction.at - 31, '', 'W.209']),
-    ...sectors.flatMap(({ at, route: section }) => [
-      [at + 24, String(route.delivery ? 40 : datMainSpeedLimit(route, at + 24)), 'speed'],
-      ...(section.highwayAt === undefined ? [] : [[at + section.highwayAt + 39, String(datMainSpeedLimit(route, at + section.highwayAt + 39)), 'speed']]),
-      ...(section.destinationAt === undefined ? [] : [[at + section.destinationAt + 15, '50', 'speed']]),
-      ...(section.id === 'bui-xa' && section.wideRoad ? [[at + 211, '80', 'speed']] : []),
-    ]),
-  ];
   const signs = [];
-  for (const [at, text, style] of markers) {
-    for (const shift of [0, -3, 3, -6, 6, -9, 9, -12]) {
+  function place(at, offset, text, extra, direction=1) {
+    const wide = extra.style !== 'speed';
+    const shifts=extra.boundary!=null?[0,-2,2,-4,4,-6,6,-9,9,-12,12,-15,15,-18,18]:[0,-2,2,-4,4,-6,6,-9,9,-12];
+    for (const shift of shifts) {
       const station = at + shift;
-      const point = datPoint(route.main, station, datRoadWidth(route, station) + 1.3);
-      if (station > START + 3 && station < route.finishAt - 3 && signs.every(other => Math.hypot(other.x - point.x, other.z - point.z) > 4)
-        && route.sideRoads.every(branch => locationOnPath(branch, point).distance > branch.width + .85)) {
-        signs.push(sign({ ...point, angle: point.angle + Math.PI / 2 }, text, { height: 1.6, style }));
-        break;
-      }
+      if (station <= START + 3 || station >= route.finishAt - 3) continue;
+      if (route.junctions.some(j => station >= j.crossingAt - 2 && station <= j.reverseCrossingAt + 2)) continue;
+      if(extra.boundary!=null && Math.abs(shift)>1 &&
+        datMainSpeedLimit(route,station)!==datMainSpeedLimit(route,at+Math.sign(shift)*.01))continue;
+      const point = datPoint(route.main, station, direction*(datRoadWidth(route, station) + offset));
+      const panel = sign({ ...point, angle: point.angle + direction*Math.PI / 2 }, text, extra);
+      if (route.pavement(panel.footprint, { margin: wide ? 1.48 : .85 })
+        || signs.some(o => Math.hypot(o.x-point.x, o.z-point.z) < 4)
+        || obstacles.some(o => Math.abs(o.x-point.x) < 10 && Math.abs(o.z-point.z) < 10
+          && Math.hypot(o.x-point.x, o.z-point.z) < (extra.boundary!=null && o.kind==='traffic' ? 8 : wide ? 1.5 : .8)
+            + (o.footprint ? Math.hypot(o.footprint.halfLength, o.footprint.halfWidth) : .5))) continue;
+      if (!wide && !route.delivery) panel.text = String(datMainSpeedLimit(route, station));
+      signs.push(panel);
+      break;
     }
+  }
+  if(!route.delivery){
+    // Test both sides of a boundary to skip overlapping villages and sector seams.
+    const borders=new Set();
+    for(const {at,route:section} of sectors){
+      borders.add(at);
+      if(section.id==='bui-xa')borders.add(at+205);
+      for(const {from,to} of section.townSections??[]){borders.add(at+from);borders.add(at+to)}
+      for(const {from,to} of section.villageSidewalks??[]){borders.add(at+from-12);borders.add(at+to+18)}
+    }
+    const town=(at,direction,entering)=>place(at,1.85,entering?'Khu đông dân cư':'Hết khu đông dân cư',
+      {height:1.95,style:entering?'R.420':'R.421',direction,boundary:at},direction);
+    for(const at of borders){
+      if(at<=START+3||at>=route.finishAt-3)continue;
+      const enter=datMainSpeedLimit(route,at+.01)===50;
+      if(enter===(datMainSpeedLimit(route,at-.01)===50))continue;
+      town(at,1,enter);
+      town(at,-1,!enter);
+    }
+    if(datMainSpeedLimit(route,START+12)===50)town(START+12,1,true);
+  }
+  // W.209 is conditional on poor visibility. Only flag a bend hiding the approach.
+  for (const j of route.junctions) {
+    const at = j.at - 55;
+    if (at < START || !j.lights.some(l => l.axis === 'main')) continue;
+    const a = datPoint(route.main, at), b = datPoint(route.main, j.at);
+    const heading = Math.atan2(b.z-a.z, b.x-a.x);
+    if (Math.cos(heading-a.angle) < .85) place(at, 1.35, '', {height: 1.6, style: 'W.209'});
+  }
+  for (const {at, route: section} of sectors) {
+    const stations = [24];
+    if (section.highwayAt !== undefined) stations.push(section.highwayAt + 39);
+    if (section.destinationAt !== undefined) stations.push(section.destinationAt + 15);
+    if (section.id === 'bui-xa' && section.wideRoad) stations.push(211);
+    for (const local of stations) place(at + local, 1.3, route.delivery ? '40' : '', {height: 1.6, style: 'speed'});
   }
   for (const sector of sectors) {
     const { route: section, at } = sector;
     for (const [name, local] of section.placeNames ?? []) {
       const station = at + local;
-      const point = datPoint(route.main, station, datRoadWidth(route, station) + 2);
-      signs.push(sign({ ...point, angle: point.angle + Math.PI / 2 }, name, { height: 2.15, style: 'place-name' }));
+      place(station, 2, name, {height: 2.15, style: 'place-name'});
     }
     const names = section.scenery === 'city'
       ? ['NGỌC HÂN CÔNG CHÚA', 'PHẠM LƯƠNG', 'NGUYỄN CAO', 'LƯU HỮU PHƯỚC']
@@ -270,11 +372,9 @@ function routeSigns(route) {
     const crossings = section.townCrossings;
     for (const [index, local] of crossings.entries()) {
       const station = at + local - 11;
-      const primary = datPoint(route.main, station, datRoadWidth(route, station) + 1.45);
       const road = names[(index * 2) % names.length];
       const branch = names[(index * 2 + 1) % names.length];
-      signs.push(sign({ ...primary, angle: primary.angle + Math.PI / 2 }, road,
-        { height: 2.25, style: 'street-name', secondary: branch }));
+      place(station, 1.65, road, { height: 2.25, style: 'street-name', secondary: branch });
     }
   }
   return signs;
@@ -298,19 +398,25 @@ function placeRidges(main, sideRoads, width, jitter) {
   });
 }
 
-function decorateRoute(route, scenery, random, seed) {
+function finishSteps(steps) {
+  let step;
+  do { step = steps.next(); } while (!step.done);
+  return step.value;
+}
+
+function* decorateSteps(route, scenery, random, seed) {
   const pavement = datPavementIndex(route, datRoadWidth);
   const junctions = datJunctions(route, datRoadWidth, random, pavement);
   const lamps = junctions.flatMap(junction => junction.lights.map(light =>
     solid('traffic', 'cột đèn giao thông', light, DAT_SIGNAL_POST, DAT_SIGNAL_POST)));
-  const kerbs = datKerbs(route, [...route.townSections, ...route.villageSidewalks], datRoadWidth);
+  const kerbs = yield* kerbSteps({ ...route, junctions }, [...route.townSections, ...route.villageSidewalks], datRoadWidth, pavement);
   const villageWalking = villageWalkingAreas(kerbs);
-  const branchRails = route.exploration ? datBranchRails(route, datRoadWidth, pavement) : [];
+  const branchRails = route.exploration ? yield* branchRailSteps(route, pavement) : [];
   const objects = [...scenery.filter(object => object.kind !== 'rail'
     || datSidewalkClear(pavement, object, DAT_RAIL_LENGTH, DAT_RAIL_WIDTH)),
-  ...routeSigns({ ...route, junctions }), ...lamps];
+  ...routeSigns({ ...route, junctions, pavement }, [...scenery, ...lamps]), ...lamps];
   junctions.forEach(junction => planDatWalkingPaths(route, junction, objects));
-  return { ...route, pavement, kerbs, junctions, villageWalking, branchRails, sceneryObjects: scenery, objects,
+  return { ...route, townSigns:objects.filter(o=>o.boundary!=null), pavement, kerbs, junctions, villageWalking, branchRails, sceneryObjects: scenery, objects,
     trafficPlan: seed ? datTrafficPlan(route, random) : [] };
 }
 
@@ -421,7 +527,7 @@ function defineRoute(spec, seed) {
   const bridges = bridgeStations.map(at => {
     return { ...datPoint(main, at), at, waterY: elevation(at) - 1.12 };
   });
-  const village = plains ? datPoint(main, placeNames ? 147 : main.length * .265) : null;
+  const village = plains && spec.biome !== 'coast' ? datPoint(main, placeNames ? 147 : main.length * .265) : null;
   const villageSidewalks = village ? (placeNames
     ? [{ from: 5, to: 143, village: true }]
     : [{ from: village.at - 23, to: village.at + 30, village: true }]) : [];
@@ -436,16 +542,23 @@ function defineRoute(spec, seed) {
     return poles;
   });
 
-  const leveeAt = plains && !placeNames ? main.length * .442 : null;
+  const leveeAt = plains && spec.biome !== 'coast' && !placeNames ? main.length * .442 : null;
   const envelope = (at, center, radius) => center === null ? 0 : Math.max(0, 1 - ((at - center) / radius) ** 2) ** 2;
   const baseHeightAt = (x, z) => elevation(locationOnPath(main, { x, z }).at);
   const heightAt = (x, z) => {
     if (pass) return passHeight(x, span);
+    if (!grades.length && leveeAt === null) return 0;
     const { at, distance } = locationOnPath(main, { x, z });
     const taper = Math.max(0, 1 - Math.max(0, distance - spec.width - .9) / 7);
     return elevation(at) + taper * 1.28 * envelope(at, leveeAt, 25);
   };
+  // A sheltered bay behind the beach. Roads spanning it keep the deck elevation.
+  const bay = spec.biome === 'coast' ? (x,z) => {
+    const shore = 35 + 8*Math.sin(x/37) + 5*Math.sin(x/19);
+    return Math.min(x-20,span-x-20,z-shore,208-z);
+  } : null;
   const terrainAt = (x, z) => {
+    if (bay && bay(x,z)>0) return -Math.min(2,bay(x,z)*.29);
     const ground = heightAt(x, z);
     for (const bridge of bridges) {
       const dx = x - bridge.x, dz = z - bridge.z;
@@ -472,7 +585,7 @@ function defineRoute(spec, seed) {
   };
   const ridges = spec.scenery === 'highlands' ? placeRidges(main, sideRoads, spec.width, jitter) : [];
   const route = { ...options, id, main, sideRoads, ridges, startAt: START, finishAt, metres: Math.round(metres), bounds,
-    heightAt, baseHeightAt, terrainAt, bridges, village, leveeAt, checkpoints, destinationAt, highwayEnd: destinationAt,
+    heightAt, baseHeightAt, terrainAt, bay, bridges, village, leveeAt, checkpoints, destinationAt, highwayEnd: destinationAt,
     townCrossings, townSections, placeNames, villageSidewalks, powerPoles };
   route.fields = fieldPlots(route, jitter).filter(field => bridges.every(bridge => {
     const along = (field.x - bridge.x) * Math.cos(bridge.angle) + (field.z - bridge.z) * Math.sin(bridge.angle);
@@ -483,11 +596,11 @@ function defineRoute(spec, seed) {
     route.ridges = ridges.map(ridge => ({ ...ridge, desert: true }));
     scenery = scenery.filter(item => item.kind !== 'terrace' && (item.kind !== 'tree' || item.seed % 3 === 0))
       .map(item => item.kind === 'tree' ? { ...item, cactus: true, label: 'xương rồng' } : item);
-  } else if (route.biome === 'steppe') {
+  } else if (route.biome === 'steppe' || route.biome === 'coast') {
     route.fields = [];
     scenery = scenery.filter(item => item.kind !== 'tree' || item.seed % 4 === 0);
   }
-  return decorateRoute(route, scenery, random, seed);
+  return finishSteps(decorateSteps(route, scenery, random, seed));
 }
 
 const DAT_SPECS = [
@@ -521,7 +634,12 @@ const DAT_SPECS = [
 ];
 export const DAT_ROUTES = DAT_SPECS.map(spec => defineRoute(spec));
 
-function connectRoutes(routes, seed, exploration = null) {
+function connectRoutes(...args) {
+  return finishSteps(connectSteps(...args));
+}
+
+// Both initial loads and incremental streaming consume the same seeded sequence.
+function* connectSteps(routes, seed, exploration = null) {
   const points = [], sectors = [], sideRoads = [], ridges = [], townCrossings = [], townSections = [], villageSidewalks = [];
   let { x, z } = exploration?.origin ?? { x: 0, z: 0 };
   const left = x - 45;
@@ -567,10 +685,15 @@ function connectRoutes(routes, seed, exploration = null) {
   const checkpoints = Array.from({ length: Math.ceil((finishAt - START) / CHECKPOINT_SPACING) }, (_, i) =>
     Math.min(finishAt, START + (i + 1) * CHECKPOINT_SPACING));
   let metres = 0;
+  const startPoint = pathPoint(main, START);
+  let previousHeight = baseHeightAt(startPoint.x, startPoint.z);
   for (let at = START; at < finishAt; at++) {
+    if ((at - START) % 64 === 0) yield;
     const next = Math.min(at + 1, finishAt);
-    const a = pathPoint(main, at), b = pathPoint(main, next);
-    metres += Math.hypot(next - at, baseHeightAt(b.x, b.z) - baseHeightAt(a.x, a.z));
+    const b = pathPoint(main, next);
+    const height = baseHeightAt(b.x, b.z);
+    metres += Math.hypot(next - at, height - previousHeight);
+    previousHeight = height;
   }
   const bounds = { left: Math.min(left, ...sectors.map(sector => sector.x + sector.route.bounds.left)),
     right: Math.max(x + 45, ...sectors.map(sector => sector.x + sector.route.bounds.right)),
@@ -591,25 +714,30 @@ function connectRoutes(routes, seed, exploration = null) {
       }
     }
   }
+  yield;
+  const clearance = Math.max(6, ...ridges.map(r => Math.max(r.radiusX, r.radiusZ) + 4));
+  const nearOuter = datPavementIndex({ sideRoads: outerRoads }, null, Math.max(32, clearance));
   const route = {
     id: 'lien-tuyen', title: 'Liên tuyến DAT', detail: 'Phố trung tâm → Cao nguyên → Đồng bằng → Phố ven sông.',
     main, sideRoads, sectors, sectorAt, heightAt, terrainAt, reliefAt, checkpoints, townCrossings, townSections, villageSidewalks,
-    ridges: ridges.filter(ridge => outerRoads.every(road =>
-      locationOnPath(road, ridge).distance > Math.max(ridge.radiusX, ridge.radiusZ) + road.width + 3)),
+    ridges: ridges.filter(ridge => !nearOuter(ridge, { margin: Math.max(ridge.radiusX, ridge.radiusZ) + 3 + 1e-9 })),
     startAt: START, finishAt, metres: Math.round(metres),
     bounds,
     ...(exploration && { id: 'kham-pha', title: 'Khám phá liên vùng',
       detail: exploration.regions ? exploration.regions.map(frontierName).join(' · ') : 'Lái qua phố, cao nguyên và đồng bằng. Các khu mới nối tiếp theo đường bạn chạy.',
       regions: exploration.regions, exploration: true, firstSector: exploration.firstSector, seed }),
   };
+  yield;
+
   const objects = sectors.flatMap(({ route: sector, x, z, next }) => sector.sceneryObjects.filter(object =>
     !next || object.kind !== 'rail' || object.at < sector.main.length - 27).map(object => ({
     ...object, x: object.x + x, z: object.z + z,
     footprint: { ...object.footprint, x: object.footprint.x + x, z: object.footprint.z + z },
-  }))).filter(object => outerRoads.every(road => locationOnPath(road, object).distance
-    > road.width + Math.hypot(object.footprint.halfLength, object.footprint.halfWidth)));
+  }))).filter(object => !nearOuter(object, { margin: Math.hypot(object.footprint.halfLength, object.footprint.halfWidth) + 1e-9 }));
   const roadsideRoads = [...ring.filter(road => road.rejoins !== undefined), ...labRoads];
+  const nearRoad = datPavementIndex(route, () => 13 - 5.8, 6);
   for (const road of roadsideRoads) {
+    yield;
     const section = sectorAt(road.at).route;
     if (section.scenery === 'highlands' || section.biome === 'steppe') continue;
     const random = datRandom(`dat-ring-houses:${seed}:${road.points[0].x.toFixed(1)}:${road.points[0].z.toFixed(1)}`);
@@ -617,9 +745,8 @@ function connectRoutes(routes, seed, exploration = null) {
     for (let at = 24; at < road.length - 18; at += city ? 26 : 43) {
       for (const side of [-1, 1]) {
         const point = datPoint(road, at + random() * 7, side * (10 + random() * 2));
-        if (locationOnPath(main, point).distance < 13
-          || sideRoads.some(other => locationOnPath(other, point).distance < other.width + 5.8)
-          || objects.some(object => Math.hypot(object.x - point.x, object.z - point.z) < 10)) continue;
+        if (nearRoad(point, { margin: 5.8 })
+          || objects.some(object => Math.abs(object.x - point.x) < 10 && Math.hypot(object.x - point.x, object.z - point.z) < 10)) continue;
         const angle = point.angle + (side > 0 ? Math.PI : 0);
         objects.push(solid('building', 'nhà', { ...point, angle }, DAT_BUILDING_WIDTH, DAT_BUILDING_DEPTH,
           { height: city ? 5.6 + random() * 4.4 : 3.1 + random(), city, index: Math.floor(random() * 24) }));
@@ -627,7 +754,21 @@ function connectRoutes(routes, seed, exploration = null) {
     }
   }
   if (links.length) objects.push(...frontierScenery(links, seed, datPavementIndex(route, datRoadWidth), route.regions));
-  return decorateRoute(route, objects, datRandom(`dat-v1:${seed ?? 'template'}:junctions`), seed);
+  const shores = sectors.filter(s=>s.route.bay);
+  if (shores.length) {
+    route.inBay = p => shores.some(s=>s.route.bay(p.x-s.x,p.z-s.z)>2);
+    for (let i=objects.length-1;i>=0;i--) if (route.inBay(objects[i])) objects.splice(i,1);
+  }
+  yield;
+  const world = yield* decorateSteps(route, objects, datRandom(`dat-v1:${seed ?? 'template'}:junctions`), seed);
+  if (exploration) {
+    yield;
+    world.places = servicePoints(world, datRoadWidth);
+    yield;
+    openDriveways(world);
+    fillCityFrontage(world);
+  }
+  return world;
 }
 
 export const DAT_LONG_ROUTE = connectRoutes(DAT_ROUTES);
@@ -673,7 +814,7 @@ const EXPLORATION_LOOKAHEAD = 220;
 function explorationSector(seed, index, regions) {
   const random = datRandom(`dat-explore-v3:${seed}:${index}`);
   const selected = regions?.[index % regions.length];
-  const template = selected ? { city: 0, highlands: 1, desert: 1, plains: 2, steppe: 2 }[selected]
+  const template = selected ? { city: 0, highlands: 1, desert: 1, plains: 2, steppe: 2, coast: 2, industry: 0 }[selected]
     : explorationRegion(seed, index);
   // Keep the seeded road profile stable across upgrades and vary its landscape.
   const base = DAT_SPECS[template];
@@ -689,16 +830,28 @@ function explorationSector(seed, index, regions) {
   const stationScale = length / DAT_ROUTES[template].main.length;
   return defineRoute({ ...spec, generated: true, wideRoad: true, width: 4.8, radius, vertices,
     highwayAt: spec.highwayAt === undefined ? undefined : spec.highwayAt * stationScale,
-    grades: spec.grades.map(([from, to, peak]) => [from * stationScale, to * stationScale, peak * (.85 + random() * .3)]),
+    grades: biome === 'coast' ? [] : spec.grades.map(([from, to, peak]) => [from * stationScale, to * stationScale, peak * (.85 + random() * .3)]),
     branches: explorationBranches(random, spec.scenery, length),
   }, `${seed}:${index}`);
 }
 
-export function generateDatExploration(seed, selection = []) {
+export function generateDatExploration(seed, selection = [], { firstSector = 0, origin } = {}) {
   const valid = [...new Set(selection.filter(id => DAT_REGIONS.includes(id)))];
   const regions = valid.length ? valid : undefined;
-  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, index) => explorationSector(seed, index, regions));
-  return connectRoutes(sectors, seed, { firstSector: 0, regions });
+  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, index) => explorationSector(seed, firstSector + index, regions));
+  return connectRoutes(sectors, seed, { firstSector, origin, regions });
+}
+
+export function resumeExploration(saved, vehicle) {
+  const world = generateDatExploration(saved.seed, saved.regions, saved);
+  const run = newDatRun(world, vehicle);
+  Object.assign(run.car, { x:saved.x, z:saved.z, yaw:saved.yaw });
+  run.car.energy = saved.energy ?? 100;
+  run.car.damage = saved.damage ?? 0;
+  run.progress = locationOnPath(world.main, saved).at;
+  run.car.datTraffic = newDatTraffic(world, run.progress, quietDatTraffic(datHour(run.car)));
+  streamFrontier(run);
+  return run;
 }
 
 // Keep speculative geometry out of checkpoints and release it with the run.
@@ -740,7 +893,15 @@ function buildWindowStep(run, pending) {
     origin.x -= end.x;
     origin.z -= end.z;
   }
-  pending.next = connectRoutes(sectors, run.route.seed, { firstSector, origin, regions: run.route.regions });
+  pending.steps ??= connectSteps(sectors, run.route.seed, { firstSector, origin, regions: run.route.regions });
+  const until = performance.now() + 4;
+  do {
+    const step = pending.steps.next();
+    if (step.done) {
+      pending.next = step.value;
+      break;
+    }
+  } while (performance.now() < until);
 }
 
 export function prepareDatAhead(run) {
@@ -753,6 +914,7 @@ export function prepareDatAhead(run) {
   }
   const pending = nextWindow(run, direction);
   if (!pending.next) buildWindowStep(run, pending);
+  return !pending.next;
 }
 
 function frontierScenery(roads, seed, pavement, regions) {
@@ -763,7 +925,7 @@ function frontierScenery(roads, seed, pavement, regions) {
       const point = datPoint(road, at, (random() < .5 ? -1 : 1) * (12 + random() * 6));
       const biome = frontierBiome(seed, point.x, point.z, regions);
       if (!biome || pavement(point, { margin: 6 })) continue;
-      const city = biome === 'city';
+      const city = biome === 'city' || biome === 'industry';
       if (city || (biome === 'plains' && random() < .55)) {
         objects.push(solid('building', 'nhà', point, DAT_BUILDING_WIDTH, DAT_BUILDING_DEPTH,
           { city, height: city ? 6 + random() * 13 : 3.5, index: Math.floor(random() * 24) }));
@@ -782,7 +944,10 @@ function frontierScenery(roads, seed, pavement, regions) {
 function streamFrontier(run) {
   const { car, route } = run;
   const center = frontierCenter(car, route.frontier);
-  if (center === (route.frontier ?? null)) return;
+  if (center === (route.frontier ?? null)) {
+    if (!center && car.blockCars?.length) car.blockCars = [];
+    return;
+  }
   const core = route.corridor ?? route;
   if (!center) {
     run.route = { ...core, exploration: route.exploration };
@@ -797,8 +962,11 @@ function streamFrontier(run) {
     const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
       && !local.pavement(rail, { margin: .14 }));
     local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
+    local.places = servicePoints(local, datRoadWidth);
+    openDriveways(local);
     run.route = local;
   }
+  car.blockCars = blockCars(run.route,car.blockCars);
   car.examBounds = run.route.bounds;
 }
 
@@ -942,11 +1110,12 @@ export function newDatRun(route, vehicle, saved) {
     id: 'chay-dat', title: route.title, lines: [], heightAt: route.heightAt,
     start: { ...start, yaw: -start.angle - Math.PI / 2 },
   }, route.bounds, vehicle);
+  if (route.exploration) Object.assign(car, {energy:100,damage:0});
   car.datClock = saved?.seconds ?? 0;
   car.datStartedAt = saved?.started_at ? Date.parse(saved.started_at) : Date.now();
   car.datTraffic = newDatTraffic(route, progress, quietDatTraffic(datHour(car)));
   car.datWalkers = datWalkers(route);
-  return { id: saved?.id ?? (route.delivery ? newDeliveryId() : route.seed ?? crypto.randomUUID()), route, car, checkpoint, progress, elapsed: saved?.seconds ?? 0,
+  return { id: saved?.id ?? (route.delivery ? newDeliveryId() : route.seed ?? newId()), route, car, checkpoint, progress, elapsed: saved?.seconds ?? 0,
     savedMilestone: saved?.milestone ?? 0, pedalPressure: { throttle: 0, brake: 0 }, completed: false,
     ...(route.exploration && { distanceDriven: 0 }),
     ...(route.delivery && { delivery: { phase: 'drive', reversedIn: false, line: false, contact: false } }) };
@@ -965,6 +1134,19 @@ function railsByCar(rails, car) {
   return items;
 }
 
+// Passengers follow an authoritative pose without simulating a second driver.
+export function followRide(run,s){
+  const car=run.car;
+  Object.assign(car,{x:s.x,z:s.z,speed:s.speed,yaw:s.yaw,steer:s.steer,datClock:s.clock});
+  car.travel+=s.speed*.05;
+  streamExploration(run);
+  streamFrontier(run);
+  car.datTraffic.length=0;
+  car.datWalkers.clear();
+  if(car.blockCars?.length)car.blockCars=[];
+  run.progress=locationOnPath(run.route.main,car).at;
+}
+
 export function advanceDat(run, input, dt) {
   if (run.completed) return;
   if ((run.route.exploration || run.route.continuous) && run.route.sectors) {
@@ -977,22 +1159,46 @@ export function advanceDat(run, input, dt) {
     if (car.notice === run.trafficNotice.text) car.notice = '';
     run.trafficNotice = null;
   }
+  if (!car.onFoot && car.datClock < run.walkerBrakeUntil && car.gear === run.walkerBrakeGear) {
+    input = {...input, throttle:false, brake:true};
+  }
   const before = locationOnPath(route.main, car);
-  advanceDatTraffic(route, car, before.at, dt);
+  if (run.online) {
+    if(car.datTraffic.length) car.datTraffic=[];
+    if(car.blockCars?.length) car.blockCars=[];
+    car.datWalkers.clear();
+  } else advanceDatTraffic(route, car, before.at, dt);
+  if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
+  const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
+  if (car.onFoot) {
+    if(flooded&&car.onFoot.bike)car.onFoot.bike.speed*=Math.exp(-.7*dt);
+    if (car.onFoot.bike) cycle(route,car,input,dt);
+    else walk(route,car,input,dt);
+    return;
+  }
   const onRoad = before.distance < datRoadWidth(route, before.at) + 0.15;
   const inDeliveryApron = route.delivery && car.x >= DELIVERY_APRON.left && car.x <= DELIVERY_APRON.right
     && car.z >= DELIVERY_APRON.top && car.z <= DELIVERY_APRON.bottom;
   const surface = inDeliveryApron || onRoad || route.pavement?.(car, { surface: 'paved' }) ? 'paved'
     : route.pavement?.(car, { surface: 'trail' }) ? 'trail' : 'grass';
   run.surface = surface;
-  const grip = datGrip(surface, input.weather, car.vehicle);
-  let speedLimit = onRoad ? datMainSpeedLimit(route, before.at) : 50;
+  const wet=input.weather==='rain'?1:0;
+  car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
+  const grip = datGrip(surface, input.weather, car.vehicle, car, dt);
+  car.roadSurface = surface;
+  let speedLimit = onRoad ? postedSpeedLimit(route,before.at,car.yaw) : 50;
   if (route.delivery) {
     if (onRoad) speedLimit = 44;
     else if (route.sideRoads.some(branch => locationOnPath(branch, car).distance <= branch.width)) speedLimit = 27;
     else if (inDeliveryApron) speedLimit = 10;
   }
-  const limit = speedLimit / 3.6;
+  car.roadLimit = speedLimit;
+  // A posted limit informs the player. Only training runs enforce it.
+  const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
+  if (car.energy === 0 || car.damage >= 100) {
+    car.engineOn = false;
+    input = { ...input, throttle:false, brake:true };
+  }
   const previous = { x: car.x, z: car.z, yaw: car.yaw, travel: car.travel, reversed: car.reversed };
   const speedBefore = car.speed;
   const stalls = car.stalls;
@@ -1005,16 +1211,14 @@ export function advanceDat(run, input, dt) {
   const pressingGas = input.throttle && !input.brake && car.engineOn && !car.handbrake && !['N', 'P'].includes(car.gear);
   pedalPressure.throttle = moveTowards(pedalPressure.throttle, Number(Boolean(pressingGas)), dt * (pressingGas ? 1.4 : 4));
   pedalPressure.brake = moveTowards(pedalPressure.brake, Number(Boolean(input.brake)), dt * (input.brake ? 2.4 : 6));
-  const capForwardSpeed = !route.delivery || speedLimit === 50;
+  const capForwardSpeed = !route.exploration && (!route.delivery || speedLimit === 50);
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
-    driveSpeed: limit, datGrip: grip,
-    ...(input.progressiveSteering && {
-      steeringResponse: .72,
-      steeringAngleScale: Math.min(1, 6.5 / Math.max(1, Math.abs(car.speed))),
-    }),
+    driveSpeed: limit, datGrip: grip, openRoad: !!route.exploration,
   }, dt);
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
+  if(flooded)car.speed*=Math.exp(-.55*dt);
+  maintain(car,surface,input.weather,dt,input.brake||input.handbrake||input.pedalPressure?.brake>0);
   updateDatBody(car, grip, speedBefore, dt);
   if (run.recoil) {
     const { x, z, speed } = run.recoil;
@@ -1024,7 +1228,7 @@ export function advanceDat(run, input, dt) {
     if (!run.recoil.speed) run.recoil = null;
   }
   if (car.stalls > stalls) car.notice = 'Chết máy. Về N, giữ phanh và đạp hết côn để nổ máy lại.';
-  if (car.started) run.elapsed += dt;
+  if (car.started && !route.exploration) run.elapsed += dt;
   if (car.x !== previous.x || car.z !== previous.z) {
     const { halfWidth, front, rear } = car.vehicle.body;
     const reach = Math.max(Math.abs(front), rear) + 16;
@@ -1042,43 +1246,70 @@ export function advanceDat(run, input, dt) {
     const blocksObject = object => Math.abs(object.x - car.x) <= reach
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
-    const obstacle = route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    let obstacle = car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    if (!obstacle && route.places) {
+      for (const place of route.places) {
+        if (!place.obstacles || Math.abs(place.x-car.x)>reach) continue;
+        obstacle=place.obstacles.find(blocksObject);
+        if (obstacle) break;
+      }
+    }
     let traffic;
     let normal;
-    for (const bot of car.datTraffic) {
+    const vehicles = car.blockCars?.length ? car.datTraffic.concat(car.blockCars) : car.datTraffic;
+    for (const bot of vehicles) {
       normal = blocking(bot.footprint);
       if (normal) {
         traffic = bot;
         break;
       }
     }
+    let walkerNormal;
     const pedestrian = car.datTraffic.find(bot => blocking(bot.crash?.riderFootprint))?.crash
       ?? [...car.datWalkers.values()].find(({ pose }) => {
         if (!pose || Math.abs(pose.x - car.x) > 6 || Math.abs(pose.z - car.z) > 6) return false;
-        return blocking(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48));
+        walkerNormal = blocking(walkerFootprint(pose));
+        return walkerNormal;
       });
-    if (hitRidge || obstacle || traffic || pedestrian) {
+    const water = route.inBay?.(car) && !route.pavement(car,{margin:.35}) &&
+      !(route.inBay(previous) && !route.pavement(previous,{margin:.35}));
+    if (water || hitRidge || obstacle || traffic || pedestrian) {
       if (run.delivery) run.delivery.contact = true;
-      const fixed = obstacle || hitRidge;
-      const contact = obstacle ?? (hitRidge ? 'mountain' : traffic ?? pedestrian);
-      const notice = obstacle ? `Xe chạm ${obstacle.name}. Lùi lại hoặc đổi hướng.`
+      const fixed = obstacle || hitRidge || water;
+      const contact = water ? 'water' : obstacle ?? (hitRidge ? 'mountain' : traffic ?? pedestrian);
+      const notice = water ? 'Xe chạm bờ nước. Hãy quay lại đường.' : obstacle ? `Xe chạm ${obstacle.name}. Lùi lại hoặc đổi hướng.`
         : hitRidge ? MOUNTAIN_STOP : traffic ? trafficImpactNotice(traffic.vehicle)
           : 'Dừng xe và nhường đường cho người đi bộ.';
       run.recoil = null;
-      let slide = traffic && !fixed && !pedestrian && datGlancingMotion(previous, car, normal);
+      const solidNormal = obstacle && !water && !hitRidge && blocking(obstacle.footprint);
+      const contactNormal = fixed ? solidNormal : normal ?? walkerNormal;
+      let slide = contactNormal && !pedestrian && datGlancingMotion(previous, car, contactNormal);
       if (slide) {
         const candidate = carFootprint({ ...slide, vehicle: car.vehicle });
         const blocksSlide = other => other && blockingFootprintContact(previousFootprint, candidate, other);
-        if (car.datTraffic.some(bot => blocksSlide(bot.footprint) || blocksSlide(bot.crash?.riderFootprint))
+        if (vehicles.some(bot => blocksSlide(bot.footprint) || blocksSlide(bot.crash?.riderFootprint))
+          || car.streetEvents?.some(e=>blocksSlide(e.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))
+          || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
           || rails.some(object => blocksSlide(object.footprint))
           || [...car.datWalkers.values()].some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
             && blocksSlide(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48)))) slide = null;
       }
       let rebound = 0;
-      if (run.blockedBy !== contact) {
-        if (traffic && !fixed) {
+      if (run.blockedBy !== contact && !(walkerNormal && pedestrian.reaction && !fixed && !traffic)) {
+        if (walkerNormal && !fixed && !traffic && !pedestrian.reaction) {
+          const closing = Math.max(0, ((car.x-previous.x)*walkerNormal.x +
+            (car.z-previous.z)*walkerNormal.z) / dt);
+          bumpWalker(pedestrian, walkerNormal, closing);
+          car.impact = {kind:'collision', strength: Math.min(.7, .06 + closing / 16)};
+          run.trafficNotice = {text:notice, until:car.datClock + 2.4};
+          run.walkerBrakeGear = car.gear;
+          run.walkerBrakeUntil = car.datClock + .7;
+          // Keep rolling briefly under braking, never faster than the separating walker.
+          rebound = Math.sign(car.speed) * Math.min(2.8, closing * .32);
+        } else if (traffic && !fixed) {
           const closing = trafficImpactSpeed(traffic, normal, (car.x - previous.x) / dt, (car.z - previous.z) / dt);
+          if (route.exploration) impactDamage(car,closing);
           car.impact = { kind: 'collision', strength: .18 + Math.min(.82, closing / 9) };
           run.trafficNotice = { text: notice, until: car.datClock + .9 };
           traffic.yieldUntil = car.datClock + 1.45;
@@ -1087,11 +1318,18 @@ export function advanceDat(run, input, dt) {
           if (!slide && closing > 1.25 && Math.abs(car.speed) > 1.25) {
             rebound = -Math.sign(car.speed) * Math.min(1.15, Math.abs(car.speed) * .13, closing * .13);
           }
-        } else car.impact = { kind: 'collision' };
+        } else {
+          const closing = solidNormal ? Math.max(0, ((car.x-previous.x)*solidNormal.x +
+            (car.z-previous.z)*solidNormal.z) / dt) : Math.abs(speedBefore);
+          if (route.exploration) impactDamage(car,closing);
+          car.impact = { kind: 'collision', strength: Math.min(1, .08 + closing / 10) };
+        }
+        suspensionImpulse(car, car.impact.strength, contactNormal);
       }
+      car.lateralAcceleration = 0;
       run.blockedBy = contact;
       if (slide && (route.continuous || route.exploration)) run.distanceDriven += Math.abs(slide.travel - previous.travel);
-      Object.assign(car, previous, slide ?? { speed: rebound }, { notice });
+      Object.assign(car, previous, slide || { speed: rebound }, { notice });
       return;
     }
     if (run.blockedBy && car.notice !== run.trafficNotice?.text
@@ -1103,14 +1341,15 @@ export function advanceDat(run, input, dt) {
     }, priorBot.footprint);
     if (!stillNear) run.blockedBy = null;
     const wheels = car.vehicle.tires.map(tire => worldPoint(car, tire.x, tire.z));
-    const touchingKerb = route.kerbs.some(({ footprint: kerb }) =>
-      Math.abs(car.x - kerb.x) < 5 && Math.abs(car.z - kerb.z) < 5 && wheels.some(wheel => {
+    const touchingKerb = route.kerbs.some(({ footprint: kerb, lowered }) =>
+      !lowered && Math.abs(car.x - kerb.x) < 5 && Math.abs(car.z - kerb.z) < 5 && wheels.some(wheel => {
         const dx = wheel.x - kerb.x, dz = wheel.z - kerb.z;
         return Math.abs(dx * kerb.cos + dz * kerb.sin) <= kerb.halfLength + .1
           && Math.abs(-dx * kerb.sin + dz * kerb.cos) <= kerb.halfWidth + .08;
       }));
     if (touchingKerb && !run.touchingKerb && car.datClock >= (run.nextKerbImpact ?? 0)) {
-      car.impact = { kind: 'kerb' };
+      car.impact = { kind: 'kerb', strength: Math.min(.55, Math.abs(car.speed) / 18) };
+      suspensionImpulse(car,car.impact.strength);
       car.speed *= .78;
       run.nextKerbImpact = car.datClock + .32;
       if (!car.notice) car.notice = KERB_NOTICE;
@@ -1121,6 +1360,10 @@ export function advanceDat(run, input, dt) {
   const after = locationOnPath(route.main, car);
   if (route.continuous || route.exploration) run.distanceDriven += Math.abs(car.travel - previous.travel);
   if (route.exploration) {
+    if (car.energy !== undefined && car.travel !== previous.travel) {
+      consumeEnergy(car, Math.abs(car.travel-previous.travel),
+        route.heightAt(car.x,car.z)-route.heightAt(previous.x,previous.z));
+    }
     run.progress = after.at;
     return;
   }

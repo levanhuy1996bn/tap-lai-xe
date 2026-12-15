@@ -1,3 +1,4 @@
+import { stripeMaterial } from './vehicle-stripe.js';
 import React, { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedPart } from './rounded-part.jsx';
@@ -27,8 +28,8 @@ reflections.magFilter = THREE.LinearFilter;
 reflections.minFilter = THREE.LinearFilter;
 reflections.needsUpdate = true;
 
-function Finish({ color, glass = false }) {
-  return <meshPhysicalMaterial color={color} envMap={reflections} envMapIntensity={glass ? .80 : 1.1}
+function Finish({ color, stripe, glass = false }) {
+  return <meshPhysicalMaterial {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? .80 : 1.1}
     metalness={glass ? .21 : .37} roughness={glass ? .17 : .29} clearcoat={.87} clearcoatRoughness={.20}
     side={THREE.DoubleSide} />;
 }
@@ -318,9 +319,9 @@ function XforceWheels({ vehicle, frontWheels, spinningWheels }) {
         <mesh geometry={tire} rotation-z={Math.PI/2} castShadow><meshStandardMaterial color="#191b1e" roughness={.96} /></mesh>
         <group rotation-y={side*Math.PI/2} position={[side*.119,0,0]}>
           <mesh><circleGeometry args={[.231,36]} /><meshStandardMaterial color="#242a30" roughness={.59} /></mesh>
-          <mesh position-z={.006}><ringGeometry args={[.215,.229,36]} /><meshStandardMaterial color="#86919b" metalness={.60} roughness={.28} /></mesh>
+          <mesh position-z={.006}><ringGeometry args={[.215,.229,36]} /><meshStandardMaterial color={vehicle.rim??'#86919b'} metalness={.60} roughness={.28} /></mesh>
           {[0,1,2,3,4].map(index => <mesh key={index} geometry={spoke} position-z={.005} rotation-z={index*Math.PI*.4}>
-            <meshStandardMaterial color="#c3cdd4" metalness={.60} roughness={.31} envMap={reflections} />
+            <meshStandardMaterial color={vehicle.rim??'#c3cdd4'} metalness={.60} roughness={.31} envMap={reflections} />
           </mesh>)}
           <mesh position-z={.020}><circleGeometry args={[.046,20]} /><meshStandardMaterial color="#555e66" metalness={.55} /></mesh>
           <MitsubishiEmblem position={[0,0,.022]} scale={.40} />
@@ -337,7 +338,7 @@ export const XforceExterior = memo(function XforceExterior({ vehicle, frontWheel
   const windows = useMemo(buildCabin, []);
   useEffect(() => () => { shell.dispose(); windows.dispose(); }, [shell, windows]);
   return <group>
-    <mesh geometry={shell} castShadow><Finish color={paint} /></mesh>
+    <mesh name="body-shell" geometry={shell} castShadow><Finish key={vehicle.stripe} stripe={vehicle.stripe} color={paint} /></mesh>
     <mesh geometry={windows} castShadow><Finish color={roof} /></mesh>
     <Windows />
     <RoundedPart position={[0,1.553,.559]} size={[1.264,.059,.422]} radius={.027}

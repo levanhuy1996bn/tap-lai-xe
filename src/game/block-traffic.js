@@ -1,0 +1,135 @@
+import { datPoint, datRandom } from '../dat-geometry.js';
+import { DAT_CARS } from '../dat-vehicle-types.js';
+import { carFootprint, rectangleFootprint, overlapsFootprint, moveTowards, blockingFootprintContact } from '../driving.js';
+import { advanceTrafficRecoil } from '../dat-impact.js';
+import { locationOnPath, pathPoint } from '../exam-layout.js';
+
+// Traverse each complete grid cell clockwise. The turn starts and ends
+// on the offset lane, not at the centre of the junction.
+export function blockLane(roads) {
+  const points = [];
+  const append = ({x,z}) => {
+    const prev = points.at(-1);
+    const step = prev ? Math.hypot(prev.x-x,prev.z-z) : 0;
+    if (!prev || step>.0001) points.push({x,z,at:(prev?.at ?? 0)+step});
+  };
+  for (let i=0;i<4;i++) {
+    const road=roads[i], reverse=i>=2;
+    const lane = s=>datPoint(road,reverse ? road.length-s : s,reverse ? -1.55 : 1.55);
+    const end=lane(road.length-7);
+    const next=roads[(i+1)%4];
+    const start=i===1 || i===2 ? datPoint(next,next.length-7,-1.55) : datPoint(next,7,1.55);
+    append(lane(7));
+    for(let s=11;s<road.length-7;s+=4) append(lane(s));
+    append(end);
+    const control={x:i%2 ? end.x : start.x,z:i%2 ? start.z : end.z};
+    for(let k=1;k<=12;k++) {
+      const t=k/12, r=1-t;
+      append({x:end.x*r*r+2*control.x*r*t+start.x*t*t,z:end.z*r*r+2*control.z*r*t+start.z*t*t});
+    }
+  }
+  return {points,length:points.at(-1).at};
+}
+
+const fleet=DAT_CARS.filter(v=>!v.existing && v.wheelbase<3);
+export function blockCars(route, previous=[]) {
+  if (!route.frontier) return [];
+  const edges=new Map(route.sideRoads.filter(r=>r.worldId).map(r=>[r.worldId,r]));
+  const known=new Map(previous.map(b=>[b.id,b]));
+  const cars=[];
+  for (const [key,top] of edges) {
+    if (!/^-?\d+\/-?\d+\/x$/.test(key)) continue;
+    const [i,j]=key.split('/').map(Number);
+    const roads=[top,edges.get(`${i+1}/${j}/z`),edges.get(`${i}/${j+1}/x`),edges.get(`${i}/${j}/z`)];
+    if (!roads.every(Boolean)) continue;
+    if (known.has(key)) { cars.push(known.get(key)); continue; }
+    const road=blockLane(roads);
+    const random=datRandom(route.seed+'/block/'+key);
+    cars.push({id:key,road,at:random()*road.length,speed:0,travel:0,visible:false,
+      vehicle:fleet[Math.floor(random()*fleet.length)],direction:1,cruising:7+random()*3});
+  }
+  return cars;
+}
+
+// Brake along the curved lane, leaving room for both vehicles at rest.
+export function followingLimit(bot, player, wet) {
+  const { road, at } = bot;
+  const decel = wet ? 2.8 : 4;
+  const horizon = 10 + bot.speed * .7 + bot.speed ** 2 / (2 * decel);
+  for (let d=0;d<=horizon;d+=2) {
+    const sample=pathPoint(road,(at+d)%road.length);
+    if (Math.hypot(player.x-sample.x,player.z-sample.z) > 2.15) continue;
+    return Math.sqrt(2 * decel * Math.max(0,d-6-bot.speed*.5));
+  }
+  return Infinity;
+}
+
+export function advanceBlockCars(route,car,dt,quiet) {
+  if (!car.blockCars?.length) return;
+  const player=carFootprint(car);
+  const walkers=car.onFoot ? [car.onFoot] : [];
+  for(const {pose} of car.datWalkers.values()){
+    if(pose)walkers.push({...pose,footprint:rectangleFootprint(pose.x,pose.z,pose.angle,.55,.55)});
+  }
+  for(const event of car.streetEvents??[])if(event.footprint)walkers.push(event);
+  const traffic=[...car.datTraffic,...car.blockCars];
+  for(const bot of car.blockCars) {
+    if (car.trafficQuality==='off') {
+      bot.visible=false;
+      bot.footprint=null;
+      bot.bump=bot.recoil=null;
+      continue;
+    }
+    if (bot.bump && (bot.bump.remaining-=dt)<=0) bot.bump=null;
+    if (bot.recoil) {
+      if (!advanceTrafficRecoil(route,bot,car,dt)) {
+        bot.recoil=null;
+        bot.at=locationOnPath(bot.road,bot).at;
+      }
+      continue;
+    }
+    const {road,at}=bot;
+    const here=pathPoint(road,at);
+    const ahead=pathPoint(road,(at+11)%road.length);
+    const turn=Math.sin(ahead.angle-here.angle)>.28;
+    const slow=quiet || ['fog','rain','snow'].includes(car.drivingWeather);
+    const near=Math.hypot(here.x-car.x,here.z-car.z)<38;
+    if (!bot.visible && Math.hypot(here.x-car.x,here.z-car.z)<24) continue;
+    let limit=near ? followingLimit(bot,car,slow) : Infinity;
+    // Only sample the curved route for nearby road users. At a conflict
+    // the main road has priority, then the vehicle closer to the crossing.
+    const nearby=[];
+    for(const other of traffic){
+      if(other===bot || !other.footprint || Math.abs(other.x-here.x)>35 || Math.abs(other.z-here.z)>35)continue;
+      nearby.push(other);
+      const dx=other.x-here.x, dz=other.z-here.z;
+      const forward=dx*Math.cos(here.angle)+dz*Math.sin(here.angle);
+      if(forward<=0)continue;
+      const same=Math.cos(other.yaw+here.angle+Math.PI/2)>.7;
+      const approaching=dx*Math.sin(other.yaw)+dz*Math.cos(other.yaw);
+      if(!same && other.road && (approaching>forward || (approaching===forward && bot.id<other.id)))continue;
+      limit=Math.min(limit,followingLimit(bot,other,slow));
+    }
+    for(const person of walkers){
+      if(Math.abs(person.x-here.x)>32 || Math.abs(person.z-here.z)>32)continue;
+      nearby.push(person);
+      limit=Math.min(limit,followingLimit(bot,person,slow));
+    }
+    const target=bot.yieldUntil>car.datClock ? 0 : Math.min(limit,turn ? 4 : bot.cruising*(slow ? .72 : 1));
+    bot.braking=target<bot.speed-.1 || target===0;
+    bot.speed=moveTowards(bot.speed,target,dt*(target>bot.speed?2:5));
+    const step=bot.speed*dt;
+    const next=(at+step)%road.length;
+    const pose=pathPoint(road,next);
+    pose.yaw=-pose.angle-Math.PI/2;
+    const footprint=carFootprint({...pose,vehicle:bot.vehicle});
+    const blocks=other=>bot.footprint ? blockingFootprintContact(bot.footprint,footprint,other) : overlapsFootprint(footprint,other);
+    if ((near && blocks(player)) || nearby.some(o=>blocks(o.footprint))) {
+      bot.braking=true;
+      if(!bot.footprint)bot.visible=false;
+      bot.speed=0;
+      continue;
+    }
+    Object.assign(bot,pose,{at:next,travel:bot.travel+step,footprint,visible:true,indicator:turn?1:0});
+  }
+}

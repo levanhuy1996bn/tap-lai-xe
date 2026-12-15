@@ -114,3 +114,85 @@ export function advanceCrashedTraffic(route, bot, car, dt) {
     bot.footprint = null;
   }
 }
+
+// Game response in metres and seconds. Only the closing component transfers
+// motion. A grazing contact should not launch a walker at the car's speed.
+export const walkerFootprint = p => rectangleFootprint(p.x, p.z, p.angle, .48, .48);
+
+export function bumpWalker(walker, normal, closing) {
+  if (walker.reaction) return;
+  const speed = Math.min(4.6, .45 + closing * .55);
+  walker.reaction = {
+    origin: {...walker.pose}, age: 0, normal, lean: 0,
+    severity: Math.min(1, closing / 7), pause: .45 + Math.min(1.8, closing * .19),
+  };
+  walker.pose = {...walker.pose, vx: normal.x * speed, vz: normal.z * speed};
+  walker.moving = false;
+}
+
+export function advanceWalkerReaction(route, car, walker, vehicles, dt, nextPoint) {
+  const {pose, reaction: hit} = walker;
+  hit.age += dt;
+  const rise = Math.min(.68, hit.pause * .46);
+  const unwind = Math.max(0, Math.min(1, (hit.pause - hit.age) / rise));
+  const fall = Math.min(1, hit.age / (.16 + .23 * hit.severity));
+  const tilt = Math.min(1.32, .14 + hit.severity * 1.39);
+  hit.lean = tilt * Math.sin(fall * Math.PI / 2) * unwind * unwind * (3 - 2 * unwind);
+  hit.brace = Math.min(1, hit.lean) * (1 - .52 * fall ** 3);
+  if (hit.age < hit.pause && !pose.vx && !pose.vz) return;
+
+  const blockers = [carFootprint(car)];
+  const add = box => {
+    if (box && Math.abs(box.x-pose.x) < 12 && Math.abs(box.z-pose.z) < 12) blockers.push(box);
+  };
+  for (const o of route.objects) add(o.footprint);
+  for (const rail of route.branchRails) add(rail.footprint);
+  for (const place of route.places ?? []) place.obstacles?.forEach(add);
+  for (const bot of vehicles) {
+    add(bot.footprint);
+    add(bot.crash?.riderFootprint);
+  }
+  for (const other of car.datWalkers.values()) {
+    if (other !== walker && other.pose) add(walkerFootprint(other.pose));
+  }
+  if (hit.age < hit.pause) {
+    advanceSlide(pose, dt, 5.8, walkerFootprint, route, blockers);
+    return;
+  }
+
+  // Rejoin the frozen path gradually. If a vehicle occupies the original
+  // point, try a later point on the same crossing instead of teleporting.
+  const {person} = walker;
+  const before = walkerFootprint(pose);
+  for (const ahead of [0, .8, 1.6, 2.4, 3.2, 4]) {
+    const target = ahead ? nextPoint(ahead) : hit.origin;
+    if (!target) continue;
+    const destination = walkerFootprint(target);
+    if (blockers.some(box => blockingFootprintContact(before, destination, box))) continue;
+    const dx = target.x-pose.x, dz = target.z-pose.z;
+    const distance = Math.hypot(dx,dz);
+    const step = Math.min(distance, dt * 1.1);
+    const scale = distance ? step / distance : 0;
+    const next = {...pose, x:pose.x+dx*scale, z:pose.z+dz*scale,
+      angle: distance > step ? Math.atan2(dz,dx) : target.angle};
+    const after = walkerFootprint(next);
+    if (blockers.some(box => blockingFootprintContact(before, after, box))) {
+      // Follow the edge of the stopped car until the direct route clears.
+      next.x = pose.x + Math.cos(target.angle)*step;
+      next.z = pose.z + Math.sin(target.angle)*step;
+      next.angle = target.angle;
+      if (distance <= step || blockers.some(box => blockingFootprintContact(before, walkerFootprint(next), box))) continue;
+    }
+    if (Math.hypot(next.x-hit.origin.x, next.z-hit.origin.z) > 4.5) continue;
+    walker.pose = next;
+    walker.distance += step;
+    walker.moving = step > 0;
+    if (distance <= step) {
+      if (person.cross) walker.crossing += ahead/1.55;
+      else walker.clock += ahead/1.13;
+      walker.reaction = null;
+      walker.pose = target;
+    }
+    return;
+  }
+}

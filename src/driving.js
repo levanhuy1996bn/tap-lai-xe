@@ -1,8 +1,10 @@
+import {brakeDemand,manualTop,roadBrakes,roadGear} from './game/drivetrain.js';
+import {cornerForce, roadDrag, roadSteering} from './dat-physics.js';
 import { courseForVehicle, DEFAULT_COURSE, LINE_WIDTH, roadHeight } from './courses.js';
 import { parkingVolumesFor } from './course-sensors.js';
 import { assessStop, newStopAssessment } from './stop-assessment.js';
 import { DEFAULT_VEHICLE } from './vehicles.js';
-import { CLUTCH_SHIFT_POINT, isManual, isManualGear, manualPower } from './manual-driving.js';
+import { ROAD_REVERSE_SPEED, CLUTCH_SHIFT_POINT, isManual, isManualGear, manualPower } from './manual-driving.js';
 
 export const BODY = DEFAULT_VEHICLE.body;
 export const TIRES = DEFAULT_VEHICLE.tires;
@@ -215,29 +217,35 @@ export function moveTowards(value, target, distance) {
 const AUTOMATIC_CREEP_SPEED = 9 / 3.6;
 
 function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
+  const ratio=input.openRoad&&!manual?roadGear(car,input.pedalPressure.throttle,dt):1;
   if (car.gear === 'P') return 0;
-  if (input.handbrake) return moveTowards(car.speed, 0, 9 * dt);
+  if (input.handbrake) return moveTowards(car.speed, 0, Math.min(9, input.longitudinalGrip ?? Infinity) * dt);
   const { throttle, brake } = input.pedalPressure;
   const driven = car.engineOn && direction !== 0;
   const coupling = driven ? manual?.coupling ?? 1 : 0;
-  const speedLimit = Math.min(input.driveSpeed ?? car.course.driveSpeed ?? 4.2, manual?.gearSpeed ?? Infinity,
-    direction < 0 ? (manual ? 2.35 : AUTOMATIC_CREEP_SPEED) : Infinity);
+  const gearTop=input.openRoad&&manual?manualTop(car.gear,manual.gearSpeed):manual?.gearSpeed;
+  const speedLimit = Math.min(input.driveSpeed ?? car.course.driveSpeed ?? 4.2, gearTop ?? Infinity,
+    direction < 0 ? (input.openRoad ? ROAD_REVERSE_SPEED : manual ? 2.35 : AUTOMATIC_CREEP_SPEED) : Infinity);
   const speedInGear = car.speed * direction;
-  const load = input.datGrip?.truck ? .78 : 1;
+
   const rpmPull = manual?.gearSpeed && input.datGrip
-    ? Math.max(.55, 1 - Math.max(0, speedInGear / manual.gearSpeed - .64)) : 1;
+    ? Math.max(.55, 1 - Math.max(0, speedInGear / gearTop - .64)) : 1;
   const electric = input.datGrip && car.vehicle.motor === 'electric';
-  const power = input.brake ? 0 : Math.max(0, Math.min(throttle * car.vehicle.acceleration * rpmPull,
-    speedLimit - speedInGear, input.longitudinalGrip ?? Infinity));
-  const resistance = .26 + coupling * (1 - throttle) * (.14 + .016 * Math.abs(car.speed))
+  const resistance = .26 + (input.datGrip ? roadDrag(car.speed, input.datGrip) : 0) + coupling * (1 - throttle) * (.14 + .016 * Math.abs(car.speed))
     * (electric ? 2.4 : manual && input.datGrip ? 1.6 : 1);
+  // At cruising speed the limiter must still supply rolling and drag losses.
+  const headroom=speedLimit-speedInGear;
+  const governor=input.openRoad&&direction!==0
+    ? headroom*2+throttle*Math.max(0,resistance+direction*9.81*grade) : headroom;
+  const power=input.brake?0:Math.max(0,Math.min(throttle*car.vehicle.acceleration*rpmPull*ratio,
+    governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));
   const creep = !driven || manual || input.brake || input.throttle || brake > .08 ? 0
     : Math.min(Math.max(0, AUTOMATIC_CREEP_SPEED - coast * direction), creepForce * dt);
   const driveDelta = direction * coupling * (power * dt + creep);
   return moveTowards(coast + driveDelta - 9.81 * grade * dt, 0,
-    Math.min(brake * 8.5 * load, input.longitudinalGrip ?? Infinity) * dt);
+    Math.min(brakeDemand(car,brake,input.datGrip?.truck), input.longitudinalGrip ?? Infinity) * dt);
 }
 
 function updateSteering(car, input, dt) {
@@ -246,8 +254,10 @@ function updateSteering(car, input, dt) {
     car.steerRate = 0;
     return;
   }
-  const target = steering * car.vehicle.steerLimit * (input.steeringAngleScale ?? 1);
-  const response = input.steeringResponse ?? 1;
+  const grip=input.datGrip??input.yardGrip;
+  const tuning=input.progressiveSteering&&grip?roadSteering(car,grip,input):input;
+  const target = steering * car.vehicle.steerLimit * (tuning.steeringAngleScale ?? 1);
+  const response = tuning.steeringResponse ?? 1;
   if (!input.progressiveSteering || input.analogSteering) {
     car.steerRate = 0;
     car.steer = moveTowards(car.steer, target, dt * 2.65 * response);
@@ -258,7 +268,9 @@ function updateSteering(car, input, dt) {
   const acceleration = (steering ? (gentle ? 1.15 : 1.55) : gentle ? 1.65 : 2.75) * response;
   const maxRate = (steering ? (gentle ? .44 : .57) : gentle ? .60 : 1.10) * response;
   const goalRate = Math.sign(gap) * Math.min(maxRate, Math.sqrt(2 * acceleration * Math.abs(gap)));
-  if (car.steerRate * gap <= 0) car.steerRate = 0;
+  // A high-speed direction change returns to neutral before the new input
+  // ramps up. Do not carry the return velocity through the centre.
+  if (car.steerRate * gap <= 0 || (grip && car.steer===0)) car.steerRate = 0;
   car.steerRate = moveTowards(car.steerRate, goalRate, dt * acceleration);
   car.steer = moveTowards(car.steer, target, Math.abs(car.steerRate) * dt);
 }
@@ -276,7 +288,7 @@ function moveVehicle(car, input, dt) {
   const manual = isManual(car.vehicle) ? manualPower(car, input, dt, grade, coastingSpeed) : null;
   const targetSpeed = input.brake || input.handbrake || car.gear === 'P' ? 0
     : manual ? manual.speed : (car.gear === 'N' || !car.engineOn) ? coastingSpeed
-    : driveDirection * (driveDirection < 0 ? input.reverseSpeed ?? AUTOMATIC_CREEP_SPEED
+    : driveDirection * (driveDirection < 0 ? input.reverseSpeed ?? (input.openRoad && input.throttle ? ROAD_REVERSE_SPEED : AUTOMATIC_CREEP_SPEED)
       : input.throttle ? input.driveSpeed ?? car.course.driveSpeed ?? 4.2 : AUTOMATIC_CREEP_SPEED)
         - grade * (input.throttle ? 5 : 11);
   const acceleration = input.brake || input.handbrake ? 7.8 : manual?.acceleration
@@ -286,15 +298,21 @@ function moveVehicle(car, input, dt) {
   const grip = input.datGrip && input.datGrip.friction * 9.81;
   if (grip) {
     const lateralDemand = car.speed ** 2 * Math.abs(curvature);
+    const demand = input.handbrake ? 9 : brakeDemand(car,input.pedalPressure?.brake??0,input.datGrip.truck);
+    car.slip = Math.min(1, Math.abs(car.speed) / 4)
+      * Math.max(0, Math.min(1, (Math.hypot(lateralDemand, demand) / grip - .95) * 2));
     // Leave some grip for a driver who presses the brake while already in a bend.
     const lateralLoad = Math.min(grip * .86, lateralDemand);
-    input = { ...input, longitudinalGrip: Math.sqrt(grip ** 2 - lateralLoad ** 2) };
+    input = { ...input, longitudinalGrip: input.openRoad
+      ? roadBrakes(car,demand,grip,lateralLoad,dt,input.handbrake)
+      : Math.sqrt(grip ** 2 - lateralLoad ** 2) };
   }
   const speedBefore = car.speed;
   car.speed = input.pedalPressure
     ? speedWithPedalPressure(car, input, dt, grade, gearDirection, manual)
     : moveTowards(car.speed, targetSpeed, dt * acceleration);
 
+  const previousForce = car.lateralAcceleration ?? 0;
   if (grip) car.lateralAcceleration = 0;
   const distance = car.speed * dt;
   if (!distance) {
@@ -302,9 +320,11 @@ function moveVehicle(car, input, dt) {
     return;
   }
   const longitudinal = grip ? Math.min(grip, Math.abs(car.speed - speedBefore) / dt) : 0;
-  const lateralLimit = grip ? Math.sqrt(grip ** 2 - longitudinal ** 2) : Infinity;
-  const curved = Math.min(Math.abs(curvature), lateralLimit / car.speed ** 2) * Math.sign(curvature);
-  if (grip) car.lateralAcceleration = car.speed ** 2 * curved;
+  const tyreLoad=input.openRoad&&car.absActive?Math.min(input.longitudinalGrip,longitudinal):longitudinal;
+  const lateralLimit = grip ? Math.sqrt(Math.max(0,grip ** 2 - tyreLoad ** 2)) : Infinity;
+  if (grip) car.lateralAcceleration = cornerForce(previousForce, car.speed ** 2 * curvature,
+    lateralLimit, car.speed, input.datGrip, dt);
+  const curved = grip ? car.lateralAcceleration / car.speed ** 2 : curvature;
   const turn = -distance * curved;
   const next = {
     x: car.x - Math.sin(car.yaw + turn / 2) * distance,

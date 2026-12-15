@@ -5,7 +5,7 @@ import { createProgressStore, readHistory } from './progress.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
+export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
 const googleEnabled = import.meta.env.VITE_SUPABASE_GOOGLE_ENABLED === 'true';
 const Account = createContext(null);
 export const useProgress = () => useContext(Account);
@@ -311,4 +311,16 @@ export function AccountButton({ openRequest }) {
       <section className="exam-history" aria-label="Lịch sử thi"><h3>Lịch sử thi</h3><HistoryList entries={readHistory(records)} /></section>
     </dialog>
   </>;
+}
+
+export async function careerRpc(params) {
+  const {data,error} = await supabase.rpc('vdo_career',params);
+  if (error) throw error;
+  return data;
+}
+
+export async function socialRpc(action,peer,value,nonce){
+  const {data,error}=await supabase.rpc('vdo_social',{p_action:action,p_peer:peer,p_value:value,p_nonce:nonce});
+  if(error)throw error;
+  return data;
 }

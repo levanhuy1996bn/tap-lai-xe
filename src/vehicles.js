@@ -90,3 +90,18 @@ export const DAT_EXPLORATION_VEHICLES = [...DAT_TRAINING_VEHICLES, INITIAL_VEHIC
 export const DEFAULT_VEHICLE = VEHICLES[0];
 export const FLEET_GALLERY = [DEFAULT_VEHICLE, BMW, MERCEDES, VF5, VF3, ISUZU, VOLVO];
 export const SEDAN_VEHICLE = VEHICLES.find(model => model.id === 'sedan');
+
+// Same body and axle envelope as the corresponding traffic vehicle.
+function workVehicle(id,label,width,nose,rear,wheelbase,wheelRadius,paint,acceleration,eyeHeight){
+  const dz=4.35-nose,dy=eyeHeight-2.29;
+  return vehicle({id,label,commercial:true,transitId:'dat-'+id,transmission:'automatic',
+    paint,roof:'#faf3de',acceleration,front:-nose,rear,halfWidth:width/2,
+    wheelbase,wheelRadius,tireOffset:width/2-.135*wheelRadius,steerDegrees:id==='coach'?45:41,
+    eye:[-.43,eyeHeight,dz-3.12],mirror:{height:1.96+dy,z:dz-3.75,rearHeight:eyeHeight+.35,rearZ:rear-.05},
+    cabinView:{eye:[-.14,2.44+dy,dz-2.64],target:[.02,1.71+dy,dz-3.79]}});
+}
+export const WORK_VEHICLES=[
+  workVehicle('minibus','Xe trung chuyển',1.98,4.57,1.38,3.53,.36,'#e9e6d9',2.18,1.92),
+  workVehicle('tipper','Xe ben',2.26,4.86,1.52,3.62,.48,'#db6625',1.72,2.17),
+  workVehicle('coach','Xe khách đường dài',2.42,7.12,2.46,5.24,.49,'#234c82',1.62,2.39)
+];

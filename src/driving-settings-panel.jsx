@@ -1,3 +1,4 @@
+import PlateEditor from './plate-editor.jsx';
 import React, { useState } from 'react';
 import { CloudSun, Mountain, X } from 'lucide-react';
 import { DEFAULT_SETTINGS, QUALITY, SCENERY, WEATHER, steeringWheelRange } from './driving-settings.js';
@@ -17,7 +18,7 @@ export function EnvironmentOptions({ settings, update }) {
   </>;
 }
 
-export default function DrivingSettingsPanel({ dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
+export default function DrivingSettingsPanel({ online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
   const [section, setSection] = useState('controls');
   const check = (key, label) => <label className="setting-check">
     <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
@@ -43,14 +44,14 @@ export default function DrivingSettingsPanel({ dialog, onClose, settings, vehicl
       </label>
       {check('steeringReturn', 'Tự trả lái khi nhả')}
       <label>
-        <span>Góc xoay từ hết trái sang hết phải <output>{steeringWheelRange(vehicle, settings)}°</output></span>
+        <span>Góc xoay từ hết trái sang hết phải <output>{steeringWheelRange(vehicle, settings)}° · {Number((steeringWheelRange(vehicle,settings)/360).toFixed(2)).toLocaleString('vi-VN')} vòng</output></span>
         <input type="range" min={360} max={1440} step={1} value={steeringWheelRange(vehicle, settings)}
           onChange={event => update('wheelRange', Number(event.target.value))} />
       </label>
       <div className="setting-tabs" aria-label="Góc xoay có sẵn">
         <button type="button" className="button button-light" aria-pressed={settings.wheelRange === null}
           onClick={() => update('wheelRange', null)}>Theo xe</button>
-        {[540, 720, 900, 1080].map(degrees => <button key={degrees} type="button" className="button button-light"
+        {[540, 720, 900, 1080, 1440].map(degrees => <button key={degrees} type="button" className="button button-light"
           aria-pressed={settings.wheelRange === degrees} onClick={() => update('wheelRange', degrees)}>{degrees}°</button>)}
       </div>
       <p>Hỗ trợ tay cầm chuẩn Gamepad. Gạt cần trái để lái, giữ cò phải để ga, cò trái để phanh.</p>
@@ -90,13 +91,16 @@ export default function DrivingSettingsPanel({ dialog, onClose, settings, vehicl
           {Object.entries(QUALITY).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
+      {check('adaptive','Tự giảm độ phân giải khi FPS thấp')}
+      {check('showFps','Hiện FPS và tỉ lệ điểm ảnh')}
       {!dat && <>
         <label className="setting-check"><input type="checkbox" checked={!muted} onChange={toggleSound} /> Âm báo sa hình</label>
-        {check('engineSound', 'Tiếng động cơ trong lúc lái')}
       </>}
-      {check('decal', 'Tem xe tập lái')}
-      {settings.decal && <label>Nội dung tem <input type="text" value={settings.decalText} maxLength={18}
-        onChange={event => update('decalText', event.target.value)} /></label>}
+      {check('hornEnabled','Còi xe (K)')}
+      {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
+      {(dat && settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
+      {check('engineSound', dat ? 'Âm thanh xe, lốp và môi trường' : 'Tiếng động cơ trong lúc lái')}
+      {!online && <PlateEditor id={vehicle.id}/>}
     </div>}
     {section === 'sources' && dataSources && <div className="setting-options">{dataSources}</div>}
     {tripAction && <div className="setting-tabs">{tripAction}</div>}

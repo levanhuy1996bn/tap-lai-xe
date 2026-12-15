@@ -10,7 +10,7 @@ export function datJunctionClear(route, at, padding = 0) {
     && at <= (j.reverseStopAt ?? j.reverseCrossingAt + 2.2) + .25 + padding);
 }
 
-export function datPaintPlan(route, pavement = datPavementIndex(route, datRoadWidth)) {
+export function datPaintPlan(route, pavement = datPavementIndex(route, datRoadWidth), onlyRoad = null) {
   const lines = [];
   const arrows = [];
   const { main } = route;
@@ -39,7 +39,8 @@ export function datPaintPlan(route, pavement = datPavementIndex(route, datRoadWi
     }
   };
 
-  for (const road of [main, ...route.sideRoads.filter(road => road.kind !== 'trail')]) {
+  for (const road of onlyRoad ? [onlyRoad] : [main, ...route.sideRoads]) {
+    if (road !== main && road.kind === 'trail') continue;
     const widthAt = road === main ? at => datRoadWidth(route, at) : fixed(road.width);
     for (const side of [-1, 1]) {
       addLine(road, 0, road.length, at => side * (widthAt(at) - .23), .12, DAT_EDGE_PAINT);
@@ -48,6 +49,8 @@ export function datPaintPlan(route, pavement = datPavementIndex(route, datRoadWi
     // Each local branch carries traffic both ways and has one lane per direction.
     dash(road, 7.5, 2.5, 0, .15, DAT_CENTRE_PAINT, undefined, 9, road.length - 9);
   }
+
+  if (onlyRoad && onlyRoad !== main) return { lines, arrows };
 
   const divided = at => datTrunkAt(route, at) || datHighway(route, at);
   // Stop both halves of a double centre line together at an unmarked

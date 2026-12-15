@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {guestAction,careerRun,initialProfile,market} from '../src/game/career.js';
+import {estateAction,layout} from '../src/game/homes.js';
+import {datHour} from '../src/dat-clock.js';
+const owner=()=>({...initialProfile(),homes:['room','tile','garden'],owned:['dat-city-bike','vf3'],balance:200000});
+const act=(p,a,k)=>guestAction(p,a,k,'id');
+test('room placement is persistent, exclusive and charged once',()=>{
+  const p=act(owner(),'furnish','room:plant:1');
+  assert.throws(()=>act(p,'furnish','room:desk:1'));
+  assert.throws(()=>act(p,'furnish','room:desk:12'));
+  assert.throws(()=>act(initialProfile(),'furnish','tile:plant:2'));
+  const q=JSON.parse(JSON.stringify(act(p,'furnish','room:plant:7')));
+  assert.deepEqual(layout(q,'room'),{bed:0,plant:7});
+  assert.equal(q.balance,185000);
+  assert.deepEqual(layout(q,'tile'),{bed:0});
+});
+test('saved yard slots, spawn, sale and wake time',()=>{
+  let p=act(owner(),'yard','tile:vf3:2');
+  assert.throws(()=>act(p,'yard','tile:dat-city-bike:2'));
+  assert.throws(()=>act(p,'lease','tile'));
+  p=act(p,'yard','tile:dat-city-bike:1');
+  p=act(JSON.parse(JSON.stringify(p)),'driveout','tile:vf3');
+  assert.equal(p.vehicle,'vf3');
+  assert.equal(p.home,'tile');
+  assert.throws(()=>act(p,'lease','tile'));
+  p=act(p,'sleep','garden:6');
+  const car=careerRun(p).car;
+  assert.ok(Math.abs(datHour(car)-6)<.1);
+  assert.ok(Math.abs(car.x-936)<3);
+  assert.equal(act(p,'sell','vf3').estate.yard.vf3,undefined);
+});
+test('sleep never accelerates rent, collection after one real day exactly once',()=>{
+  const p=owner(),prices=market(p).homes;
+  assert.throws(()=>act(p,'lease','room'));
+  const leased=estateAction(p,'lease','tile',prices,1000);
+  assert.throws(()=>act(leased,'sleep','tile:6'));
+  const q=estateAction(leased,'sleep','room:22',prices,2000);
+  assert.throws(()=>estateAction(q,'collect','tile',prices,86400999));
+  const paid=estateAction(q,'collect','tile',prices,86401000);
+  assert.equal(paid.balance,p.balance+250000);
+  assert.throws(()=>act(paid,'collect','tile'));
+  assert.throws(()=>act({...paid,active:{}},'lease','tile'));
+});
+test('entering from the street saves world offset and vehicle wear',()=>{
+  const car={speed:0,energy:73,damage:4};
+  const p=guestAction(owner(),'enter','room:7200000','id',car);
+  assert.equal(p.estate.offset,7200000);
+  assert.equal(p.garage[p.vehicle].energy,73);
+  assert.throws(()=>guestAction(p,'enter','room:1','id',{...car,speed:2}));
+});

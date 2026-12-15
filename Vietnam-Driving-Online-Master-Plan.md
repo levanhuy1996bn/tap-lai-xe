@@ -1,0 +1,305 @@
+# Vietnam Driving Online (VDO) — Master Plan V1.0
+
+> Một tay lái, vạn hành trình.
+
+**Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
+
+## 1. Tầm nhìn và phạm vi
+
+Phát triển web game lái xe 3D thế giới mở lấy bối cảnh Việt Nam, trực tiếp trên trình duyệt máy tính, ưu tiên bàn phím và chuột, không yêu cầu cài ứng dụng. Tận dụng source code mô phỏng sát hạch hiện tại, không viết lại những module đang hoạt động. Game miễn phí khi ra mắt; mở rộng multiplayer, nghề nghiệp, tài sản và tùy chỉnh xe theo từng phase.
+
+Các chế độ: Free Driving, Driving School, Driving Test, Career, Multiplayer, Convoy, Daily Challenges. Free Driving không yêu cầu bằng lái; Career có thể yêu cầu bằng tương ứng với phương tiện. Bằng lái chỉ có giá trị trong game, không phải chứng chỉ thật.
+
+### Nguyên tắc cho AI triển khai
+
+- Trước khi sửa code, đọc README, package.json, cấu trúc thư mục, lockfile, schema và các test hiện có. Lập danh sách module tái sử dụng, module thiếu và rủi ro.
+- Không tự ý thay framework, xóa tính năng, đổi schema phá tương thích hoặc nâng dependency hàng loạt. Tạo branch riêng cho từng phase.
+- Giữ chế độ sát hạch độc lập; dùng chung vehicle controller, camera, input và asset nếu phù hợp.
+- Mỗi phase phải chạy được, có test, hướng dẫn chạy local, danh sách file thay đổi và ghi chú phần chưa hoàn thành. Không đánh dấu hoàn tất khi chưa kiểm thử.
+- Không hardcode secrets; dùng .env.example. Không commit node_modules, build output hoặc thông tin bí mật.
+- Các thông số trong tài liệu là mặc định đề xuất, cần điều chỉnh sau khi đo hiệu năng. Source code chưa được cung cấp nên chưa xác minh module nào đã hoàn thiện.
+
+## 2. Kiến trúc đề xuất
+
+| Thành phần | Công nghệ |
+|---|---|
+| Web client | Giữ framework hiện tại; ưu tiên Next.js + TypeScript nếu phù hợp |
+| 3D | Three.js / React Three Fiber |
+| Physics | Rapier hoặc engine hiện tại |
+| UI | React, CSS/Tailwind tùy base |
+| Database, Auth | Supabase PostgreSQL, Supabase Auth |
+| Multiplayer | Node.js + Colyseus / WebSocket |
+| Hosting | Vercel cho web; Railway hoặc VPS cho game server |
+| Assets | GLB/glTF, texture tối ưu, CDN/object storage khi cần |
+
+Tách domain: world, roads, vehicle, physics, traffic, navigation, missions, economy, license, multiplayer, UI. Game loop không phụ thuộc React render mỗi frame. Dùng fixed timestep cho physics; lưu state UI theo tần suất thấp hơn. Shared package chứa kiểu dữ liệu, world generator và giao thức client/server nếu cần.
+
+## Phase 1 — Open World Engine
+
+### Mục tiêu
+
+Có bản chơi đơn 3D chạy được trên browser, lái xe qua nhiều vùng địa lý mà không gặp ranh giới chunk hoặc đường cụt do lỗi sinh bản đồ.
+
+### 1.1. Audit và tích hợp base
+
+- [ ] Kiểm tra vehicle controller, camera, physics, input, model xe, sa hình, đường trường, lưu tiến trình.
+- [ ] Tách logic điều khiển xe khỏi scene sát hạch; tạo scene Free Driving riêng.
+- [ ] Giữ nguyên route và save cũ hoặc bổ sung migration có kiểm thử.
+- [ ] Tạo menu chọn chế độ và chọn xe mặc định; hỗ trợ guest.
+
+### 1.2. Procedural World
+
+- [ ] Dùng worldSeed + generatorVersion + tọa độ nguyên để sinh thế giới deterministic; không dùng Math.random trực tiếp cho dữ liệu bản đồ.
+- [ ] Chia chunk, kích thước thử nghiệm 256 x 256 m; tải vùng gần xe, prefetch theo hướng chạy, unload vùng xa với hysteresis.
+- [ ] Sinh mạng đường chính ở cấp vùng lớn trước, sau đó sinh đường nhánh theo từng chunk. Các cổng kết nối biên dùng khóa canonical chung giữa hai chunk; đảm bảo vị trí, hướng, cao độ và số làn khớp nhau.
+- [ ] Mạng đường chính phải liên thông; đường cụt chỉ xuất hiện có chủ đích (bãi đỗ, nhà dân, điểm giao hàng). Không tạo lưới đường lặp lại đơn điệu.
+- [ ] Có đường cong, ngã ba, ngã tư, vòng xuyến, đường hai chiều, cao tốc, cầu và hầm theo khả năng engine.
+- [ ] Sinh biome bằng noise liên tục: thành phố, nông thôn, miền núi, ven biển, khu công nghiệp. Địa hình chuyển tiếp tự nhiên; road mesh bám địa hình, kiểm soát độ dốc và giao cắt.
+- [ ] Sinh nhà cửa, ruộng, cây, biển báo và POI bằng seed; không đặt vật thể chắn đường. Spawn xe trên mặt đường hợp lệ.
+- [ ] Không lưu toàn bộ bản đồ vào database. Chỉ lưu seed, version, vị trí và các thay đổi cần thiết. Dùng floating origin khi tọa độ lớn; lưu tọa độ thế giới độc lập với tọa độ render.
+- [ ] Dùng Web Worker cho phần sinh dữ liệu nặng nếu cần; cache có giới hạn, hủy job cũ khi di chuyển nhanh.
+
+### 1.3. Lái xe và UI
+
+- [ ] WASD/phím mũi tên, phanh, số tiến/lùi, phanh tay, xi nhan, đèn; giữ mapping hiện có nếu hợp lý. Có bảng hướng dẫn và đổi phím.
+- [ ] Camera sau xe, cockpit nếu asset hỗ trợ; tránh camera xuyên vật thể. HUD tốc độ, số, nhiên liệu (có thể placeholder ở phase này).
+- [ ] Minimap, hướng xe, waypoint, GPS dựa trên road graph; tìm đường A* theo vùng, không sinh toàn thế giới để tìm đường.
+- [ ] Reset xe về vị trí an toàn; pause, cài đặt đồ họa, lưu vị trí local cho guest.
+
+### 1.4. Tối ưu và nghiệm thu
+
+- [ ] Instancing, LOD, frustum culling, giới hạn shadow và collider; dispose mesh/material/physics khi unload đúng ownership.
+- [ ] Kiểm thử seed giống nhau cho kết quả giống nhau, thứ tự tải chunk khác nhau không làm đổi đường; test biên chunk, giao lộ, độ cao, graph connectivity trên nhiều seed.
+- [ ] Lái liên tục ít nhất 30 phút qua nhiều chunk; không rơi khỏi mặt đường do seam, không tăng bộ nhớ vô hạn, không treo khi quay đầu.
+- [ ] Mục tiêu thử nghiệm 30 FPS trở lên trên máy cấu hình phổ thông đã ghi rõ; 60 FPS là mục tiêu tối ưu, không phải cam kết. Đo FPS, frame time, RAM và số draw call.
+
+**Deliverable:** Free Driving playable, bản đồ streaming, GPS cơ bản, tài liệu world generator và test. Chưa cần multiplayer hoặc backend kinh tế.
+
+## Phase 2 — Living World
+
+### Mục tiêu
+
+Thế giới có giao thông và hoạt động đủ đa dạng để lái xe thú vị ngay cả khi chơi một mình.
+
+- [ ] Traffic AI dùng lane graph, spawn/despawn ngoài tầm nhìn, giữ khoảng cách, chuyển làn, rẽ, nhường đường, xử lý xe mắc kẹt.
+- [ ] Đèn giao thông theo state machine; đồng bộ pha đèn ở các hướng; biển báo, vạch đường, giới hạn tốc độ theo loại đường.
+- [ ] NPC xe con, xe tải, xe khách; mật độ thay đổi theo biome và cấu hình đồ họa. Người đi bộ chỉ thêm khi hiệu năng cho phép.
+- [ ] Chu kỳ ngày đêm, đèn xe, mưa, sương mù; thời tiết ảnh hưởng tầm nhìn và độ bám ở mức hợp lý.
+- [ ] POI có ID ổn định: cây xăng/trạm sạc, garage, showroom, bến xe, kho hàng, cảng, trường lái.
+- [ ] Hệ thống nhiên liệu/pin, hư hỏng, sửa xe, cứu hộ; không khiến guest bị kẹt vĩnh viễn.
+- [ ] Vehicle config: kích thước, trọng lượng, mô-men, hộp số, bán kính quay, tốc độ, tiêu hao; hỗ trợ sedan, mini car, SUV trước, xe tải/khách/container sau.
+- [ ] Dùng model có giấy phép phù hợp hoặc xe hư cấu; ghi nguồn asset và license.
+
+**Nghiệm thu:** NPC đi qua giao lộ và biên chunk ổn định, không tích tụ vô hạn; đèn hoạt động nhất quán; có thể đổ nhiên liệu, sửa xe, chuyển ngày đêm; kiểm thử va chạm và hiệu năng với traffic bật/tắt.
+
+## Phase 3 — Career, Economy & Driving School
+
+### Mục tiêu
+
+Tạo vòng lặp nhận việc → lái xe → hoàn thành → nhận tiền/XP → mua xe → mở khóa nghề mới.
+
+### 3.1. Tài khoản và hồ sơ
+
+- [ ] Google OAuth hoặc email/password; guest có thể chơi thử, liên kết tài khoản theo quy tắc chống nhập save gian lận.
+- [ ] Hồ sơ, garage, xe đang sử dụng, tiền ảo VND, XP, cấp độ, lịch sử công việc, bằng lái trong game.
+- [ ] Supabase migration, RLS theo owner; public profile chỉ lộ dữ liệu được phép. Không đưa service-role key vào client.
+
+### 3.2. Job Market
+
+- [ ] Giao hàng, taxi, vận tải hàng hóa; mở rộng xe khách/container khi có phương tiện phù hợp.
+- [ ] Mỗi job có pickup/dropoff POI, route, khoảng cách, yêu cầu xe/bằng, tiền thưởng, trạng thái và hạn nếu có.
+- [ ] State machine offered → accepted → picked_up → delivered → rewarded; hỗ trợ cancelled/failed.
+- [ ] GPS dẫn tới điểm nhận và giao; tính chất lượng giao hàng theo quy tắc rõ ràng. Không bắt buộc chạy đúng một tuyến nếu tuyến thay thế hợp lệ.
+- [ ] Giá thưởng, giá xe, nhiên liệu và sửa chữa do server quyết định; cân bằng để không phải cày quá lâu.
+- [ ] Mua/bán xe, garage, tùy chỉnh cơ bản; không cho bán xe đang làm nhiệm vụ.
+
+### 3.3. Driving School và License System
+
+- [ ] Tích hợp các module đã có: lý thuyết, sa hình, đường trường, DAT, hồ sơ đăng ký và nâng bằng.
+- [ ] Bộ 600 câu hỏi cần nguồn hợp pháp, phiên bản và đáp án đã xác minh; không tự tạo dữ liệu rồi gắn nhãn chính thức.
+- [ ] Sa hình có vùng kiểm tra, thứ tự bài, điểm và thời gian; kiểm tra kích thước xe, hướng di chuyển, không chỉ tâm xe.
+- [ ] DAT theo hạng bằng và quy tắc có thể cấu hình; xác minh yêu cầu thực tế trước khi công bố nội dung đào tạo.
+- [ ] Thi đường trường có hiệu lệnh sát hạch viên; kết quả từng bài; chỉ cấp bằng ảo khi đạt điều kiện đã cấu hình.
+- [ ] Không đăng ký lại hạng đã có hoặc hạng thấp hơn theo bảng quan hệ hạng bằng; hỗ trợ nâng bằng và lịch sử thi.
+- [ ] Free Driving vẫn mở cho mọi người; Career kiểm tra quyền lái xe theo bằng trong game.
+
+### 3.4. Backend chống gian lận
+
+- [ ] Bảng đề xuất: profiles, wallets, wallet_transactions, vehicle_catalog, owned_vehicles, jobs, player_jobs, licenses, exam_attempts, achievements, player_achievements, daily_challenges.
+- [ ] Mọi thay đổi tiền/tài sản qua backend transaction; ledger có idempotency key và unique constraint chống nhận thưởng trùng; khóa hoặc cập nhật nguyên tử khi có request đồng thời.
+- [ ] Không tin client gửi số tiền, XP, trạng thái hoàn thành hoặc thời gian. Kiểm tra quyền sở hữu, trạng thái, dữ liệu tiến trình, giới hạn tốc độ và thời gian hợp lý.
+- [ ] Chơi đơn client-side không thể chống cheat tuyệt đối: tách tiến trình offline khỏi bảng xếp hạng/kinh tế online đáng tin cậy; phần thưởng cạnh tranh cần phiên chơi được server xác minh.
+- [ ] Rate limit, audit log, kiểm thử replay, request đồng thời, sửa LocalStorage và gọi API trực tiếp. Reset daily theo UTC, hiển thị giờ Việt Nam cho người dùng.
+
+**Nghiệm thu:** hoàn thành một job từ đầu đến cuối, nhận thưởng đúng một lần, mua xe và tải lại vẫn còn tài sản; người dùng không đọc/sửa dữ liệu riêng của người khác; chế độ sát hạch cũ không bị regression.
+
+## Phase 4 — Multiplayer & Convoy
+
+### Mục tiêu
+
+Người chơi gặp nhau trong cùng thế giới, mời bạn bè bằng link và lập đoàn xe. Bắt đầu với phòng nhỏ, không triển khai MMO toàn cầu ngay.
+
+- [ ] Colyseus room có roomId, seed, generatorVersion, giới hạn người chơi; phòng public/private, invite link, reconnect, leave/kick theo quyền host.
+- [ ] Auth token được server xác minh; kiểm tra version client và giao thức.
+- [ ] Server giữ trạng thái có thẩm quyền cho phiên online; client gửi input có sequence; prediction/reconciliation và interpolation cho xe khác. Không tin tọa độ client tuyệt đối.
+- [ ] Interest management theo chunk; chỉ gửi entity gần người chơi; snapshot/delta, giới hạn tần suất và kích thước message. Thử tick 20 Hz rồi đo và điều chỉnh.
+- [ ] Đồng bộ vị trí, hướng, tốc độ, loại xe, đèn, xi nhan, thời tiết và giờ. NPC có thể do server quản lý trong vùng hoạt động; tránh mỗi client tự quyết định va chạm chung.
+- [ ] Ghost mode hoặc va chạm có kiểm soát để hạn chế phá game; quy tắc rõ ràng cho spawn và teleport cứu hộ.
+- [ ] Convoy: trưởng đoàn, mời thành viên, waypoint chung, danh sách xe, trạng thái sẵn sàng, nhiệm vụ đoàn.
+- [ ] Chat text, mute, block, report, lọc spam; không cần voice chat ở MVP.
+- [ ] Test tải 10–20 người/phòng, latency/jitter, packet loss, reconnect, server restart, gian lận tốc độ và duplicate session. Đo bandwidth, CPU/RAM, chi phí mỗi phòng.
+
+**Nghiệm thu:** hai người mở cùng link và thấy nhau ở đúng vị trí; lái qua nhiều chunk không lệch bản đồ; reconnect không nhân đôi xe hoặc phần thưởng; phòng đầy và mất kết nối được xử lý rõ ràng.
+
+## Phase 5 — Community & Commercial Release
+
+### Mục tiêu
+
+Phát hành công khai, tăng khả năng chia sẻ và giữ chân người chơi, chỉ mở thanh toán khi hệ thống ổn định.
+
+- [ ] Landing page có nút chơi ngay, hướng dẫn ngắn, SEO và chia sẻ link phòng; tối ưu thời gian tải lần đầu.
+- [ ] Daily challenges, achievement, danh hiệu, bảng xếp hạng theo mùa; chỉ dùng dữ liệu online đã xác minh.
+- [ ] Chia sẻ ảnh hành trình, thành tích, garage hoặc đoàn xe; không tự đăng lên mạng xã hội.
+- [ ] Câu lạc bộ xe, sự kiện cuối tuần, giải thử thách lái xe; quản lý thành viên và báo cáo vi phạm.
+- [ ] Công ty vận tải: đội xe, tài xế NPC, hợp đồng; cân bằng thu nhập thụ động và giới hạn khai thác.
+- [ ] Tùy chỉnh sơn xe, biển số, nội thất, garage; kiểm duyệt nội dung do người chơi nhập.
+- [ ] Premium tùy chọn: cosmetic, garage mở rộng, phòng riêng; không Pay to Win, không bán lợi thế bảng xếp hạng.
+- [ ] Nếu tích hợp thanh toán: xác minh webhook, idempotency, order ledger, xử lý refund, phân quyền entitlement server-side; không lưu dữ liệu thẻ.
+- [ ] Admin dashboard riêng: catalog, job config, sự kiện, người dùng, moderation, audit, thống kê; RBAC, MFA cho admin nếu khả thi.
+- [ ] Chính sách riêng tư, điều khoản, giấy phép asset, xóa tài khoản, backup/restore, monitoring lỗi và quy trình rollback.
+- [ ] Theo dõi funnel: tải game → bắt đầu lái → hoàn thành chuyến đầu → quay lại D1/D7 → mời bạn; đo FPS, crash rate, chi phí server. Không giả định game sẽ viral.
+
+**Nghiệm thu:** public beta ổn định, có quy trình hỗ trợ và rollback; phần thưởng/leaderboard không bị thao túng bằng request lặp; thanh toán chỉ bật sau kiểm thử sandbox và đối soát.
+
+## 3. Thứ tự phát hành và phạm vi MVP
+
+| Mốc | Phạm vi |
+|---|---|
+| Prototype | Phase 1: lái xe, đường liên thông, biome, minimap |
+| Alpha | Phase 2: traffic, POI, thời tiết cơ bản |
+| Playable MVP | Phase 3: ít nhất một nghề, garage, tài khoản, tích hợp sát hạch hiện có |
+| Online Beta | Phase 4: phòng nhỏ, invite link, convoy |
+| Public Release | Phase 5: cộng đồng, moderation, tối ưu, thương mại tùy chọn |
+
+Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, lấy phản hồi về cảm giác lái, bản đồ, nhiệm vụ và hiệu năng. Ưu tiên vòng lặp gameplay trước đồ họa siêu thực, MMO lớn hoặc hàng trăm mẫu xe.
+
+## 4. Definition of Done chung
+
+- [ ] Build, lint, typecheck và test liên quan chạy thành công bằng lệnh phù hợp repository.
+- [ ] Kiểm thử thủ công trên Chrome desktop; kiểm tra thêm Firefox/Safari nếu khả thi, ghi rõ giới hạn tương thích.
+- [ ] Không làm hỏng chế độ cũ; save có version và migration khi cần.
+- [ ] Không có secrets trong source; quyền dữ liệu và endpoint được kiểm tra.
+- [ ] Ghi kết quả đo hiệu năng, thiết bị, cấu hình, lỗi còn tồn tại; không tuyên bố đã test khi chưa chạy.
+- [ ] Cập nhật README, migration, changelog, hướng dẫn deploy và rollback.
+
+## 5. Chỉ dẫn bắt đầu cho AI coding agent
+
+Đọc toàn bộ tài liệu và repository hiện tại. Chỉ triển khai Phase 1 trước. Báo cáo audit, đề xuất cấu trúc file và xác định những phần có thể tái sử dụng. Sau đó thực hiện từng nhóm task nhỏ, chạy test, giữ nguyên tính năng sát hạch. Không tự triển khai Phase 2–5 khi Phase 1 chưa được nghiệm thu. Nếu thiếu asset, dùng placeholder hợp pháp và ghi rõ. Nếu có quyết định kiến trúc ảnh hưởng lớn đến base, trình bày lựa chọn trước khi thay đổi.
+
+**Trạng thái ban đầu:** tài liệu kế hoạch, chưa phải source code đã triển khai. Chưa có repository để xác minh cấu trúc, dependency, tính năng hoàn thành hoặc hiệu năng thực tế.
+
+
+<a id="vdo-life"></a>
+## Phase 5.12–9.0 · Cuộc sống trong thế giới mở Việt Nam
+
+Đã duyệt hướng phát triển ngày 15/12/2026. Đã triển khai bước đầu 5.12 và 5.13. Đã thử 6.0 và 6.0.1–6.0.4 cục bộ. Đã thử 6.1–6.9 cục bộ. Phase 7.0 đã thử cục bộ, còn đo trên điện thoại thật và cân bằng hao mòn. Nền tảng từ 5.11 gồm lái tự do trong Nghề nghiệp, bảng việc, GPS, gara, nhà có điểm đỗ và đoàn xe. Người chơi có thể khám phá mà không nhận việc.
+
+| Phase | Phạm vi | Cách kiểm tra khi bàn giao |
+| --- | --- | --- |
+| 5.12 | Đường sá, biển báo Việt Nam và bó vỉa | Kiểm tra nút giao, đường cong và ranh giới ô bản đồ theo tiêu chí bên dưới. |
+| 5.13 | Va chạm giữa xe người chơi và người đi bộ | Kiểm tra chạy tiến, lùi, tiếp xúc nhẹ và mạnh, tường chắn và khả năng đi tiếp sau va chạm. |
+| 6.0 | Nhân vật đi bộ, chạy, camera thứ ba, chọn ngoại hình, lên xuống xe bằng E | Dừng xe, xuống bên trống, đi bộ bằng WASD, chạy bằng Shift rồi quay lại. Xe giữ vị trí, độ bền, nhiên liệu và nhiệm vụ. Không xuống khi xe đang chạy hoặc xuyên tường. |
+| 6.0.1 | Điều hướng, Trường lái, Gara và Showroom | Giữ liên kết cũ, cho khách xem và lái thử xe. |
+| 6.0.2 | Sảnh chính Vietnam Driving Online | Xe, nhân vật, đường phố 3D, camera, ánh sáng và âm thanh tùy chọn. |
+| 6.0.3 | Hồ sơ và tiếp tục hành trình | Tách khách với tài khoản, ưu tiên nhiệm vụ, khôi phục Khám phá theo bản lưu. |
+| 6.0.4 | Điểm danh, thành tựu và thông báo | Điểm danh một lần mỗi ngày Việt Nam, huy hiệu và tin mới theo hồ sơ trên thiết bị. |
+| 6.1 | Xe đạp cũ và xe thể thao, hoạt ảnh đạp chân, nghiêng khi cua, phanh trước và sau, sức bền | Đạp lên dốc tốn sức, thả trôi xuống dốc tăng tốc, dừng rồi dắt xe. Chân theo bàn đạp, ẩn điều khiển động cơ và hộp số ô tô. |
+| 6.2 | Khởi nghiệp, phòng trọ, thu nhập, giá xe và nhà, mở khóa theo cấp | Hồ sơ mới hoàn thành đơn xe đạp đầu tiên và tích tiền đổi xe. Kiểm tra hồ sơ cũ cả khách và online không mất tiền, xe, nhà, cấp hay chuyến đang làm. |
+| 6.3 | Xe đạp điện, xe máy số, xe tay ga, chở hàng và chở người | Thử sạc, đổ xăng, chống chân, nghiêng xe, đèn và xi nhan. Kiểm tra tải trọng tác động đến tăng tốc và phanh. |
+| 6.4 | Điện thoại gồm GPS, việc làm, đặt xe, ngân hàng, nhà đất, chợ xe, tin nhắn, máy ảnh và hồ sơ | Nhận việc, dẫn đường và xem số dư ngay trong chuyến. Không giành phím P của hộp số. |
+| 6.4.5 | Hậu kỳ, đường ướt, ánh sáng, tay lái tốc độ cao, giới hạn và biển khu đông dân cư | Đã thử cục bộ bốn cấu hình, hai chiều đường, giữ ga và chỉnh lái ngắn. Còn đo hiệu suất thiết bị thật. |
+| 6.5 | Giao báo, bánh mì, trà sữa, xe ôm, đưa đón học sinh, du lịch, nông sản, vật liệu, cứu hộ, xe buýt và thu gom rác | Chọn việc theo phương tiện, ghép nhiều đơn, tự xếp tuyến và xuống xe bàn giao. Tính thưởng từng đơn đúng một lần. |
+| 6.6 | Phòng trọ và nhà có nội thất, ngủ chuyển giờ, sân nhiều xe, cho thuê nhà | Vào nhà, đặt đồ, nghỉ, đổi xe và tải lại đúng tài sản, vị trí đỗ và tiền thuê. |
+| 6.7 | Sinh hoạt theo giờ và sự kiện theo vùng | Thử chợ sáng, giờ tan học, phố đêm, lễ hội, gia súc, xe hỏng, công trường, cây đổ và ngập. Có đường vòng, giới hạn số sự kiện đồng thời. |
+| 6.8 | Kinh doanh gara, quán, cửa hàng, trạm xăng và công ty giao hàng | Thuê tài xế, phân xe, đối soát doanh thu và chi phí, tránh cộng tiền hai lần khi tải lại. |
+| 6.9 | Bạn bè, tin nhắn, đi chung xe, thăm nhà, giao hàng nhóm, đoàn phượt, mua bán xe và bảng xếp hạng | Thử hai tài khoản, kiểm tra quyền vào nhà, chuyển quyền sở hữu, chia thưởng và nối lại sau mất mạng. |
+| 6.9.1 | Đoàn xe 4 người và bảng tháng trên Supabase, frontend Vercel | Đã chạy migration 021, còn kiểm tra Realtime thật |
+| 7.0 | Đồ họa anime, vật lý ô tô và tối ưu | Thử đường mưa, nghiêng thân xe, giảm xóc từng bánh, bụi bẩn, rửa xe, hao mòn và thay phụ tùng. Đo thời gian khung hình khi qua ranh giới vùng đông dân trên máy tính và điện thoại. |
+
+### Lộ trình 7.1–9.0 · Duyệt ngày 15/12/2026
+
+Đã thử cục bộ 7.1 đợt đầu và 7.2–8.5. Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 025 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+
+| Phase | Phạm vi | Kiểm tra trước khi chốt |
+|---|---|---|
+| 7.1 | Đồ họa anime thế giới mở, ánh sáng, bóng đổ, cây và mặt đường | So sánh ngày, hoàng hôn, đêm và mưa, kiểm tra độ rõ biển và vạch, đo khung hình |
+| 7.2 | Vật lý lái, hộp số, độ bám, ABS và giảm xóc | Đo phanh khô và ướt, giữ ga liên tục, chuyển làn tốc độ cao, thử số tay và tự động |
+| 7.3 | Âm thanh từng loại động cơ, môi trường, mưa, còi và va chạm | Kiểm tra theo vòng tua, góc lái, mức âm lượng và tắt tiếng |
+| 7.4 | Giao thông AI, vượt, nhường đường và ùn tắc | Thử giao lộ đông xe, người đi bộ và đường hẹp, kiểm tra kẹt xe kéo dài |
+| 7.5 | Bản đồ Việt Nam, phố, làng quê và công trình vùng miền | Kiểm tra đường nối, GPS, điểm đến và tải cảnh khi chuyển vùng |
+| 7.6 | Nhân vật 3D, ngoại hình, quần áo và hoạt ảnh | Thử đi bộ, lên xuống xe, lưu diện mạo và đồng bộ trong đoàn |
+| 7.7 | Nhà ở, nội thất, cửa hàng và sinh hoạt | Thử ra vào, tương tác và lưu trạng thái từng nhà |
+| 7.8 | Nghề nghiệp, doanh nghiệp và nhân viên | Đối soát thu chi và tiến trình từ người mới đến chủ doanh nghiệp |
+| 7.9 | Gặp gỡ người chơi trong thế giới mở | Thử nhiều tài khoản trên Vercel và Supabase, mất mạng, chặn và báo cáo |
+| 8.0 | Đồng bộ dữ liệu, chống gian lận và cân bằng kinh tế | Thử nhiều thiết bị, xử lý xung đột, giao dịch lặp và quyền truy cập |
+| 8.1 | Tối ưu điện thoại, FPS, bộ nhớ và tải game | Đo trên thiết bị thật ở nhiều mức chất lượng, thử phiên dài |
+| 8.2 | UI/UX toàn game và hướng dẫn người mới | Đi từ lần mở đầu đến chuyến đầu tiên trên cảm ứng và bàn phím |
+| 8.3 | [Bảo vệ tiến độ và kinh tế game](PHASE-8.3.md) · Đã thử cục bộ, chờ Supabase | 8.3.1–8.3.7 · Phân quyền, tình trạng xe, hành trình, thưởng, xếp hạng, cảnh báo và khôi phục |
+| 8.4 | Xe giao thông 3D · Đã thử cục bộ | Sửa thân xe buýt xanh, thêm xe khách, minibus và xe ben. Còn thử mật độ xe cao trên điện thoại thật |
+| 8.5 | Xe chuyên dụng · Đã thử cục bộ | Mua, lái, bán lại ba xe và nhận sáu việc riêng. Còn triển khai SQL 025 sau 024 |
+| 9.0 | Beta và phát hành | Chạy thử có người chơi, xử lý lỗi chặn, kiểm tra sao lưu, khôi phục và triển khai chính thức |
+
+<a id="vdo-roads"></a>
+### Phase 5.12 · Đường sá, biển báo và bó vỉa
+
+Ưu tiên trước 6.0 để nhân vật đi bộ và xe đạp có lối đi liên tục. Áp dụng cho mạng đường tự sinh trong Khám phá và Nghề nghiệp. Giữ nguyên sân sa hình.
+
+- [ ] Đối chiếu từng mẫu biển với quy chuẩn báo hiệu đường bộ Việt Nam hiện hành khi triển khai. Ghi nguồn, mã biển, hình dáng, màu, biểu tượng, tình huống áp dụng và hướng nhìn. Thay biển sai, bỏ biển thừa hoặc trùng.
+- [ ] Kiểm tra vị trí chân cột và vùng va chạm với tất cả nhánh giao nhau, kể cả đường ở ô kế bên. Loại vị trí giữa giao lộ, trong làn xe, trên vạch qua đường, chắn lối rẽ hay cửa nhà. Dời biển đến vị trí nhìn rõ từ hướng xe đến.
+- [ ] Bo góc bó vỉa theo mép đường, giữ đều bề rộng, cao độ và mối nối. Chỉnh vật liệu, lát vỉa hè theo vùng, hạ vỉa tại lối qua đường và mở lối vào nhà, gara, bãi đỗ. Không để mép vỉa lấn mặt đường, hở đoạn hoặc chồng lên nhau.
+- [ ] Rà vạch tim đường, phân làn, mũi tên, vạch dừng và lối đi bộ cùng với hình dạng giao lộ. Đồng bộ phần nhìn thấy và vùng va chạm.
+- [ ] Nghiệm thu bằng kiểm thử tự động trên nhiều mã bản đồ và ảnh trước/sau từ trên cao lẫn ghế lái tại ngã ba, ngã tư, giao lộ xiên, cua và ranh giới ô. Lái thử rẽ hai phía, vào gara và sân nhà, đo độ trễ khung hình trên cùng tuyến.
+
+**Kết quả bước đầu ngày 15/12/2026.** Đã rà vị trí cột và vạch, chỉnh vật liệu, mối nối bó vỉa và hạ lối qua đường. Dùng [QCVN 41:2024/BGTVT, phụ lục B và C](https://csdlhdxd.gov.vn/storage/public/KHCN/QCVN%2041_2024_BGTVT.pdf) để đối chiếu P.127 (hình tròn viền đỏ, nền trắng, số đen theo giới hạn trong game) và W.209 (tam giác viền đỏ, nền vàng, hình đèn tín hiệu). Mặt biển hướng về xe đang tới. Dùng độ lệch hướng trên đoạn tiếp cận để ước lượng tầm nhìn đèn, chưa mô phỏng vật che khuất. Biển tên đường và địa danh là nhãn chỉ dẫn trong game. Còn kiểm tra các góc vỉa, lối vào nhà và ranh giới ô khi lái liên tục.
+
+### Phase 5.13 · Va chạm với người đi bộ
+
+- [x] Tính vận tốc theo pháp tuyến tiếp xúc, giới hạn quãng trượt bằng ma sát, giảm tốc xe và tự phanh ngắn. Tham khảo [mô hình tiếp xúc Box2D](https://box2d.org/documentation/md_simulation.html). Thông số được chọn cho gameplay.
+- [x] Phân biệt va nhẹ và mạnh, khuỵu chân, dang tay, nghiêng theo hướng lực rồi đứng dậy. Không phát lại xung khi tiếp xúc kéo dài.
+- [x] Kiểm tra vật cản lúc trượt, trở về đường đi hoặc đi vòng xe đang dừng. Thử cả số lùi.
+- [ ] Thử thêm trường hợp nhiều người đi sát nhau và lối đi bị chặn cả hai đầu. Hiện áp dụng cho người đi bộ có đường đi trong DAT, Khám phá và Nghề nghiệp. Nhân vật trang trí và đoàn xe trực tuyến nằm ngoài đợt này.
+
+### Phase 6.0 · Đi bộ và lên xuống xe
+
+Đã thử cục bộ ngày 15/12/2026 trong Khám phá và kiểm thử tự động với chuyến Nghề nghiệp. Dừng xe rồi nhấn E, đi bằng WASD, chạy bằng Shift, xoay bằng Q/R hoặc kéo màn hình. Dùng chỉ báo hướng để về xe rồi nhấn E bên cửa trống. Xe giữ phanh tay khi lên lại. Ngoại hình lưu trên thiết bị. Vị trí lưu của chuyến vẫn là vị trí xe. Chưa đồng bộ nhân vật đi bộ trực tuyến.
+
+### Phase 6.0.1–6.0.4 · Sảnh Vietnam Driving Online
+
+Ngày 15/12/2026 đã triển khai sáu lối vào ở sảnh và giữ liên kết cũ. Gara dùng chung kho xe Nghề nghiệp. Showroom cho thử màu và xem xe, mua và nâng cấp qua Gara. Cảnh nền dùng xe Nghề nghiệp và ngoại hình trên máy, chuyển ngày đêm theo giờ thiết bị. Âm thanh bật theo lựa chọn từng lần vào sảnh.
+
+Hồ sơ lấy tiền, kinh nghiệm và xe từ nguồn Nghề nghiệp tương ứng. Ưu tiên việc đang làm, sau đó đến chế độ gần nhất. Từ 6.2, điểm danh nhận quà theo ngày Việt Nam, lưu cùng ví Nghề nghiệp. Thành tựu dựa trên hồ sơ và điểm danh. Thông báo được tính trong game, không gửi ra ngoài.
+
+### Phase 6.1 · Xe đạp và giao diện chuyến đi
+
+Ngày 15/12/2026 đã triển khai xe đạp cũ và xe thể thao dưới dạng xe mượn. Chọn trực tiếp trong Khám phá hoặc mượn khi đi bộ trong Khám phá và Nghề nghiệp tự do. Game dùng độ cao tại hai bánh, lực cản, sức bền, độ bám khi phanh và độ nghiêng lúc rẽ. Có chế độ dắt xe, lưu vị trí xe đạp trong Khám phá. Đã sắp xếp lại giao diện Khám phá và Đoàn xe. Xe đạp chưa áp dụng cho phòng trực tuyến.
+
+### Phase 6.2 · Khởi nghiệp và điểm danh
+
+Đã thử cục bộ ngày 15/12/2026. Hồ sơ mới bắt đầu tại phòng trọ, dùng bảng việc và giao đơn ngắn bằng xe đạp. Xe thể thao nhận đơn theo lô, sedan số sàn là ô tô cũ đầu tiên. Giá nhà mái ngói 5 triệu, nhà sân vườn 45 triệu. Giữ nguyên nền kinh tế của hồ sơ cũ. Thử tuyến giao báo chính xác, đúng giờ, không mua thêm đồ và không tính quà điểm danh cho kết quả 4 chuyến đến xe thể thao và tổng cộng 43 chuyến đến sedan. Đây là thông số thử, cần theo dõi thêm thời gian thực của người chơi.
+
+Lịch tháng có hình minh họa, quà theo ngày và thưởng bổ sung cho 7 lần nhận đầu. SQL kiểm tra ngày Việt Nam, khóa hồ sơ và ghi sổ cùng giao dịch. Cần áp dụng migration 014 trước khi phát hành.
+
+### Phase 6.3 · Xe hai bánh có động cơ
+
+Đã thử cục bộ ngày 15/12/2026. Xe đạp điện, xe số 4 cấp và tay ga có thể lái thử trong Khám phá hoặc mua trong Gara. Đã thử nạp năng lượng, giao hàng và chở khách, kiểm tra ảnh hưởng của tải lên tăng tốc và phanh. Cần áp dụng migration 015 sau 014 trước khi phát hành. Chưa hỗ trợ đoàn xe trực tuyến.
+
+### Phase 6.4 · Điện thoại trong Nghề nghiệp
+
+Đã thử cục bộ ngày 15/12/2026. Phím T và nút điện thoại mở 9 ứng dụng. Nhận việc, xem số dư và dẫn đường trong chuyến. Đặt xe dùng di chuyển nhanh tính phí. Tin nhắn mới hỗ trợ trả lời theo mẫu với khách trong game. Từ 6.9, chat riêng giữa người chơi có ở trang Cộng đồng. Migration 016 bổ sung đặt xe, mua xe gửi về gara và sao kê.
+
+### Thứ tự và cân bằng
+
+- Làm 6.0 trước 6.1. Thử xe đạp trong lái tự do trước khi thay xe khởi đầu ở 6.2. Đưa đơn ngắn giao báo hoặc bánh mì vào 6.2 để người mới kiếm được tiền ngay. Chỉ mở bán xe hai bánh chạy điện hoặc xăng khi đã lái được ở 6.3.
+- Phương án thử cho người mới gồm 20.000 ₫, xe đạp cũ, phòng trọ và điện thoại nhận việc cơ bản. Giữ bảng việc hiện có cho đến khi điện thoại đầy đủ ở 6.4. Không cấp lại hoặc thu hồi tài sản của người chơi cũ.
+- Giá thử theo cấp trong game gồm xe đạp thể thao cấp 2 giá 300.000 ₫, xe đạp điện cấp 3 giá 1 triệu, xe số cấp 5 giá 3 triệu, tay ga cấp 8 giá 6 triệu, ô tô cũ cấp 12 giá 20 triệu, VF3 cấp 15 giá 35 triệu, Xforce cấp 20 giá 65 triệu, xe tải cấp 25 giá 100 triệu, BMW cấp 35 giá 250 triệu và siêu xe cấp 50 giá 1 tỷ. Đo số chuyến cần để đổi xe và cân bằng đồng thời thu nhập, chi phí, giá nhà trước khi áp dụng.
+- Mở rộng dần khu dân cư và điểm đến theo vùng. Ưu tiên làng có chợ, đình và trường học, phố có bệnh viện và quán cà phê, cảng cá ven biển, đồi chè vùng cao, đồng hoa thảo nguyên, ốc đảo sa mạc, kho xưởng công nghiệp và phà miền sông nước. Kiểm tra hiệu năng từng phase trên cùng tuyến đông dân, đặc biệt khi tải thêm ô bản đồ.

@@ -1,3 +1,5 @@
+import {newId} from './uuid.js';
+import {useVehicleSounds} from './vehicle-sounds.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CarFront, Check, ChevronRight,
@@ -368,7 +370,7 @@ function ExamProgress({ result }) {
   </section>;
 }
 
-export default function Practice({ course: practiceCourse, exam = false, tour = false, road = false, qualification = false }) {
+export default function Practice({ trial, course: practiceCourse, exam = false, tour = false, road = false, qualification = false }) {
   const assessed = exam || road;
   const audioFolder = road ? 'duong-truong' : 'sa-hinh';
   const traffic = useRef([]);
@@ -379,11 +381,11 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
     let vehicle = savedVehicle(!qualification && !road);
     if (qualification?.transmission === 'manual') vehicle = VEHICLES.find(model => model.id === 'manual');
     if (qualification?.transmission === 'automatic' && isManual(vehicle)) vehicle = DEFAULT_VEHICLE;
-    run.current = road ? newRoadExam(vehicle, crypto.randomUUID()) : newExam({ vehicle });
+    run.current = road ? newRoadExam(vehicle, newId()) : newExam({ vehicle });
   }
   const session = useRef(null);
   if (!session.current) session.current = coldStart(assessed ? run.current.car
-    : tour ? newSession(freeDriveCourse, EXAM_BOUNDS, savedVehicle()) : newSession(practiceCourse, undefined, savedVehicle()));
+    : tour ? newSession(freeDriveCourse, EXAM_BOUNDS, SELECTABLE_VEHICLES.find(v=>v.id===trial) ?? savedVehicle()) : newSession(practiceCourse, undefined, savedVehicle()));
   const audio = useRef(null);
   const heard = useRef(0);
   const [muted, setMuted] = useState(false);
@@ -466,14 +468,17 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
   const compact = touchLayout && expanded;
   const viewToggle = useCallback(() => setView(current => current === 'driver' ? 'chase' : 'driver'), []);
+  const {honk,hornButton,enableSignal}=useVehicleSounds(car.vehicle,settings,hazards??signal?.since,muted||car.done);
   const toggleSignal = useCallback(direction => {
+    enableSignal();
     const since = performance.now();
     setSignal(current => current?.direction === direction ? null : { direction, since });
-  }, []);
+  }, [enableSignal]);
   const toggleHazards = useCallback(() => {
+    enableSignal();
     const since = performance.now();
     setHazards(current => current === null ? since : null);
-  }, []);
+  }, [enableSignal]);
   const guideToggle = useCallback(() => setGuides(current => !current), []);
 
   const syncInputs = useCallback(() => {
@@ -625,7 +630,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       setExpanded(false);
       traffic.current = [];
       setBots([]);
-      run.current = road ? newRoadExam(vehicle, keepView ? run.current.layout.seed : crypto.randomUUID()) : newExam({ vehicle });
+      run.current = road ? newRoadExam(vehicle, keepView ? run.current.layout.seed : newId()) : newExam({ vehicle });
       session.current = run.current.car;
       setResult(road ? roadSnapshot(run.current) : examSnapshot(run.current));
     } else session.current = newSession(nextCourse, tour ? EXAM_BOUNDS : undefined, vehicle);
@@ -662,7 +667,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       setStarting(true);
       setAttemptError('');
       try {
-        attempt.current.id ??= crypto.randomUUID();
+        attempt.current.id ??= newId();
         const allowance = await yardAttempts(attempt.current.id);
         if (!mounted.current) return;
         attempt.current.id = null;
@@ -699,6 +704,11 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       if (/^(SELECT|INPUT|TEXTAREA)$/.test(event.target.tagName)
         && (event.target.type !== 'range' || event.code.startsWith('Arrow'))) return;
       if (settingsDialog.current?.open || historyDialog.current?.open) return;
+      if(event.code==='KeyK'){
+        event.preventDefault();
+        if(!event.repeat)honk(true);
+        return;
+      }
       const manual = isManual(session.current.vehicle);
       const { gear, pedal, signal, action } = driveShortcut(event, manual);
       const toggleGuide = !assessed && !tour && event.code === 'KeyG';
@@ -723,6 +733,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
     }
 
     function keyUp(event) {
+      if(event.code==='KeyK')honk(false);
       if (!held.current.delete(event.code)) return;
       if (event.code === 'Space') event.preventDefault();
       syncInputs();
@@ -736,7 +747,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
       window.removeEventListener('keyup', keyUp, true);
       window.removeEventListener('blur', clearInputs);
     };
-  }, [assessed, changeEngine, changeGear, changeHandbrake, clearInputs, tour, guideToggle, syncInputs, toggleBelt, toggleHazards, toggleSignal, viewToggle]);
+  }, [honk, assessed, changeEngine, changeGear, changeHandbrake, clearInputs, tour, guideToggle, syncInputs, toggleBelt, toggleHazards, toggleSignal, viewToggle]);
 
   useEffect(() => {
     if (!settings.engineSound || muted) return;
@@ -775,17 +786,12 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
           <div className="breadcrumb"><Flag size={15} /> {qualification ? <a href={qualification.home}>{qualification.title}</a> : road ? 'Tuyến luyện' : 'Sân tập'} <ChevronRight size={14} /> {tour ? 'Sân B và C1' : transmissionLabel}</div>
           <h1>{qualification ? 'Sát hạch ' + (road ? 'đường trường' : 'sa hình') : exam ? 'Thi thử liên hoàn' : course.title}<span>.</span></h1>
           <p>{road ? 'Lái tuyến ' + ROAD_DISTANCE + ' m và thực hiện bốn hiệu lệnh của sát hạch viên.' : exam ? result.profile.courses.length + ' bài liên hoàn, dùng chung thời gian và điểm.' : tour
-            ? 'Lái tự do bằng xe hạng B để xem các nhánh đường. Chế độ này không chấm điểm.' : course.summary}</p>
+            ? 'Chọn xe và luyện lái trên sân sa hình theo ý bạn.' : course.summary}</p>
         </div>
         <button className="button button-light keyboard-help" onClick={() => { clearInputs(); help.current.showModal(); }}>
           <Keyboard size={19} /> Phím điều khiển
         </button>
       </div>
-
-      {!road && !qualification && <nav className="course-nav" aria-label="Chế độ sa hình">
-        <a className="exam-link" href="#sa-hinh" aria-current={exam ? 'page' : undefined}>Thi liên hoàn</a>
-        <a href="#lai-tu-do" aria-current={tour ? 'page' : undefined}>Lái tự do</a>
-      </nav>}
 
       <div className="workbench">
         <section className={'sim hud-' + settings.hud + ' steer-' + settings.steerMode
@@ -794,10 +800,11 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
           <div className="sim-bar">
             <div className="view-label"><Focus size={18} /><span>Góc nhìn</span></div>
             <div className="sim-actions">
-              <DriveViews views={viewsFor(car.vehicle)} view={view} setView={setView} />
+              {!examReady&&hornButton}
+              {!compact&&<DriveViews views={viewsFor(car.vehicle)} view={view} setView={setView} />}
               <button type="button" aria-label="Cài đặt mô phỏng" title="Cài đặt mô phỏng"
                 onClick={() => { clearInputs(); settingsDialog.current.showModal(); }}><Settings size={17} /></button>
-              {!examReady && <button type="button" onClick={toggleExpanded}
+              {!compact && !examReady && <button type="button" onClick={toggleExpanded}
                 aria-label={expanded ? 'Thu nhỏ sân' : 'Mở rộng sân'} title={expanded ? 'Thu nhỏ sân' : 'Mở rộng sân'}>
                 {expanded ? <Minimize size={16} /> : <Maximize size={16} />}
               </button>}
@@ -868,7 +875,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
                   parkingBay={result.parkingBay} profile={result.profile} />}
               </div>
             </div>}
-            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="#sa-hinh">Thoát lái tự do</a>}
+            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="#truong-lai">Thoát lái tự do</a>}
             {car.notice && !finished && <div className="notice" role="status"><CircleAlert size={16} />{car.notice}</div>}
             {road && result.status === 'running' && <div className="road-cue" role="status" aria-label="Hiệu lệnh sát hạch viên">
               <small>Sát hạch viên</small><strong>{result.cue.message}</strong>{examNote && <span>{examNote}</span>}
@@ -917,7 +924,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
         <aside className="side-panel">
           {tour ? <section className="card" aria-label="Lái tự do">
             <div className="card-label"><span className="icon-chip"><Flag size={17} /></span> Lái tự do</div>
-            <p>Xuất phát từ đầu sân. Tập tăng tốc và đổi số đến 40 km/h. Không chấm điểm và không tính lượt thi.</p>
+            <p>Xuất phát từ đầu sân. Tập tăng tốc và đổi số đến 40 km/h. Tự do tập lại bất kỳ lúc nào.</p>
             <VehiclePicker vehicle={car.vehicle} onChange={chooseVehicle} />
           </section> : <section className="card score-card" aria-label={assessed ? 'Điểm toàn lượt thi' : 'Điểm lượt tập'}>
             <div className="card-label"><span className="icon-chip"><Flag size={17} /></span> {assessed ? 'Lượt thi' : 'Lượt tập'}

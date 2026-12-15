@@ -1,3 +1,5 @@
+import { crossesLane, passingDistance, queueSpeed, mergeClear, followingSpeed, exitBlocked } from './game/traffic-decisions.js';
+import { passengerGap, rushLevel, transitKind } from './game/street-life.js';
 import { blockingFootprintContact, carFootprint, moveTowards, overlapsFootprint, rectangleFootprint } from './driving.js';
 import { locationOnPath, pathPoint } from './exam-layout.js';
 import { datPoint, DAT_TRUNK_LANES } from './dat-geometry.js';
@@ -5,12 +7,13 @@ import { datSignal, datWalker } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from './dat-vehicle-types.js';
 import { DAT_TRUNK_HALF_WIDTH, datHighway, datRoadWidth, datTrunkAt } from './dat.js';
-import { advanceCrashedTraffic, advanceTrafficRecoil } from './dat-impact.js';
+import { advanceWalkerReaction, advanceCrashedTraffic, advanceTrafficRecoil } from './dat-impact.js';
 const SPAWN_GAP = 9;
 const SPAWN_BUFFER = 18;
 const PED_WIDTH = .48;
 const TRAFFIC_ORDER = [DAT_CARS, DAT_MOTORCYCLES, DAT_CARS, DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES, DAT_CARS, DAT_BICYCLES];
 const DELIVERY_TRAFFIC = [DAT_CARS, DAT_MOTORCYCLES];
+const heavyTraffic = vehicle => transitKind(vehicle)==='station' || vehicle.id==='dat-tipper';
 const laneOffset = vehicle => vehicle.kind === 'bicycle' ? 2.62 : vehicle.kind === 'motorcycle' ? 2.28 : 1.8;
 
 function takeVehicle(deck, random, decks) {
@@ -52,10 +55,13 @@ export function datTrafficPlan(route, random) {
   return [-1, 1].flatMap((direction, lane) => Array.from({ length: laneCount }, (_, index) => {
     const vehicle = takeVehicle(order[(index + lane * (route.delivery ? 1 : 2)) % order.length], random, decks);
     const riding = vehicle.kind === 'bicycle';
-    const cruising = (riding ? 4.2 : 10.4) + random() * (riding ? 1.7 : 3.3);
+    const heavy = heavyTraffic(vehicle);
+    const cruising = (riding ? 4.2 : heavy ? 8.8 : vehicle.kind === 'motorcycle' ? 8 : 10.4)
+      + random() * (riding ? 1.7 : 3.3);
     return {
       at: 22 + (index + .16 + random() * .3) * (length - 46) / laneCount,
-      direction, vehicle, speed: cruising * .81, cruising, outerLane: index % 4 === 0,
+      direction, vehicle, speed: cruising * .81, cruising, outerLane: Boolean(transitKind(vehicle)) || index % 4 === 0,
+      densityRank: ((index*37+lane*19)%100)/100,
       dayOnly: (index + lane) % 3 !== 0,
     };
   }));
@@ -85,15 +91,25 @@ function moveWalker(walker, pose) {
 
 function occupiedByVehicle(car, cars, pose) {
   const area = rectangleFootprint(pose.x, pose.z, pose.angle, PED_WIDTH, PED_WIDTH);
-  return overlapsFootprint(area, carFootprint(car)) || cars.some(bot =>
+  return (car.onFoot && overlapsFootprint(area,car.onFoot.footprint)) || overlapsFootprint(area, carFootprint(car)) || cars.some(bot =>
     (bot.footprint && overlapsFootprint(area, bot.footprint)) ||
     (bot.crash?.riderFootprint && overlapsFootprint(area, bot.crash.riderFootprint)));
 }
 
-function advanceWalkers(car, dt, quiet) {
+function advanceWalkers(route, car, dt, quiet) {
+  const vehicles = car.blockCars?.length ? car.datTraffic.concat(car.blockCars) : car.datTraffic;
   for (const walker of car.datWalkers.values()) {
     const { junction, person } = walker;
     walker.moving = false;
+    if (walker.reaction) {
+      advanceWalkerReaction(route, car, walker, vehicles, dt, ahead => {
+        if (!person.path) return null;
+        if (!person.cross) return datWalker(junction, person, walker.clock + ahead/1.13);
+        const at = walker.crossing * 1.55 + ahead;
+        return at < person.path.length ? pathPoint(person.path, at) : null;
+      });
+      continue;
+    }
     if (!person.path) continue;
     const dayOnly = person.cross ? person.delay > 0 : person.side < 0;
     const close = walker.pose && Math.hypot(walker.pose.x - car.x, walker.pose.z - car.z) < 14;
@@ -107,27 +123,28 @@ function advanceWalkers(car, dt, quiet) {
         if (signal.phase < 14 + person.delay || signal.phase >= 15.9 + person.delay) continue;
         // Avoid starting across when a car already covers part of the zebra.
         const occupied = [.1, .3, .5, .7, .9].some(fraction =>
-          occupiedByVehicle(car, car.datTraffic, pathPoint(person.path, person.path.length * fraction)));
+          occupiedByVehicle(car, vehicles, pathPoint(person.path, person.path.length * fraction)));
         if (occupied) continue;
+        if (signal.main !== 'red' || signal.side !== 'red') continue;
         walker.crossing = 0;
       }
-      if (signal.main !== 'red' || signal.side !== 'red') continue;
+      // Once committed, finish crossing even after a delay on the zebra.
       const next = walker.crossing + dt;
       const duration = person.path.length / 1.55;
       if (next >= duration) {
         walker.pose = null;
-        if (signal.phase >= 16 + person.delay) walker.crossing = null;
+        walker.crossing = null;
         continue;
       }
       const pose = pathPoint(person.path, next * 1.55);
-      if (!occupiedByVehicle(car, car.datTraffic, pose)) {
+      if (!occupiedByVehicle(car, vehicles, pose)) {
         moveWalker(walker, pose);
         walker.crossing = next;
       }
     } else {
       const next = walker.clock + dt;
       const pose = datWalker(junction, person, next, signal.phase);
-      if (pose && !occupiedByVehicle(car, car.datTraffic, pose)) {
+      if (pose && !occupiedByVehicle(car, vehicles, pose)) {
         moveWalker(walker, pose);
         walker.clock = next;
       }
@@ -135,7 +152,7 @@ function advanceWalkers(car, dt, quiet) {
   }
 }
 
-function passingLane(route, road, bot, leader, car, playerAt, lateral, cars) {
+function passingLane(route, road, bot, leader, car, playerAt, lateral, cars, walkers) {
   const { at, direction, vehicle } = bot;
   if (vehicle.kind !== 'car' || route.delivery) return null;
   const remaining = bot.passing && cars.includes(bot.passing) && bot.passing.active ? bot.passing : null;
@@ -143,14 +160,22 @@ function passingLane(route, road, bot, leader, car, playerAt, lateral, cars) {
   const halfLength = -vehicle.body.front;
   const roomToReturn = remaining && (remaining.at - at) * direction < -vehicle.body.rear - 7;
   if (roomToReturn) return null;
-  const start = !remaining && !datTrunkAt(route, at) && leader && ['bicycle', 'motorcycle'].includes(leader.vehicle.kind)
+  const start = !remaining && !transitKind(vehicle) && !['snow','fog'].includes(car.drivingWeather)
+    && !datTrunkAt(route, at) && leader && (['bicycle', 'motorcycle'].includes(leader.vehicle.kind)
+      || (leader.vehicle.kind==='car' && leader.speed>1 && leader.cruising+4<bot.cruising))
     && leaderGap > halfLength + 2 && leaderGap < 28 && leader.speed + 3 < bot.cruising
     && bot.speed > 2 && car.datClock >= (bot.yieldUntil ?? 0);
   if (!remaining && !start) return null;
 
-  const horizon = 90;
+  const target = remaining ?? leader;
+  const horizon = remaining ? (target.vehicle.kind==='car'?135:90)
+    : passingDistance(bot,target,car.drivingWeather==='rain');
+  if(!remaining&&(horizon>210||target.braking||walkers.some(w=>{
+    const ahead=(w.at-at)*direction;
+    return ahead>-5&&ahead<horizon;
+  })))return null;
   const startAngle = pathPoint(road, at).angle;
-  const straight = [0, 18, 42, 68, horizon].every(distance => {
+  const straight = [0, horizon*.2, horizon*.4, horizon*.6, horizon*.8, horizon].every(distance => {
     const station = at + direction * distance;
     if (station < 6 || station > road.length - 6 || datRoadWidth(route, station) < 3.6
       || datHighway(route, station, 0) || datTrunkAt(route, station)) return false;
@@ -165,8 +190,9 @@ function passingLane(route, road, bot, leader, car, playerAt, lateral, cars) {
       : (other.passing || ahead(other.at) > leaderGap && ahead(other.at) < leaderGap + 23)
         && ahead(other.at) > -14 && ahead(other.at) < horizon
   ));
+  const playerSpeed = car.speed*Math.cos(car.yaw-bot.yaw);
   const playerNear = Math.abs(lateral) < datRoadWidth(route, playerAt) + 2
-    && ahead(playerAt) > -16 && ahead(playerAt) < horizon + 32;
+    && ahead(playerAt) > -16-Math.max(0,playerSpeed-bot.speed)*3 && ahead(playerAt) < horizon + Math.max(32,-playerSpeed*6);
   const junctionNear = route.junctions.some(junction => ahead(junction.at) > -14 && ahead(junction.at) < horizon + 12)
     || route.sideRoads.some(branch => [branch.at, branch.rejoins].some(station =>
       ahead(station) > -12 && ahead(station) < horizon + 10));
@@ -177,11 +203,30 @@ function passingLane(route, road, bot, leader, car, playerAt, lateral, cars) {
   return remaining ?? leader;
 }
 
+export function trafficDensity(biome, hour, quality) {
+  if (quality === 'off') return 0;
+  const rush = rushLevel(hour);
+  const base = (biome === 'city' ? .82+.18*rush : biome === 'industry' ? .67+.24*rush
+    : biome === 'plains' ? .7+.12*rush : .48+.05*rush) * (quietDatTraffic(hour) ? .68 : 1);
+  return Math.min(1,base * (quality === 'low' ? .6 : (quality === 'high'||quality === 'ultra') ? 1.2 : 1));
+}
+
 export function advanceDatTraffic(route, car, playerAt, dt) {
-  const quiet = quietDatTraffic(datHour(car));
-  advanceWalkers(car, dt, quiet);
+  const hour = datHour(car);
+  const quiet = quietDatTraffic(hour);
+  advanceWalkers(route, car, dt, quiet);
   const cars = car.datTraffic;
   if (!cars.length) return;
+  if (car.trafficQuality === 'off') {
+    for (const bot of cars) {
+      bot.visible = false;
+      bot.footprint = bot.crash = bot.recoil = bot.passing = null;
+      bot.waitingForSpace=false;
+      bot.restartAt=0;
+      bot.suspended = true;
+    }
+    return;
+  }
   const road = route.trafficRoad ?? route.main;
   if (route.trafficRoad) playerAt = locationOnPath(road, car).at;
   const lane = datPoint(road, playerAt);
@@ -190,9 +235,18 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
   const playerBody = carFootprint(car);
   const fallen = cars.filter(bot => bot.crash);
   const pedestrianStations = [...car.datWalkers.values()].filter(walker => walker.pose && walker.person.cross).map(walker =>
-    ({ at: locationOnPath(road, walker.pose).at, pose: walker.pose }));
+    ({ at: locationOnPath(road, walker.pose).at, pose: walker.pose,
+      ahead: walker.person.path && pathPoint(walker.person.path, Math.min(walker.person.path.length, (walker.crossing ?? 0)*1.55+1.8)) }));
+  if (car.onFoot) pedestrianStations.push({at:locationOnPath(road,car.onFoot).at,pose:car.onFoot});
   for (const bot of cars) {
     const { direction, vehicle } = bot;
+    if (bot.suspended) {
+      bot.suspended = false;
+      if (Math.abs(bot.at-playerAt)<16) bot.active = false;
+    }
+    const biome = route.sectorAt?.(bot.at)?.route.biome;
+    const sparse = route.exploration && bot.densityRank >= trafficDensity(biome,hour,car.trafficQuality);
+    const suppressed = sparse || (quiet && bot.dayOnly);
     if (bot.bump) {
       bot.bump.remaining -= dt;
       if (bot.bump.remaining <= 0) bot.bump = null;
@@ -211,17 +265,22 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       if (!sliding) bot.recoil = null;
       continue;
     }
-    if (quiet && bot.dayOnly && Math.abs(bot.at - playerAt) > 105) {
+    if (suppressed && Math.abs(bot.at - playerAt) > 185) {
       bot.active = false;
       bot.visible = false;
       bot.footprint = null;
     }
-    if (!bot.active && quiet && bot.dayOnly) continue;
+    if (!bot.active && suppressed) continue;
+    if (!bot.active && bot.at >= 0 && bot.at <= length && Math.abs(bot.at-playerAt)>185 &&
+      !cars.some(o => o.active && o.direction === direction && Math.abs(o.at-bot.at)<SPAWN_GAP)) {
+      bot.active = true;
+      bot.speed = 0;
+    }
 
     const entry = direction === 1 ? -SPAWN_BUFFER : length + SPAWN_BUFFER;
     const exiting = direction === 1 ? bot.at > length + SPAWN_BUFFER : bot.at < -SPAWN_BUFFER;
     if (!bot.active || exiting) {
-      if (quiet && bot.dayOnly) {
+      if (suppressed) {
         bot.active = false;
         bot.visible = false;
         bot.footprint = null;
@@ -230,12 +289,43 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       if (cars.some(other => other !== bot && other.active && other.direction === direction && Math.abs(other.at - entry) < SPAWN_GAP)) continue;
       bot.active = true;
       bot.at = entry;
+      bot.lastStop = bot.boardUntil = null;
       bot.laneShift = 0;
+      bot.returnOuter = bot.bypass = null;
       bot.passing = null;
       bot.speed = 0;
     }
 
     const front = -vehicle.body.front;
+    const crossingNear=pedestrianStations.some(w=>(w.at-bot.at)*direction>=-3&&(w.at-bot.at)*direction<45);
+    const stopGap = passengerGap(bot,route.places,car.datClock);
+    const visibility = car.drivingWeather === 'fog' ? .55 : car.drivingWeather === 'snow' ? .62 : car.drivingWeather === 'rain' ? .8 : 1;
+    // On divided roads overtake only inside the same carriageway.
+    if (route.exploration && vehicle.kind === 'car' && datTrunkAt(route,bot.at)
+      && datTrunkAt(route,bot.at+direction*55) && !bot.passing && !bot.laneShift
+      && car.datClock >= (bot.changeAfter ?? 0)
+      && Math.abs(playerAt-bot.at)>32
+      && mergeClear((playerAt-bot.at)*direction,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1)
+      && !route.junctions.some(j => Math.abs(j.at-bot.at)<45)) {
+      const same = cars.filter(o=>o!==bot && o.active && o.direction===direction);
+      const slow = same.find(o=>o.vehicle.kind==='car' && !!o.outerLane===!!bot.outerLane &&
+        (o.at-bot.at)*direction>7 && (o.at-bot.at)*direction<38 && o.speed+2<bot.cruising);
+      const pullOver = Number.isFinite(stopGap) && !bot.outerLane;
+      const returning = bot.returnOuter && !bot.outerLane &&
+        (!same.includes(bot.returnOuter) || (bot.at-bot.returnOuter.at)*direction>14);
+      const canPass = !Number.isFinite(stopGap) && slow && bot.outerLane && !transitKind(vehicle)
+        && visibility>=.8 && !slow.braking && !crossingNear;
+      const targetBusy = same.some(o=>o.vehicle.kind==='car' &&
+        (!!o.outerLane!==!!bot.outerLane || o.laneShift) &&
+        !mergeClear((o.at-bot.at)*direction,bot.speed,o.speed,visibility<1));
+      if ((pullOver || canPass || returning) && !targetBusy) {
+        bot.returnOuter = canPass ? slow : null;
+        const oldLane = trafficLane(route,bot,bot.at);
+        bot.outerLane = !bot.outerLane;
+        bot.laneShift = oldLane - trafficLane(route,bot,bot.at);
+        bot.changeAfter = car.datClock+8;
+      }
+    }
     const desiredLane = trafficLane(route, bot, bot.at);
     let leader = null;
     for (const other of cars) {
@@ -251,40 +341,72 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     const shoulderRoom = Math.max(0, outerEdge - desiredLane - vehicle.body.halfWidth - .27);
     const alongside = playerGap > -6 && playerGap < 19;
     const laneConflict = Math.abs(lateral - direction * desiredLane) < lateralClearance;
-    bot.passing = passingLane(route, road, bot, leader, car, playerAt, lateral, cars);
+    bot.passing = passingLane(route, road, bot, leader, car, playerAt, lateral, cars,pedestrianStations);
     const yieldToPlayer = !bot.passing && opposing && alongside && laneConflict;
-    const targetShift = bot.passing ? -desiredLane - 1.7 : yieldToPlayer ? shoulderRoom : 0;
+    // A motorbike may pass a bicycle within its own half of a narrow road.
+    if (vehicle.kind==='motorcycle') {
+      const passed = bot.bypass;
+      if (passed && (!cars.includes(passed) || !passed.active || (bot.at-passed.at)*direction>5)) bot.bypass=null;
+      if (!bot.bypass && !crossingNear && leader?.vehicle.kind==='bicycle' && leader.speed+1<bot.cruising
+        && (leader.at-bot.at)*direction<21 && visibility>=.8 && !datTrunkAt(route,bot.at)
+        && !route.junctions.some(j=>Math.abs(j.at-bot.at)<38)
+        && !cars.some(o=>o!==bot && o!==leader && o.active && o.direction===direction && Math.abs(o.at-bot.at)<14)
+        && Math.abs(playerGap)>16 && mergeClear(playerGap,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1)) {
+        const space = trafficLane(route,leader,leader.at) - leader.vehicle.body.halfWidth - vehicle.body.halfWidth - .85;
+        if(space>vehicle.body.halfWidth+.35)bot.bypass=leader;
+      }
+    }
+    const bikeShift = bot.bypass ? Math.min(0,trafficLane(route,bot.bypass,bot.bypass.at)
+      - bot.bypass.vehicle.body.halfWidth - vehicle.body.halfWidth - .85 - desiredLane) : 0;
+    const targetShift = bot.passing ? -desiredLane - 1.7 : yieldToPlayer ? shoulderRoom : bikeShift;
     const laneShift = moveTowards(bot.laneShift ?? 0, targetShift, dt * (bot.passing || yieldToPlayer ? 1.45 : .85));
-    let gap = Infinity;
+    const shiftDelta=laneShift-(bot.laneShift??0);
+    bot.indicator = shiftDelta ? Math.sign(shiftDelta) : 0;
+    let gap = stopGap;
+    let follow = Infinity;
+    let queueDistance = Infinity;
     for (const other of cars) {
       const separation = (other.at - bot.at) * direction;
       if (!other.active || other.direction !== direction || separation <= 0) continue;
       const otherLane = trafficLane(route, other, other.at) + (other.laneShift ?? 0);
       if (Math.abs(otherLane - desiredLane - laneShift) < vehicle.body.halfWidth + other.vehicle.body.halfWidth + .5) {
-        gap = Math.min(gap, separation - front - other.vehicle.body.rear - 1.5);
+        const room=separation-front-other.vehicle.body.rear-1.5;
+        gap=Math.min(gap,room);
+        follow=Math.min(follow,followingSpeed(room,other.speed,visibility));
+        if(other.speed<1.5)queueDistance=Math.min(queueDistance,separation-other.vehicle.body.rear);
       }
     }
     if (Math.abs(lateral - direction * (desiredLane + laneShift)) < lateralClearance && playerGap > 0) {
       const playerEnd = opposing ? -car.vehicle.body.front : car.vehicle.body.rear;
-      gap = Math.min(gap, playerGap - front - playerEnd - (opposing ? 1.25 : 1.1));
+      const room=playerGap-front-playerEnd-(opposing ? 1.25 : 1.1);
+      gap=Math.min(gap,room);
+      const along=car.speed*Math.cos(car.yaw-bot.yaw);
+      if(!opposing)follow=Math.min(follow,followingSpeed(room,along,visibility));
+      if(Math.abs(along)<1.5)queueDistance=Math.min(queueDistance,playerGap-playerEnd);
     }
     if (car.datClock < (bot.yieldUntil ?? 0)) gap = 0;
     for (const junction of route.junctions) {
       const line = direction === 1 ? junction.stopAt ?? junction.crossingAt - 2.2
         : junction.reverseStopAt ?? junction.at + 7.7;
       const separation = (line - bot.at) * direction - front - .24;
-      if (separation >= -.05 && datSignal(junction, car.datClock).main !== 'green') gap = Math.min(gap, separation);
+      if (separation >= -.05 && (datSignal(junction, car.datClock).main !== 'green'
+        || exitBlocked(bot,junction,bot.at+direction*queueDistance))) gap = Math.min(gap, separation);
     }
     for (const walker of pedestrianStations) {
       const separation = (walker.at - bot.at) * direction - front - .65;
-      if (separation < 0 || separation > 24) continue;
-      const target = datPoint(road, walker.at, direction * desiredLane);
-      if (Math.hypot(walker.pose.x - target.x, walker.pose.z - target.z) < 1.9) gap = Math.min(gap, separation);
+      if (separation < 0 || separation > Math.max(24,bot.speed*.8+bot.speed**2/(7.3*visibility))) continue;
+      const target = datPoint(road, walker.at, direction * (desiredLane+laneShift));
+      if (crossesLane(walker,target,vehicle.body.halfWidth)) gap = Math.min(gap, separation);
     }
 
     const town = route.townSections.some(section => bot.at >= section.from && bot.at <= section.to);
-    const targetSpeed = Math.min(town ? 9.5 : Infinity, bot.cruising, Math.sqrt(2 * 3.65 * Math.max(0, gap)));
-    bot.speed = moveTowards(bot.speed, targetSpeed, (bot.speed > targetSpeed ? 4.8 : 1.6) * dt);
+    const desiredSpeed = Math.min(follow, Math.min(town ? 9.5 : Infinity, bot.cruising)*visibility,
+      Math.sqrt(2 * 3.65 * visibility * Math.max(0, gap)));
+    // Service stops must be reached exactly, even after a queue clears.
+    const targetSpeed=gap===stopGap&&Number.isFinite(stopGap)?desiredSpeed:queueSpeed(bot,desiredSpeed,gap,car.datClock);
+    bot.braking = targetSpeed < bot.speed - .1 || gap < .15;
+    const pull = heavyTraffic(vehicle) ? 1.1 : vehicle.kind === 'motorcycle' ? 2.25 : 1.6;
+    bot.speed = moveTowards(bot.speed, targetSpeed, (bot.speed > targetSpeed ? 4.8 : pull) * dt);
     const step = Math.min(bot.speed * dt, Math.max(0, gap));
     const at = bot.at + step * direction;
     const pose = trafficPose(route, bot, at, laneShift);
@@ -293,12 +415,14 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       const blocks = obstacle => obstacle && blockingFootprintContact(previous, pose.footprint, obstacle);
       const steeringAside = laneShift !== (bot.laneShift ?? 0);
       const nearby = other => Math.abs(pose.x - other.x) < 8 && Math.abs(pose.z - other.z) < 8;
-      const blockedAside = (steeringAside || bot.passing) && (route.objects.some(object => nearby(object) && blocks(object.footprint))
+      const blockedAside = ((steeringAside || bot.passing || bot.bypass) && route.objects.some(object => nearby(object) && blocks(object.footprint)))
         || cars.some(other => other !== bot && other.footprint && nearby(other) && blocks(other.footprint))
+        || car.blockCars?.some(other=>other.footprint && nearby(other) && blocks(other.footprint))
         || pedestrianStations.some(({ pose: person }) => nearby(person)
-          && blocks(rectangleFootprint(person.x, person.z, person.angle, PED_WIDTH, PED_WIDTH))));
-      if (blockedAside || blocks(playerBody) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
+          && blocks(rectangleFootprint(person.x, person.z, person.angle, PED_WIDTH, PED_WIDTH)));
+      if (blockedAside || blocks(car.onFoot?.footprint) || blocks(playerBody) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
         bot.speed = 0;
+        bot.braking = true;
         continue;
       }
     }

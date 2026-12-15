@@ -1,0 +1,326 @@
+import {newId} from './uuid.js';
+import {useJourney} from './use-journey.js';
+import {datTimestamp} from './dat-clock.js';
+import Business from './business.jsx';
+import Interior from './home-interior.jsx';
+import {saveLobby} from './game/lobby.js';
+import {PairedJobs} from './paired-jobs.jsx';
+import {market,careerBike,careerPosition,compatibleJob,syncBikeLoad} from './game/career.js';
+import Garage from './career-garage.jsx';
+import {startCare,saveCondition} from './game/maintenance.js';
+import {equipment,recordWear,serviceCost} from './game/garage.js';
+import React,{useEffect,useState,useRef} from 'react';
+import {encounter} from './job-scene.jsx';
+import {Bus,Truck,Newspaper,Croissant,House,Package,CarFront,Utensils,Timer,Wrench,Crown} from 'lucide-react';
+import {careerRpc} from './account.jsx';
+import {DatDrive} from './dat.jsx';
+import {milestones,challenges,offer,levelInfo,levelReward,jobs,guestKey,guestAction,readGuest,canDrive,careerRun,recipient,handoffHint,readyForJob,money} from './game/career.js';
+
+const icons={shuttle:Bus,transfer:Bus,sand:Truck,gravel:Truck,intercity:Bus,charter:Bus,tea:Utensils,farm:Package,material:Package,waste:Package,school:CarFront,tour:CarFront,bus:CarFront,paper:Newspaper,bread:Croissant,parcel:Package,taxi:CarFront,food:Utensils,express:Timer,assist:Wrench,vip:Crown};
+function Challenges({profile}){
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(Date.now()),15000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const progress=challenges(profile,now);
+  return <section aria-label="Nhiệm vụ" className="career-goals">
+    {milestones.map(({key,title,reward,target})=>{
+      const count=Math.min(progress[key],target);
+      return <div key={key}>
+        <strong>{title} · {count}/{target} chuyến</strong>
+        <span>{count===target?'Đã nhận ':'+'}{money(reward)}</span>
+        <progress aria-label={title} value={count} max={target}/>
+      </div>
+    })}
+  </section>;
+}
+
+function Level({xp,small=false}){
+  const {level,percent,left,title}=levelInfo(xp);
+  return <div className="career-level">
+    <div className="xp-dial" style={{'--fill':percent+'%'}} role="progressbar" aria-label="Tiến độ cấp" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <b>{percent}%</b>
+    </div>
+    <div><b>Cấp {level} · {title}</b><br/><small>Còn {left} XP · +{money(levelReward)}</small>
+      {!small && <div>{xp} XP tích lũy</div>}
+    </div>
+  </div>;
+}
+
+export default function Career({user,garage,resume}) {
+  const [offline,setOffline]=useState(false);
+  return <>
+    {offline && <div className="shell"><button className="button button-light" onClick={()=>setOffline(false)}>Quay lại hồ sơ online</button></div>}
+    <CareerBoard garage={garage} resume={resume} key={offline?'local':'default'} user={offline?null:user} onGuest={()=>setOffline(true)} />
+  </>;
+}
+
+function CareerBoard({user,onGuest,garage,resume}) {
+  const carePrefix='vdo:care:1:'+(user?.id??'guest')+':';
+  const driveRun=(p,...args)=>{
+    const drive=careerRun(p,...args);
+    if(!user)return startCare(drive,carePrefix+p.vehicle);
+    if(!drive.car.careerCycle&&!drive.car.vehicle.serviceBus)
+      drive.car.condition={dirt:0,tyres:0,pads:0,...p.care?.[p.vehicle]};
+    return drive;
+  };
+  const [profile,setProfile]=useState(null);
+  const [business,openBusiness]=useState(false);
+  const [inside,enter]=useState(null);
+  const [run,setRun]=useState(null);
+  useEffect(()=>{
+    if(!run?.car.careKey)return;
+    const save=()=>saveCondition(run.car.careKey,run.car.condition);
+    window.addEventListener('pagehide',save);
+    return ()=>{save();window.removeEventListener('pagehide',save)};
+  },[run]);
+  const [weather,setWeather]=useState('clear');
+  const [exchange,setExchange]=useState(null);
+
+  const [receipt,setReceipt]=useState(null);
+  const timer=useRef(null);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [retry,reload]=useState(0);
+  const lock=useRef(false);
+  const journey=useJourney(user&&!receipt?run:null,profile,lock);
+  const retryAction=useRef(null);
+  useEffect(()=>{
+    let ignore=false;
+    setError('');
+    setProfile(null);
+    (async()=>user ? careerRpc({}) : readGuest(localStorage))()
+      .then(p=>{if(!ignore)setProfile(p)})
+      .catch(()=>{if(!ignore)setError(user?'Chưa tải được hồ sơ online. Kiểm tra kết nối và migration Nghề nghiệp.':'Không đọc được bản lưu trên máy.')});
+    return ()=>{ignore=true};
+  },[retry,user?.id]);
+  const launched=useRef(false);
+  useEffect(()=>{
+    if (!resume || launched.current || !profile) return;
+    launched.current=true;
+    const kit=equipment(profile);
+    if (kit.energy>0 && kit.damage<100) setRun(driveRun(profile));
+  },[profile,resume]);
+  useEffect(()=>{ if(run) saveLobby(user?.id,'last','career'); },[run,user?.id]);
+  const active=profile?.active;
+  const current=active?offer(profile,active.kind):null;
+  const retryButton=<button className="button button-light" onClick={()=>reload(n=>n+1)}>Tải lại hồ sơ</button>;
+  if(!profile) return <main className="shell">{error ? <p role="alert">{error} {retryButton} {user && <button className="button button-light" onClick={onGuest}>Chơi thử trên máy</button>}</p> : 'Đang mở hồ sơ…'}</main>;
+
+  const {homes,fleet,prices,unlockXP}=market(profile);
+  const upcoming=fleet.find(v=>!profile.owned.includes(v.id));
+  const cycle=careerBike(profile);
+  async function act(action,key=null) {
+    if(lock.current)return;
+    lock.current=true;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if(!cycle && !run?.car.onFoot && (action==='pickup'||action==='deliver')){
+        const scene=encounter(run.car,action==='pickup'?run.pickup:run.drop,current.passenger);
+        setExchange({...scene,begin:performance.now()});
+        await new Promise(done=>{timer.current=setTimeout(done,scene.duration)});
+
+      }
+      const token=JSON.stringify([profile.revision,action,key]);
+      if(retryAction.current?.token!==token)retryAction.current={token,id:newId()};
+      const id=['pickup','deliver','cancel'].includes(action)?active.id:retryAction.current.id;
+      let next;
+      if(user){
+        if(action==='deliver'&&(await journey.send(true))===false)return;
+        const pos=careerPosition(run?.car);
+        next=await careerRpc({p_action:action,p_key:action==='deliver'&&current.handoff&&!cycle?JSON.stringify([pos.onFoot.x,pos.onFoot.z]):key,p_id:id,p_revision:profile.revision,
+          p_x:pos?.x,p_z:pos?.z,p_speed:pos?.speed,p_damage:run?.car.damage,p_energy:run?.car.energy});
+        if(next.pending==='route'){
+          setError(next.midway?'Chưa đủ quãng đường xác nhận. Tiếp tục lái rồi quay lại điểm giao.':'Chưa ghi nhận chặng giữa. Quay lại giữa tuyến rồi lái đến điểm giao.');
+          return;
+        }
+        if(run&&next.vehicle===profile.vehicle&&next.care){
+          const kit=equipment(next);
+          run.car.energy=Math.min(run.car.energy??100,kit.energy);
+          run.car.damage=Math.max(run.car.damage??0,kit.damage);
+        }
+      } else {
+        const save=()=>{
+          const latest=readGuest(localStorage);
+          if(latest.revision!==profile.revision)throw Error('stale');
+          next=guestAction(latest,action,key,id,run?.car,action==='pickup'?run?.pickup:run?.drop);
+          localStorage.setItem(guestKey,JSON.stringify(next));
+        };
+        if(navigator.locks)await navigator.locks.request(guestKey,save);
+        else save();
+      }
+      if(next.replayed&&next.revision!==profile.revision+1){
+        setProfile(next);setRun(null);setReceipt(null);
+        setNotice('Giao dịch đã được ghi nhận. Đã tải hồ sơ mới nhất.');
+        return;
+      }
+      if(action==='service' && key==='repair' && run)run.car.damage=equipment(next).damage;
+      if(run?.car.vehicle.id==='tipper'&&['pickup','deliver','cancel'].includes(action)){
+        run.car.vehicle={...run.car.vehicle,carrying:next.active?.status==='picked_up'?next.active.kind:null};
+      }
+      if(run && cycle?.motor)syncBikeLoad(run.car,next.active);
+      setProfile(next);
+      if(action==='enter')setRun(null);
+      if(action==='park'){
+        setReceipt(null);
+        setRun(null);
+        setNotice(active?'Đã lưu tình trạng xe. Chuyến đang làm vẫn được giữ.':'Đã lưu tình trạng xe.');
+      }
+      if(['upgrade','service','buy','sell','rescue'].includes(action)){
+        const delta=next.balance-profile.balance;
+        setNotice(({upgrade:'Đã nâng cấp',service:'Đã bảo dưỡng',buy:'Đã mua xe',sell:'Đã bán xe',rescue:'Đã cứu hộ'})[action]
+          +(delta?' · '+(delta>0?'+':'−')+money(Math.abs(delta)):''));
+      }
+      if(action==='ride')setRun(driveRun(next,null,true));
+      if(action==='accept'){setReceipt(null);setRun(driveRun(next,run))}
+      if(action==='deliver'){
+        if(next.active)setRun(driveRun(next,run));
+        setNotice(current.title+' hoàn tất · +'+money(next.balance-profile.balance)+' · +'+(next.xp-profile.xp)+' XP');
+        const level=levelInfo(next.xp).level;
+        setReceipt({...next.history[0],level,up:level>levelInfo(profile.xp).level,kind:active.kind,name:current.customer});
+      }
+      return next;
+    }catch{
+      setError('Chưa xác nhận được thao tác. Thử lại hoặc về bảng việc để tải lại hồ sơ.');
+    }finally{setExchange(null);lock.current=false;setBusy(false)}
+  }
+  async function exit(){
+    if(lock.current)return false;
+
+    if(run){
+      const {energy,damage}=equipment(profile);
+      if(run.car.energy<energy || run.car.damage>damage) return act('park',active?.id??'roam');
+    }
+    setReceipt(null);
+    setRun(null);
+    return true;
+  }
+  async function returnToGarage(){
+    if(await exit())location.hash='gara';
+  }
+  const roadside={phone:{profile,act,online:!!user},repairCost:car=>serviceCost(recordWear(profile,car),'repair'),
+    balance:profile.balance,repair:()=>act('service','repair')};
+  if(business&&!active&&!run)return <Business p={profile} busy={busy} act={act} error={error} close={()=>openBusiness(false)} retry={retryButton}/>;
+  if(inside && !active)return <Interior p={profile} home={inside} act={act} busy={busy} error={error}
+    close={()=>enter(null)} drive={next=>{enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
+  if(run && !active && !receipt){
+    return <DatDrive key={run.id} run={run} onExit={exit} rescue={returnToGarage} weather={weather} setWeather={setWeather}
+      mission={{...roadside,lots:homes,homes:profile.homes??[],home:profile.home,
+        enterHome:async key=>{if(await act('enter',key+':'+Math.round(datTimestamp(run.car)-Date.now())))enter(key)},
+        leases:profile.estate?.leases,
+        buyHome:key=>{if(window.confirm('Mua '+homes[key].label+' với giá '+money(homes[key].price)+'?'))act('house',key)},
+        parkHome:key=>act('homepark',key),free:true,title:'Lái tự do',detail:money(profile.balance)+' · Mở bản đồ bằng phím M',busy,error:error||journey.status,
+      }}/>;
+  }
+  if(run && receipt){
+    const activeBus=receipt.kind==='bus';
+    return <DatDrive run={run} key={run.id} weather={weather} setWeather={setWeather} onExit={exit} rescue={returnToGarage}
+      mission={{title:active?'Đã giao đơn 1/2':'Hoàn thành chuyến',detail:notice,complete:<div className="job-receipt">
+        <strong>{receipt.name} · {receipt.kind==='assist'?'Xe mình nổ máy rồi, cảm ơn bạn!':jobs[receipt.kind].passenger?'Cảm ơn bạn, mình xuống đây nhé!':'Mình nhận được hàng rồi, cảm ơn bạn!'}</strong>
+        <p>{notice}</p>
+        {receipt.stars&&<strong>Khách đánh giá {'★'.repeat(receipt.stars)} · {receipt.stars}/5</strong>}
+        {Object.entries(receipt.bonuses??{}).map(([key,value])=><span key={key}>
+          {({daily:'Thưởng ngày',weekly:'Thưởng tuần',express:'Giao nhanh đúng giờ'})[key]} · Đã cộng {money(value)}
+        </span>)}
+        {receipt.up&&<h3>Lên cấp {receipt.level} · Đã cộng {money(levelReward)} vào tổng thưởng</h3>}
+        <Level xp={profile.xp}/>
+        {active?<button className="button exam-primary" onClick={()=>setReceipt(null)}>Giao đơn 2 · {current.title} → {current.to}</button>:activeBus?null:<>
+        <p>Nhận chuyến từ đây</p>
+        {Object.keys(jobs).filter(k=>k!=='bus'&&canDrive(profile,k)).map(k=>{
+          const j=offer(profile,k);
+          return <button key={k} className="button exam-primary" disabled={busy} onClick={()=>act('accept',k)}>{j.title} → {j.to} · {money(j.reward)}</button>
+        })}</>}
+        {error&&<p role="alert">{error}</p>}
+        <button className="button button-light" onClick={exit}>{garage?'Về gara':'Về bảng việc'}</button>
+      </div>}}/>;
+  }
+  if(run && active){
+    const pickup=active.status==='accepted';
+    const target=pickup?run.pickup:run.drop;
+    const passenger=current.passenger;
+    const bulk=current.vehicle==='tipper';
+    const walk=!pickup && current.handoff && !cycle;
+    const ready=car=>readyForJob(car,target,walk);
+    const step=active.next?'1/2 · ':active.second?'2/2 · ':'';
+    return <DatDrive key={run.startedKey ?? run.id} run={run} weather={weather} setWeather={setWeather}
+      onExit={exit} rescue={returnToGarage}
+      mission={{...roadside,recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
+        hint:walk?car=>handoffHint(car,target):null,dialogue:bulk?current.item+' · '+(exchange?(pickup?'Đang chất vật liệu':'Đang dỡ vật liệu'):pickup?'Điểm bốc hàng':'Trên thùng xe'):walk?current.customer+' · '+current.item+' · Bàn giao trong 3 m':pickup&&active.next?current.item+' + '+jobs[active.next.kind].item:cycle?current.item+' · '+(pickup?'Điểm nhận':current.customer):exchange&&active.kind==='assist'&&!pickup?'Đang hỗ trợ kích bình…':exchange?(passenger?(pickup?'Mình lên xe nhé!':'Cho mình xuống ở đây nhé!'):(pickup?'Mình cất hàng vào cốp nhé!':'Mình lấy hàng từ cốp nhé!')):
+          (pickup&&!passenger?'Nhân viên kho':current.customer)+' · '+current.item+(!pickup&&!passenger?' · Trong cốp':''),
+        title:current.title,detail:current.from+' → '+current.to+' · '+money(current.reward)+' · Dừng trong 3 m +10 XP · Đúng giờ, không thêm hư hỏng +5 XP',
+        label:step+(pickup?current.from:current.to),target,error:error||journey.status,busy,ready,
+        action:bulk?(pickup?'Bốc vật liệu':'Dỡ vật liệu'):walk?'Bàn giao tận tay':pickup&&active.next?'Nhận cả hai đơn':passenger?(pickup?'Đón khách':'Trả khách'):(active.kind==='assist'?(pickup?'Nhận bộ kích bình':'Kích bình tại chỗ'):pickup?'Nhận hàng':'Giao hàng'),
+        stop:()=>{if(ready(run.car))act(pickup?'pickup':'deliver')}}}/>;
+  }
+  const kit=equipment(profile);
+  const stranded=kit.energy<=0 || kit.damage>=100;
+  return <main className="shell career">
+    <header className="career-wallet">
+      <div><h1>{garage?'Gara':'Nghề nghiệp'}</h1><small>{user?'Hồ sơ online':'Chơi thử · Lưu riêng trên máy, không chuyển tiền và xe sang tài khoản'}</small></div>
+      <Level xp={profile.xp}/>
+      <strong>{money(profile.balance)}</strong>
+    </header>
+    {error && <p role="alert">{error} {retryButton}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {stranded && <p role="alert">Xe chưa thể chạy. Hãy bảo dưỡng hoặc chọn cứu hộ trong gara.</p>}
+    <div className="hub-links">
+      <a href={garage?'#nghe-nghiep':'#gara'}>{garage?'Bảng việc':'Gara cá nhân'}</a>
+      <button className="button exam-primary" disabled={!!active||busy} onClick={()=>openBusiness(true)}>Kinh doanh</button>
+      <a href="#xem-xe">Showroom 3D</a>
+      {!active && <button className="button exam-primary"  disabled={busy||stranded}
+        onClick={()=>setRun(driveRun(profile))}>Vào thế giới · Lái tự do</button>}
+    </div>
+    {garage ? <Garage key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
+    {cycle && <section className="career-start">
+      <div><small>{profile.home==='room'?'Phòng trọ · Nhà mái ngói':homes[profile.home]?.label} / {cycle.label}</small>
+      <h2>{active?'Đơn đang giao':profile.xp?'Chọn đơn giao tiếp theo':'Nhận đơn đầu tiên'}</h2>
+      <p>{active?'Tiếp tục từ điểm nhận hàng.':'Theo GPS đến điểm hẹn. Dừng trong 10 m để nhận và hoàn thành chuyến.'}</p></div>
+      <a href="#gara">{upcoming?upcoming.label+' · Cấp '+(unlockXP[upcoming.id]/100+1)+' · '+money(prices[upcoming.id]):'Gara'} →</a>
+    </section>}
+    <h2>{active?'Chuyến đang làm':'Bảng việc'}</h2>
+    {!active&&<PairedJobs profile={profile} disabled={busy||stranded} accept={key=>act('accept',key)}/>}
+    <div className="job-grid career-offers">{Object.keys(jobs).filter(k=>compatibleJob(profile,k)).map(kind=>{
+      const j=offer(profile,kind);
+      if(active && kind!==active.kind)return null;
+      const Icon=icons[kind];
+      return <article key={kind}><Icon/><h3>{j.title}</h3>
+        {j.handoff&&!cycle&&<small>Xuống xe bàn giao tận tay</small>}
+        {active?.next&&<p>Đơn 2 · {jobs[active.next.kind].title} → {offer({...profile,active:active.next},active.next.kind).to}</p>}
+        <p>{j.customer} · {j.item}</p><p>{j.from} → {j.to} · {j.metres} m</p>
+        <strong>{money(j.reward)} · +{j.xp} XP</strong>
+        <p>Thưởng +5 XP nếu đi trong {j.seconds} giây từ lúc nhận và không thêm hư hỏng.</p>{j.passenger&&<small>5 sao · Trừ 1 nếu trễ, 1 nếu dừng cách đích trên 3 m và 2 nếu xe thêm hư hỏng.</small>}
+        {kind==='express'&&<small>Đúng giờ thưởng thêm 30.000 ₫</small>}
+        <p>{j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?'· Chưa nhận':'· Đã nhận')}</p>
+        <div><button className="button exam-primary" disabled={busy||stranded||!canDrive(profile,kind)}
+          onClick={()=>active?setRun(driveRun(profile)):act('accept',kind)}>{active?'Tiếp tục':canDrive(profile,kind)?'Nhận việc':'Chưa đủ điều kiện'}</button>
+          {active && <button className="button button-light" disabled={busy} onClick={()=>act('cancel')}>Hủy chuyến</button>}</div>
+      </article>
+    })}</div>
+    <section className="career-homes" aria-label="Nhà ở">
+      <h2><House size={20}/> Nhà ở</h2>
+      {profile.homes?.includes('room') && <div><span><strong>Phòng trọ tại nhà mái ngói</strong><small>Miễn phí · {profile.home==='room'?'Điểm xuất phát':'Chỗ ở ban đầu'}</small></span>
+        <button className="button button-light" disabled={busy||!!active} onClick={()=>enter('room')}>Vào phòng</button></div>}
+      <p>{active?'Hoàn thành hoặc hủy chuyến để mua nhà khi lái tự do.':'Dừng trước nhà để mua. Đỗ gọn trong ô trắng để lưu điểm xuất phát.'}</p>
+      {Object.entries(homes).map(([key,h])=><div key={key}>
+        <span><strong>{h.label}</strong><small>{profile.home===key?'Điểm xuất phát':profile.homes?.includes(key)?'Đã sở hữu':money(h.price)}</small></span>
+        {profile.homes?.includes(key)&&<button className="button button-light" disabled={busy||!!active} onClick={()=>enter(key)}>
+          {profile.estate?.leases?.[key]?'Hợp đồng thuê':'Vào nhà'}</button>}
+        <button className="button button-light" disabled={busy||stranded||!!active}
+          aria-label={'Dẫn đường đến '+h.label} onClick={()=>{
+            const drive=driveRun(profile);
+            drive.homeDestination=drive.route.places.find(p=>p.home===key).stop;
+            setRun(drive);
+          }}>Dẫn đường</button>
+      </div>)}
+    </section>
+    <Challenges profile={profile}/>
+    <small>Thưởng tự động · Đặt lại lúc 0h mỗi ngày và thứ Hai theo giờ Việt Nam. Thời gian chuyến tính cả lúc tạm dừng và bàn giao.</small>
+    {!!profile.history.length && <><h2>Chuyến đã hoàn thành</h2>{profile.history.map(h=><p key={h.id}>{jobs[h.kind]?.title??'Chuyến cũ'}{h.stars&&" · "+h.stars+"/5 ★"} · +{money(h.reward)}</p>)}</>}
+    </>}
+  </main>;
+}
