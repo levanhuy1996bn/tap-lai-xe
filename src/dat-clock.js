@@ -4,6 +4,7 @@ const SIMULATION_RATE = 90;
 
 export const DAT_WEATHER = {
   clear: { label: 'Nắng', mist: 0 },
+  fog: { label: 'Sương mù', mist: .89 },
   rain: { label: 'Mưa', mist: .62 },
   snow: { label: 'Tuyết', mist: .43 },
 };
@@ -25,4 +26,10 @@ export function datDayPart(hour) {
 
 export function quietDatTraffic(hour) {
   return hour < 6 || hour >= 19;
+}
+
+export function setWorldHour(car,hour) {
+  const local = new Date(datTimestamp(car) + VIETNAM_OFFSET);
+  local.setUTCHours(hour,0,0,0);
+  car.datStartedAt = local.getTime() - VIETNAM_OFFSET - car.datClock*SIMULATION_RATE*1000;
 }

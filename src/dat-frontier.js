@@ -69,10 +69,12 @@ export function frontierRoads(seed, center, existing) {
   return roads;
 }
 
-const names = { city: 'Đô thị', plains: 'Nông thôn', steppe: 'Thảo nguyên', desert: 'Sa mạc đá đỏ', highlands: 'Vùng cao' };
+const names = { city: 'Đô thị', plains: 'Nông thôn', steppe: 'Thảo nguyên', desert: 'Sa mạc đá đỏ', highlands: 'Vùng cao', coast: 'Ven biển', industry: 'Khu công nghiệp' };
 export const DAT_REGIONS = Object.keys(names);
 export const frontierName = biome => names[biome];
-export function frontierBiome(seed, x, z, regions = DAT_REGIONS) {
+// Preserve the original frontier distribution for existing unfiltered seeds.
+const legacyRegions = DAT_REGIONS.filter(id => !['coast','industry'].includes(id));
+export function frontierBiome(seed, x, z, regions = legacyRegions) {
   if (x > -520 && z > -520 && z < 1160) return null;
   const i = Math.floor(x / 800), j = Math.floor(z / 800);
   return regions[Math.floor(datRandom(seed + '/region/' + i + '/' + j)() * regions.length)];

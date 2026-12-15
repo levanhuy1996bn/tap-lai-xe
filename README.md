@@ -1,6 +1,70 @@
-# Trường Lái Ảo
+# Vietnam Driving Online
 
-Trường Lái Ảo có phần ôn lý thuyết mở cho khách. Đăng nhập để thi sa hình liên hoàn, lái tự do hoặc luyện đường trường. Mỗi tài khoản có 5 lượt thi sa hình miễn phí mỗi ngày, làm mới lúc 00:00 giờ Việt Nam. Lái tự do không chấm điểm và không tính lượt. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
+Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
+
+## Sảnh chính
+
+Từ sảnh 3D, chọn Nghề nghiệp, Khám phá, Đoàn xe, Trường lái, Gara hoặc Cộng đồng. Chạm tên tài xế để xem hồ sơ và đổi ngoại hình. Kéo để xoay góc nhìn. Mở cài đặt sảnh để tắt chuyển động hoặc bật nhạc và âm thanh môi trường.
+
+- Trường lái mở lý thuyết, sân tập B và C1 hoặc bài tập kỹ năng trong Khám phá. Liên kết cũ `#ly-thuyet`, `#lai-tu-do`, `#sa-hinh` và `#xem-xe` vẫn hoạt động.
+- Gara quản lý xe Nghề nghiệp. Showroom xem 3D, đổi màu xem thử, quan sát khoang lái và mở sân tập với mẫu xe phù hợp. Dừng tại phòng trưng bày trên bản đồ để xem xe rồi quay lại đúng chuyến.
+- Sảnh ưu tiên công việc đang làm. Khám phá dùng bản lưu trên trình duyệt. Nghề nghiệp dùng trạng thái chuyến và trạm đã lưu, không lưu từng mét di chuyển. Điểm danh theo ngày Việt Nam. Ba ngày liên tiếp mở huy hiệu Chăm chỉ.
+
+## Đồ họa và cảm giác lái · Phase 6.4.5
+
+Trong Khám phá hoặc Nghề nghiệp, mở **Cài đặt mô phỏng → Hiển thị và âm thanh**. Chọn Thấp để tắt hậu kỳ, Trung bình cho một tầng bloom, Cao cho hai tầng, Ultra cho ba tầng và khử răng cưa đa mẫu. Máy thiếu hỗ trợ bộ đệm HDR dùng đường render trực tiếp. Chọn Mưa và 21 giờ để xem ánh đèn trên đường ướt. Camera đuổi theo thay đổi nhẹ theo tốc độ, tôn trọng tùy chọn giảm chuyển động của hệ điều hành.
+
+- Xe tự do dùng giới hạn trên đường để cảnh báo. Vòng tốc độ chuyển đỏ khi vượt mức trong game. Sức kéo giảm dần gần 120 km/h với xe con và 100 km/h với xe tải, còn phụ thuộc số, dốc và hư hỏng. Các bài DAT vẫn giữ giới hạn riêng.
+- Góc lái và tốc độ đánh lái giảm khi chạy nhanh. Nhả phím để trả lái nếu đang bật tự trả lái. Khi quay đầu chậm vẫn có thể đánh hết lái.
+- Trên trục chính, R.420 và R.421 đánh dấu vào và ra khỏi khu đông dân cư theo từng chiều. Thông số và cách bố trí là mô phỏng trong game.
+
+## Điện thoại trong Nghề nghiệp · Phase 6.4
+
+Vào **Nghề nghiệp → Vào thế giới** hoặc tiếp tục nhiệm vụ. Bấm **T** hoặc biểu tượng điện thoại trên thanh lái. Đóng bằng T, Esc hoặc nút ×. Xe tạm dừng, thời hạn đơn vẫn chạy. Nút Bảng việc trong thế giới mở thẳng ứng dụng Việc làm.
+
+- **Việc làm, GPS, Tin nhắn** cho phép chọn đơn hợp với xe, nhận việc, xem vị trí khách, trả lời nhanh theo mẫu và dẫn đường. Tin nhắn mô phỏng trong game, không gửi cho người chơi khác.
+- **Đặt xe** di chuyển nhanh cùng phương tiện tới một trong 8 trạm. Dừng hẳn xe khi không có nhiệm vụ và xác nhận phí 10.000 ₫. Trạm đến là nơi nhận việc tiếp theo.
+- **Ngân hàng, Hồ sơ** hiển thị số dư, tối đa 20 giao dịch gần đây, cấp, XP, tài sản và lượt nhận quà. Sao kê khách được ghi từ phiên bản này.
+- **Nhà đất** xem giá và chỉ đường đến nhà để mua tại chỗ. **Chợ xe** mua xe gửi về gara hoặc bán xe dự phòng khi không có nhiệm vụ. Giữ nguyên xe đang lái.
+- **Máy ảnh** chụp khung hình 3D hiện tại và cho tải JPG về máy.
+
+## Xe hai bánh có động cơ · Phase 6.3
+
+Chọn **Khám phá → Xe hai bánh** để chạy thử miễn phí. Dừng hẳn để sạc hoặc đổ xăng. Trong **Gara**, cả hồ sơ mới và cũ có thể mua xe đạp điện (cấp 3, 1 triệu), xe số (cấp 5, 3 triệu) và tay ga (cấp 8, 6 triệu). Về bảng việc để lưu mức tiêu hao trước khi vào gara nạp lại. Hết pin hoặc xăng có cứu hộ miễn phí lên 10%.
+
+- W tăng ga, A/D rẽ, F/S phanh trước/sau, Space phanh cả hai. Xe số có 4 số, C giảm và V tăng. L bật tắt đèn, Z/X bật xi nhan trái/phải, bấm lại để tắt. Khi dừng, E chuyển giữa dắt và lái, trừ lúc đang chở khách.
+- Cả ba xe nhận đơn bưu kiện 18 kg và đồ ăn 7 kg. Xe số và tay ga có thêm cuốc xe ôm 65 kg. Chở nặng tăng tiêu hao, giảm gia tốc và kéo dài quãng phanh. Thông số phục vụ gameplay.
+
+## Khởi nghiệp và điểm danh · Phase 6.2
+
+- Hồ sơ mới nhận 20.000 ₫, xe đạp cũ và phòng trọ miễn phí tại nhà mái ngói. Trong Nghề nghiệp, nhận đơn báo hoặc bánh mì, bấm Nhận hàng khi dừng tại điểm nhận, theo GPS rồi dừng trong 10 m để giao. Xe đạp thể thao mở đơn giao theo lô. Gara ước tính số chuyến cho mẫu tiếp theo theo cước cao nhất trên bảng việc, chưa tính thưởng và thay đổi tuyến.
+- Vào **Sảnh → Điểm danh** để xem lịch và nhận tiền vào ví Nghề nghiệp. Mỗi ngày nhận một lần, theo giờ Việt Nam. Mỗi tháng có quà 4.000 ₫ mỗi ngày, 12.000 ₫ vào ngày 7, 14, 21, 28 và 25.000 ₫ vào ngày cuối tháng, ưu tiên mức cuối tháng. Bảy lần nhận đầu kể từ khi có tính năng này được thêm tổng cộng 100.000 ₫. Không cần liên tiếp. Phần thưởng lưu cùng hồ sơ khách hoặc tài khoản tương ứng.
+- Hồ sơ cũ giữ xe, nhà, cấp, chuyến, giá mua bán và cước cũ. Xe khởi đầu của hồ sơ mới không được bán.
+
+## Xe đạp · Phase 6.1
+
+Chọn **Khám phá → Xe hai bánh** để mượn xe cũ hoặc xe thể thao. Khi đang đi bộ trong Khám phá hoặc lái tự do Nghề nghiệp, có thể dùng menu **Mượn xe đạp**. Ô tô giữ ở điểm đỗ. Đạp xe trong phạm vi bản đồ đang tải quanh ô tô.
+
+- W đạp, giữ thêm Shift để tăng sức. A/D rẽ, Q/R hoặc kéo màn hình để xoay camera. Thả W để trôi và hồi sức.
+- F phanh trước, S phanh sau, Space phanh cả hai. Dừng rồi bấm E để dắt xe. W/S dắt tiến hoặc lùi, A/D xoay. Bấm E lần nữa để lên xe.
+- Dừng và chọn **Trả xe** để đi bộ. Theo mũi tên về ô tô. Khám phá lưu vị trí xe mượn, chế độ dắt, quãng đường và sức bền. Lái tiếp luôn bắt đầu ở trạng thái đứng yên.
+
+## Khám phá · Phase 1
+
+Mở `#kham-pha` trên máy chạy Vite. Cùng mã thế giới, cùng thứ tự vùng và phiên bản bộ sinh sẽ dựng lại cùng mạng đường. Để trống mã nếu muốn tạo ngẫu nhiên. Chuyến mới thay thế vị trí cũ. Lái tiếp khôi phục xe dừng tại vị trí đã lưu. Mỗi trình duyệt có một ô lưu `vdo:explore` trong localStorage, ghi mỗi 5 giây và lúc rời chuyến. Chỉ lưu mã, phiên bản, vùng, gốc cửa sổ đường, tọa độ, hướng xe, mẫu xe và thời tiết. Khi bộ nhớ bị chặn hoặc phiên bản không khớp, vẫn có thể mở chuyến mới.
+
+Nhấn M để tạm dừng. Kéo bản đồ để di chuyển, bấm gần đường để chọn đích, nhấn M để lái tiếp. Nét cam là GPS, xanh ngọc là đường đã đi. Nút Về điểm xuất phát tạo lại xe ở đầu cùng thế giới và đặt lại quãng đường phiên. GPS chia các đường đồng mức tại giao điểm bằng lưới 32 m, tìm đường A* trên vùng đã tải và tính lại khi đổi ô 4 m. Đích ngoài vùng hoặc cách đường hơn 35 m có thể chưa định tuyến được.
+
+Kiểm tra bằng `node --test tests/explore.test.js` và `npm run build`. Triển khai bản build tĩnh như hiện tại, không cần migration. Quay lại bản build trước nếu cần, dữ liệu DAT cũ độc lập với ô lưu mới.
+
+## Khám phá · Phase 2
+
+Chạy `npm run dev`, mở `#kham-pha`, nhập mã `bien`, chọn Ven biển rồi Khu công nghiệp để thử hai cảnh mới. Chọn các vùng này trực tiếp để dùng chúng ngay. Tất cả dùng bảy vùng cho chuyến mới. Lái tiếp và cứu hộ giữ cách sinh năm vùng ban đầu nếu bản lưu cũ không chỉ định vùng.
+
+- Nhấn M rồi chọn địa điểm trong danh sách hoặc bấm biểu tượng trên đường. Danh sách xếp theo khoảng cách thẳng, GPS tính đường đi thực tế trong vùng đã tải. Chỉ dẫn rẽ ước lượng theo độ cong tuyến trong 150 m tiếp theo.
+- Dừng gần trạm ⚡ để đổ nhiên liệu hoặc sạc, gần G để sửa xe. Các điểm này miễn phí. Các biểu tượng khác là mốc định tuyến. Khi xe hết năng lượng hoặc hỏng hoàn toàn, dùng cứu hộ để trở về đầu bản đồ. Cứu hộ đặt lại tình trạng xe và quãng đường chuyến.
+- Mở Cài đặt mô phỏng → Hiển thị và âm thanh để đổi giờ, bật tắt xe lưu thông hoặc chọn sương mù. Mức tiêu hao và hư hỏng là thông số trò chơi với tầm hoạt động rút ngắn. Xăng, pin và độ bền lưu cùng vị trí trên trình duyệt. Bản lưu cũ thiếu hai trường này nhận xe đầy năng lượng và nguyên vẹn.
+- Cảnh bổ sung được dựng bằng hình học Three.js trong dự án. Không thêm mô hình, dịch vụ hay thư viện bên ngoài. Chạy `node --test tests/living-world.test.js tests/explore.test.js` để thử riêng. Triển khai và quay lui như bản tĩnh Phase 1. Không đổi schema hoặc gửi dữ liệu lên Supabase.
 
 ## Chạy thử
 
@@ -77,3 +141,130 @@ Tiến thẳng đến khi trục bánh sau ngang mốc vàng, rồi giữ phanh 
 Vào **D** và bò chậm. Căn giữa xe theo đường chấm vàng để bánh trước và bánh sau bên phải đi giữa hai vạch. Bấm **C** để nhìn từ trên cao khi cần. Khi cả hai bánh phải đã qua vệt, đưa đuôi xe qua vạch đích, dừng trong vùng đánh dấu và về **P**. Nếu bỏ qua vệt, lùi về trước vệt để căn lại.
 
 Giữ **W** hoặc **↑** để tăng ga, **S** hoặc **Space** để phanh, và **←/→** để đánh lái. Khi xe tự động đã nổ máy, giữ **Space** đến khi xe dừng rồi chọn **D** để tiến, **R** để lùi, **N** về mo hoặc **P** để đỗ. Bấm **X** để đổi giữa ghế lái và sau xe. Trong bài luyện riêng, bấm **G** để bật hoặc tắt điểm căn.
+
+### Phase 5.10 · Ánh sáng và cảnh quan
+
+Trong Khám phá, chọn Đô thị với mã `street`. Vào Cài đặt mô phỏng → Hiển thị và âm thanh, đổi giờ giữa 8h, 18h và 21h để so sánh bóng cây, màu trời, đèn đường và ánh sáng cửa sổ. Chọn chất lượng Chuẩn hoặc Cao để xem bóng nắng quanh xe. Ở nông thôn có nhà mái ngói và cửa chớp.
+
+### Phase 5.9 · Sinh hoạt ven đường
+
+Mở Khám phá, nhập mã `village` và chọn riêng Nông thôn để thử chợ làng. Mã `street` với riêng Đô thị có cửa hàng tiện lợi và bãi đỗ. Bấm M, chọn địa điểm để dẫn đường. Trong Cài đặt mô phỏng → Hiển thị và âm thanh, đổi giờ trong game để xem chợ mở 05–12h và 15–19h, cửa hàng mở 06–23h. Chợ và cửa hàng là cảnh sinh hoạt, chưa có mua bán. Bãi đỗ công cộng kiểm tra thân xe trong ô giữa khi xe dừng.
+
+Giờ cao điểm tăng mật độ xe theo vùng và số người đi dạo. Nhân viên trạm chào khi người lái tới gần và giảm tốc. Ở bến xe, khách xuống trước khi người chờ lên. Không cần migration.
+
+### Phase 5.8 · Giao thông tự động
+
+Trong Khám phá và Nghề nghiệp, xe trên đường chính tính khoảng cách bám theo tốc độ xe trước và thời tiết. Xe đang ở làn ngoài có thể chuyển sang làn trong để vượt và trở về khi đủ khoảng trống. Trên đường hai chiều, xe kiểm tra tầm nhìn, xe đối diện, cầu và nút giao trước khi vượt. Xe máy có thể lách qua xe đạp trong cùng nửa đường nếu đủ rộng.
+
+Khi lối ra bị tắc, xe chờ trước vạch dù đèn đã xanh. Người đã bước xuống vạch sang đường tiếp tục đi khi đèn đổi nếu lối đi trống. Xe trên các vòng đường nhánh kiểm tra cả xe khác và người đi bộ. Các quyết định này chạy tại máy người chơi, không cần migration. Dùng `node --test tests/traffic-ai.test.js` để chạy riêng sáu tình huống.
+
+### Phase 5.7 · Cảm giác lái trên đường
+
+Trong Khám phá và Nghề nghiệp, thử cùng một khúc cua trên đường khô rồi chuyển sang mưa. Độ bám đổi dần trong vài giây. Ở tốc độ thấp xe vẫn phản hồi trực tiếp để dễ đỗ. Khi đi nhanh, xe tải đổi hướng chậm hơn xe con. Quệt nhẹ dọc vật cản có thể trượt tiếp nếu đường trống. Mức va đập tính theo tốc độ hướng vào vật cản.
+
+Chọn Sau xe để xem nước hoặc tuyết bắn sau bánh. Tùy chọn giảm chuyển động của hệ điều hành ẩn hiệu ứng này. Bật **Âm thanh xe, lốp và môi trường** trong cài đặt rồi thao tác lái để nghe tiếng động cơ và mặt đường. Đây là mô phỏng đơn giản cho trò chơi. Phase này không yêu cầu migration.
+
+### Nghề nghiệp · Phase 5.6
+
+Mở `#nghe-nghiep`. Khách dùng localStorage riêng `vdo:career:guest:1`. Tài khoản dùng RPC Supabase sau khi áp dụng lần lượt `202612150009_vdo_career.sql`, `202612150010_career_stops.sql`, `202612150011_career_garage.sql`, `202612150012_career_jobs.sql`, `202612150013_career_branches.sql`, `202612150014_career_start.sql`, `202612150015_powered_bikes.sql`, `202612150016_career_phone.sql`, `202612150017_career_routes.sql`, `202612150018_career_estate.sql`, `202612150019_career_business.sql` và `202612150020_career_social.sql`. Không nhập tiền, XP hoặc xe khách vào tài khoản. Khám phá và sân tự do vẫn độc lập.
+
+Mở **Nghề nghiệp → Kinh doanh** hoặc **Gara → Kinh doanh** khi không có chuyến. Mỗi cơ sở cần vốn và XP. Quán ăn, cửa hàng, gara sửa xe và trạm xăng có thể tự vận hành. Công ty giao hàng cần tài xế và xe dự phòng. Chọn xe đúng sở trường của tài xế để tăng doanh thu. Xe ban đầu, xe đang lái, xe hết năng lượng, hỏng hoàn toàn hoặc đã phân công không thể nhận ca.
+
+Ca kéo dài 4 giờ thực kể cả khi đóng game. Sau ca, mở cơ sở và chọn **Nhận lãi** để cộng tiền, trả xe và kết thúc hợp đồng tài xế. Sổ thu chi hiển thị ca gần nhất và tổng thu chi từ khi mở cơ sở. Phần lãi đã nhận chưa trừ vốn đầu tư. Hồ sơ khách dùng đồng hồ thiết bị. Tài khoản online dùng thời gian máy chủ để xác nhận thanh toán. Migration 019 giữ RPC cũ ở chế độ riêng tư để dùng lại các thao tác trước 6.8.
+
+Trong Khám phá và Nghề nghiệp chơi đơn, nhấn **M → Chọn địa điểm → Đang diễn ra** để tìm sự kiện. Biểu tượng ★ xanh chỉ hoạt động ven đường, dấu ! đỏ chỉ sự cố. Chọn sự cố sẽ dẫn đến điểm quan sát cách đó khoảng 30 m. GPS ưu tiên đường vòng khi tuyến đi cắt qua sự cố.
+
+Chợ sáng từ 5–10h, tan học từ 11–12h và 16–18h, lễ hội từ 18–20h, phố đêm từ 20–2h. Đổi giờ trong **Cài đặt mô phỏng → Hiển thị và âm thanh**. Mỗi khu vực có tối đa một hoạt động và một sự cố. Sự cố thay đổi theo vùng và từng khung 4 giờ. Mưa ở ven biển hoặc nông thôn ưu tiên ngập đường. Rời xa khu vực đang đứng để cảnh mới có thể xuất hiện an toàn.
+
+Trong **Nghề nghiệp → Nhà ở**, vào phòng trọ hoặc nhà đã mua. Cũng có thể dừng ở địa chỉ tương ứng khi lái tự do để vào nhà. Chọn món đồ rồi chọn ô + để mua hoặc di chuyển. Mỗi nhà có một bộ đồ riêng. Ngủ đặt giờ thức dậy tiếp theo và đổi điểm xuất phát. Trong **Sân xe**, chọn xe từ gara và ô đỗ, sau đó chọn **Lái xe này**. Mỗi xe chỉ được giữ một ô.
+
+Chỉ cho thuê nhà đã mua khi sân trống và nhà không phải điểm xuất phát. Một hợp đồng kéo dài 24 giờ thực. Mở lại hợp đồng để lấy nhà và nhận 5% giá nhà một lần. Thời gian trong game không ảnh hưởng đến hạn thuê.
+
+Ở bảng việc hoặc điện thoại, mở **Ghép đơn** để xem hai điểm giao gần trạm nhận cùng tiền từng chặng. Nhận hàng một lần, giao xong đơn đầu có thể về bảng việc và tiếp tục từ trạm vừa giao. Trà sữa giao bằng ô tô, nông sản, vật liệu và rác cần đỗ trong 10 m, xuống bằng E rồi đến trong 3 m quanh người nhận. Chọn tải C1 tại gara để nhận tuyến xe buýt từ bảng việc chính khi đủ 250 XP.
+
+Gara lưu nâng cấp, mâm, tem, màu sơn, năng lượng và hư hỏng theo từng xe. Tình trạng xe được ghi khi đón hoặc nhận hàng, hoàn thành chuyến và chủ động về bảng việc. Bảo dưỡng trong gara dùng tiền ảo. Cứu hộ xe hết năng lượng hoặc hỏng hoàn toàn chỉ khôi phục mức tối thiểu. Nếu bán xe đang chọn, hệ thống chuyển về xe ban đầu. Biển số vẫn lưu riêng trên thiết bị.
+
+Khi chọn ô tô, giao bưu kiện và giao đồ ăn mở ngay. Taxi mở ở 50 XP, giao nhanh ở 100 XP, cứu hộ kích bình ở 150 XP và khách VIP ở 300 XP. Taxi và VIP yêu cầu xe con, tính từ 5 sao, trừ 1 khi trễ, 1 khi dừng cách đích trên 3 m và 2 khi phát sinh hư hỏng. Giao nhanh đúng giờ thêm 30.000 đồng. Đồng hồ chạy từ lúc nhận đến khi bàn giao xong kể cả thời gian tạm dừng. Hoàn thành 3 chuyến trong ngày thưởng 60.000 đồng, 12 chuyến trong tuần thưởng 250.000 đồng. Tự cộng một lần mỗi kỳ theo giờ Việt Nam, tuần bắt đầu thứ Hai.
+
+ Mỗi 100 XP lên một cấp và nhận thêm 50.000 đồng ảo. Nhận việc rồi theo GPS, dừng trong 10 m và bấm nhận. Dừng ở đích rồi bấm giao. Nếu cách đích tối đa 3 m sẽ được thêm 10 XP. Đúng giờ và không tăng hư hỏng từ lúc nhận thêm 5 XP. Tiếp tục chuyến từ đầu chặng gần nhất hoặc nhận việc mới từ nơi vừa giao. Gara cho mua, bán lại với 60% giá, chọn và đổi màu xe giữa các chuyến. Xe ban đầu không bán được. Các khoản tiền là tiền ảo.
+
+Kiểm thử SQL độc lập bằng cách cài `@electric-sql/pglite` vào thư mục tạm, sao chép `tests/integration/career-pg.mjs` vào thư mục đó và chạy tệp với Node từ thư mục gốc repo. Bài thử tạo database trong bộ nhớ và giả lập auth.uid(). Không cần khóa Supabase. Nếu thay đổi seed hoặc điểm dịch vụ cần đồng bộ tọa độ và thời gian tối thiểu trong RPC. Vị trí do trình duyệt báo nên chưa dùng thưởng cho xếp hạng cạnh tranh.
+
+### Bạn bè và chuyến nhóm · Phase 6.9
+
+Trong **Cộng đồng → Bạn bè**, chia sẻ mã 12 ký tự và chấp nhận lời mời. Hai bên đã kết bạn có thể nhắn riêng, chia sẻ quyền xem nội thất từng nhà và chào bán xe. Danh sách tự cập nhật sau mỗi 8 giây khi trang đang hiển thị. Hủy kết bạn xóa cuộc trò chuyện của hai bên, quyền thăm nhà và đề nghị chưa hoàn tất. Không thể xem nhà đang cho thuê.
+
+Xe dự phòng có giá giao dịch bằng 75% giá mới. Người mua phải có đủ XP, tiền và chưa sở hữu mẫu xe đó. Hai bên dùng cùng bảng giá và không có chuyến nghề nghiệp đang làm. Đề nghị hết hiệu lực nếu hồ sơ người bán thay đổi. Xe chuyển cùng tình trạng, màu sơn và nâng cấp. Xe ban đầu, xe đang lái hoặc đã phân công cho tài xế không được bán.
+
+- Trong bảng đoàn, hai xe dừng cách nhau tối đa 15 m. Một người chọn **Xin đi cùng**, người kia chọn **Đồng ý chở**. Dừng xe để trả khách. Hành khách không tích lũy quãng đường xếp hạng.
+- Trưởng đoàn và ít nhất một tài xế bấm **Sẵn sàng** và dừng trong vòng 120 m. Chọn **Phượt 3 chặng** hoặc **Giao hàng nhóm**. Tất cả tài xế tham gia phải cùng dừng trong 12 m ở từng điểm. Khi mất mạng, máy chủ giữ chỗ 35 giây. Nếu một tài xế rời hẳn khi đang chạy, chuyến nhóm bị hủy.
+- Giao hàng nhóm trả mỗi tài xế đã đăng nhập 277.200 đ khi có 2 xe, 240.000 đ khi có 3 xe và 220.000 đ khi có 4 xe. Nếu có tài xế khách, cả nhóm chạy tập. Mỗi tài khoản phải chờ 10 phút sau lần nhận thưởng trước.
+
+### Đoàn xe trên Vercel và Supabase · Phase 6.9.1
+
+1. Khi cơ sở dữ liệu đã ở 020, chạy một lần toàn bộ [migration 021](supabase/migrations/202612150021_convoy_realtime.sql) trong Supabase SQL Editor. Kiểm tra kết quả có phiên bản 021 và ba cột còn lại đều có giá trị.
+2. Trên Vercel, đặt `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` của cùng dự án rồi triển khai lại. Chỉ bật `VITE_SUPABASE_GOOGLE_ENABLED` khi đã cấu hình Google. Không đưa service role vào frontend. Không cần VPS hay chạy `npm run convoy`.
+3. Mở `#doan-xe` trên hai trình duyệt với hai tài khoản khác nhau hoặc khách. Tạo phòng riêng, chọn **Mời bạn**, mở liên kết ở trình duyệt kia. Thử di chuyển, đi chung xe và ngắt mạng ngắn rồi nối lại trong cùng tab. Phòng công khai tự ghép tối đa 4 người.
+4. Kiểm tra `#cong-dong` sau khi đăng nhập và chọn đội. Top 10 theo tháng tính từ dữ liệu PostgreSQL mới. Không tự nhập lịch sử SQLite cũ. Ngày đổi lúc 07:00 Việt Nam, mục tiêu 1 km ngày thường và 3 km cuối tuần.
+
+Realtime dùng Broadcast tối đa 5 lần/giây và Presence. Khi kênh lỗi, xe cập nhật chậm qua RPC mỗi 3 giây. PostgreSQL kiểm tra phiên, thời gian, dịch chuyển và trả thưởng. Vị trí vẫn đến từ trình duyệt nên chưa thể loại trừ gian lận. Theo dõi lưu lượng Realtime và tải RPC khi tăng số người chơi.
+
+- Nhập biển giả lập trong Xem xe, gara, cài đặt lái đơn hoặc trước khi vào đoàn. Lưu theo mẫu xe trong localStorage dùng chung trên trình duyệt. Biển số được chốt khi vào phòng, hiển thị cho thành viên trong phiên đó. Chọn Cận biển số và Tải ảnh PNG trong Xem xe. Ảnh tải về máy, không tự đăng.
+
+### Thế giới mở · Phase 7.3–7.5
+
+- Trong cài đặt lái, bật **Âm thanh xe, lốp và môi trường** rồi chỉnh **Âm lượng khi lái**. Nhấn phím lái để kích hoạt âm thanh. Chuyển từ góc lái sang góc ngoài để nghe khác biệt khi trời mưa.
+- Xe AI tính khoảng vượt theo tốc độ, giảm vượt gần người đi bộ và chờ đủ khoảng trống khi hàng xe bắt đầu di chuyển.
+- Mở bản đồ bằng **M**, chọn **Chọn địa điểm → Điểm đến vùng miền**. GPS dẫn đến điểm dừng ngoài công trình. Địa điểm xuất hiện khi vùng đang tải có mặt bằng phù hợp. Các công trình mới chưa có nội thất hoặc giao dịch.
+
+### Nhân vật, nội thất và kinh doanh · Phase 7.6–7.8
+
+- Sau 021, chạy toàn bộ [migration 022](supabase/migrations/202612150022_regional_business.sql) trong Supabase SQL Editor trước khi triển khai lại Vercel. Kiểm tra dòng 022 có vdo_profiles và vdo_ledger. Đây là bản cập nhật hàm vdo_career. Không cần thêm biến môi trường.
+- Khi dừng xe nhấn **E** để xuống hoặc dắt xe rồi chọn **Tủ đồ**. Khi đi bộ trong đoàn có thể vẫy tay trong bán kính 40 m quanh xe. Nhân vật của người khác cần Realtime Broadcast hoạt động.
+- Trong lái đơn, đi bộ hoặc dắt xe đến cách công trình dưới 7 m. Chọn **Vào** để nhận kỷ vật ở 7 loại điểm vùng miền, chợ và cửa hàng đang mở. Kỷ vật và trang phục lưu riêng trên trình duyệt. Mở **Nghề nghiệp → Vào phòng → Xem nhà 3D** để xem đồ đã bố trí và kệ kỷ vật.
+- Trong **Nghề nghiệp → Kinh doanh**, đầu tư tiệm hoa từ 120 XP hoặc nhà trà từ 300 XP. Thuê nhân viên tại chỗ không cần xe dự phòng. Chọn đúng chuyên môn để tăng doanh thu. Sau 4 giờ thực, nhận lãi để trả lương và kết thúc ca. Công ty giao hàng vẫn cần tài xế và xe.
+
+
+### Gặp người chơi và đồng bộ tài khoản từ bản 023
+
+Sau khi xác nhận đã chạy 022, chạy toàn bộ [migration 023](supabase/migrations/202612150023_world_sync.sql) trong Supabase SQL Editor. Kiểm tra dòng kết quả có 023, vdo_cloud, vdo_avoid và vdo_worlds(uuid), rồi triển khai lại Vercel. Giữ nguyên cấu hình Supabase và Realtime của bản 021.
+
+- Trong Khám phá, chọn Tìm người chơi và chọn một trong 7 vùng. Mỗi phòng tối đa 4 xe. Dùng danh sách đoàn để chào, định vị, báo cáo hoặc chặn. Khi hai bên đã đăng nhập, chặn sẽ ẩn người đó trên máy này và ngăn ghép chung lần sau. Có thể bỏ chặn ở sảnh Đoàn xe.
+- Trong Gara hoặc Nghề nghiệp, mở trạng thái đồng bộ. Chọn Nhập bản lưu cũ nếu cần lấy ngoại hình còn thiếu, kỷ vật và dấu khám phá từ phiên khách. Từ 024, bảo dưỡng xe tài khoản do máy chủ quản lý. Khi hai máy sửa cùng một mục, so sánh và chọn bản muốn giữ. Tiền, XP và tài sản do máy chủ quản lý riêng.
+- Sau triển khai, thử hai tài khoản vào chung vùng, chặn rồi vào lại bằng liên kết. Dùng cùng một tài khoản trên hai máy để thử đổi áo khi mất mạng rồi kết nối lại. Kiểm tra sổ giao dịch sau khi gửi lại yêu cầu nhận thưởng. Giới hạn quãng đường theo thời gian và tốc độ chỉ giúp giảm gian lận vì máy khách vẫn gửi dữ liệu di chuyển.
+
+### Chuyến đầu và điều khiển cảm ứng
+
+Từ sảnh, mở **Hướng dẫn cho người mới** rồi chọn **Bắt đầu tập lái**. Làm theo sáu bước trên màn hình. Trên điện thoại, giữ Phanh bằng một ngón và dùng ngón còn lại để nổ máy, chọn số D rồi hạ phanh tay. Chuyến tập không thay thế vị trí Khám phá đã lưu.
+
+Nhấn bánh răng ở góc trên khi lái.
+
+- **Điều khiển** cho phép chọn vô lăng hoặc nút trái phải, tự trả lái, góc xoay và số vòng theo xe. Cấu hình này dùng chung cho Trường lái và Khám phá.
+- **Camera** dùng để đổi góc nhìn, bật gương hoặc thu phóng khung lái.
+- **Hiển thị và âm thanh** có chất lượng đồ họa, tự điều chỉnh độ phân giải và hiện FPS. Khi khám phá, đèn xe và gạt mưa mặc định chạy tự động. Có thể chuyển từng mục sang luôn bật hoặc luôn tắt tại đây. Còi ô tô mặc định bật riêng. Nhấn K để bấm ngắn hoặc giữ K để kéo dài trong Khám phá và Trường lái. Kiểm tra **Còi xe (K)** và **Âm lượng khi lái** nếu không nghe thấy.
+
+- **Xi nhan và cảnh báo** có tiếng tích tắc mặc định cho ô tô trong Khám phá, sa hình và bài tập kỹ năng. Bấm 1 hoặc 2 để báo rẽ trái hoặc phải, H để bật cảnh báo. Bấm lại để tắt. Có thể tắt riêng trong Hiển thị và âm thanh.
+
+### Bản 024 · Bảo vệ tiến độ và kinh tế game
+
+Đọc [hướng dẫn triển khai và phục hồi](PHASE-8.3.md) trước khi nâng cấp. Sau 023, sao lưu rồi chạy [migration 024](supabase/migrations/202612150024_integrity.sql) và [kiểm tra quyền, sổ cái](docs/sql/check-024.sql) trước khi triển khai Vercel. Không thêm biến môi trường.
+
+Nghề nghiệp online cần kết nối khi di chuyển để ghi nhận hành trình. Nếu máy chủ chưa xác nhận chặng giữa, tiếp tục lái theo hướng dẫn và thử giao lại. Chơi thử trên máy không chuyển tiền, XP hay xe sang tài khoản.
+
+### Phase 8.4 · Xe giao thông 3D
+
+Xe buýt xanh dùng thân liền cho cả giao thông và nhiệm vụ chở khách. Xe khách đường dài, xe trung chuyển và xe ben được chọn ngẫu nhiên trong luồng giao thông. Từ 8.5, ba mẫu này cũng có trong Gara.
+
+Khi chạy Vite cục bộ, mở `/tests/integration/transit.html` để xem bốn mẫu. Thêm `?turn=0` để kiểm tra mặt bên hoặc `?turn=0.68` để xem đuôi xe. Chạy `node --test tests/transit.test.js` để kiểm tra độ liền thân xe, vị trí trục bánh và loại trạm dừng.
+
+### Phase 8.5 · Xe chuyên dụng
+
+Chạy [025](supabase/migrations/202612150025_work_vehicles.sql) sau [024](supabase/migrations/202612150024_integrity.sql) trên Supabase trước khi đưa bản mới lên Vercel. Vào Gara mua hoặc chọn xe, mở Bảng việc để nhận chuyến hoặc lái tự do. Giá và cấp dưới đây áp dụng cho hồ sơ khởi đầu bằng xe đạp. Hồ sơ cũ giữ thang giá riêng.
+
+| Xe | Cấp | Giá | Công việc |
+|---|---:|---:|---|
+| Trung chuyển | 22 | 80 triệu | Đưa đón công nhân, trung chuyển khách cảng |
+| Ben | 28 | 135 triệu | Chở cát san lấp, chở đá cấp phối |
+| Khách đường dài | 31 | 170 triệu | Chở khách liên tỉnh, chở đoàn tham quan |
+
+Cước tính thêm theo quãng đường. Có thể bán lại trong Gara với 60% giá mua. Chưa hỗ trợ chuyển nhượng ba xe này giữa người chơi.

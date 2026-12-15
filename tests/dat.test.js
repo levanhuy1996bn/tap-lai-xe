@@ -29,6 +29,12 @@ test('DAT clears paint and guardrail through skewed junctions on two-way roads',
   route.junctions = datJunctions(route, datRoadWidth, () => 0, pavement);
   const paint = datPaintPlan(route, pavement);
   const branchLines = paint.lines.filter(line => line.road === branch);
+  const branchPaint = datPaintPlan(route, pavement, branch);
+  const mainPaint = datPaintPlan(route, pavement, main);
+  assert.deepEqual(branchPaint.lines, branchLines);
+  assert.deepEqual(branchPaint.arrows, []);
+  assert.deepEqual(mainPaint.lines, paint.lines.filter(line => line.road === main));
+  assert.deepEqual(mainPaint.arrows, paint.arrows);
   assert.ok(branchLines.some(line => line.color === DAT_CENTRE_PAINT && line.a > 16));
   assert.ok(branchLines.some(line => line.fromOffset > 2.8));
   assert.ok(branchLines.every(line => !pavement(datPoint(branch, (line.a + line.b) / 2,
@@ -76,9 +82,13 @@ test('DAT braking distances vary by surface and precipitation, with suspension p
     Object.assign(run.car, { x: 20, z, yaw: -Math.PI / 2, speed: 13 });
     hold(run, { brake: true, weather }, .45);
     assert.ok(run.car.datBody.pitch < -.01);
+    if (weather === 'clear') assert.equal(run.car.slip, 0);
+    else assert.ok(run.car.slip > 0);
     hold(run, { brake: true, weather }, 6);
     assert.equal(run.car.speed, 0);
     assert.ok(Math.abs(run.car.datBody.pitch) < .001);
+    assert.equal(run.car.slip, 0);
+    assert.ok(Math.abs(run.car.datBody.heaveVelocity) < .001);
     return run.car.x - 20;
   };
   const dry = stop('clear', 2), wet = stop('rain', 2), grass = stop('rain', 18);
@@ -160,6 +170,9 @@ test('DAT exploration generates a connected variant by seed and supports two hea
     shiftDatGear(run.car, manual ? '1' : 'D', controls);
     hold(run, { throttle: true, slowClutch: true }, 2);
     assert.ok(run.car.travel > .3, `${id} drove ${run.car.travel} m`);
+    assert.equal(run.elapsed, 0);
+    assert.equal(run.checkpoint, 0);
+    assert.ok(run.car.datClock > 0);
   }
 });
 
@@ -799,7 +812,7 @@ test('DAT blocks and rural branches keep both ends connected', () => {
   }
   for (const route of DAT_ROUTES) {
     const signs = route.objects.filter(object => object.kind === 'sign');
-    assert.ok(signs.every(sign => ['street-name', 'speed', 'W.209', 'W.221a'].includes(sign.style)));
+    assert.ok(signs.every(sign => ['street-name', 'speed', 'W.209', 'W.221a', 'R.420', 'R.421'].includes(sign.style)));
   }
   for (const route of DAT_ROUTES.filter(route => route.scenery !== 'city')) {
     const paved = route.sideRoads.find(road => road.kind !== 'trail' && road.rejoins !== undefined);
@@ -1340,5 +1353,110 @@ test('Steppe flowers repeat by position and highland tracks gain relief away fro
     assert.ok(Math.abs(y - last) < .20);
     assert.ok(x < span * .6 ? y >= last : y <= last);
     last = y;
+  }
+});
+
+test('a shallow scrape along a fixed barrier retains motion and produces less impact than a frontal hit',()=>{
+  const strike=yaw=>{
+    const main=path('dat',null,[[0,0],[350,0]]);
+    const wall={x:20,z:5,name:'lan can',footprint:rectangleFootprint(20,5,0,20,.2)};
+    const route={...DAT_ROUTES[0],main,sideRoads:[],objects:[wall],ridges:[],kerbs:[],branchRails:[],
+      trafficPlan:[],junctions:[],heightAt:()=>0,bounds:{left:-10,right:370,top:-80,bottom:80}};
+    const run=newDatRun(route);
+    prepare(run);
+    const car=run.car;
+    const {front,halfWidth}=car.vehicle.body;
+    const z=4.899+front*Math.sin(yaw)-halfWidth*Math.abs(Math.cos(yaw));
+    Object.assign(car,{x:20,z,yaw:-Math.PI/2-yaw,speed:10});
+    advanceDat(run,{},STEP);
+    assert.equal(car.impact?.kind,'collision');
+    return car;
+  };
+  const scrape=strike(.25), direct=strike(Math.PI/2);
+  assert.ok(scrape.speed>0&&direct.speed===0);
+  assert.ok(scrape.impact.strength<direct.impact.strength);
+});
+
+test('incremental city streaming preserves the direct build and never exposes partial roads', () => {
+  const run = newDatRun(generateDatExploration('street', ['city']));
+  const original = run.route;
+  const end = original.main.length;
+  Object.assign(run.car, datPoint(original.main, end - 420));
+  let steps = 0;
+  while (prepareDatAhead(run)) {
+    assert.equal(run.route, original);
+    assert.ok(++steps < 5000);
+  }
+  assert.ok(steps >= 4);
+  Object.assign(run.car, datPoint(original.main, end - 90));
+  advanceDat(run, {}, STEP);
+  const origin = original.sectors[4];
+  const direct = generateDatExploration('street', ['city'], { firstSector:4, origin });
+  assert.equal(run.route.firstSector, 4);
+  assert.deepEqual(run.route.main.points, direct.main.points);
+  assert.deepEqual(run.route.kerbs, direct.kerbs);
+  assert.deepEqual(run.route.branchRails, direct.branchRails);
+  assert.deepEqual(run.route.objects.map(o => [o.kind,o.x,o.z]), direct.objects.map(o => [o.kind,o.x,o.z]));
+});
+
+test('city signs, signal posts and dropped kerbs clear intersections across seeds', () => {
+  for (const seed of ['roads512','roads513','roads514']) {
+    const route = generateDatExploration(seed, ['city']);
+    assert.equal(new Set(route.places.map(p=>p.id)).size,route.places.length);
+    assert.ok(route.kerbs.some(k => k.lowered));
+    assert.ok(route.kerbs.some(k => !k.lowered));
+    assert.ok(route.objects.some(o => o.style === 'street-name'));
+    for (const j of route.junctions) assert.equal(j.lights.length, 4);
+    for (const o of route.objects.filter(o => ['sign','traffic'].includes(o.kind))) {
+      assert.equal(route.pavement(o.footprint,{margin:.5}),false,seed);
+      if (o.style === 'speed') assert.equal(Number(o.text),datMainSpeedLimit(route,o.at));
+      if (o.kind === 'sign') assert.ok(route.junctions.every(j => o.at < j.crossingAt-2 || o.at > j.reverseCrossingAt+2));
+    }
+  }
+});
+
+test('pedestrian contact transfers motion, brakes once and lets the walker resume', () => {
+  for (const speed of [1, 10, -5]) {
+    const main = path('dat', null, [[0,0],[200,0]]);
+    const route = {...DAT_ROUTES[0],main,sideRoads:[],junctions:[],villageWalking:[],objects:[],
+      branchRails:[],kerbs:[],trafficPlan:[],ridges:[],heightAt:()=>0,
+      bounds:{left:0,right:200,top:-40,bottom:40}};
+    const run = newDatRun(route), car = run.car;
+    Object.assign(car,{engineOn:true, handbrake:false, gear:speed>0?'D':'R',speed,x:40,z:0,yaw:-Math.PI/2});
+    const x = car.x - (speed>0 ? car.vehicle.body.front-.243 : car.vehicle.body.rear+.243);
+    const person = {cross:true,side:1,delay:0,path:path('walk',null,[[x,-6],[x,6]])};
+    const w = {person, junction:{phaseOffset:0}, pose:{x,z:0,angle:Math.PI/2}, distance:0,crossing:6/1.55};
+    car.datWalkers.set(person,w);
+    advanceDat(run,{},STEP);
+    assert.ok(w.reaction, String(speed));
+    assert.ok(car.speed*speed>0 && Math.abs(car.speed)<Math.abs(speed),JSON.stringify([speed,car.speed,w.reaction]));
+    const until = run.walkerBrakeUntil;
+    hold(run,{throttle:true},.25);
+    assert.ok(w.reaction.lean>0);
+    assert.ok((w.pose.x-x)*speed>0);
+    assert.equal(run.walkerBrakeUntil,until);
+    hold(run,{brake:true},6);
+    assert.ok(!w.reaction, JSON.stringify([speed,w.pose,car.x]));
+    assert.ok(w.pose === null || w.pose.z > 0);
+  }
+});
+
+test('walker recoil stops at a wall, fades and works in the opposite direction', async () => {
+  const {bumpWalker, advanceWalkerReaction, walkerFootprint} = await import('../src/dat-impact.js');
+  const wall = rectangleFootprint(0,.8,0,4,.2);
+  const route = {objects:[{footprint:wall}], branchRails:[], ridges:[],
+    bounds:{left:-20,right:20,top:-20,bottom:20}};
+  const car = {x:8,z:8,yaw:0,datWalkers:new Map()};
+  const walker = {pose:{x:0,z:0,angle:0},person:{cross:false},clock:0,distance:0};
+  for (const direction of [1,-1]) {
+    bumpWalker(walker,{x:0,z:direction},8);
+    for (let i=0;i<60;i++) {
+      advanceWalkerReaction(route,car,walker,[],STEP,()=>null);
+      assert.ok(!overlapsFootprint(walkerFootprint(walker.pose),wall));
+    }
+    assert.ok(direction>0 ? walker.pose.z>0 && walker.pose.z<.5 : walker.pose.z < -1);
+    for (let i=0;i<600 && walker.reaction;i++) advanceWalkerReaction(route,car,walker,[],STEP,()=>null);
+    assert.equal(walker.reaction,null);
+    assert.equal(walker.pose.z,0);
   }
 });

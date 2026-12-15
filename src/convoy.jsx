@@ -1,0 +1,181 @@
+import {DAT_REGIONS,frontierName} from './dat-frontier.js';
+import PlateEditor from './plate-editor.jsx';
+import {readPlate} from './game/plate.js';
+import React,{useRef,useState,useEffect} from 'react';
+import {createConvoy,convoyError} from './game/realtime-convoy.js';
+import {Users,Link2,CarFront,Flag} from 'lucide-react';
+import {supabase,useProgress} from './account.jsx';
+import {DatDrive} from './dat.jsx';
+import {models} from './game/convoy.js';
+
+export default function Convoy(){
+  const {user}=useProgress();
+  const [club,setClub]=useState('');
+  const [ranking,setRanking]=useState(null);
+  const [,slug,invite]=location.hash.split('/');
+  const roomId=slug==='the-gioi'?null:slug;
+  const [region,choose]=useState(DAT_REGIONS.includes(invite)?invite:'city');
+  const [run,setRun]=useState(null);
+  const [directory,list]=useState(null);
+  const [follow,track]=useState(null);
+  const [refresh,bump]=useState(0);
+  useEffect(()=>{
+    if(!supabase||run)return;
+    let closed=false;
+    async function load(){
+      try{
+        const {data,error}=await supabase.rpc('vdo_worlds',{});
+        if(!closed)list(!error&&data?.counts?data:null);
+      }catch{if(!closed)list(null)}
+    }
+    load();
+    const id=setInterval(load,20000);
+    return ()=>{closed=true;clearInterval(id)};
+  },[run,refresh]);
+  async function restore(ticket){
+    const {data,error}=await supabase.rpc('vdo_worlds',{p_restore:ticket});
+    if(error)setStatus('Chưa bỏ chặn được. Thử lại khi có mạng.');
+    else{list(data);bump(v=>v+1)}
+  }
+  const [name,setName]=useState('');
+  const [vehicle,setVehicle]=useState(models[0].id);
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState('');
+  const [team,setTeam]=useState(null);
+  const [chat,setChat]=useState([]);
+  const [blocked,setBlocked]=useState([]);
+  const [muted,setMuted]=useState([]);
+  const [expanded,expand]=useState(false);
+  const live=useRef(null);
+  function leave(message=''){
+    const net=live.current;
+    live.current=null;
+    net?.close();
+    setTeam(null);setRun(null);setBusy(false);setStatus(message);
+    track(null);setChat([]);setBlocked([]);setMuted([]);expand(false);
+  }
+  useEffect(()=>()=>leave(),[]);
+  async function join(mode){
+    if(live.current)return;
+    setBusy(true);setStatus('Đang kết nối…');
+    const net=createConvoy(supabase,{run:setRun,team:setTeam,ranking:setRanking,chat:setChat,
+      status:setStatus,exit:leave,forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
+    live.current=net;
+    try{
+      await net.join(mode,roomId,{club,plate:readPlate(vehicle),vehicle,name,invite,region});
+    }catch(error){
+      if(live.current===net)leave(convoyError(error));
+    }
+  }
+  const net=live.current;
+  if(!run||!team||!net)return <main className="shell trip-setup">
+    <header ><div><h1>Đoàn xe<span>.</span></h1><p>Cùng khám phá một bản đồ với tối đa 4 tài xế. Xe trong đoàn đi xuyên nhau.</p></div><Users size={42}/></header>
+    {!roomId&&<section className="world-directory">
+      <header><div><h2>Gặp nhau trên đường</h2><small>Chọn vùng để ghép với người đang lái. Mỗi phòng tối đa 4 người.</small></div>
+        <button className="button exam-primary" disabled={busy||!directory} onClick={()=>join('world')}>Vào {frontierName(region)}</button>
+      </header>
+      <div>{DAT_REGIONS.map(id=><button key={id} disabled={busy} aria-pressed={id===region} onClick={()=>choose(id)}>
+        {frontierName(id)}<small>{directory?(directory.counts[id]?directory.counts[id]+' đang lái':'Mở phòng mới'):'Chưa có dữ liệu'}</small>
+      </button>)}</div>
+      {!directory&&<small>Đang tìm phòng. Nếu không tải được, kiểm tra mạng và migration 023.</small>}
+      {directory?.avoid.length>0&&<details><summary>Tài khoản đã chặn · {directory.avoid.length}</summary>
+        {directory.avoid.map(m=><button key={m.ticket} onClick={()=>restore(m.ticket)}>Bỏ chặn · {m.name}</button>)}</details>}
+    </section>}
+    <section className="trip-grid convoy-setup">
+      <div className="trip-pane"><h2><CarFront/> Tài xế và xe</h2>
+        <label className="dat-picker">Tên hiển thị<input value={name} placeholder="Tài xế" disabled={busy} maxLength={22} onChange={e=>setName(e.target.value)}/></label>
+        <label className="dat-picker">Xe tự động<select value={vehicle} disabled={busy} onChange={e=>setVehicle(e.target.value)}>
+          {models.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label>
+        {!busy && <PlateEditor id={vehicle}/>}
+      </div>
+      <div className="trip-pane">
+        <h2><Flag/> Tham gia đoàn</h2>
+        {!user && <p>Bạn đang chơi với tư cách khách. Đăng nhập để tham gia bảng xếp hạng tháng.</p>}
+      {user && <label className="dat-picker">Bảng xếp hạng tháng
+        <select disabled={busy} value={club} onChange={e=>setClub(e.target.value)}>
+          <option value="">Không ghi quãng đường chuyến này</option>
+          <option value="sun">Tham gia · Nắng</option><option value="sea">Tham gia · Biển</option><option value="forest">Tham gia · Rừng</option>
+        </select>
+        <small>Đội được giữ từ lần đăng ký đầu. Biệt danh ngẫu nhiên, đội và số mét có thể hiện công khai.</small>
+      </label>}
+      <p role="status">{status||'Mở bảng đoàn để xin đi cùng, giao hàng nhóm hoặc phượt 3 chặng. Trưởng đoàn có thể đặt điểm hẹn bằng M.'}</p>
+      {!supabase&&<p role="alert">Cần cấu hình Supabase trên Vercel để mở Đoàn xe.</p>}
+      <div className="convoy-buttons">{roomId && <button className="button exam-primary" disabled={!supabase||busy} onClick={()=>join('link')}>Vào đoàn được mời</button>}
+        <button className="button exam-primary" disabled={!supabase||busy} onClick={()=>join('private')}>Tạo phòng riêng</button>
+        <button className="button button-light" disabled={!supabase||busy} onClick={()=>join('public')}>Vào phòng công khai</button>
+        {busy&&<button className="button button-light" onClick={()=>leave()}>Hủy</button>}
+      </div>
+      </div>
+    </section>
+  </main>;
+  const me=net.room.sessionId,host=team.host===me;
+  const send=(type,data={})=>net.action(type,data);
+  const toggle=(set,id)=>set(a=>a.includes(id)?a.filter(i=>i!==id):[...a,id]);
+  const hidden=[...blocked,...team.members.filter(m=>m.avoided).map(m=>m.id)];
+  net.blocked=hidden;
+  const guide=team.members.find(m=>m.id===follow&&!m.away&&!hidden.includes(m.id));
+  const target=guide&&(net.peers.get(guide.id)??guide);
+  const self=team.members.find(m=>m.id===me);
+  const seat=team.members.find(m=>m.id===self?.riding);
+  const rider=team.members.find(m=>m.riding===me);
+  const trip=team.trip,crew=team.members.filter(m=>trip?.ids.includes(m.id));
+  const eligible=!!user&&team.rewards&&team.members.filter(m=>m.ready).every(m=>m.account);
+  const panel=<aside className="convoy-panel">
+    <button className="convoy-toggle" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Users size={14}/> {team.members.length}/4 · {host?'Trưởng đoàn':'Đoàn xe'} {expanded?'−':'+'}</button>
+    {team.region&&<div>{frontierName(team.region)} · {guide&&!team.trip?'GPS tới '+guide.name:'Mở M để xem đoàn'}</div>}
+    {seat&&<div>Đi cùng {seat.name} · Chế độ hành khách</div>}
+    {trip&&<div>{trip.type==='tour'?'Đoàn phượt':'Giao hàng nhóm'} · {trip.stage==='driving'?
+      'Chặng '+(trip.index+1)+'/'+trip.total+' · Đã tới '+crew.filter(m=>m.arrived).length+'/'+trip.ids.length:
+      trip.stage==='paying'?'Đang chia thưởng…':trip.stage==='failed'?'Chưa xác nhận thanh toán':
+      trip.share?'Đã cộng '+trip.share.toLocaleString('vi-VN')+' ₫/người':'Hoàn thành!'}</div>}
+    {team.goal && !trip && <div>{team.members.every(m=>m.arrived)?'Cả đoàn đã tới!':'Đã tới '+team.members.filter(m=>m.arrived).length+'/'+team.members.length}</div>}
+    {status && <div role="status">{status}</div>}
+    {expanded && <>
+      <div className="crew-actions"><button onClick={async()=>{try{await navigator.clipboard.writeText(net.link);setStatus('Đã sao chép link mời.')}catch{prompt('Link mời',net.link)}}}><Link2 size={14}/> Mời bạn</button>
+      <button disabled={!!seat||trip?.stage==='driving'} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
+      {(seat||rider)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả khách'} · Dừng trước</button>}
+      {!trip&&<p>Hai tài xế trở lên dừng trong 120 m, cùng bấm Sẵn sàng. {eligible?'Mỗi người nhận 277.200 ₫ (2 xe), 240.000 ₫ (3 xe) hoặc 220.000 ₫ (4 xe). Mỗi 10 phút một lần.':'Giao thử không thưởng · Tất cả tài xế cần đăng nhập để nhận thưởng.'}</p>}
+      {host&&!trip&&<div className="crew-actions">
+        <button onClick={()=>send('tour')}>Phượt 3 chặng</button>
+        <button onClick={()=>send('freight')}>Giao hàng nhóm</button></div>}
+      {trip?.stage==='driving'&&<p>Các tài xế cùng dừng trong 12 m tại điểm hẹn. {trip.type==='freight'&&!trip.share?'Chuyến thử không thưởng.':''}</p>}
+      {host&&['done','driving'].includes(trip?.stage)&&<button onClick={()=>{if(trip.stage==='done'||confirm('Hủy chuyến nhóm?'))send('endTrip')}}>{trip.stage==='done'?'Đóng kết quả':'Hủy chuyến nhóm'}</button>}
+      {ranking&&<p>{ranking.alias} · {ranking.today} / {ranking.goal} m {ranking.today>=ranking.goal?'🏅':''}<br/>Tháng này · {ranking.metres} m</p>}
+      {user&&<button onClick={()=>{if(confirm('Xóa toàn bộ điểm và biệt danh xếp hạng?'))send('forget')}}>Xóa hồ sơ xếp hạng</button>}
+
+      {team.members.map(m=><div key={m.id} className="convoy-member">
+        <strong>{m.id===team.host?'★ ':''}{m.name}{m.id===me?' (bạn)':''} · {m.away?'Mất mạng':m.arrived?'Đã tới':m.ready?'Sẵn sàng':'Chờ'}</strong>
+        <div>{m.riding?'Đi cùng '+team.members.find(v=>v.id===m.riding)?.name:models.find(v=>v.id===m.vehicle)?.label+' '+(m.plate??'')}</div>
+        {m.id!==me&&<>
+          {!m.away&&!m.riding&&!seat&&!rider&&!hidden.includes(m.id)&&<>
+            {m.request===me?<button onClick={()=>send('allowRide',{id:m.id})}>Đồng ý chở</button>:
+            self?.request===m.id?<button onClick={()=>send('cancelRide')}>Hủy xin đi cùng</button>:
+            !trip?.ids.includes(me)&&<button onClick={()=>send('askRide',{id:m.id})}>Xin đi cùng</button>}
+          </>}
+          {!m.away&&!hidden.includes(m.id)&&!trip&&<>
+            <button aria-pressed={follow===m.id} onClick={()=>track(follow===m.id?null:m.id)}>
+              {follow===m.id?'Ngừng dẫn':'GPS tới xe'} · {Math.round(Math.hypot(m.x-run.car.x,m.z-run.car.z))} m
+            </button>
+            <button onClick={()=>send('chat',{text:'Chào '+m.name+'! Hẹn gặp trên đường nhé.'})}>Chào</button>
+          </>}
+          <button onClick={()=>toggle(setMuted,m.id)}>{muted.includes(m.id)?'Bật chat':'Tắt chat'}</button>
+          {m.avoided?<span>Đã chặn · Bỏ chặn ở sảnh</span>:<>
+            <button onClick={()=>toggle(setBlocked,m.id)}>{blocked.includes(m.id)?'Hiện lại':'Ẩn trong phòng'}</button>
+            {user&&m.account&&<button onClick={()=>{if(confirm('Ẩn người chơi này và tránh ghép chung trong những lần sau?'))send('avoid',{id:m.id})}}>Chặn tài khoản</button>}
+          </>}
+          <button onClick={()=>send('report',{id:m.id})}>Báo cáo</button>
+          {host&&<button onClick={()=>send('kick',{id:m.id})}>Mời ra</button>}
+        </>}
+      </div>)}
+      {chat.filter(m=>!hidden.includes(m.id)&&!muted.includes(m.id)).slice(-5).map((m,i)=><p key={i}><b>{m.name}</b> {m.text}</p>)}
+      <form onSubmit={e=>{e.preventDefault();send('chat',{text:e.target.elements.message.value});e.target.reset()}}>
+        <input name="message" placeholder="Nhắn cho đoàn" maxLength={160}/><button>Gửi</button>
+      </form>
+      <button className="crew-leave" onClick={()=>leave()}>Rời phòng</button>
+    </>}
+  </aside>;
+  return <DatDrive key={net.generation} run={run} convoy={{net,panel,host,goal:!trip&&target?{x:target.x,z:target.z}:team.goal,send}}
+    onExit={()=>leave()} weather={team.weather} setWeather={value=>send('weather',{value})}
+    rescue={()=>{if(Math.abs(run.car.speed)<.1)send('rescue');else setStatus('Dừng xe trước khi cứu hộ.')}}/>;
+}
+

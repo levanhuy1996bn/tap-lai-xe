@@ -8,15 +8,16 @@ export const WEATHER = {
 export const SCENERY = { plains: 'Đồng bằng', city: 'Nội thành', highlands: 'Cao nguyên' };
 export const QUALITY = {
   low: { label: 'Thấp', dpr: 1, shadows: false },
-  normal: { label: 'Chuẩn', dpr: [1, 1.5], shadows: true },
-  high: { label: 'Cao', dpr: [1, 2], shadows: true },
+  normal: { label: 'Trung bình', dpr: [1, 1.5], shadows: true },
+  high: { label: 'Cao', dpr: [1, 1.75], shadows: true },
+  ultra: { label: 'Ultra', dpr: [1, 2], shadows: true },
 };
 
 export const DEFAULT_SETTINGS = {
-  weather: 'day', scenery: 'plains', quality: 'normal', steerMode: 'wheel', steeringReturn: true, wheelRange: null,
+  weather: 'day', scenery: 'plains', quality: 'normal', adaptive:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
-  engineSound: false, decal: true, decalText: 'TẬP LÁI',
+  engineSound: false, hornEnabled:true, signalSound:true, roadVolume: 75,
 };
 
 const STORAGE_KEY = 'truong-lai-ao:settings';
@@ -28,13 +29,16 @@ export function steeringWheelRange(vehicle, settings) {
 export function loadDrivingSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || typeof saved !== 'object') return DEFAULT_SETTINGS;
+    if (!saved || typeof saved !== 'object') {
+      return globalThis.matchMedia?.('(pointer: coarse)').matches ? {...DEFAULT_SETTINGS,quality:'low'} : DEFAULT_SETTINGS;
+    }
     const { wheelDegrees: oldRange, ...current } = saved;
     const settings = { ...DEFAULT_SETTINGS, ...current };
     // Older sessions saved the 540° default even when the driver never changed it.
     const wheelRange = Object.hasOwn(current, 'wheelRange') ? current.wheelRange : oldRange === 540 ? null : oldRange;
     return {
       ...settings,
+      roadVolume: Number.isFinite(settings.roadVolume)?Math.max(0,Math.min(100,settings.roadVolume)):75,
       wheelRange: Number.isFinite(wheelRange) && wheelRange >= 360 && wheelRange <= 1440 ? wheelRange : null,
       weather: Object.hasOwn(WEATHER, settings.weather) ? settings.weather : DEFAULT_SETTINGS.weather,
       scenery: Object.hasOwn(SCENERY, settings.scenery) ? settings.scenery : DEFAULT_SETTINGS.scenery,

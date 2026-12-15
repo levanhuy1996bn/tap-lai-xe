@@ -1,0 +1,259 @@
+-- Defaults only. Existing drivers keep their assets, contracts and resale schedule.
+alter table public.vdo_profiles
+ add column attendance jsonb,
+ alter column balance set default 20000,
+ alter column owned set default array['dat-city-bike'],
+ alter column vehicle set default 'dat-city-bike',
+ alter column homes set default array['room'],
+ alter column home set default 'room';
+
+create or replace function public.vdo_career(p_action text default 'read',p_key text default null,
+ p_id uuid default null,p_revision bigint default null,p_x float8 default null,
+ p_z float8 default null,p_speed float8 default null,p_damage float8 default null,p_energy float8 default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ u uuid:=auth.uid();
+ p public.vdo_profiles%rowtype;
+ k text:=p_key;
+ price int;
+ kit jsonb;
+ tier int;
+ energy float8;
+ damage float8;
+ delta int:=0;
+ goal_x float8;
+ goal_z float8;
+ seconds int;
+ a int;
+ b int;
+ previous_level int;
+ rating int;
+ extras jsonb:='{}';
+ today date;
+ day_id int;
+ month_id int;
+ day_no int;
+ claims int;
+ streak int;
+ monday date;
+ daily int;
+ weekly int;
+ timely boolean;
+ precise boolean;
+ safe boolean;
+ stations int[]:=array[143,387,923,2274];
+ distances int[][]:=array[
+  [0,243,779,2130,1131,1326,2374,1622],
+  [243,0,536,1887,892,1082,2131,1635],
+  [779,536,0,1351,483,784,1595,2011],
+  [2130,1887,1351,0,1513,1722,908,2967],
+  [1131,892,483,1513,0,1140,1346,2367],
+  [1326,1082,784,1722,1140,0,2078,1258],
+  [2374,2131,1595,908,1346,2078,0,3324],
+  [1622,1635,2011,2967,2367,1258,3324,0]
+ ];
+ starter boolean;
+ cycling boolean;
+ required_xp int;
+ pickup boolean:=p_action='pickup';
+begin
+ if u is null then raise exception 'Authentication required'; end if;
+ insert into public.vdo_profiles(owner) values(u) on conflict do nothing;
+ select * into strict p from public.vdo_profiles where owner=u for update;
+ starter:='dat-city-bike'=any(p.owned);
+ cycling:=p.vehicle in ('dat-city-bike','dat-road-bike');
+ if cycling and p_action in ('service','upgrade','rescue','stripe','rim','paint') then
+   raise exception 'Car required';
+ end if;
+ if p_action is distinct from 'read' then
+   if p_id is null or p_revision is distinct from p.revision or
+      p.changed_at > clock_timestamp()-interval '150 milliseconds' then raise exception 'Stale or repeated action'; end if;
+   kit:=coalesce(p.garage->p.vehicle,'{}'::jsonb);
+   energy:=coalesce((kit->>'energy')::float8,100);
+   damage:=coalesce((kit->>'damage')::float8,0);
+   if p_action in ('park','pickup','deliver','homepark') then
+     if (coalesce(p_energy,energy) between 0 and 100 and coalesce(p_damage,damage) between 0 and 100) is not true then
+       raise exception 'Invalid vehicle state';
+     end if;
+     kit:=kit||jsonb_build_object('energy',least(energy,p_energy),'damage',greatest(damage,p_damage));
+     p.garage:=p.garage||jsonb_build_object(p.vehicle,kit);
+   end if;
+   if p_action='attendance' then
+     today:=(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh')::date;
+     day_id:=today-date '1970-01-01';
+     month_id:=to_char(today,'YYYYMM')::int;
+     day_no:=extract(day from today)::int;
+     if (p.attendance->>'day')::int>=day_id then raise exception 'Already claimed'; end if;
+     claims:=coalesce((p.attendance->>'total')::int,0)+1;
+     streak:=case when (p.attendance->>'day')::int=day_id-1 then (p.attendance->>'streak')::int+1 else 1 end;
+     delta:=(case when extract(day from today+1)=1 then 25000 when day_no%7=0 then 12000 else 4000 end)
+       +coalesce((array[5000,8000,10000,12000,15000,20000,30000])[claims],0);
+     k:='daily';
+     p.attendance:=jsonb_build_object('day',day_id,'month',month_id,'total',claims,'streak',streak,
+       'best',greatest(streak,(p.attendance->>'best')::int),'amount',delta,
+       'days',(case when (p.attendance->>'month')::int=month_id then p.attendance->'days' else '[]'::jsonb end)||jsonb_build_array(day_no));
+   elsif p.active is null and p_action in ('house','homepark') and k in ('tile','garden') then
+     select x,z,cost into strict goal_x,goal_z,price from (values
+       ('tile',388.8903,-111.9033,85000),('garden',938.076,-88.8203,240000)
+     ) as houses(name,x,z,cost) where name=k;
+     if (abs(p_speed)<0.1 and (p_x-goal_x)^2+(p_z-goal_z)^2<=289) is not true then
+       raise exception 'Stop near home';
+     end if;
+     if starter then price:=case k when 'tile' then 5000000 else 45000000 end; end if;
+     if p_action='house' and not (k=any(p.homes)) then
+       delta:=-price;
+       p.homes:=array_append(p.homes,k);
+     elsif p_action='homepark' and k=any(p.homes)
+       and abs(p_x-goal_x-(case k when 'tile' then 2 else -2 end))<=1.85 and abs(p_z-goal_z)<=3.6 then
+       p.home:=k;
+     else raise exception 'Invalid home action'; end if;
+   elsif p_action='park' and coalesce(p.active->>'id','roam')=k then
+     k:=p.vehicle;
+   elsif p_action='service' and k in ('energy','repair') then
+     if k='repair' and p_damage is not null then
+       if (abs(p_speed)<=0.1 and p_damage between 0 and 100 and p_energy between 0 and 100) is not true then
+         raise exception 'Invalid roadside repair';
+       end if;
+       damage:=greatest(damage,p_damage);
+       kit:=kit||jsonb_build_object('energy',least(energy,p_energy));
+       if p.active->>'status'='picked_up' then
+         p.active:=p.active||jsonb_build_object('damaged',coalesce((p.active->>'damaged')::boolean,false)
+           or damage>(p.active->>'damage')::float8,'damage',0);
+       end if;
+     end if;
+     if k='energy' then
+       delta:=-ceil(100-energy)::int * (case when p.vehicle='vf3' then 120 else 200 end);
+       kit:=kit||'{"energy":100}'::jsonb;
+     else
+       delta:=-ceil(damage)::int*500;
+       kit:=kit||'{"damage":0}'::jsonb;
+     end if;
+     if delta=0 then raise exception 'No service needed'; end if;
+     p.garage:=p.garage||jsonb_build_object(p.vehicle,kit);
+   elsif p_action='rescue' and (energy<=0 or damage>=100) then
+     if energy<=0 then kit:=kit||'{"energy":10}'::jsonb; end if;
+     if damage>=100 then kit:=kit||'{"damage":85}'::jsonb; end if;
+     p.garage:=p.garage||jsonb_build_object(p.vehicle,kit);
+     k:=p.vehicle;
+   elsif p.active is null and p_action='upgrade' and k in ('engine','tyres','brakes','springs') then
+     tier:=coalesce((kit->>k)::int,0)+1;
+     if tier>3 or p.xp<(tier-1)*200 then raise exception 'Upgrade locked'; end if;
+     delta:=-tier*(case k when 'engine' then 35000 when 'tyres' then 25000 else 20000 end);
+     p.garage:=p.garage||jsonb_build_object(p.vehicle,kit||jsonb_build_object(k,tier));
+   elsif p.active is null and ((p_action='rim' and k in ('stock','black','silver','bronze'))
+     or (p_action='stripe' and k in ('stock','gold','ice'))) then
+     p.garage:=p.garage||jsonb_build_object(p.vehicle,kit||jsonb_build_object(p_action,k));
+   elsif p.active is null and p_action='paint' and k ~ '^#[0-9a-f]{6}$' then
+     p.paints:=p.paints||jsonb_build_object(p.vehicle,k);
+   elsif p.active is null and p_action in ('buy','sell','select') then
+     if starter then
+       select cost,xp_gate into price,required_xp from (values
+         ('dat-city-bike',0,0),('dat-road-bike',300000,100),('manual',20000000,1100),
+         ('vf3',35000000,1400),('xforce',65000000,1900),('truck-c1',100000000,2400),
+         ('bmw-330i',250000000,3400)
+       ) as cars(name,cost,xp_gate) where name=k;
+     else
+       required_xp:=case k when 'vf3' then 50 when 'truck-c1' then 200 when 'bmw-330i' then 400 else 0 end;
+       price:=case k when 'xforce' then 0 when 'vf3' then 140000 when 'truck-c1' then 380000 when 'bmw-330i' then 670000 end;
+     end if;
+     if price is null then raise exception 'Unknown vehicle'; end if;
+     if p_action='buy' and not(k=any(p.owned)) and p.balance>=price
+       and p.xp>=required_xp then
+       delta:=-price;
+       p.owned:=array_append(p.owned,k);
+       p.vehicle:=k;
+     elsif p_action='sell' and k=any(p.owned) and price>0 then
+       delta:=price*3/5;
+       p.garage:=p.garage-k;
+       p.paints:=p.paints-k;
+       p.owned:=array_remove(p.owned,k);
+       if p.vehicle=k then p.vehicle:=case when starter then 'dat-city-bike' else 'xforce' end; end if;
+     elsif p_action='select' and k=any(p.owned) then p.vehicle:=k;
+     else raise exception 'Vehicle unavailable'; end if;
+   elsif p.active is null and p_action='accept' and cycling and k in ('paper','bread') then
+     a:=coalesce(p.station,0);
+     b:=case when p.vehicle='dat-road-bike' then
+       case k when 'paper' then (array[2,5,4,2,1,2,3,5])[a+1] else (array[4,2,5,6,2,1,3,5])[a+1] end
+       else case k when 'paper' then (array[1,0,1,2,2,2,3,5])[a+1] else (array[1,2,1,2,2,2,3,5])[a+1] end end;
+     p.active:=jsonb_build_object('kind',k,'id',p_id,'status','accepted','start',a,'end',b);
+     p.stage_at:=clock_timestamp();
+   elsif p.active is null and p_action='accept' and not cycling and
+    (k in ('parcel','food') or (k='express' and p.xp>=100) or (k='assist' and p.xp>=150)
+      or (p.vehicle<>'truck-c1' and ((k='taxi' and p.xp>=50) or (k='vip' and p.xp>=300)))) then
+     a:=coalesce(p.station,case when k='taxi' then 1 else 0 end);
+     b:=case when p.station is null then
+       case k when 'parcel' then 1 when 'food' then 4 when 'taxi' then 2 when 'express' then 5 when 'assist' then 6 else 7 end
+       else (a+1+mod(p.xp+a+case k when 'food' then 1 when 'taxi' then 2 when 'express' then 3 when 'assist' then 4 when 'vip' then 5 else 0 end,7))%8 end;
+     p.active:=jsonb_build_object('kind',k,'id',p_id,'status','accepted','start',a,'end',b);
+     p.stage_at:=clock_timestamp();
+   elsif p.active->>'id'=p_id::text then
+     k:=p.active->>'kind';
+     if p_action='cancel' then p.active:=null;
+     elsif (pickup and p.active->>'status'='accepted') or
+           (p_action='deliver' and p.active->>'status'='picked_up') then
+       a:=coalesce((p.active->>'start')::int,case when k='taxi' then 1 else 0 end);
+       b:=coalesce((p.active->>'end')::int,a+1);
+       select x,z into strict goal_x,goal_z from (values
+         (0,142.366,-13.134),(1,381.709,-6.796),(2,909.615,-27.721),(3,2223.560,-15.422),
+         (4,952.5997,-325.3895),(5,953.7061,543.6360),(6,1983.8643,-647.6404),(7,460.0770,1307.1913)
+       ) as stops(idx,x,z) where idx=case when pickup then a else b end;
+       seconds:=case when pickup and (cycling or p.station is not null) then 0
+          when pickup then (stations[a+1]-20)/23
+          else (distances[a+1][b+1]-24)/23 end;
+       if (abs(p_speed)<0.1 and (p_x-goal_x)^2+(p_z-goal_z)^2<=100.02
+         and extract(epoch from clock_timestamp()-p.stage_at)>=seconds) is not true then
+         raise exception 'Invalid stop';
+       end if;
+       if pickup then
+         p.active:=p.active||jsonb_build_object('status','picked_up','damage',p_damage,'since',floor(extract(epoch from clock_timestamp())*1000));
+         p.stage_at:=clock_timestamp();
+       else
+         -- Delivery and reward commit together.
+         previous_level:=p.xp/100;
+         delta:=case k when 'parcel' then 90000 when 'taxi' then 170000 when 'food' then 110000
+           when 'express' then 145000 when 'assist' then 195000 when 'vip' then 260000 end;
+         if cycling then
+           delta:=(case k when 'paper' then 35000 else 40000 end)
+             +(case p.vehicle when 'dat-road-bike' then 255000 else 0 end)
+             +greatest(0,distances[a+1][b+1]-243)*(case p.vehicle when 'dat-road-bike' then 350 else 65 end);
+         elsif starter then delta:=delta*9;
+         end if;
+         p.xp:=p.xp+case k when 'paper' then 40 when 'bread' then 45 when 'parcel' then 50 when 'taxi' then 80 when 'food' then 55
+           when 'express' then 65 when 'assist' then 90 when 'vip' then 110 end;
+         precise:=(p_x-goal_x)^2+(p_z-goal_z)^2<=9;
+         safe:=not coalesce((p.active->>'damaged')::boolean,false) and coalesce(p_damage<=(p.active->>'damage')::float8,false);
+         timely:=extract(epoch from clock_timestamp()-p.stage_at)<=
+           (case k when 'express' then 35 when 'food' then 55 else 90 end)+distances[a+1][b+1]/5;
+         if precise then p.xp:=p.xp+10; end if;
+         if safe and timely then p.xp:=p.xp+5; end if;
+         if k in ('taxi','vip') then rating:=1+precise::int+timely::int+2*safe::int; end if;
+         today:=(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh')::date;
+         monday:=date_trunc('week',today::timestamp)::date;
+         daily:=1+case when p.challenges->>'day'=today::text then (p.challenges->>'daily')::int else 0 end;
+         weekly:=1+case when p.challenges->>'week'=monday::text then (p.challenges->>'weekly')::int else 0 end;
+         p.challenges:=jsonb_build_object('day',today,'week',monday,'daily',daily,'weekly',weekly);
+         if daily=3 then delta:=delta+60000; extras:=extras||'{"daily":60000}'::jsonb; end if;
+         if weekly=12 then delta:=delta+250000; extras:=extras||'{"weekly":250000}'::jsonb; end if;
+         if k='express' and timely then delta:=delta+30000; extras:=extras||'{"express":30000}'::jsonb; end if;
+         delta:=delta+(p.xp/100-previous_level)*50000;
+         p.station:=b;
+         p.active:=null;
+       end if;
+     else raise exception 'Invalid state'; end if;
+   else raise exception 'Action denied'; end if;
+   if p.balance+delta<0 then raise exception 'Insufficient funds'; end if;
+   p.balance:=p.balance+delta;
+   p.revision:=p.revision+1;
+   insert into public.vdo_ledger(owner,revision,request_id,action,kind,amount,stars,bonuses)
+     values(u,p.revision,p_id,p_action,k,delta,rating,extras);
+   update public.vdo_profiles set attendance=p.attendance,homes=p.homes,home=p.home,challenges=p.challenges,garage=p.garage,station=p.station,paints=p.paints,balance=p.balance,xp=p.xp,owned=p.owned,vehicle=p.vehicle,
+     active=p.active,stage_at=p.stage_at,revision=p.revision,changed_at=clock_timestamp() where owner=u;
+ end if;
+ return (to_jsonb(p)-'stage_at'-'owner'-'changed_at') || jsonb_build_object('history',coalesce((
+  select jsonb_agg(jsonb_build_object('kind',h.kind,'id',h.request_id,'status','rewarded','reward',h.amount,'stars',h.stars,'bonuses',h.bonuses)
+    order by h.revision desc) from (select * from public.vdo_ledger where owner=u and action='deliver'
+    order by revision desc limit 20) h
+ ),'[]'::jsonb));
+end $$;
+revoke all on function public.vdo_career from public,anon;
+grant execute on function public.vdo_career to authenticated;

@@ -83,3 +83,23 @@ test('automatic gears creep up to 9 km/h after both brakes are released', () => 
     assert.equal(car.speed * direction * 3.6, 9);
   }
 });
+
+test('road reverse accelerates above creep, releases and brakes for both transmissions',()=>{
+  for(const manual of [false,true])for(const progressive of [false,true]){
+    const car=newSession({start:{x:0,z:0,yaw:0},lines:[],heightAt:()=>0},
+      {left:-100,right:100,top:-100,bottom:100});
+    car.vehicle={...car.vehicle,transmission:manual?'manual':'automatic'};
+    Object.assign(car,{engineOn:true,gear:'R',handbrake:false,clutch:0,speed:-2.5});
+    function step(throttle,brake,seconds){
+      const input={openRoad:true,driveSpeed:30,throttle,brake};
+      if(progressive)input.pedalPressure={throttle:+throttle,brake:+brake};
+      for(let n=0;n<seconds*120;n++)advance(car,input,1/120);
+    }
+    step(true,false,5);
+    assert.ok(car.speed<-4.9&&car.speed>=-5,String(car.speed));
+    step(false,false,1);
+    assert.ok(car.speed>-4.9&&car.speed<0);
+    step(false,true,1);
+    assert.equal(car.speed,0);
+  }
+});

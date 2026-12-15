@@ -1,0 +1,195 @@
+import {newId} from '../uuid.js';
+import {datPoint,followRide,generateDatExploration} from '../dat.js';
+import {DAT_REGIONS} from '../dat-frontier.js';
+import {spawn} from './convoy.js';
+
+export const poseInterval=200;
+const heartbeat=3000;
+const errors={
+  'Already joined':'Tài khoản đang trong đoàn. Nếu vừa mất mạng, chờ 35 giây rồi thử lại.',
+  'Room full':'Phòng đã đủ 4 người.',
+  'Invalid invite':'Link mời không hợp lệ.',
+  'Crew not ready':'Cần ít nhất hai tài xế sẵn sàng, cùng dừng trong 120 m.',
+  'Reward cooldown':'Có tài xế vừa nhận thưởng. Mỗi tài khoản được nhận một lần trong 10 phút.',
+  'Invalid route':'Hãy tập trung trên trục đường chính rồi thử lại.',
+  'Access denied':'Không thể vào phòng do giới hạn truy cập hoặc danh sách chặn.',
+  'Action unavailable':'Chưa thể thực hiện. Khi đi chung, hai xe cần dừng trong 15 m.'
+};
+export const convoyError=e=>errors[e?.message]??(e?.code==='PGRST202'?'Chưa cài migration 021 trên Supabase.':'Không kết nối được phòng. Kiểm tra mạng và link mời.');
+export function routeStops(run,type){
+  const main=run.route.main;
+  const sign=run.progress+1250<main.length?1:-1;
+  return (type==='tour'?[350,750,1150]:[600]).map(distance=>{
+    const {x,z}=datPoint(main,run.progress+sign*distance,2);
+    return {x,z};
+  });
+}
+import {footPose,validFoot} from './appearance.js';
+export function validPose(p){
+  return p&&(p.foot==null||validFoot(p.foot,p))&&typeof p.id==='string'&&[p.x,p.z,p.yaw,p.speed,p.steer,p.clock].every(Number.isFinite)
+    &&Math.abs(p.x)<1e7&&Math.abs(p.z)<1e7&&Math.abs(p.speed)<=50&&Math.abs(p.steer)<2
+    &&Math.abs(p.yaw)<1e5&&[null,'left','right','both'].includes(p.signal);
+}
+export function shouldSend(previous,next,ms){
+  return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake'].some(k=>previous[k]!==next[k]);
+}
+
+// PostgreSQL owns membership and the trip. Realtime packets only animate peers.
+export function createConvoy(client,events){
+  const session=newId();
+  const net={peers:new Map(),blocked:[],generation:0,connected:false,room:{},input:{}};
+  let closed=false,channel,topic,subscribed=false,lastOk=Date.now(),timer,refreshTimer;
+  let lastPose,lastSent=0,pending=false,queue=Promise.resolve(),presence=new Set();
+  async function rpc(op,data={},room=net.room.roomId){
+    const {data:result,error}=await client.rpc('vdo_convoy',{p_op:op,p_room:room??null,p_session:session,p_data:data})
+      .abortSignal(AbortSignal.timeout(8000));
+    if(error)throw error;
+    return result;
+  }
+  const refresh=()=>{
+    if(closed||refreshTimer)return;
+    refreshTimer=setTimeout(()=>{refreshTimer=null;sync()},350);
+  };
+  function receive(p){
+    if(!validPose(p)||p.id===net.room.sessionId||!net.team.members.some(m=>m.id===p.id&&!m.riding))return;
+    const old=net.peers.get(p.id);
+    net.peers.set(p.id,{...p,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
+    if(net.riding===p.id)followRide(net.run,p);
+  }
+  function subscribe(next){
+    if(topic===next)return;
+    const previous=channel;
+    topic=next;
+    subscribed=false;
+    presence.clear();
+    if(previous)client.removeChannel(previous);
+    const id=net.room.sessionId;
+    const room=client.channel(topic,{config:{private:true,presence:{key:id},broadcast:{self:false}}});
+    channel=room;
+    room.on('broadcast',{event:'pose'},({payload})=>{if(channel===room&&!closed)receive(payload)})
+      .on('broadcast',{event:'changed'},refresh)
+      .on('presence',{event:'sync'},()=>{
+        if(channel!==room||closed)return;
+        presence=new Set(Object.keys(room.presenceState()));
+        lastPose=null;
+        refresh();
+      }).subscribe(async state=>{
+        if(channel!==room||closed)return;
+        subscribed=state==='SUBSCRIBED';
+        if(subscribed){
+          events.status('');
+          await room.track({id});
+          refresh();
+        }else events.status('Realtime đang nối lại · Tạm đồng bộ chậm qua Supabase.');
+      });
+  }
+  function update(result,reset=false){
+    const {team,me}=result;
+    const mine=team.members.find(m=>m.id===me);
+    const wasRiding=net.riding;
+    net.riding=mine.riding;
+    if(net.riding&&net.run)net.run.car.onFoot=null;
+    if(reset||!net.run){
+      net.run=spawn(generateDatExploration(result.room,team.region?[team.region]:DAT_REGIONS),mine.vehicle,result.slot);
+      net.run.car.datStartedAt=result.start;
+      net.run.car.datClock=Math.max(0,(Date.now()-result.start)/1000);
+      net.run.car.convoy=net;
+      net.generation++;
+      events.run(net.run);
+    }else if(wasRiding&&!net.riding){
+      Object.assign(net.run.car,{x:mine.x,z:mine.z,yaw:mine.yaw,speed:0,gear:'P',engineOn:false,handbrake:true});
+      net.input={};
+    }
+    net.team=team;
+    const now=performance.now();
+    for(const id of net.peers.keys())if(!team.members.some(m=>m.id===id&&!m.riding))net.peers.delete(id);
+    for(const m of team.members){
+      if(m.id===me||m.riding)continue;
+      if(!subscribed||now-(net.peers.get(m.id)?.at??-Infinity)>3200)
+        receive({...m,clock:net.run.car.datClock,speed:0,steer:0,signal:null});
+      if(presence.has(m.id))m.away=false;
+    }
+    events.team(team);events.ranking(result.ranking);events.chat(result.chat);
+    lastOk=Date.now();
+    if(!net.connected)events.status('');
+    net.connected=true;
+    subscribe(result.topic);
+  }
+  function enqueue(op,data){
+    queue=queue.then(async()=>{
+      if(closed)return;
+      try{
+        const result=await rpc(op,data);
+        if(closed)return;
+        update(result,op==='rescue');
+        if(op!=='sync'&&subscribed)channel.send({type:'broadcast',event:'changed',payload:{}});
+        if(op==='avoid')events.status('Đã chặn tài khoản và ngừng ghép phòng chung.');
+        if(op==='report')events.status('Đã gửi báo cáo.');
+        if(op==='forget')events.forgot();
+      }catch(error){
+        if(closed)return;
+        if(error.code==='P0002'||Date.now()-lastOk>35000)return events.exit('Phiên đã kết thúc hoặc bạn đã rời phòng.');
+        if(op!=='sync')events.status(convoyError(error));
+        else if(error.message==='Invalid movement'){
+          const state=await rpc('resume');
+          if(closed)return;
+          const mine=state.team.members.find(m=>m.id===state.me);
+          Object.assign(net.run.car,{x:mine.x,z:mine.z,yaw:mine.yaw,speed:0});
+          update(state);
+        }else{
+          net.connected=false;
+          events.status('Mất mạng · Đang thử kết nối lại…');
+        }
+      }
+    }).catch(()=>{if(!closed)events.status('Chưa thể đồng bộ đoàn xe.')});
+    return queue;
+  }
+  function sync(){
+    if(pending||closed||!net.run)return;
+    pending=true;
+    const {x,z,yaw,speed}=net.run.car;
+    enqueue('sync',{x,z,yaw,speed}).finally(()=>{pending=false});
+  }
+  net.pose=signal=>{
+    if(!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
+    const {x,z,yaw,speed,steer,datClock}=net.run.car;
+    const frame={foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal};
+    const now=performance.now();
+    if(!shouldSend(lastPose,frame,now-lastSent))return;
+    lastPose=frame;lastSent=now;
+    channel.send({type:'broadcast',event:'pose',payload:frame});
+  };
+  net.action=(op,data)=>{
+    if(closed||!net.connected)return;
+    if(net.run?.car.onFoot&&['rescue','askRide','allowRide','ready','tour','freight'].includes(op)){
+      events.status('Lên xe trước khi thực hiện thao tác này.');
+      return;
+    }
+    events.status('');
+    if(op==='freight'||op==='tour')data={stops:routeStops(net.run,op)};
+    if(['freight','tour','askRide','allowRide','unseat','rescue'].includes(op))sync();
+    enqueue(op,data);
+  };
+  net.join=async(mode,id,options)=>{
+    if(!client)throw Error('Missing Supabase');
+    const result=await rpc(mode,options,mode==='link'?id:null);
+    if(mode==='world'&&result.team.region!==options.region){await rpc('leave',{},result.room);throw Error('Invalid region')}
+    net.room={roomId:result.room,sessionId:result.me};
+    if(closed){await rpc('leave');return}
+    net.link=location.href.split('#')[0]+'#doan-xe/'+result.room+(result.invite?'/'+result.invite:'');
+    update(result);
+    timer=setInterval(sync,heartbeat);
+    window.addEventListener('online',refresh);
+    window.addEventListener('pagehide',net.close);
+  };
+  net.close=()=>{
+    if(closed)return;
+    closed=true;net.connected=false;
+    window.removeEventListener('online',refresh);
+    window.removeEventListener('pagehide',net.close);
+    clearInterval(timer);clearTimeout(refreshTimer);
+    if(channel)client.removeChannel(channel);
+    if(net.room.roomId)rpc('leave').catch(()=>{});
+  };
+  return net;
+}

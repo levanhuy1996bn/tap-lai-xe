@@ -1,3 +1,4 @@
+import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -5,15 +6,15 @@ import { DAT_WEATHER, datHour, quietDatTraffic } from './dat-clock.js';
 import { datRandom } from './dat-geometry.js';
 
 const LIGHT = [
-  [0, '#122237', '#182638', '#b2c5fa', .66, .15],
+  [0, '#16204a', '#29375a', '#b2c5fa', .66, .15],
   [5, '#152339', '#1b2a37', '#a0b4ec', .70, .2],
   [6.6, '#f0b7a1', '#c4b9ab', '#ffc18a', 1.38, 1.25],
-  [9, '#c4dae4', '#c9d7d8', '#fff0d8', 1.98, 1.8],
-  [13, '#b9d5e5', '#c7d7d9', '#fff4dc', 2.06, 1.92],
-  [16.2, '#cad8e3', '#c7d1d0', '#fff0cc', 1.85, 1.65],
-  [18.1, '#edab8f', '#c1988b', '#ffb473', 1.24, 1.48],
+  [9, '#388ee8', '#cdf1ff', '#fff0d8', 1.98, 1.8],
+  [13, '#197dd5', '#bfeafa', '#fff4dc', 2.06, 1.92],
+  [16.2, '#669bdf', '#ffdec9', '#fff0cc', 1.85, 1.65],
+  [18.1, '#c38ab2', '#c1988b', '#ff9858', 1.24, 1.48],
   [19.6, '#1d304c', '#233249', '#9dbeff', .77, .32],
-  [24, '#122237', '#182638', '#b2c5fa', .66, .15],
+  [24, '#16204a', '#29375a', '#b2c5fa', .66, .15],
 ].map(([hour, sky, fog, sun, ambient, intensity]) => ({
   hour, sky: new THREE.Color(sky), fog: new THREE.Color(fog), sun: new THREE.Color(sun), ambient, intensity,
 }));
@@ -21,34 +22,70 @@ const CLOUD = new THREE.Color('#8d9da9');
 const BLIZZARD = new THREE.Color('#c7d4de');
 const NIGHT_PRECIPITATION = new THREE.Color('#536478');
 
-function DatPrecipitation({ weather, session, route }) {
+// One reusable point cloud for both rear tyres, driven by simulation time.
+function TyreSpray({session,route,snow}) {
+  const spray = useRef();
+  const vertices = useMemo(()=>new Float32Array(96*3),[]);
+  const drops = useMemo(()=>{
+    const random=datRandom('tyre-spray');
+    return Array.from({length:96},()=>({phase:random(), speed:2.4+random(), width:random(), height:random()}));
+  },[]);
+  useFrame(()=>{
+    const car=session.current, mesh=spray.current;
+    const bike=car.onFoot?.bike,actor=car.onFoot??car;
+    const speed=bike?.speed??car.speed;
+    const intensity=Math.min(1,(Math.abs(speed)-2)/14);
+    mesh.visible=intensity>0 && (!!bike || snow || car.roadSurface==='paved');
+    if(!mesh.visible)return;
+    mesh.position.set(actor.x,route.heightAt(actor.x,actor.z),actor.z);
+    mesh.rotation.y=actor.yaw;
+    mesh.material.opacity=intensity*(snow ? .65 : .42);
+    for(let i=0;i<96;i++){
+      const drop=drops[i];
+      const age=(car.datClock*drop.speed+drop.phase)%1;
+      vertices[i*3]=(i%2?1:-1)*((bike?.vehicle.body.halfWidth*.18||car.vehicle.tireOffset)+age*drop.width*.55);
+      vertices[i*3+1]=.055+age*(1-age)*drop.height*2.3*intensity;
+      vertices[i*3+2]=Math.sign(speed)*((bike?.vehicle.wheelbase*.5||.14)+age*(.5+2.7*intensity));
+    }
+    mesh.geometry.attributes.position.needsUpdate=true;
+  });
+  return <points ref={spray} frustumCulled={false}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[vertices,3]}/></bufferGeometry>
+    <pointsMaterial size={snow ? .084 : .05} color={snow?'#ffffff':'#bedff0'} transparent depthWrite={false}/>
+  </points>;
+}
+
+function DatPrecipitation({ weather, session, route,count }) {
   const snow = weather === 'snow';
   const drops = useMemo(() => {
     const random = datRandom('dat-air');
-    return Array.from({ length: snow ? 420 : 680 }, () => ({
+    return Array.from({ length: snow ? 420 : count }, () => ({
       x: (random() - .5) * 60, z: (random() - .5) * 60,
       y: random() * 18, speed: snow ? 1.05 + random() * 1.8 : 12 + random() * 11, phase: random() * 6.28,
     }));
-  }, [snow]);
+  }, [snow,count]);
   const buffer = useMemo(() => new Float32Array(drops.length * (snow ? 3 : 6)), [drops, snow]);
   const mesh = useRef(null);
   useFrame(() => {
     if (!mesh.current) return;
     const car = session.current;
-    mesh.current.position.set(car.x, route.heightAt(car.x, car.z), car.z);
+    const actor=car.onFoot??car;
+    mesh.current.position.set(actor.x, route.heightAt(actor.x,actor.z),actor.z);
+    const speed=car.onFoot?.bike?.speed??car.speed;
     const t = car.datClock;
     drops.forEach((drop, index) => {
       const i = index * (snow ? 3 : 6);
-      const x = drop.x + (snow ? Math.sin(t * .67 + drop.phase) * 1.45 : 0);
+      const dx=actor.x-t*2.8,dz=actor.z+t*.85;
+      const x = (snow?drop.x:drop.x-Math.floor((drop.x-dx+30)/60)*60-dx) + (snow ? Math.sin(t * .67 + drop.phase) * 1.45 : 0);
       const y = ((drop.y - t * drop.speed) % 18 + 18) % 18;
-      const z = drop.z;
+      const z = snow?drop.z:drop.z-Math.floor((drop.z-dz+30)/60)*60-dz;
       buffer[i] = x;
       buffer[i + 1] = y;
       buffer[i + 2] = z;
       if (!snow) {
-        buffer[i + 3] = x + .14;
-        buffer[i + 4] = y + .54;
-        buffer[i + 5] = z - .04;
+        buffer[i + 3] = x - .09 + Math.sin(actor.yaw)*speed*.02;
+        buffer[i + 4] = y + .023*drop.speed;
+        buffer[i + 5] = z + .03 + Math.cos(actor.yaw)*speed*.02;
       }
     });
     mesh.current.geometry.attributes.position.needsUpdate = true;
@@ -59,34 +96,135 @@ function DatPrecipitation({ weather, session, route }) {
     : <lineSegments ref={mesh} frustumCulled={false}>{vertices}<lineBasicMaterial color="#adcbdd" transparent opacity={.6} depthWrite={false} /></lineSegments>;
 }
 
-export function DatEnvironment({ weather, session, route }) {
+// Camera-relative sky keeps the horizon fixed in the main view and mirrors.
+const skyVertex = `
+  varying vec3 ray;
+  void main() {
+    ray = position;
+    gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.)).xyww;
+  }
+`;
+const skyFragment = `
+  varying vec3 ray;
+  uniform vec3 zenith, horizon;
+  uniform float drift, lightLevel, sunAngle, clarity,film;
+  float hash(vec2 p) {
+    vec3 a = fract(p.xyx * vec3(.1031,.1030,.0973));
+    a += dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  float noise2d(vec2 p) {
+    vec2 i=floor(p), f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  }
+  void main() {
+    vec3 d=normalize(ray);
+    vec3 color=mix(horizon,zenith,smoothstep(0.,.38,d.y));
+    float night=1.-smoothstep(-.4,.025,sin(sunAngle));
+    vec3 moon=normalize(vec3(-cos(sunAngle),-sin(sunAngle)*.48,.42));
+    float moonDot=max(0.,dot(d,moon));
+    if(night>.001 && d.y>0.){
+      vec2 grid=d.xz/(d.y+1.)*190.;
+      float star=step(.994,hash(floor(grid)))*(1.-smoothstep(.025,.19,length(fract(grid)-.5)));
+      color+=night*clarity*smoothstep(.01,.17,d.y)*(vec3(.7,.8,1.)*star+
+        vec3(.24,.36,.67)*pow(moonDot,95.)+vec3(.95,.97,1.)*smoothstep(.9985,.9988,moonDot));
+    }
+    if(d.y>.015) {
+      vec2 uv=1.65*d.xz/(d.y+.09)+vec2(drift,0.);
+      float n=.65*noise2d(uv)+.25*noise2d(uv*2.7)+.1*noise2d(uv*6.);
+      float sunset=1.-smoothstep(.05,.5,abs(sin(sunAngle)));
+      vec3 underside=mix(horizon*vec3(.68,.79,.96),vec3(.58,.32,.46),sunset);
+      vec3 sunlight=mix(vec3(1.,.98,.93),vec3(1.,.57,.32),sunset);
+      vec3 cloud=mix(underside,sunlight,smoothstep(.58,.596,n));
+      cloud=mix(cloud,sunlight*1.16,smoothstep(.68,.695,n));
+      float rim=smoothstep(.515,.545,n)*(1.-smoothstep(.545,.56,n));
+      color+=sunlight*rim*.25*lightLevel*smoothstep(.02,.13,d.y);
+      color=mix(color,cloud,smoothstep(.54,.56,n)*smoothstep(.015,.12,d.y)*lightLevel);
+    }
+    vec3 sunDir = normalize(vec3(cos(sunAngle),sin(sunAngle),-.27));
+    float facing = max(0., dot(d,sunDir));
+    float dusk = 1.-smoothstep(.05,.55,abs(sunDir.y));
+    float glow = clarity * smoothstep(-.18,.04,sunDir.y);
+    color += vec3(1.,.34,.1)*glow*dusk*pow(facing,6.)*.52;
+    color = mix(color, vec3(1.,.86,.54),glow*smoothstep(.9986,.999,facing));
+    if(film>.5){
+      float veil=noise2d(d.xz/(max(d.y,0.)+.17)*2.6-vec2(drift*.42,0.));
+      color=mix(color,horizon*.7,smoothstep(.46,.82,veil)*smoothstep(.02,.24,d.y)*(1.-night)*.24);
+      color+=glow*vec3(1.,.67,.32)*(pow(facing,48.)*.48+pow(facing,670.)*3.2);
+      color=mix(color,vec3(1.,.36,.145),.32*dusk*glow*exp(-abs(d.y)*6.));
+    }
+    gl_FragColor=vec4(color,1.);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function DatEnvironment({ weather, session, route,quality,finish,lights,inputs }) {
+  const {rain,shadow}=route.exploration?filmLevels[quality]:{rain:680,shadow:1024};
+  const fronts=useMemo(()=>route.objects.filter(o=>o.kind==='building' && o.city),[route]);
+  const reduced = useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);
   const sky = useRef(null);
+  const initialSky = useMemo(() => ({
+    zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
+    film:{value:0},sunAngle:{value:0}, clarity:{value:1}, drift: { value: 0 }, lightLevel: { value: 0 },
+  }), []);
   const fog = useRef(null);
   const ambient = useRef(null);
   const sun = useRef(null);
+  const [lightAxis,right,up]=useMemo(()=>[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],[]);
+  const sunFocus = useMemo(()=>new THREE.Object3D(),[]);
   const beam = useRef(null);
   const target = useMemo(() => new THREE.Object3D(), []);
   const lampSlots = useRef([]);
+  useFrame((_,dt)=>{
+    const atmosphere = sky.current.uniforms;
+    atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
+  });
   const lamps = useMemo(() => route.objects.filter(object => ['pole', 'traffic'].includes(object.kind)), [route]);
   useFrame(() => {
-    if (!sky.current || !sun.current || !beam.current) return;
+    if (!fog.current || !sun.current || !beam.current) return;
     const car = session.current;
+    const actor=car.onFoot??car;
     const hour = datHour(car);
     const next = LIGHT.findIndex(light => hour < light.hour);
     const a = LIGHT[next - 1];
     const b = LIGHT[next];
     const t = (hour - a.hour) / (b.hour - a.hour);
-    const mist = DAT_WEATHER[weather].mist;
+    const atmosphere = sky.current.uniforms;
+    const mist = 1 - atmosphere.clarity.value;
+    const angle = (hour-6)*Math.PI/12;
+    atmosphere.film.value=finish?1:0;
+    atmosphere.sunAngle.value = angle;
     const night = quietDatTraffic(hour);
     const shade = night ? NIGHT_PRECIPITATION : weather === 'snow' ? BLIZZARD : CLOUD;
-    sky.current.copy(a.sky).lerp(b.sky, t).lerp(shade, mist * .75);
+    atmosphere.zenith.value.copy(a.sky).lerp(b.sky, t).lerp(shade, mist * .75);
     fog.current.color.copy(a.fog).lerp(b.fog, t).lerp(shade, mist * .72);
+    atmosphere.horizon.value.copy(fog.current.color);
+    atmosphere.drift.value = reduced?0:car.datClock * .012;
+    atmosphere.lightLevel.value = THREE.MathUtils.smoothstep(hour, 5.5, 8) *
+      (1 - THREE.MathUtils.smoothstep(hour, 17, 19)) * (1 - mist);
     fog.current.near = 74 - 65 * mist;
     fog.current.far = 180 - 132 * mist;
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
-    sun.current.position.set(Math.cos(hour / 24 * Math.PI * 2) * 65, Math.max(13, 72 * Math.sin((hour - 5) / 15 * Math.PI)), -33);
+    // Keep the shadow frustum local even thousands of metres from the origin.
+    const fx=actor.x-Math.sin(actor.yaw)*12;
+    const fz=actor.z-Math.cos(actor.yaw)*12;
+    const fy=route.heightAt(fx,fz);
+    sunFocus.position.set(fx,fy,fz);
+    lightAxis.set(Math.cos(angle)*65,Math.max(16,65*Math.sin(angle)),-17.55);
+    // Stabilize the shadow map in light space, without metre-wide jumps.
+    right.crossVectors(sun.current.up,lightAxis).normalize();
+    up.crossVectors(lightAxis,right).normalize();
+    const texel=72/shadow;
+    const px=sunFocus.position.dot(right),py=sunFocus.position.dot(up);
+    sunFocus.position.addScaledVector(right,Math.round(px/texel)*texel-px)
+      .addScaledVector(up,Math.round(py/texel)*texel-py);
+    sunFocus.updateMatrixWorld();
+    sun.current.position.copy(sunFocus.position).add(lightAxis);
+    ambient.current.color.set(night?'#b8ccff':'#e3f1ff');
 
     const ground = route.heightAt(car.x, car.z);
     const x = -Math.sin(car.yaw), z = -Math.cos(car.yaw);
@@ -95,23 +233,60 @@ export function DatEnvironment({ weather, session, route }) {
     target.position.set(car.x + x * 24, route.heightAt(car.x + x * 24, car.z + z * 24), car.z + z * 24);
     target.updateMatrixWorld();
 
-    const nearest = night ? lamps.map(lamp => ({ lamp, distance: Math.hypot(lamp.x - car.x, lamp.z - car.z) }))
-      .filter(item => item.distance < 37).sort((a, b) => a.distance - b.distance).slice(0, 2) : [];
+    let first,second,near=37**2,far=near;
+    if(night) for(const lamp of lamps){
+      const dist=(lamp.x-actor.x)**2+(lamp.z-actor.z)**2;
+      if(dist<near){second=first;far=near;first=lamp;near=dist;}
+      else if(dist<far){second=lamp;far=dist;}
+    }
+    if(finish){
+      const u=finish.u,b=actor.bike,model=b?.vehicle??car.vehicle;
+      const half=b?model.wheelbase/2:0;
+      u.roadSky.value.copy(atmosphere.horizon.value);
+      u.roadClock.value=reduced?0:car.datClock;
+      u.roadNight.value=1-THREE.MathUtils.smoothstep(Math.sin(angle),-.22,.28);
+      u.roadWet.value=car.roadWet??(weather==='rain'?1:0);
+      u.roadHead.value=(b?b.lights:lights)?1:0;
+      const pos=b?actor:car;
+      u.vehiclePose.value.set(pos.x,pos.z,-Math.sin(pos.yaw),-Math.cos(pos.yaw));
+      u.axle.value.set(half||-model.body.front,half||model.body.rear,b?0:model.body.halfWidth*.72,
+        (b?b.braking:inputs.current.brake)?1:u.roadHead.value*.34);
+      const sources=u.roadLamps.value;
+      sources[2].z=sources[3].z=0;
+      if(night && weather==='rain'){
+        let a=32**2,best=32**2;
+        for(const shop of fronts){
+          const dist=(shop.x-actor.x)**2+(shop.z-actor.z)**2;
+          if(dist<a){best=a;a=dist;sources[3].copy(sources[2]);sources[2].set(shop.x,shop.z,.78)}
+          else if(dist<best){best=dist;sources[3].set(shop.x,shop.z,.65)}
+        }
+      }
+    }
     lampSlots.current.forEach((light, i) => {
-      const lamp = nearest[i]?.lamp;
-      light.intensity = lamp ? 68 : 0;
+      const lamp = i===0?first:second;
+      light.intensity = lamp ? 110 * (1-(i===0?near:far)/37**2) : 0;
+      if(finish)finish.u.roadLamps.value[i].set(lamp?.x??0,lamp?.z??0,light.intensity/110);
       if (lamp) light.position.set(lamp.x, route.heightAt(lamp.x, lamp.z) + 4.3, lamp.z);
     });
   });
   return <>
-    <color ref={sky} attach="background" args={['#bfd5df']} />
+    <mesh frustumCulled={false} renderOrder={-100}>
+      <sphereGeometry args={[1, 32, 16]} />
+      <shaderMaterial ref={sky} side={THREE.BackSide} depthWrite={false} uniforms={initialSky}
+        vertexShader={skyVertex} fragmentShader={skyFragment} />
+    </mesh>
     <fog ref={fog} attach="fog" args={['#c4d3ce', 74, 180]} />
-    <hemisphereLight ref={ambient} args={['#f2f5f1', '#77755a', 1.8]} />
-    <directionalLight ref={sun} position={[-42, 72, -33]} intensity={1.5} />
+    <hemisphereLight ref={ambient} args={['#f2f5f1', '#81729b', 1.8]} />
+    <primitive object={sunFocus}/>
+    <directionalLight ref={sun} position={[-42,72,-33]} target={sunFocus} intensity={1.5}
+      key={shadow} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
+      shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
+      shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={.045} shadow-bias={-.00035}/>
     <primitive object={target} />
     <spotLight ref={beam} target={target} intensity={0} color="#fff1ca" distance={42} angle={.38} penumbra={.73} />
     {[0, 1].map(i => <pointLight key={i} ref={light => { if (light) lampSlots.current[i] = light; }}
       color="#ffe5b0" intensity={0} distance={21} decay={2} />)}
-    {weather !== 'clear' && <DatPrecipitation key={weather} weather={weather} session={session} route={route} />}
+    {!reduced && (weather==='rain'||weather==='snow') && <TyreSpray session={session} route={route} snow={weather==='snow'}/>}
+    {(weather === 'rain' || weather === 'snow') && <DatPrecipitation count={rain} key={weather} weather={weather} session={session} route={route} />}
   </>;
 }

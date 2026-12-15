@@ -1,4 +1,4 @@
-import { FLEET_GALLERY } from './vehicles.js';
+import { FLEET_GALLERY, WORK_VEHICLES } from './vehicles.js';
 
 function body(halfWidth, front, rear) {
   return { halfWidth, front, rear };
@@ -15,6 +15,8 @@ export const DAT_CARS = [
   roadCar('dat-van', 'Van giao hàng', 1.74, 3.31, 1.08, 2.6, .32, '#e2d3a3'),
   roadCar('dat-truck', 'Xe tải nhẹ', 1.98, 4.12, 2.05, 3.35, .38, '#677f94'),
   roadCar('dat-bus', 'Xe buýt', 2.24, 5.85, 2.1, 4.5, .46, '#397e61'),
+  ...WORK_VEHICLES.map(({transitId:id,label,body,wheelbase,wheelRadius,paint})=>
+    ({id,label,kind:'car',body,wheelbase,wheelRadius,paint})),
 ];
 
 const twoWheeler = (id, label, kind, radius, wheelbase, width, paint) => ({

@@ -1,17 +1,17 @@
 import { offsetRoadVertex, pathPoint } from './exam-layout.js';
 import { overlapsFootprint, rectangleFootprint } from './driving.js';
-import { datPoint } from './dat-geometry.js';
+import { datPoint, datSurfacePoint } from './dat-geometry.js';
 
 export const DAT_KERB_HEIGHT = .14;
 export const DAT_SIGNAL_POST = .18;
 export const DAT_SIDEWALK_WIDTH = 1.56;
 
-export function datPavementIndex(route, mainWidth) {
+export function datPavementIndex(route, mainWidth, padding = 2) {
   const size = 32;
   const cell = coordinate => Math.floor(coordinate / size);
   const bins = new Map();
-  for (const road of [route.main, ...route.sideRoads]) {
-    const width = road === route.main ? 14 : road.width + 2;
+  for (const road of route.main ? [route.main, ...route.sideRoads] : route.sideRoads) {
+    const width = road === route.main ? 14 : road.width + padding;
     for (let i = 1; i < road.points.length; i++) {
       const a = road.points[i - 1], b = road.points[i];
       const dx = b.x - a.x, dz = b.z - a.z;
@@ -86,8 +86,16 @@ function railEdge(road, side) {
 }
 
 export function datBranchRails(route, mainWidth, pavement = datPavementIndex(route, mainWidth)) {
+  const steps = branchRailSteps(route, pavement);
+  let step;
+  do { step = steps.next(); } while (!step.done);
+  return step.value;
+}
+
+export function* branchRailSteps(route, pavement) {
   const rails = [];
   for (const road of route.sideRoads) {
+    yield;
     for (const side of [-1, 1]) {
       const points = railEdge(road, side);
       const open = point => !pavement(point, { ignore: road, margin: 1.25 })
@@ -136,26 +144,41 @@ export function datBranchRails(route, mainWidth, pavement = datPavementIndex(rou
 }
 
 export function datKerbs(route, sectors, roadWidth) {
+  const steps = kerbSteps(route, sectors, roadWidth, datPavementIndex(route, roadWidth));
+  let step;
+  do { step = steps.next(); } while (!step.done);
+  return step.value;
+}
+
+export function* kerbSteps(route, sectors, roadWidth, pavement) {
   const kerbs = [];
   if (!sectors.length) return kerbs;
-  const pavement = datPavementIndex(route, roadWidth);
   const seen = new Set();
   for (const { from, to, village } of sectors) {
     const segments = Math.ceil((to - from) / 1.4);
     const length = (to - from) / segments;
     for (let segment = 0; segment < segments; segment++) {
+      if (segment % 16 === 0) yield;
       const at = from + (segment + .5) * length;
       for (const side of [-1, 1]) {
-        const width = roadWidth(route, at);
-        const p = datPoint(route.main, at, side * (width + .24));
-        const sidewalk = datPoint(route.main, at, side * (width + 1.13));
-        const segmentLength = length + .015;
-        if (!datSidewalkClear(pavement, p, segmentLength, .28)
-          || !datSidewalkClear(pavement, sidewalk, segmentLength, DAT_SIDEWALK_WIDTH)) continue;
+        // Join successive offset samples, including on the outside of a bend.
+        const strip = offset => {
+          const end = t => datSurfacePoint(route.main, t, side * (roadWidth(route, t) + offset));
+          const a = end(at - length/2), b = end(at + length/2);
+          return {at, x:(a.x+b.x)/2, z:(a.z+b.z)/2, angle:Math.atan2(b.z-a.z,b.x-a.x),
+            length:Math.hypot(b.x-a.x,b.z-a.z) + .012};
+        };
+        const p = strip(.24), sidewalk = strip(1.15);
+        const segmentLength = p.length;
+        if (segmentLength > 2.4 || sidewalk.length > 2.6
+          || !datSidewalkClear(pavement, p, segmentLength, .28)
+          || !datSidewalkClear(pavement, sidewalk, sidewalk.length, DAT_SIDEWALK_WIDTH)) continue;
+        const lowered = route.junctions?.some(j => Math.abs(at-j.crossingAt)<1.8
+          || Math.abs(at-j.reverseCrossingAt)<1.8) ?? false;
         const key = `${side},${Math.round(at * 2)}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        kerbs.push({ ...p, sidewalk, side, village, length: segmentLength,
+        kerbs.push({ ...p, lowered, sidewalk, side, village, length: segmentLength,
           footprint: rectangleFootprint(p.x, p.z, p.angle, segmentLength, .28) });
       }
     }
@@ -202,13 +225,22 @@ export function datJunctions(route, roadWidth, random, pavement = datPavementInd
     const crossingAt = approach(-1);
     const reverseCrossingAt = approach(1);
     const width = roadWidth(route, crossingAt);
-    const edge = width + 1.5;
-    const lights = [
-      { ...datPoint(route.main, at + 5.9, edge), turn: Math.PI / 2, axis: 'main' },
-      { ...datPoint(route.main, at - 5.9, -edge), turn: -Math.PI / 2, axis: 'main' },
-      { ...datPoint(route.main, at - 5.9, edge), turn: 0, axis: 'side' },
-      { ...datPoint(route.main, at + 5.9, -edge), turn: Math.PI, axis: 'side' },
-    ];
+    const lights = [];
+    for (const direction of [-1, 1]) {
+      const crossing = direction < 0 ? crossingAt : reverseCrossingAt;
+      for (const side of [-1, 1]) {
+        for (const delta of [1.9, 2.6, 3.5, 5, 7, 9, 12, 15]) {
+          const station = crossing + direction * delta;
+          if (station < 0 || station > route.main.length) continue;
+          const point = datPoint(route.main, station, side * (roadWidth(route, station) + 1.65));
+          if (pavement(point, {margin: .65})) continue;
+          const main = side === direction;
+          lights.push({...point, axis: main ? 'main' : 'side',
+            turn: main ? side * Math.PI / 2 : side > 0 ? 0 : Math.PI});
+          break;
+        }
+      }
+    }
     return {
       at, crossingAt, reverseCrossingAt, stopAt: crossingAt - 2.2, reverseStopAt: reverseCrossingAt + 2.2,
       width, lights, phaseOffset: random() * 8,
@@ -226,6 +258,12 @@ export function datSignal(junction, clock) {
   const phase = (clock + junction.phaseOffset) % 32;
   return { phase, main: phase < 11 ? 'green' : phase < 13 ? 'yellow' : 'red',
     side: phase >= 23 && phase < 29 ? 'green' : phase >= 29 && phase < 31 ? 'yellow' : 'red' };
+}
+
+export function signalSeconds(phase,axis){
+  const next=axis==='main' ? (phase<11?11:phase<13?13:32)
+    : phase<23?23:phase<29?29:phase<31?31:55;
+  return Math.ceil(next-phase);
 }
 
 function walkingPath(points) {

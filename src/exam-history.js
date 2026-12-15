@@ -1,3 +1,4 @@
+import {newId} from './uuid.js';
 import { HISTORY_PREFIX } from './progress.js';
 import { BASE_QUALIFICATION } from './qualification.js';
 
@@ -11,5 +12,5 @@ export function recordExam(store, run, settings, kind, qualification = false) {
   if (track && run.car.vehicle.licence !== 'C1' && (!track.transmission || track.transmission === transmission)) {
     entry.qualification = track.id;
   }
-  store.save([[HISTORY_PREFIX + crypto.randomUUID(), entry]]);
+  store.save([[HISTORY_PREFIX + newId(), entry]]);
 }

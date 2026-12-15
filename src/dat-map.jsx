@@ -1,3 +1,7 @@
+import { streetHours } from './game/street-life.js';
+import { datHour } from './dat-clock.js';
+import { DAT_REGIONS, frontierName } from './dat-frontier.js';
+import { sights } from './game/discovery.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LocateFixed, Maximize, Minus, Plus, X } from 'lucide-react';
 import { DELIVERY_BAY } from './dat-delivery.js';
@@ -6,7 +10,7 @@ const MAP_SCALE = 1.65;
 const MAP_WIDTH = 264;
 const MAP_HEIGHT = 176;
 
-export function DatMiniMap({ route, x, z, yaw, onOpen }) {
+export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, gps, onOpen }) {
   const ref = useRef(null);
   const roads = useMemo(() => {
     const { left, right, top, bottom } = route.bounds;
@@ -45,6 +49,58 @@ export function DatMiniMap({ route, x, z, yaw, onOpen }) {
       roads.layer.width * factor, roads.layer.height * factor);
     ctx.save();
     ctx.translate(anchorX, anchorY);
+    if (gps) {
+      ctx.beginPath();
+      for (const p of gps.points) ctx.lineTo((p.x-x)*MAP_SCALE,(p.z-z)*MAP_SCALE);
+      ctx.strokeStyle = '#ffae42';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+    for(const e of events){
+      const px=(e.x-x)*MAP_SCALE,py=(e.z-z)*MAP_SCALE;
+      ctx.fillStyle=e.hazard?'#c03b21':'#196c57';
+      ctx.fillRect(px-7,py-7,14,14);
+      ctx.strokeStyle='#fff';
+      ctx.lineWidth=1.5;
+      ctx.strokeRect(px-7,py-7,14,14);
+    }
+    for (const p of route.places ?? []) {
+      const px=(p.stop.x-x)*MAP_SCALE, py=(p.stop.z-z)*MAP_SCALE;
+      if (Math.abs(px)>MAP_WIDTH/2+10 || Math.abs(py)>MAP_HEIGHT/2+10) continue;
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.arc(px,py,11,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='white';
+      ctx.font='bold 14px system-ui';
+      ctx.fillText(p.icon,px-5,py+5);
+    }
+    if (parked) {
+      const px=(parked.x-x)*MAP_SCALE, py=(parked.z-z)*MAP_SCALE;
+      ctx.fillStyle='#245fba';
+      ctx.fillRect(px-10,py-10,20,20);
+      ctx.fillStyle='#fff';
+      ctx.font='bold 15px system-ui';
+      ctx.fillText('P',px-5,py+5);
+    }
+    if(stop&&!customer){
+      ctx.beginPath();
+      ctx.arc((stop.x-x)*MAP_SCALE,(stop.z-z)*MAP_SCALE,13,0,Math.PI*2);
+      ctx.strokeStyle='#ffca32';
+      ctx.lineWidth=3;
+      ctx.stroke();
+    }
+    if(customer){
+      const dx=(customer.x-x)*MAP_SCALE,dz=(customer.z-z)*MAP_SCALE;
+      const scale=Math.max(1,Math.abs(dx)/(anchorX-12),Math.abs(dz)/(anchorY-12));
+      ctx.beginPath();
+      ctx.arc(dx/scale,dz/scale,9,0,Math.PI*2);
+      ctx.fillStyle='#c23651';
+      ctx.fill();
+      ctx.strokeStyle='white';
+      ctx.lineWidth=3;
+      ctx.stroke();
+    }
     ctx.rotate(-yaw);
     ctx.beginPath();
     ctx.moveTo(0, -12);
@@ -61,9 +117,9 @@ export function DatMiniMap({ route, x, z, yaw, onOpen }) {
     ctx.fillStyle = '#e7f2ed';
     ctx.font = 'bold 15px system-ui';
     if (!route.ratedOffset) ctx.fillText('B', MAP_WIDTH - 24, 23);
-  }, [roads, route, x, z, yaw]);
-  return <button type="button" className="dat-map" onClick={onOpen} aria-label="Mở bản đồ DAT"
-    aria-keyshortcuts="M" aria-haspopup="dialog" title="Mở bản đồ DAT (M)">
+  }, [roads, route, x, z, yaw, gps, parked,events,customer,stop]);
+  return <button type="button" className="dat-map" onClick={onOpen} aria-label="Mở bản đồ khám phá"
+    aria-keyshortcuts="M" aria-haspopup="dialog" title="Mở bản đồ khám phá (M)">
     <canvas ref={ref} width={MAP_WIDTH} height={MAP_HEIGHT} aria-hidden="true" />
     <kbd aria-hidden="true">M</kbd>
   </button>;
@@ -71,7 +127,7 @@ export function DatMiniMap({ route, x, z, yaw, onOpen }) {
 
 const mapPoints = points => points.map(({ x, z }) => `${x},${z}`).join(' ');
 
-export function DatMapDialog({ dialog, open, onClose, route, car, trail, region }) {
+export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview, setOverview] = useState(false);
@@ -129,11 +185,23 @@ export function DatMapDialog({ dialog, open, onClose, route, car, trail, region 
   function moveDrag(event) {
     const start = drag.current;
     if (start?.id !== event.pointerId) return;
+    if (!start.moved && Math.hypot(event.clientX-start.x,event.clientY-start.y)<5) return;
+    start.moved = true;
     pan(start.offset.x - (event.clientX - start.x) / start.scale,
       start.offset.z - (event.clientY - start.y) / start.scale);
   }
+  const eventPlaces=events.map(e=>({
+    id:'event/'+e.kind,label:e.name+' · '+e.region,
+    stop:e.hazard?{x:e.stop.x-30*Math.cos(e.stop.angle),z:e.stop.z-30*Math.sin(e.stop.angle)}:e.stop
+  }));
   function endDrag(event) {
     if (drag.current?.id !== event.pointerId) return;
+    if (!drag.current.moved && event.type === 'pointerup') {
+      const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse());
+      const place = route.places?.find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
+      const index=events.findIndex(e=>Math.hypot(e.x-point.x,e.z-point.y)<16*markerScale);
+      selectPoint(eventPlaces[index]?.stop ?? place?.stop ?? {x:point.x,z:point.y});
+    }
     drag.current = null;
     setDragging(false);
   }
@@ -145,15 +213,59 @@ export function DatMapDialog({ dialog, open, onClose, route, car, trail, region 
 
   return <dialog ref={dialog} className="dat-map-dialog" aria-labelledby="dat-map-title" onClose={onClose}>
     <header className="dat-map-heading">
-      <div><h2 id="dat-map-title">Bản đồ DAT</h2>
-        <p>{region ? `${region} · ` : ''}Đang tạm dừng</p></div>
+      <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
+        <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
+      <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
+        const place = [...eventPlaces,...route.places].find(p=>p.id===event.target.value);
+        if (!place) return;
+        selectPoint(place.stop);
+        setOverview(false);
+        setZoom(1);
+        setOffset({x:place.stop.x-car.x,z:place.stop.z-car.z});
+      }}>
+        <option disabled value="">Chọn địa điểm</option>
+        {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
+        {route.places?.some(p=>p.regional)&&<optgroup label="Điểm đến vùng miền">
+          {route.places.filter(p=>p.regional).sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
+            .map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
+        </optgroup>}
+        {(route.places??[]).filter(p=>!p.regional).sort((a,b)=>Number(!!b.home)-Number(!!a.home) || Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
+          .map(p=><option key={p.id} value={p.id}>{p.label}{['shop','market'].includes(p.kind) && !streetHours(p.kind,datHour(car)).open?' (đã đóng)':''} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
+      </select>
+      {waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
+      <button className="button button-light" onClick={rescue}>{career ? 'Về gara' : 'Về điểm xuất phát'}</button>
       <button ref={close} type="button" className="button button-light" aria-label="Đóng bản đồ"
         aria-keyshortcuts="M Escape" onClick={() => dialog.current.close()}><X size={19} /></button>
     </header>
+    {stamps && <section className="discovery-book">
+      <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
+        <span>Chọn vùng để dẫn đường. Dừng xe ở điểm ★ và nhận dấu trên thiết bị này.</span></div>
+      <div>{DAT_REGIONS.map(id => {
+        const nearest = route.places?.filter(p=>p.region===id).sort((a,b)=>
+          Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))[0];
+        const collected = stamps.includes(id);
+        return <button type="button" key={id} disabled={!nearest} className={collected?'collected':''}
+          title={nearest ? sights[id][0] : 'Chưa có điểm trong vùng đang tải'}
+          onClick={()=>{ selectPoint(nearest.stop); setOverview(false); setZoom(1);
+            setOffset({x:nearest.stop.x-car.x,z:nearest.stop.z-car.z}); }}>
+          {collected?'✓':'★'} {frontierName(id)}
+          <small>{nearest ? nearest.label : 'Ngoài bản đồ'}</small>
+        </button>;
+      })}</div>
+    </section>}
     <div className="dat-map-stage">
       <svg viewBox={`${x0} ${z0} ${width} ${height}`} role="img" aria-label="Đường xung quanh và vị trí xe. Kéo để di chuyển bản đồ."
         className={dragging ? 'is-dragging' : undefined} onPointerDown={startDrag} onPointerMove={moveDrag}
         onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
+        {route.sectors?.filter(s=>s.route.bay).map(s=>{
+          const span=s.route.main.points.at(-1).x;
+          const shore=Array.from({length:60},(_,i)=>{
+            const x=22+(span-44)*i/59;
+            return [x,37+8*Math.sin(x/37)+5*Math.sin(x/19)];
+          });
+          return <polygon key={s.x} transform={`translate(${s.x} ${s.z})`} fill="#24778b"
+            points={shore.concat([[span-22,206],[22,206]]).map(p=>p.join(',')).join(' ')} />;
+        })}
         <g className="dat-map-buildings" fill="#ab9776">
           {visibleBuildings.map(building => {
             const { x, z, cos, sin, halfLength, halfWidth } = building.footprint;
@@ -171,17 +283,41 @@ export function DatMapDialog({ dialog, open, onClose, route, car, trail, region 
             width={DELIVERY_BAY.right - DELIVERY_BAY.left} height={DELIVERY_BAY.bottom - DELIVERY_BAY.top}
             fill="#ddbf67" />}
           <polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+          {gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
         </g>
+        {[...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
+          <title>{p.label}</title>
+          {p.home && <text y="-19" textAnchor="middle" fontSize="14" fontWeight="700" fill="#ffdc82" stroke="#162f26" strokeWidth="4" paintOrder="stroke">{p.label}</text>}
+          <circle r={p.home?14:11} fill={p.color} stroke="#fff" strokeWidth="1.4" />
+          <text textAnchor="middle" y="4" fontWeight="bold" fontSize="12" fill="white">{p.region && stamps?.includes(p.region) ? '✓' : p.icon}</text>
+        </g>)}
+        {events.map(e=><g key={e.kind} transform={`translate(${e.x} ${e.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
+          <circle r={12} fill={e.hazard?'#be4129':'#177762'} stroke="white" strokeWidth={2}/>
+          <text fill="white" fontWeight="bold" y={5} textAnchor="middle">{e.hazard?'!':'★'}</text>
+          <text y={-18} fontWeight="bold" textAnchor="middle" fill="#fff2cb" stroke="#18352f" strokeWidth="4" paintOrder="stroke">{e.name}</text>
+        </g>)}
+        {net?.team.members.filter(m=>m.id!==net.room.sessionId&&!m.riding&&!m.away&&!net.blocked.includes(m.id)).map(m=>{
+          const p=net.peers.get(m.id)??m;
+          return <g key={m.id} transform={`translate(${p.x} ${p.z}) scale(${markerScale})`} pointerEvents="none">
+            <circle r={9} fill="#236dc7" stroke="#fff" strokeWidth={2}/>
+            <text y={-15} textAnchor="middle" fill="white" stroke="#183044" strokeWidth={4} paintOrder="stroke" fontSize={14}>{m.name}</text>
+          </g>
+        })}
+        {waypoint && <circle cx={waypoint.x} cy={waypoint.z} r={8*markerScale} fill="#ffae42" stroke="white" strokeWidth={2*markerScale} />}
         {!overview && map.village && <text x={map.village.x + 19 * markerScale} y={map.village.z - 19 * markerScale}
           fill="#f1e9d1" stroke="#172d26" strokeWidth={4 * markerScale} paintOrder="stroke"
           fontSize={17 * markerScale} fontWeight="700">Bùi Xá</text>}
+        {parked && <g transform={`translate(${parked.x} ${parked.z}) scale(${markerScale})`}>
+          <text y="-18" textAnchor="middle" fontSize="14" fill="white" stroke="#184478" strokeWidth="4" paintOrder="stroke">Xe của bạn</text>
+          <circle r="7" fill="#245fba" stroke="white"/>
+        </g>}
         <g transform={`translate(${car.x} ${car.z}) scale(${markerScale}) rotate(${-car.yaw * 180 / Math.PI})`}>
           <circle r="15" fill="#1d332e" opacity=".88" />
           <path d="M0 -11 7 8 0 4 -7 8Z" fill="#ffd46e" stroke="#17271e" strokeWidth="1.5" />
         </g>
       </svg>
       <div className="dat-map-tools" role="group" aria-label="Điều khiển bản đồ">
-        <button type="button" className="button button-light" title="Về vị trí xe" aria-label="Về vị trí xe"
+        <button type="button" className="button button-light" title={parked ? 'Về vị trí nhân vật' : 'Về vị trí xe'} aria-label={parked ? 'Về vị trí nhân vật' : 'Về vị trí xe'}
           onClick={() => { setOffset({ x: 0, z: 0 }); setZoom(localZoom); setOverview(false); }}><LocateFixed size={18} /></button>
         <button type="button" className="button button-light" title="Toàn cảnh" aria-label="Toàn cảnh"
           aria-pressed={overview} onClick={() => { setOffset({ x: 0, z: 0 }); setOverview(true); }}><Maximize size={18} /></button>
@@ -192,10 +328,10 @@ export function DatMapDialog({ dialog, open, onClose, route, car, trail, region 
       </div>
     </div>
     <footer className="dat-map-key">
-      <span><i aria-hidden="true" /> Xe của bạn</span>
+      <span><i aria-hidden="true" /> {parked ? 'Bạn đang đi bộ' : 'Xe của bạn'}</span>
       <span><i aria-hidden="true" /> Đường đã đi</span>
       <span className="dat-map-building-key"><i aria-hidden="true" /> Nhà và công trình</span>
-      <span className="dat-map-pan-hint">Kéo để di chuyển bản đồ</span>
+      <span>⚡ Xăng &amp; sạc · G Gara · P Bãi đỗ · S Showroom · B Bến xe · K Kho · C Cảng · T Trường lái</span>
     </footer>
   </dialog>;
 }

@@ -1,0 +1,35 @@
+.career-phone {color:#19342f;background:#f6f6ef;border:6px solid #142a28;border-radius:32px;width:min(365px,95vw);height:min(640px,94dvh);max-height:94dvh;padding:0;box-shadow:0 22px 65px #05191766;overflow:hidden}
+.career-phone[open]{display:grid;grid-template-rows:auto minmax(0,1fr) 26px}
+.career-phone::backdrop{background:#09251f55;backdrop-filter:blur(3px)}
+.career-phone header {display:flex;gap:10px;align-items:center;padding:9px 14px;background:#163b33;color:white}
+.career-phone time{margin-left:auto;color:#d6eddb;font-size:13px}
+.career-phone button,.career-phone a {cursor:pointer;color:inherit;font:inherit;background:none;border:0;padding:0;line-height:1.3}
+.career-phone button:disabled {cursor:default;opacity:.59}
+.career-phone header button {display:grid;place-items:center;background:#ffffff1f;width:32px;height:32px;border-radius:50%}
+.mobile-body {padding:15px;overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.45}
+.mobile-body h3{font-size:16px;margin:10px 0}
+.mobile-body p {margin:10px 0}
+.mobile-body small {display:block;color:#536b62;font-size:12px;margin-top:4px}
+.mobile-body img{display:block;width:100%;border-radius:12px}
+.mobile-card {background:radial-gradient(ellipse at top right,#397761,#173e37 70%);padding:18px;border-radius:19px;color:white}
+.mobile-card small {color:#d2ebde;letter-spacing:1px;font-size:11px}
+.mobile-card strong{display:block;font-size:25px;margin:3px 0 8px;color:#ffda80}
+.mobile-card span {font-size:13px}
+.mobile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 5px;margin:22px 0}
+.mobile-grid button{font-size:13px;font-weight:600;display:grid;justify-items:center;gap:6px}
+.mobile-grid span{color:white;display:grid;width:50px;height:50px;place-items:center;border-radius:16px;box-shadow:0 4px 7px #19392b20}
+.mobile-grid button:hover span{transform:translateY(-2px)}
+.career-phone .mobile-row {display:flex;align-items:center;gap:8px;text-align:left;background:#fffefa;border:1px solid #dce4d8;border-radius:14px;padding:13px;margin:8px 0;width:100%}
+.mobile-row span{flex:1}
+.mobile-row svg {flex:none}
+.mobile-row .credit{color:#23743e}
+.mobile-row .debit{color:#a13e24}
+.career-phone .mobile-back,.career-phone .mobile-primary{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:12px;width:100%;margin:10px 0;background:#e4ebe2;font-weight:700;text-decoration:none}
+.career-phone .mobile-primary{background:#ffd467}
+.career-phone .mobile-home {width:110px;height:24px;margin:auto;background:linear-gradient(#254038,#254038) center/100% 5px no-repeat}
+.career-phone button.mobile-row:hover:enabled,.career-phone .mobile-back:hover{background:#e4efe1}
+.mobile-body .bubble,.mobile-body [role=status]{background:#d9ebdf;padding:12px;border-radius:14px;max-width:88%}
+.mobile-body .sent{margin-left:auto;background:#ffe4a0}
+.mobile-body [role=alert]{color:#a33724}
+@media(min-width:900px){.career-phone{margin:auto max(4vw,24px) auto auto}}
+@media(max-height:500px){.mobile-grid{grid-template-columns:repeat(5,1fr);gap:10px}.mobile-grid button{font-size:11px}.mobile-grid span{width:38px;height:38px}}

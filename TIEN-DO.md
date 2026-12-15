@@ -1,6 +1,365 @@
-# Tiến độ Trường Lái Ảo
+# Tiến độ Vietnam Driving Online
 
-Cập nhật ngày 15/12/2026. Trang chủ mở mục lý thuyết hạng B. Khách có thể xem hướng dẫn sa hình, bản đồ 2D và nghe cách làm từng bài. Đăng nhập để thi sa hình liên hoàn **11 bài hạng B** hoặc **10 bài hạng C1**, lái tự do trên sân hoặc luyện **đường trường 460 m**. Mỗi tài khoản có 5 lượt thi sa hình mỗi ngày. Lái tự do không chấm điểm và không tính lượt. Hai hạng thi có tùy chọn thi cùng hai bot. Thi trên điện thoại có vô lăng cảm ứng, ga, phanh, côn cho xe số sàn và cụm số riêng. Supabase lưu tiến độ, lịch sử và hạn mức theo tài khoản.
+Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
+
+## 15/12/2026 · Phase 8.5.3 · Điểm đỗ, giao tận tay và số lùi
+
+- Mũi tên và vòng 3 m tại tâm tính thưởng, đổi màu khi vào vòng. Xe vẫn có thể đỗ trong phạm vi 10 m. Báo phía người nhận khi còn 25 m, chuyển vòng, chỉ hướng và khoảng cách sang người nhận khi xuống xe. Bàn giao trong 3 m.
+- Giữ ga ở R trên đường tự do tăng tốc tới khoảng 18 km/h trên đường bằng, giữ nguyên giới hạn sân tập. Không đổi SQL.
+- Build và 262/262 bài kiểm thử đạt. Chrome cục bộ với hồ sơ khách giả lập đặt VF3 gần Trạm xăng, kiểm tra vòng từ xa và giao đơn trà sữa trễ từ Showroom, cộng 125.000 ₫. Chưa thử tài khoản Supabase thật hay điện thoại thật. Vòng vẫn theo tâm chấm điểm hiện có, có thể nằm giữa đường.
+
+## 15/12/2026 · Phase 8.5.2 · Rà soát Nghề nghiệp và di động
+
+- Lái tự do trực tiếp từ Gara khi không có đơn. Ẩn nút dịch vụ khi không cần, đưa người chơi về đúng Gara sau khi lưu xe. Xóa biên nhận cũ khi đỗ xe.
+- Xe ben dùng hoạt cảnh thay đổi lượng vật liệu và góc nhìn thùng xe, bỏ cảnh chuyển bưu kiện. Dùng chung hàm tạo UUID v4 có dự phòng cho mạng nội bộ thiếu randomUUID.
+- Build đạt và 260/260 kiểm thử Node đạt. Chrome mô phỏng cảm ứng với randomUUID bị tắt, kiểm tra các nút Gara ở 320, 360, 390, 768 px. Nhận cát, tải lại chuyến và quay về Gara khi cần nhiên liệu ở 360 px.
+- Không thay đổi SQL. Còn đo thời gian tải gói vehicle-model (363 kB gzip) và FPS trên thiết bị thật, thử đồng bộ hai máy trên bản triển khai.
+
+## 15/12/2026 · Phase 8.5.1 · Favicon vô lăng Mitsubishi
+
+- Đã xóa favicon chữ V và bốn mẫu nháp A–D. Build lại thành công, kiểm tra đủ 7 tệp đang dùng trong dist và không còn vdo.svg.
+- Chọn mẫu B, thay sao vàng bằng biểu tượng ba viên kim cương đỏ. Cập nhật HTML, SVG, ICO, PNG và manifest. Người dùng báo đã chạy SQL, chưa đối chiếu kết quả trên Supabase.
+- Build Vite đạt, còn cảnh báo kích thước gói. Kiểm tra ICO 16/32/48 và PNG 96/180/192/512 trong dist đạt. Còn triển khai Vercel và kiểm tra URL thật bằng RealFaviconGenerator.
+
+## 15/12/2026 · Phase 8.5 · Xe chuyên dụng và đề xuất favicon
+
+- Thêm xe trung chuyển, xe ben, xe khách đường dài vào Gara và lái tự do trong Nghề nghiệp. Mỗi xe có hai việc riêng. Đồng bộ giá, điều kiện mua, cước và thưởng với SQL 025. Chi tiết ở README.
+- Build Vite đạt, còn cảnh báo kích thước gói. 259/259 kiểm thử Node đạt. PGlite chạy 025 hai lần và thử sáu chuyến. Chrome cục bộ mua ba xe, kiểm tra số việc từng xe và vào chuyến xe khách có checkpoint.
+- Bốn mẫu SVG trong docs/favicon, đã xem ở 16 và 32 px và kiểm tra ICO ba kích thước. Giữ favicon hiện tại chờ chọn mẫu.
+- Còn xác nhận 024, chạy 025 trên Supabase, triển khai Vercel, thử thực tế và chạy RealFaviconGenerator trên URL sau khi đổi biểu tượng.
+
+## 15/12/2026 · Phase 8.4 · Xe giao thông 3D · Đã thử cục bộ
+
+- Xe buýt xanh có khe ngang 23,5 cm giữa hai khối. Dựng thân liền cho xe buýt giao thông và nhiệm vụ nghề nghiệp, thêm cửa, kính, bảng tuyến, cụm điều hòa, gương, đèn phanh và xi nhan. Bánh trước xe buýt người chơi xoay theo góc lái.
+- Thêm ba mẫu xe lưu thông tự động gồm xe khách xanh dương, xe trung chuyển trắng sọc đỏ và xe ben cam thùng hở. Xe khách và xe trung chuyển dùng logic đón khách, xe ben không dừng ở trạm. Chia sẻ hình học tĩnh theo mẫu và tách bánh quay. Chưa đưa ba mẫu mới vào cửa hàng.
+- Chrome đã dựng các góc trước, ngang và sau tại tests/integration/transit.html và mở chuyến Khám phá. Kiểm tra tia xuyên thân từ hai phía, trục bánh, bán kính lốp và phân loại trạm. Build Vite thành công, còn cảnh báo gói 3D lớn. 253/253 bài Node đạt, git diff --check sạch.
+- Không cần migration mới. Chưa thử mật độ xe cao trên điện thoại thật hoặc chạy trọn nhiệm vụ xe buýt trên production.
+
+## 15/12/2026 · Phase 8.3.1–8.3.7 và âm thanh điều khiển · Đã triển khai cục bộ
+
+- [Phase 8.3](PHASE-8.3.md) và migration 024 bổ sung kiểm tra quyền, quản lý bảo dưỡng theo xe, đối chiếu hành trình, chống trả thưởng lặp, giới hạn quãng đường xếp hạng, cảnh báo và kiểm tra số dư. Tách thành tích tài khoản khỏi dữ liệu khách. Bổ sung docs/sql/check-024.sql.
+- Còi ô tô K và tiếng xi nhan 1, 2, H bật riêng với động cơ trong Khám phá, sa hình và bài tập kỹ năng. Kiểm tra Chrome Web Audio có tín hiệu khi nhấn giữ và bấm nhanh, im sau khi thả, nhịp đèn khoảng 380 ms mỗi lần chuyển và dừng khi tắt.
+- Build Vite đạt, còn cảnh báo gói 3D lớn. 248/248 kiểm thử Node đạt. PGlite chạy 009–024, thử lại 024, kiểm tra hai tài khoản và khách, hành trình, đồng bộ, thử bảy ngày đầu, bảng tháng, đối soát và khôi phục bản sao. Chrome với PostgreSQL cục bộ đã thử thay lốp và ghi điểm hành trình Lái tự do. git diff --check sạch.
+- Chưa triển khai production. Cần xác nhận 023, sao lưu, chạy 024 và kiểm tra quyền trước khi triển khai Vercel. Chưa đo tải thật hoặc khôi phục bản sao Supabase. Dữ liệu chuyển động vẫn xuất phát từ máy khách nên chưa loại trừ được mọi hành vi gian lận.
+
+## 15/12/2026 · Phase 8.1 và 8.2 · Đã triển khai và thử cục bộ
+
+- 8.1 chọn mức Thấp trên màn hình cảm ứng khi chưa lưu cấu hình. Tự giảm tỉ lệ điểm ảnh nếu FPS thấp kéo dài và tăng dần khi ổn định. Có tùy chọn hiện FPS. Giảm kích thước và tần suất dựng gương ở mức Thấp, giảm tải sảnh trên di động, chỉ vẽ lại sảnh khi cần nếu đã tắt chuyển động nền. Tách dữ liệu áo khỏi mô phỏng xe để giảm tải ban đầu ở các trang không cần cảnh 3D.
+- 8.2 thêm Hướng dẫn, chuyến tập Xforce 6 bước ban ngày, tách khỏi bản lưu Khám phá. Chỉnh lưới nút Nghề nghiệp, Gara, Đoàn xe và Khám phá. Tách hướng dẫn, bản đồ và trạng thái xe. Đưa đèn và gạt mưa tự động vào Cài đặt, ẩn còi khi tắt âm thanh. Trên giao diện lái cảm ứng, chọn góc nhìn và thu phóng trong Camera.
+- Trường lái và Khám phá dùng chung cách tính phản hồi vô lăng theo tốc độ và xe, giữ bán kính quay khi đỗ. Hiện góc và số vòng từ hết trái đến hết phải trong Cài đặt. Giữ quy tắc chấm thi.
+- Build Vite thành công, còn cảnh báo gói 3D lớn. 247/247 kiểm thử Node đạt, git diff --check sạch. Chrome hoàn thành chuyến đầu bằng phím và cảm ứng đa điểm mô phỏng, kiểm tra không ghi đè vị trí cũ. Đo các nhóm điều khiển trên 320, 375, 390, 844, 1120 và 1366 px, không phát hiện giao nhau ở các nhóm đã đo trong chuyến tập, Khám phá Xforce và sân tự do. Thử chọn 900° và đèn tự động.
+- Chrome mô phỏng 780 × 360, 5 lượt vào ra với 4 mức đồ họa. Sau mỗi lần thoát còn 0 canvas trong DOM, bộ nhớ JS sau thu gom 41–44 MiB. Khi giới hạn nhịp khung hình còn 20 FPS, mức Trung bình giảm từ 1,5× xuống 0,75×. Chưa đo bộ nhớ GPU, nhiệt độ, pin, phiên dài hay thao tác trên điện thoại thật.
+- Không thêm migration hay biến môi trường. Còn thử máy thật, kiểm tra online của 7.9–8.0 và Beta 9.0.
+
+## 15/12/2026 · Phase 7.9 và 8.0 · Đã triển khai và thử cục bộ
+
+- 7.9 thêm Tìm người chơi từ Khám phá, số người theo 7 vùng, ghép phòng tối đa 4 xe, vị trí đồng đội trên bản đồ, GPS, chào, báo cáo, chặn và bỏ chặn.
+- 8.0 tách bản lưu theo tài khoản, đồng bộ ngoại hình, kỷ vật, dấu khám phá và bảo dưỡng từng xe. Tự gửi lại khi có mạng, hiển thị hai bản khi xung đột và cho nhập dữ liệu khách có chọn lọc. Migration 023 kiểm tra quyền, giới hạn quãng đường tính thưởng, chống nhận lặp và điều chỉnh tiền giao hàng theo số xe.
+- Đã kiểm tra build Vite (còn cảnh báo gói lớn), 244/244 kiểm thử Node, chạy lại 3/3 bài đồng bộ sau khi thêm so sánh, PostgreSQL cục bộ qua PGlite theo thứ tự đến 023 và hai phiên Chrome với Realtime mô phỏng. Đã thử gặp nhau tại Ven biển, vẫy tay, GPS, chào, báo cáo và chặn. Mất mạng và xung đột hai máy được thử bằng mô phỏng.
+- Còn xác nhận 022 trên Supabase, chạy 023, triển khai Vercel và thử Realtime, đồng bộ cùng tài khoản trên hai thiết bị thật. Chưa triển khai production.
+
+## 15/12/2026 · Phase 7.6–7.8 · Đã triển khai và thử cục bộ
+
+- 7.6 · Tủ đồ 3D, xoay, đi thử, màu da, tóc, áo, quần, mũ, kính, ba lô và vẫy tay. Trong đoàn đi bộ quanh xe tối đa 40 m, gửi ngoại hình và chuyển động qua Broadcast, tính quãng đường theo xe. Ngoại hình lưu trên trình duyệt.
+- 7.7 · Xem nhà 3D theo 12 ô nội thất, bật đèn, ngủ và trưng bày kỷ vật. Cảnh cửa hàng dùng chung bố cục, có màu quầy theo địa điểm. Đi bộ hoặc dắt xe trong lái đơn để nhận 9 kỷ vật miễn phí, lưu trên máy.
+- 7.8 · Tiệm hoa, nhà trà, 3 nhân viên tại chỗ, bảng nhân sự gồm cả 3 tài xế. Tính chuyên môn, lương và lãi theo ca, chặn thuê trùng và nhận lãi lặp. Dùng migration 022 cho hồ sơ online.
+- Kiểm tra đạt 241/241 bài Node, SQL 009–022 trên PGlite, build Vite (cảnh báo gói lớn), git diff --check. Chrome kiểm tra hồ sơ khách ô tô và xe đạp ở màn hình máy tính và di động giả lập. Hai tab với Realtime mô phỏng kiểm tra vẫy tay, lên xe, đi chung và giao hàng nhóm.
+- Chưa chạy 022 trên Supabase thật, chưa deploy Vercel. Còn thử kết nối thật và điện thoại thật. Kế tiếp 7.9.
+
+## 15/12/2026 · Phase 7.3–7.5 · Đã triển khai và thử cục bộ
+
+- 7.3 · Âm thanh tổng hợp theo nhóm xe, vòng tua, tải và góc nhìn. Bổ sung tiếng mưa trên nóc, còi theo loại xe, lớp âm va chạm và thanh âm lượng 0–100%. Chrome OfflineAudioContext cho tín hiệu khác 0 với động cơ thường, điện và xe tải dưới mưa, bằng 0 khi tắt âm lượng.
+- 7.4 · Tính tầm vượt theo tốc độ tương đối, tăng khoảng trống dưới mưa, dự đoán đoạn người đi bộ băng qua và cho hàng xe khởi hành lần lượt. Kịch bản 5 xe chờ trong mưa qua nhiều pha đèn không chồng xe.
+- 7.5 · Thêm ngoại thất 7 loại công trình, va chạm và nhóm GPS Điểm đến vùng miền. Kiểm tra GPS đến các vùng trên bản đồ thử village. Chrome chọn Cà phê phố cổ trong Nghề nghiệp, kiểm tra hiển thị GPS và công trình tại điểm đến.
+- 238/238 kiểm thử Node đạt, build Vite đạt với cảnh báo gói lớn, git diff --check sạch. Không cần SQL mới. Còn thử âm thanh trên loa và điện thoại thật, theo dõi ùn tắc khi chơi lâu và hiệu năng khi tải vùng đông. Nội thất và tương tác cửa hàng dự kiến 7.7.
+
+## 15/12/2026 · Phase 7.2 · Vật lý lái xe
+
+- Đã triển khai cục bộ hộp số tự động mô phỏng D1–D6 cho xe động cơ đốt trong ở thế giới mở, đồng bộ âm thanh và đồng hồ, mở rộng dải tốc độ số sàn riêng cho lái tự do. Bù lực cản khi giữ ga sát ngưỡng tốc độ. Giữ giới hạn bài tập.
+- Thêm điều tiết lực phanh ABS theo độ bám và đánh lái, ưu tiên phanh khi giữ hết lái, giảm độ nhạy lúc bắt đầu đánh lái bằng phím. Giảm xóc theo hai vệt bánh và độ trễ giữa hai trục.
+- 233/233 kiểm thử Node đạt, build Vite đạt với cảnh báo gói lớn, git diff --check sạch. Chrome cục bộ hiện D4 và ABS khi phanh dưới mưa. Mô phỏng áp lực phanh tối đa từ 80 km/h trên đường phẳng cho quãng dừng khô 26,6 m, mưa 35,0 m, mưa giữ hết lái 38,4 m. Giữ ga 30 giây đạt và duy trì 120 km/h. Chạm lái 0,2 giây ở 110 km/h đổi hướng 0,21 độ.
+- Chưa thử cảm ứng trên điện thoại thật. ABS là mô hình lực tổng hợp, chưa mô phỏng tốc độ quay độc lập của từng lốp. Không cần SQL mới.
+
+## 15/12/2026 · Phase 7.1 · Đồ họa thế giới mở, đợt 1
+
+- Đã ghi 13 phase 7.1–9.0 và tiêu chí kiểm tra vào kế hoạch tổng thể. Đang thực hiện 7.1.
+- Chỉnh màu trời, mây và ánh sáng lúc chiều tà. Căn bóng theo ô bản đồ bóng để giảm nhảy khi di chuyển. Tạo tán cây đường phố bất đối xứng và chuyển sắc theo độ cao. Thêm màu mép nhựa và vệt lốp theo đường cong ở mức đồ họa thường trở lên.
+- Build Vite đạt, còn cảnh báo gói lớn. 228/228 bài Node đạt. Chrome headless 1280×720 thử ban ngày, hoàng hôn, đêm và mưa. Qua biển 80 → 50 ban đêm, đo riêng 60 khoảng khung hình, trung vị/p95 trước và sau đều 33,3/33,4 ms khi khô, sau thay đổi 33,3/33,5 ms khi mưa. Lượt chạy đồng thời với kiểm thử chậm hơn, 50/66,6 ms.
+- Còn kiểm tra nhiều vùng cây dày và thiết bị thật trước khi chốt 7.1. Không cần SQL mới.
+
+## 15/12/2026 · Phase 7.0 · Đồ họa, giảm xóc và chăm sóc xe
+
+- Đã thử cục bộ đổ bóng theo mảng và nét viền trong bộ lọc hình ảnh, vệt sáng mặt đường mưa và nước khô dần. Từng bánh bù độ nghiêng thân xe theo cao độ, lưu mẫu khi đứng yên và bỏ cập nhật bánh khuất ở góc lái. Đây là mô phỏng chuyển động hiển thị của giảm xóc.
+- Ô tô cá nhân trong Nghề nghiệp tích bụi, mòn lốp và má phanh theo quãng đường, mặt đường và cách lái. Lốp mòn giảm bám, má phanh mòn giảm lực phanh. Gara có xem trước màu sơn, rửa xe và thay phụ tùng miễn phí. Trạng thái riêng theo tài khoản hoặc khách và mẫu xe trên trình duyệt, chưa đồng bộ đám mây.
+- 228/228 kiểm thử Node đạt, build Vite đạt (cảnh báo gói lớn), git diff --check sạch. Chrome headless thử rửa xe rồi chạy kịch bản dịch chuyển qua biển 80 → 50 dưới mưa. 60 khoảng khung hình, trung vị và p95 lần lượt 33,3 và 50,1 ms ở 1280×720, 16,7 và 33,4 ms ở màn hình di động giả lập 844×390.
+- Còn đo trên điện thoại thật và cân bằng hao mòn dài hạn. Người dùng đã xác nhận migration 021 bằng ảnh kết quả. Phase này không cần SQL mới.
+
+## 15/12/2026 · Phase 6.9.1 · Đoàn xe trên Vercel và Supabase
+
+- Đã triển khai cục bộ migration 021, phòng 4 người, khách và tài khoản, Broadcast 5 Hz, Presence, nội suy xe, giữ chỗ 35 giây, đồng bộ dự phòng qua RPC. Ẩn xe trùng vị trí sau khi xuống xe. Chuyển bảng tháng và kiểm tra chuyến nhóm sang PostgreSQL, cập nhật README và môi trường Vercel.
+- Kiểm tra đạt 225/225 bài Node, build Vite (cảnh báo gói lớn), SQL 009–021 trên PGlite gồm quyền kênh, chia thưởng và giới hạn phòng. Thử hai cửa sổ Chrome với Realtime mô phỏng qua bước bắt đầu giao hàng. Kiểm tra mất mạng và nối lại bằng kiểm thử tự động với RPC giả lập.
+- Còn chạy 021 trên dự án đã ở 020, triển khai lại Vercel và thử Realtime thật với hai tài khoản. Chưa đo tải thực, chưa chuyển lịch sử SQLite. Vị trí do trình duyệt cung cấp nên kiểm tra chống gian lận còn giới hạn.
+
+## 15/12/2026 · Chuẩn bị Phase 6.9.1 · SQL nâng cấp đến 020
+
+- Thêm `docs/sql/upgrade-to-020.sql` cho SQL Editor. Đối chiếu hàm và cột trước khi cập nhật, giữ thay đổi dữ liệu từ 010 (hủy chuyến cargo cũ). Không dùng file này làm migration 021.
+- Đã thử PGlite từ từng mốc 009–020, kiểm tra số dư, XP và xe mẫu, thử chạy nguyên file hai lần từ 009. Chưa chạy trên Supabase thật. Phase 6.9.1 chưa triển khai.
+
+## 15/12/2026 · VDO Phase 6.9 · Đã triển khai và thử cục bộ
+
+- Cộng đồng có mã bạn bè, lời mời hai chiều, nhắn riêng, chia sẻ link phòng, cho phép và thu hồi quyền xem nội thất từng nhà. Chào bán xe dự phòng cho bạn với giá 75% giá mới. Kiểm tra XP, ví, quyền sở hữu, tình trạng ca và phiên bản hồ sơ trước khi chuyển xe, nâng cấp, sơn và tiền trong một giao dịch.
+- Đoàn xe v3 có xin đi cùng và đồng ý chở, phượt 3 chặng, giao hàng nhóm. Máy chủ kiểm tra vị trí, quãng đường và các thành viên, giữ chỗ 20 giây. Phần thưởng 554.400 ₫ chia đều một lần cho các tài xế hợp lệ. Dùng bảng xếp hạng tháng hiện có, không cộng quãng đường cho khách ngồi cùng.
+- Đạt 223/223 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check, PGlite đến migration 020 với 3 tài khoản mô phỏng, thử trả thưởng lặp, quyền vào nhà và chuyển xe. Chrome hai giao diện 1240 và 390 px với tài khoản mô phỏng và PGlite. Colyseus localhost thử 12 người, đi cùng, nối lại giữa chuyến, phòng công khai và khởi động lại.
+- Chưa phát hành, chưa thử Supabase thật hoặc thanh toán xuyên suốt qua WSS. Cần migration 020 sau 019, cập nhật đồng thời client và máy chủ v3. Cấu hình CONVOY_SERVICE_ROLE_KEY riêng trên máy chủ để bật thưởng. Phòng không phục hồi sau khi khởi động lại. Tiếp theo là 7.0 đồ họa, vật lý ô tô và tối ưu.
+
+## 15/12/2026 · VDO Phase 6.8 · Đã triển khai và thử cục bộ
+
+- Mở Kinh doanh từ Nghề nghiệp hoặc Gara. Có quán ăn, cửa hàng, gara sửa xe, công ty giao hàng và trạm xăng. Mỗi cơ sở có vốn, mốc XP và dự toán riêng. Thuê một trong ba tài xế theo ca, phân xe dự phòng, thưởng khi đúng sở trường.
+- Ca 4 giờ thực, nhận lãi thủ công một lần. Khóa xe và tài xế cho tới khi đối soát. Hiển thị thu, chi, lương, chi phí xe, tổng lãi và kết quả sau vốn. Hồ sơ khách dùng giờ máy, tài khoản dùng giờ máy chủ.
+- Đạt 219/219 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check và PGlite tới migration 019. Chrome ở 1240 và 390 px thử mở công ty, thuê tài xế, phân tải C1, tải lại, giả lập hết hạn trên hồ sơ tạm, nhận 2.620.000 ₫ và xác nhận số dư khi tải lại.
+- Kinh doanh qua bảng quản lý, chưa mô phỏng tài xế chạy ngoài bản đồ. Chưa thử Supabase và điện thoại thật, chưa phát hành. Cần áp dụng 202612150019_career_business.sql sau 018. Tiếp theo là 6.9 về tính năng cộng đồng.
+
+## 15/12/2026 · VDO Phase 6.7 · Đã triển khai và thử cục bộ
+
+- Khám phá và Nghề nghiệp chơi đơn có chợ sáng, tan học, lễ hội và phố đêm theo giờ. Sự cố gồm gia súc, xe hỏng, công trường, cây đổ và ngập theo vùng, giờ, thời tiết. Giới hạn một hoạt động và một sự cố, tránh sinh sát người chơi. Xe chịu lực cản trong nước và va chạm với vật cản.
+- Bản đồ M thêm nhóm Đang diễn ra, cảnh báo khi đến gần, GPS tìm đường vòng và giữ tuyến kèm cảnh báo nếu không có lối khác. Không áp dụng cho Đoàn xe hoặc bài thi.
+- Đạt 216/216 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check. Kiểm tra hai chiều trên sáu đoạn vdo3, lực cản nước và mô phỏng va chạm bốn loại vật cản. Chrome thử bảy mốc giờ và chọn chợ sáng trên bản đồ.
+- Chưa thử mọi mã bản đồ, thiết bị di động thật hoặc phát hành. Tiếp theo là 6.8 kinh doanh và thuê tài xế.
+
+## 15/12/2026 · VDO Phase 6.6 · Đã triển khai và thử cục bộ
+
+- Vào nhà từ bảng việc hoặc khi dừng trước nhà. Phòng dùng hình chiếu trục đo tương tác với 12 ô, giường và 5 món mua thêm. Ngủ đến 6, 12, 18 hoặc 22 giờ đổi điểm xuất phát và giờ game. Lưu độ lệch giờ và tình trạng xe khi vào nhà từ đường.
+- Mỗi sân quản lý 3 ô qua giao diện, xe đã chọn ra đường tại ô xuất phát chung. Lưu vị trí từng xe, dọn ô khi bán. Cho thuê nhà phụ có sân trống trong 24 giờ thực, nhận 5% giá nhà một lần sau khi hết hạn.
+- Đạt 212/212 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check và kiểm thử PGlite tới migration 018. Chrome thử mua đồ, nghỉ, tải lại, sân xe, lái ra, vào phòng từ đường, ký hợp đồng và kiểm tra ở chiều rộng 390 px.
+- Chưa thử trên điện thoại thật hoặc Supabase thật, chưa phát hành. Áp dụng 202612150018_career_estate.sql sau 017 trước khi mở online. Tiếp theo là 6.7 sinh hoạt theo giờ và sự kiện theo vùng.
+
+## 15/12/2026 · VDO Phase 6.5 · Đã triển khai và thử cục bộ
+
+- Thêm trà sữa, học sinh, du lịch, nông sản, vật liệu, thu gom rác và xe buýt. Tải C1 mở tuyến mượn xe buýt, dùng thân xe buýt với buồng lái và điều khiển C1.
+- Bảng việc và điện thoại có bốn cặp đơn theo xe. Chọn hai trạm gần nhất theo bảng khoảng cách GPS, giao gần trước. Mỗi đơn có mã, thưởng và tiến độ riêng. Bốn nghề giao tận tay dùng giới hạn 10 m cho xe và 3 m cho người đi bộ.
+- Đạt 208/208 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check và PGlite qua migration 017. Chrome thử nhận hai đơn xe đạp, mở lại tuyến buýt và xuống xe khi chở vật liệu.
+- Chưa lái hết từng tuyến trên thiết bị thật hoặc phát hành. Áp dụng 202612150017_career_routes.sql sau 016 cho Supabase trước khi mở online. Tiếp theo là 6.6 về nhà ở và nội thất.
+
+## 15/12/2026 · VDO Phase 6.4.5 · Đã triển khai và thử cục bộ
+
+- Khám phá và Nghề nghiệp có 4 mức đồ họa, HDR và bloom khi hỗ trợ, chỉnh màu, mây và hoàng hôn, phản sáng mô phỏng trên đường ướt, gợn mưa, nước bắn, kính, sơn xe và camera động góc sau. Giữ góc sát hạch. Mức Thấp bỏ hậu kỳ. Phản sáng dùng xấp xỉ theo vị trí đèn, mặt tiền và xe.
+- Giảm tốc độ đánh lái và độ nhạy theo vận tốc, độ bám và loại đầu vào. Thử nhấn lái 0,2 giây ở 80 km/h, đo sau 1 giây trên đường phẳng cho kết quả từ 1,91° còn 0,36°. Giữ góc tối đa khi đỗ xe. Giảm độ gắt của tay lái xe hai bánh khi chạy nhanh.
+- Lái tự do không ép xe tụt theo biển 80/50. Có cảnh báo vượt tốc độ và ngưỡng sức kéo theo xe. Giữ giới hạn bài DAT. Biển R.420/R.421 trên trục chính theo hai chiều, đổi giới hạn tại biển khi phải dời khỏi nút giao. Tham khảo QCVN 41:2024/BGTVT phụ lục M.
+- Đạt 206/206 kiểm thử Node, build Vite (còn cảnh báo gói lớn), git diff --check. Chrome cục bộ tuyến street, Đô thị, bốn mức đồ họa, ba thời điểm, kính lái và gương khi mưa, hai hướng biển, giữ W. Kiểm thử riêng giữ ga từ 78 km/h qua ranh giới 80 sang 50 và đổi hướng lái. Chưa tái hiện lỗi mất phím độc lập.
+- Chưa đo FPS trên GPU và điện thoại thật, chưa thử hết các mã vùng hoặc phát hành. Tiếp theo là 6.5 mở rộng nghề nghiệp.
+
+## 15/12/2026 · VDO Phase 6.4 · Đã triển khai và thử cục bộ
+
+- Điện thoại trong Nghề nghiệp mở bằng T hoặc nút trên thanh lái, giữ nguyên phím P. Có GPS, việc làm, đặt xe, ngân hàng, nhà đất, chợ xe, tin nhắn, máy ảnh và hồ sơ. Bảng việc khi lái tự do mở thẳng danh sách việc.
+- Đặt xe di chuyển nhanh cả người và phương tiện tới 8 trạm, phí 10.000 ₫. Chợ xe giao về gara, bán xe dự phòng. Ngân hàng đọc 20 giao dịch gần đây. Tin nhắn dùng mẫu với khách trong game. Nhà đất dẫn đến địa chỉ để mua tại chỗ. Ảnh JPG chụp trực tiếp sau khi vẽ cảnh 3D.
+- Đã chạy 201/201 kiểm thử Node, SQL PGlite qua migration 016, git diff --check và build Vite đạt, còn cảnh báo kích thước gói. Chrome hồ sơ khách tạm ở 1240×800 và 390×844 giả lập đã thử mở app, đặt xe, nhận đơn, GPS, trả lời khách, mua bán, sao kê và tải JPG 1150×580.
+- Chưa thử điện thoại thật hoặc Supabase thật, chưa phát hành. Áp dụng 202612150016_career_phone.sql sau 015 trước khi phát hành. Tiếp theo là 6.5 mở rộng nghề và ghép đơn.
+
+## 15/12/2026 · VDO Phase 6.3 · Đã triển khai và thử cục bộ
+
+- Khám phá và Gara có xe đạp điện cấp 3 giá 1 triệu, xe số cấp 5 giá 3 triệu và tay ga cấp 8 giá 6 triệu. Hỗ trợ hồ sơ mới và cũ. Có đèn, xi nhan, chống chân, nghiêng xe, dắt xe, sang số, sạc và đổ xăng. Giữ cơ chế cứu hộ khi hết năng lượng.
+- Giao đồ ăn, bưu kiện và chở khách trên xe xăng. Cước theo tuyến. Với tay ga ở 36 km/h trong mô phỏng, phanh cả hai bánh mất 8,17 m khi không tải, 8,95 m với hàng 18 kg, 11 m với khách 65 kg.
+- Kiểm tra 198/198 bài Node đạt, PGlite qua migration 015 đạt, build Vite đạt với cảnh báo gói lớn, git diff --check sạch. Chrome thử Khám phá với xe đạp điện và tay ga, sạc và đổ xăng. Thử đón khách, lên số, bật đèn, xi nhan, về gara đổ xăng trên hồ sơ khách tạm. Xem cả màn hình 390×844 giả lập.
+- Chưa thử điện thoại thật hoặc Supabase thật, chưa phát hành. Áp dụng migration 202612150015_powered_bikes.sql sau 014 khi triển khai. Xe hai bánh còn giới hạn vùng tải, chưa có trong Đoàn xe. Tiếp theo là 6.4 điện thoại.
+
+## 15/12/2026 · VDO Phase 6.2 · Đã triển khai và thử cục bộ
+
+- Hồ sơ mới nhận xe đạp cũ, 20.000 ₫ và phòng trọ miễn phí dùng chung vị trí nhà mái ngói. Đơn báo, bánh mì, giao theo lô bằng xe thể thao. Gara có cấp, giá, dự tính số chuyến và sedan cũ. Sảnh hiển thị xe đạp. Hồ sơ cũ giữ nguyên tài sản, bảng giá, XP và chuyến đang làm.
+- Điểm danh theo tháng có hình xu và rương, quà theo ngày Việt Nam và tổng 100.000 ₫ cộng thêm cho 7 lần nhận đầu, giữ tiến độ qua tháng. Lưu cùng ví, có chặn nhận trùng và sổ giao dịch online. Migration 202612150014_career_start.sql.
+- Cân bằng thử với giao báo dừng chính xác, đúng giờ, tính thưởng cấp và mốc, không điểm danh hay mua thêm. Sau 4 chuyến mua xe thể thao 300.000 ₫, sau tổng 43 chuyến mua sedan 20 triệu. Nhà giá 5 và 45 triệu.
+- Đã chạy 194/194 kiểm thử Node, kiểm thử SQL PGlite qua migration 009–014, build Vite (còn cảnh báo kích thước gói), git diff --check. Mô phỏng đạp và phanh trên tuyến 243 m không có xe chạy. Chrome 1240×800 và 390×844 giả lập đã thử nhận hàng, đạp, mở gara và nhận quà. Đã chỉnh bảng nhiệm vụ để tránh che nút đạp xe.
+- Chưa triển khai Supabase thật hay phát hành. Cần thử thêm điện thoại thật, tuyến xa có giao thông, thời gian tích tiền thực tế. Xe đạp vẫn giới hạn trong vùng tải. Tiếp theo là 6.3.
+
+## 15/12/2026 · VDO Phase 6.1 · Đã triển khai và thử cục bộ
+
+- Xe đạp cũ và thể thao có khối lượng, công suất, lực cản và tỉ số truyền khác nhau. Tính dốc theo độ cao hai bánh, hao sức và hồi sức, nghiêng thân, quay bánh và đạp chân độc lập khi thả trôi. Có phanh trước, sau, cả hai, giảm độ bám khi ướt, kiểm tra vật cản và dắt tiến lùi khi dừng. Giữ xe ô tô và tài sản hiện có.
+- Chọn xe đạp trong Khám phá hoặc mượn khi đi bộ trong Khám phá và Nghề nghiệp tự do. Lưu vị trí xe đạp, quãng đường, sức bền và chế độ dắt cho Khám phá. Có điều khiển bàn phím và cảm ứng. Không bật xe đạp khi làm nhiệm vụ hoặc trong Đoàn xe.
+- Thu gọn màn hình Khám phá và Đoàn xe trên máy tính, xếp dọc trên điện thoại. Đưa Xem xe 3D cạnh mẫu ô tô, thu mã đã lưu, nhóm biển số với tài xế, tách phần xếp hạng và vào phòng. Chỉnh thanh điều khiển, hướng dẫn và bảng thành viên trong chuyến.
+- Kiểm tra node --test tests/*.test.js đạt 189/189, trong đó 5 kiểm thử mới về xe đạp. npm run build thành công, còn cảnh báo kích thước gói. git diff --check sạch. Chrome cục bộ 1240 × 800 và 390 × 844 mô phỏng, thử đạp, phanh, dắt, thoát và tải lại, trả xe, mượn xe thể thao. Đã tạo phòng riêng localhost, mở bảng thành viên, sẵn sàng và rời phòng.
+- Giới hạn hiện tại là vùng bản đồ đang tải quanh ô tô. Chưa thử điện thoại thật, xếp hạng tài khoản online hoặc phòng đông. Chưa deploy. Tiếp theo là 6.2 khởi nghiệp cho hồ sơ mới.
+
+## 15/12/2026 · VDO Phase 6.0.1–6.0.4 · Đã triển khai và thử cục bộ
+
+- **6.0.1** Đổi thương hiệu, gom điều hướng thành sáu mục. Giữ liên kết cũ. Thêm màn hình Gara dùng hồ sơ Nghề nghiệp, chọn mẫu xe từ Khám phá, xoay và thử màu trong Showroom, mô phỏng cửa bên xe con, xem thông số và lái thử xe phù hợp trên sân. Dừng ở Showroom trong thế giới để tham quan rồi quay lại. Phân biệt các điểm dịch vụ có cùng mã nhánh trên roads512.
+- **6.0.2** Sảnh 3D dùng xe, màu sơn, biển số, ngoại hình, hoạt cảnh phố và ánh sáng theo thời gian. Kéo camera, tùy chọn chuyển động và âm thanh. Có nền dự phòng khi WebGL gặp lỗi.
+- **6.0.3** Hồ sơ hiển thị tiền, cấp và XP. Tiếp tục nhiệm vụ, Khám phá hoặc mở thế giới theo dữ liệu có sẵn. Xe hết năng lượng hoặc hỏng được dẫn về Gara. Nghề nghiệp tiếp tục từ trạm đã lưu.
+- **6.0.4** Điểm danh theo giờ Việt Nam, huy hiệu chuỗi 3 ngày, năm thành tựu, tin tức và thông báo trong sảnh. Điểm danh lưu theo tài khoản hoặc khách trên máy, không cộng tiền hay XP.
+- **Kiểm tra** Chạy node --test tests/*.test.js đạt 184/184. npm run build thành công với cảnh báo gói lớn. git diff --check sạch. Chrome cục bộ 1280 × 800, 390 × 844 và 844 × 390. Đã thử điểm danh qua tải lại, hồ sơ, cài đặt, mở hộp thoại tài khoản, Trường lái, Gara, Showroom, sân VF 3, bài tập kỹ năng, khôi phục Khám phá và nhiệm vụ khách. Đã thử quay lại xe từ Showroom bằng bản lưu thử tại cửa hàng.
+- **Còn lại** Chưa thử tài khoản online thật, điện thoại thật hoặc đồng bộ điểm danh giữa thiết bị. Chưa triển khai lên máy chủ. Tiếp theo là Phase 6.1 xe đạp.
+
+## 15/12/2026 · VDO Phase 6.0 · Đã triển khai và thử cục bộ
+
+- Khám phá và Nghề nghiệp chơi đơn cho xuống và lên xe bằng E hoặc nút trên màn hình. Xe dừng, tự kéo phanh tay, ưu tiên bên lái và thử bên còn lại nếu có chướng ngại. Phải về gần cửa để lên lại. Xe, nhiên liệu, độ bền và điểm nhận trả hàng được giữ trong chuyến.
+- WASD hoặc phím mũi tên để đi, Shift để chạy, Q/R hoặc kéo để xoay camera thứ ba. Bốn ngoại hình lưu theo trình duyệt. Có nút cảm ứng, chỉ báo hướng và khoảng cách về xe, điểm đỗ trên bản đồ. Giao thông vẫn chạy và kiểm tra vị trí nhân vật.
+- 182/182 kiểm thử đạt, gồm bốn kiểm thử mới cho chuyển trạng thái, vật cản, camera, chuyển động, bốn xe Nghề nghiệp và chuyến giao hàng đang chạy. Build thành công với cảnh báo gói lớn. git diff --check sạch. Thử Chrome máy tính và mô phỏng cảm ứng 390 × 844 trên roads512, chọn áo, mở bản đồ, chạy ra xa 7 m trên máy tính, thử lên từ xa rồi về xe.
+- Chưa thử điện thoại thật hoặc đi bộ đường dài qua ranh giới tải bản đồ. Khi tải lại Khám phá, tiếp tục từ xe. Chưa áp dụng cho đoàn xe trực tuyến và sân sa hình. Mốc tiếp theo là 6.1 xe đạp.
+
+## 15/12/2026 · VDO Phase 5.13 · Đã thử va chạm với người đi bộ cục bộ
+
+- Xe giảm tốc theo hướng tiếp xúc, tự phanh 0,7 giây nếu giữ nguyên số. Người đi bộ trượt có ma sát, khuỵu chân, dang tay, đứng dậy rồi đi tiếp. Kiểm tra vật cản và đường vòng khi xe dừng chắn lối.
+- Kiểm tra tiến chậm, tiến nhanh, lùi, tường chắn, đổi hướng lực và hồi phục. Đã xem hoạt ảnh trong Chrome ở ba thời điểm. Còn thử nhóm đông và ngõ bị chặn. Không áp dụng cho nhân vật trang trí hay đoàn xe trực tuyến.
+
+## 15/12/2026 · VDO Phase 5.12 · Đã triển khai bước đầu
+
+- Kiểm tra vị trí biển tên đường, địa danh, biển tốc độ và đèn giao thông. Giảm biển W.209, đồng bộ số trên biển với giới hạn tuyến. Chỉnh cạnh bó vỉa, lát gạch theo khu vực và hạ vỉa tại lối qua đường, nhà, gara, bãi đỗ. Bánh xe không bị xóc tại đoạn hạ vỉa.
+- Trên roads512, số chân đèn trên mặt đường giảm từ 6 xuống 0. Kiểm tra thêm roads513 và roads514. Chụp trước/sau tại 5 nút giao, góc cao và vị trí lái. Cảnh tĩnh khoảng 16,7 ms/khung hình ở cả hai bản trên Chrome. Còn kiểm tra bo góc tại các nhánh xiên, lái rẽ vào nhà và gara, đo khi chạy qua ranh giới ô. Chưa nghiệm thu toàn bộ quy chuẩn.
+- Kiểm tra chung hai phase ngày 15/12/2026 đạt 178/178 bằng node --test tests/*.test.js, npm run build thành công với cảnh báo gói lớn, git diff --check sạch.
+
+## 15/12/2026 · VDO Phase 5.12 · Kế hoạch ban đầu
+
+- Bổ sung [đường sá, biển báo Việt Nam và bó vỉa](Vietnam-Driving-Online-Master-Plan.md#vdo-roads) cho Khám phá và Nghề nghiệp. Giữ nguyên số các phase 6.0–7.0.
+- Tiếp theo rà biển sai mẫu, cột giữa giao lộ, mép vỉa và lối đi. Chưa sửa game. Đã kiểm tra thứ tự 12 mốc, liên kết và khoảng trắng. Chỉ cập nhật tài liệu nên không chạy build.
+
+## 15/12/2026 · VDO Phase 6.0–7.0 · Đã duyệt lộ trình
+
+- Ghi [11 mốc phát triển và tiêu chí kiểm tra](Vietnam-Driving-Online-Master-Plan.md#vdo-life) cho thế giới mở sau 5.11. Chưa thay đổi gameplay, tài khoản hoặc cơ sở dữ liệu.
+- Sau khi hoàn thành 5.12 và 5.13, triển khai 6.0 đi bộ và lên xuống xe, 6.1 xe đạp, 6.2 khởi nghiệp cho hồ sơ mới. Giữ tài sản và tiến độ cũ. Giá và cấp là thông số thử.
+- Đã kiểm tra đủ mốc, liên kết nội bộ và khoảng trắng. Không chạy build vì chỉ sửa tài liệu.
+
+## 15/12/2026 · Phase 5.11 · Tìm nhà và dẫn đường
+
+- Thêm mục Nhà ở ngay dưới nút vào thế giới, giá và trạng thái từng căn, mở lái tự do kèm GPS. Đưa nhà lên đầu danh sách bản đồ M, hiện tên trên bản đồ.
+- Build Vite đạt với cảnh báo chunk lớn, git diff --check sạch. Chrome khách hiện cả hai căn, chọn Nhà mái ngói cho tuyến 456 m từ điểm đầu. Chưa kiểm tra trên tài khoản online. Không thêm migration.
+
+## 15/12/2026 · Phase 5.11 · Lái tự do trong Nghề nghiệp, nhà ở và đường nhánh · Đã thử cục bộ
+
+- Vào thế giới bằng xe đang chọn khi chưa nhận việc, mở bảng việc trong xe và lái tiếp sau bàn giao. Tách nhóm điều khiển, thu gọn chọn góc nhìn theo chiều rộng.
+- Mở rộng 4 lên 8 trạm, đo 56 cặp tuyến GPS. Bổ sung gara, chợ, bãi đỗ, cửa hàng và điểm tham quan ở nhánh phụ. Sửa xe tại chỗ bằng tiền trong Nghề nghiệp, miễn phí ở Khám phá.
+- Hai nhà trên bản đồ nghề nghiệp, giá thử 85.000 và 240.000 ₫. Mua khi dừng gần nhà. Đỗ trọn xe trong ô và lưu để lần sau lái tự do từ nhà.
+- 175/175 kiểm thử đạt, build Vite đạt với cảnh báo chunk lớn, git diff --check sạch. Chrome khách xác nhận sửa 20% mất 10.000 ₫ không mất chuyến, xuất phát tại nhà đã sở hữu, nhận việc khi lái tự do.
+- Cần triển khai supabase/migrations/202612150013_career_branches.sql sau 012 để đồng bộ tài khoản. Chưa thử SQL trên Supabase hoặc lái thực địa đủ mọi tuyến. Nhận việc trong xe giới hạn ở vùng trung tâm đầu tiên.
+
+## 15/12/2026 · Phase 5.10 · Giảm đứng hình khi dịch vùng hiển thị
+
+- Tách vạch đường chính và từng nhánh, giữ lại hình học đang dùng, đưa lan can vào từng ô cảnh. Cập nhật riêng đường nhánh, thêm dần một nhánh mỗi khung khi còn vùng chung.
+- Chrome headless, Khám phá đô thị mã `street`, dịch xe thử từ x ≈ 35 đến 470 m theo bước 8 m mỗi khung. Khoảng cách khung dài nhất trước sửa 1.116 ms, sau sửa 105 ms. Vẫn có nhịp khựng, chưa đo chuyến dài qua nhiều vùng địa lý hay trên điện thoại.
+- Gỡ mã đo tạm. 171/171 kiểm thử đạt, gồm đối chiếu vạch và mũi tên tách riêng với toàn tuyến. Build Vite đạt với cảnh báo chunk lớn. git diff --check sạch.
+
+## 15/12/2026 · Phase 5.10 · Giảm giật khi tải bản đồ · Đã thử cục bộ
+
+- Chia nhỏ bước nối tuyến, đo độ cao, tạo vỉa hè và lan can khi trình duyệt rảnh. Dùng chỉ mục không gian để kiểm tra đất đặt nhà. Giữ lại mặt đường và cảnh vật còn trong tầm nhìn. Địa hình chia thành ô 120 m, khi lái bình thường chỉ thêm một ô mới mỗi khung hình.
+- Đo Node với seed `street`, xe cách cuối vùng 500 m. Trước sửa, bước nối đô thị mất 1.276–1.333 ms một lượt. Sau sửa, lượt chuẩn bị dài nhất trong lần đo cuối là 32 ms ở đô thị, 22 ms ở đồng bằng và 6 ms ở vùng cao. Đây là thời gian xử lý từng lượt, không phải FPS hay tổng thời gian sinh bản đồ.
+- 171/171 kiểm thử đạt, gồm so sánh tải dần với dựng trực tiếp. Build Vite đạt, còn cảnh báo chunk lớn. Chrome kiểm tra cảnh phố ở vị trí lưu. Chưa đo FPS khi lái qua ranh giới trên máy thật. Khi dịch chuyển quá xa, game vẫn có thể phải dựng gấp phần còn thiếu.
+
+## 15/12/2026 · Phase 5.10 · Ánh sáng và cảnh quan · Đã thử cục bộ
+
+- Khám phá và Nghề nghiệp dùng chung cảnh trời theo giờ, mây, trăng sao, bóng nắng quanh xe, đèn đường và cửa sổ sáng ban đêm. Thêm mái ngói, cửa chớp, mặt tiền cửa hàng, nhà và cây ở khoảng trống ven phố. Không cần migration.
+- 170/170 kiểm thử Node đạt, gồm kiểm tra vị trí nhà và cây mới. Build Vite đạt với cảnh báo chunk lớn. Chrome ở chế độ Khám phá dùng vị trí đặt sẵn để so sánh phố lúc 8h, 18h, 21h và nhà làng lúc 8h, 20h.
+- Chưa đo FPS trên điện thoại hoặc kiểm tra riêng chế độ Nghề nghiệp trong trình duyệt.
+
+## 15/12/2026 · Phase 5.9 · Sinh hoạt ven đường · Đã thử cục bộ
+
+- Thêm chợ làng, cửa hàng tiện lợi và bãi đỗ công cộng theo vùng sau khi đặt các trạm cũ. Tích hợp bản đồ M, GPS, giờ mở cửa và va chạm. Bãi có hai xe đỗ, lối vào và kiểm tra toàn thân xe trong ô giữa.
+- Người bán, khách đi bộ theo giờ, nhân viên trạm vẫy chào, khách xuống trước khi khách mới lên xe buýt hoặc taxi. Điều chỉnh mật độ xe theo vùng và giờ. Không cần migration.
+- 169/169 kiểm thử Node đạt. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch. Chrome hồ sơ thử xác nhận chợ mở lúc 8h và đóng buổi trưa, cửa hàng đô thị và thông báo đỗ xe bằng vị trí lưu đặt sẵn.
+- Chợ và tiệm chưa có giao dịch. Chưa thử lái vào từng bãi, quan sát đủ chu kỳ đón trả khách trong Chrome hoặc đo hiệu năng trên điện thoại.
+
+## 15/12/2026 · Phase 5.8 · AI giao thông · Đã thử cục bộ
+
+- Xe tính khoảng cách bám theo tốc độ xe trước và tầm nhìn, kiểm tra xe nhanh phía sau khi chuyển làn, bật xi nhan theo hướng dịch chuyển và trở lại làn ngoài khi đủ chỗ. Bổ sung vượt ô tô chậm trên đoạn hai chiều thoáng và xe máy vượt xe đạp trong cùng nửa đường.
+- Chờ khi lối ra ngã tư bị chặn. Người đang sang đường đi tiếp khi đèn đổi nếu lối đi trống. Xe đường nhánh giảm tốc và kiểm tra va chạm với xe khác và người đi bộ. Không cần migration.
+- 165/165 kiểm thử Node đạt, gồm 6 tình huống mới. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch. Chrome thử chuyến giao bưu kiện, giữ ga không đánh lái nên xe chạm biển báo ở 75 m. Các tình huống vượt và nhường đường đã thử bằng mô phỏng tự động, chưa xác nhận trực quan trong lượt lái này.
+- Còn đo FPS trên điện thoại và kiểm tra ùn tắc kéo dài với nhiều xe ở các nút giao phức tạp.
+
+## 15/12/2026 · Phase 5.7 · Vật lý và âm thanh lái xe · Đã thử cục bộ
+
+- Thêm quán tính đổi hướng theo vận tốc, độ bám và loại xe, lực cản mặt đường và không khí, chuyển độ bám dần khi đổi thời tiết. Giữ độ nhạy trực tiếp khi đỗ xe. Tính lực va vật cản theo hướng tiếp xúc, cho trượt dọc nếu còn khoảng trống và tạo phản ứng hệ thống treo.
+- Âm thanh theo tải, tốc độ, loại động cơ và mặt đường. Nước và tuyết bắn sau bánh, ẩn khi bật giảm chuyển động. Giữ bố cục sa hình. Không cần migration mới. Người dùng xác nhận đã chạy 009–012 trên Supabase, chưa kiểm chứng đồng bộ tài khoản thật.
+- 159/159 kiểm thử Node đạt. Chrome hồ sơ khách thử nhận việc, giữ phanh khởi động và vào D, chạy mưa khoảng 46–47 km/h, chuyển tuyết. Đã chỉnh độ tỏa nước sau lần thử đầu. Build Vite đạt với cảnh báo chunk lớn. git diff --check sạch.
+- Còn nghe thử trên loa thật, đo FPS điện thoại và thử đoàn xe nhiều người. Vòng tua tự động là giá trị mô phỏng cho âm thanh.
+
+## 15/12/2026 · Phase 5.6 · Nghề nghiệp nâng cao · Thử cục bộ
+
+- Thêm giao đồ ăn, giao nhanh, cứu hộ kích bình và khách VIP trên 4 điểm dừng hiện có. Có xe mở nắp ca-pô ở điểm cứu hộ, đạo cụ theo nghề, đồng hồ, đánh giá sao taxi và VIP, thưởng giao nhanh và chi tiết tiền thưởng.
+- Khách lưu trên máy. Tài khoản dùng RPC với migration 202612150012_career_jobs.sql sau 011. Thưởng 60.000 đồng cho 3 chuyến/ngày và 250.000 đồng cho 12 chuyến/tuần theo giờ Việt Nam. Đã cập nhật README.
+- Node đạt 153/153, chạy lại nhóm career đạt 7/7. PGlite thử 009–012, 13 chuyến, thưởng, phân quyền và chống nhận trùng. Chrome thử bảng việc và nhận chuyến cứu hộ. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch.
+- Chưa áp dụng migration lên Supabase thật. Cần lái thử trọn chuyến từng nghề và kiểm tra vị trí xe cứu hộ ở cả bốn điểm. Cứu hộ mô phỏng bàn giao bộ kích bình, chưa mô phỏng thao tác đấu dây.
+
+## 15/12/2026 · Phase 5.5 · Gara cá nhân và kinh tế · Thử cục bộ
+
+- Nghề nghiệp có gara 3D ba góc nhìn, số dư, bộ sưu tập, sơn, mâm, tem và biển số. Giữ giá cũ và mức thu lại 60%. VF 3 mở ở 50 XP, C1 ở cấp 3, BMW ở cấp 5. Xe đã có vẫn chọn được. Bán xe đang lái chuyển về Xforce, xóa nâng cấp và ngoại hình trong hồ sơ của xe đã bán.
+- Động cơ, lốp, phanh và giảm xóc có 3 bậc mở ở cấp 1, 3, 5. Chỉ áp dụng hiệu suất trong Nghề nghiệp. Lưu hao mòn theo xe lúc nhận, trả và chủ động về bảng việc. Tính phí sửa, đổ xăng và sạc trong gara. Cứu hộ miễn phí khôi phục tối thiểu khi hết năng lượng hoặc hỏng hoàn toàn.
+- Thêm 202612150011_career_garage.sql sau 009 và 010, kiểm soát giao dịch qua RPC và cập nhật README. Hồ sơ khách dùng khóa lưu cũ.
+- 150/150 kiểm thử Node đạt, chạy lại 6/6 cho nghề và gara. PGlite thử ba migration, kiểm tra quyền, cấp độ, thanh toán và bảo dưỡng. Chrome hồ sơ riêng thử nâng cấp, sơn, mâm, tem, tải lại rồi nhận việc, mua ba xe và bán xe đang dùng. Kiểm tra khung 390 px và căn lại camera C1. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch.
+- Chưa áp dụng migration trên Supabase thật. Chưa kiểm tra trực tiếp điện thoại. Tải lại đột ngột giữa chuyến chỉ khôi phục hao mòn đến mốc ghi gần nhất.
+
+## 15/12/2026 · Phase 5.4 · Đời sống đường phố · Thử cục bộ
+
+- Thêm nhà chờ, khách đợi và bước ra đón xe. Xe buýt dừng 5 giây tại bến, taxi dùng mẫu MPV dừng 3 giây ở bãi đỗ cùng chiều. Điều chỉnh tốc độ theo loại xe, dự đoán người qua đường, tăng khoảng cách khi trời xấu và hạn chế vượt khi sương mù hoặc tuyết.
+- Thêm chim bay, lá rơi, cây đung đưa, mặt trời theo giờ, ánh sáng cửa sổ và biển tiệm, đèn xe AI. Bổ sung âm thanh tổng hợp theo vùng và thời tiết qua tùy chọn âm thanh xe.
+- Khám phá mặc định chọn thời tiết tự động theo vùng và thời gian chạy, vẫn cho chọn tay. Lưu lựa chọn cục bộ. Không thay bố cục sa hình.
+- 148/148 kiểm thử Node đạt, gồm tự đổi thời tiết, lưu lựa chọn, taxi và xe buýt dừng rồi đi tiếp. Đoàn xe 12 máy khách đạt. Chrome thử vị trí cạnh bến trong thế giới street, chụp ban ngày, 06 giờ và 20 giờ, kiểm tra lại vật liệu cửa sổ sau khi chuyển giờ. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch.
+- Hoạt ảnh đón khách dừng ở bước ra mép đường, chưa mô phỏng mở cửa và ngồi vào ghế. Chưa kiểm âm bằng tai, đo FPS điện thoại hoặc triển khai lên máy chủ thật.
+
+## 15/12/2026 · Phase 5.3 · Điểm tham quan và giao thông đường nhánh · Thử cục bộ
+
+- Thêm bảy mẫu điểm tham quan theo vùng trên trục chính và đường nhánh tự sinh. Bản đồ M trong Khám phá cho chọn điểm gần nhất từng vùng đã tải để đặt GPS. Dừng xe gần điểm ★ để nhận dấu. Lưu một dấu mỗi vùng trên trình duyệt, dùng lại giữa các chuyến.
+- Xe tự động trên mạng đường nhánh tính khoảng cách dọc theo cua tới xe người chơi, hãm sớm khi tầm nhìn kém hoặc trời mưa, tuyết.
+- 145/145 kiểm thử Node đạt, gồm sinh riêng bảy vùng, nhận dấu và khoảng cách giảm tốc. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch. Chrome cục bộ thử chọn Phố đèn lồng trên M và xác nhận GPS, dùng vị trí thử cạnh Hải đăng để kiểm tra nhận dấu 1/7 và localStorage.
+- Chưa lái xuyên bảy vùng hoặc kiểm tra mọi góc nhìn trên điện thoại. Dấu chưa đồng bộ tài khoản. Chưa phát hành lên máy chủ thật.
+
+## 15/12/2026 · Phase 5.2 · Vật lý và thiết bị xe · Thử cục bộ
+
+- Khám phá, Nghề nghiệp và xe người lái trong Đoàn xe dùng giảm xóc theo trục, độ trượt khi phanh hoặc vào cua và giới hạn phanh tay theo độ bám.
+- Đèn pha, đèn hậu, đèn lùi, gạt mưa tự động, phím L/J và giữ K để bấm còi. Bật âm thanh xe trong cài đặt để nghe động cơ, lốp, còi và va chạm.
+- Móp đầu xe trên mẫu có lưới thân xe tương thích, rạn kính từ 40% hư hại ở góc nhìn trong xe. Dùng mức hư hại và sửa chữa hiện có.
+- 143/143 kiểm thử Node đạt, build Vite đạt (còn cảnh báo chunk lớn), git diff --check sạch. Đoàn xe thử 12 máy khách trên máy chủ tạm đạt. Chrome thử trời mưa, L/J, mở bản đồ, xác nhận hai tần số còi chạy qua Web Audio.
+- Chưa kiểm tra trực quan mọi mẫu xe và thiết bị di động. Vết móp mô phỏng ở đầu xe, chưa tùy vị trí va chạm. Chưa kiểm âm bằng tai hay đồng bộ công tắc đèn và còi tới các xe khác.
+
+## 15/12/2026 · Phase 5.1 · Giao bưu kiện và taxi · Thử cục bộ
+
+- Bỏ nghề vận tải C1, giữ xe và lịch sử. Thêm NPC cầm hàng, mở cốp sau, cất kiện trong cốp, lấy ra khi giao. Khách taxi vẫy tay, đi đến xe, lên xuống, có hội thoại. Thêm nhân viên trạm, biển cửa tiệm. Bốn điểm tạo tuyến tiếp theo từ nơi vừa giao. Vòng XP mỗi cấp 100, thưởng 50.000 đồng ảo khi lên cấp. Taxi mở từ 50 XP. Thưởng 10 XP dừng sát và 5 XP đúng giờ, không tăng hư hỏng.
+- Bỏ tem tập lái mặc định, giữ biển tự nhập hoặc biển giả lập ở cả hai đầu xe. Đèn đường trường hiện giây theo pha từng hướng. Giữ đếm giây sẵn có trong sân.
+- Đã kiểm tra 142/142 Node trước chỉnh cốp và 5/5 bài chuyên biệt sau chỉnh, gồm bài mới cho cốp. Build Vite đạt (còn cảnh báo chunk lớn), git diff --check sạch. PGlite thử hai migration 009 và 010. Chrome dùng bản lưu thử tại điểm đón/trả để kiểm tra bàn giao, lên cấp, nhận chuyến tiếp. Ảnh trong thư mục trực quan của phiên gồm boot51.png, stored51.png, taxi51.png và board51.png.
+- Chưa áp dụng 202612150010_career_stops.sql lên Supabase thật. Cửa và nắp cốp là mô hình bổ sung, chưa kiểm tra từng góc với mọi xe. Chưa lái hết tuyến dài bằng bàn phím, dữ liệu hư hỏng và vị trí nghề nghiệp vẫn từ client, không dùng xếp hạng.
+
+## 15/12/2026 · Phase 5 · Căn nút thao tác
+
+- Bỏ khoảng cách trên nút chính trong nhóm, đồng bộ chiều cao 44 px, gom Lưu biển và Xóa biển cùng hàng. Đã đo Chrome ở 390 và 1360 px trên Cộng đồng, Xem xe và Đoàn xe. Các cặp nút cùng hàng và cùng chiều cao.
+## 15/12/2026 · VDO Phase 5 · Cộng đồng và cá nhân hóa · Đang triển khai, thử cục bộ
+
+- Trang Cộng đồng, hướng dẫn và liên kết chơi nhanh, giữ Lý thuyết làm mặc định. Ba đội, bảng tháng top 10, danh hiệu và thử thách 1 km ngày thường, 3 km cuối tuần. Chỉ ghi quãng đường từ mô phỏng server cho tài khoản xác thực chọn tham gia. Có xóa hồ sơ xếp hạng. SQLite lưu điểm và báo cáo khi cấu hình CONVOY_DB tới tệp. Server thử đang dùng tệp tạm, mặc định dùng bộ nhớ.
+- Biển số tự nhập lưu theo mẫu xe trên trình duyệt, kiểm tra định dạng cả hai đầu, đồng bộ khi vào đoàn (giao thức 2). Thêm biển trước và sau, xem cận và tải PNG. Cập nhật README về sao lưu và rollback.
+- 140/140 Node đạt, gồm lưu/xóa sau khi mở lại SQLite. Build Vite đạt, còn cảnh báo chunk lớn. git diff --check sạch. Test 12 kết nối xác nhận chặn biển sai và truyền biển đúng, reconnect và restart đạt. Chrome kiểm tra lưu sau reload, xem cận Xforce, tải PNG và trang Cộng đồng.
+- Chưa phát hành Internet, chưa thử xác thực Supabase thật, WSS và kiểm duyệt vận hành. Còn quản trị, CLB đầy đủ, giải đấu, công ty vận tải, nội thất, quy trình dữ liệu, đo tải và giám sát trước public beta. Chưa bật Premium hoặc thanh toán.
+
+## 15/12/2026 · VDO Phase 4 · Multiplayer & Convoy · MVP cục bộ
+
+- Thêm Đoàn xe, server Colyseus 20 Hz, phòng công khai hoặc riêng tối đa 12 người, link mời, kiểm tra phiên bản và xác minh token Supabase khi có tài khoản. Khách dùng ID tạm. Giữ chỗ mất mạng 20 giây, chuyển quyền trưởng đoàn, mời ra, sẵn sàng, chat hạn tần suất, tắt chat, chặn và báo cáo vào log.
+- Dùng cùng bộ sinh thế giới và vật lý, máy chủ nhận thao tác có số thứ tự, tự tính chuyển động. Trình duyệt dự đoán, hiệu chỉnh và nội suy xe gần trong 240 m. Đồng bộ đồng hồ, thời tiết, phanh và xi nhan. Ba mẫu xe tự động, xuyên xe khác, tắt bot, cứu hộ tại chỗ xuất phát. Đoàn đặt điểm hẹn trên bản đồ M, không cộng tiền hoặc XP.
+- Đạt 137/137 Node, build Vite (cảnh báo chunk lớn), git diff --check. Chrome hai tab vào phòng bằng link, thấy xe thứ hai và lái thử. Test Colyseus đạt ghép công khai, phòng riêng, từ chối sai phiên bản/link/phiên trùng, gửi input ngắt quãng, bỏ qua tọa độ giả, reconnect, 12 người và từ chối người thứ 13, kick, chuyển host, tạo phòng mới sau restart.
+- Phòng 12 xe chủ yếu đứng yên, ước tính JSON khung hình từ 37.812 xuống 7.622 byte/s/client sau tối ưu. Một mẫu tiến trình 10,9% CPU, RSS khoảng 153 MiB. Chưa đo băng thông thực tế trên mạng hoặc chi phí vận hành.
+- Còn triển khai WSS, thử tài khoản thật và nhiều máy trên Internet, đo tải dài hạn khi mọi xe di chuyển và mất gói thực, lưu báo cáo và tăng bảo vệ tạo phòng trước khi mở công khai. Restart làm mất phòng hiện tại.
+
+## 15/12/2026 · VDO Phase 3 · Nghề nghiệp và gara · MVP cục bộ
+
+- Nhánh `codex/vdo-phase-3`. Thêm tab Nghề nghiệp với bưu kiện, taxi, vận tải C1, GPS hai chặng, thưởng theo độ chính xác khi dừng, XP, cấp, lịch sử 20 chuyến, mua bán và đổi màu xe. Khôi phục theo chặng. Giữ Lý thuyết, sân tự do và Khám phá độc lập. Không khôi phục thi, bằng bắt buộc hoặc giờ DAT theo yêu cầu.
+- Khách lưu riêng. Migration 202612150009 thêm hồ sơ riêng tư, RLS, RPC, kiểm tra trạng thái, thời gian, vị trí, khóa hàng và sổ giao dịch. Chưa áp dụng lên Supabase thật.
+- Kiểm tra đạt 135/135 Node, build Vite (còn cảnh báo chunk trên 500 kB), git diff --check, PGlite với hai người dùng giả lập, chặn ghi trực tiếp, sai điểm dừng và nhận trùng. Chrome thử nhận việc, GPS đầu chuyến, tải lại, hủy, mua xe và tải lại với ví thử. Sau bổ sung nút chơi khách khi lỗi online đã build lại và chạy lại hai test career.
+- Còn thử lái trọn chuyến bằng bàn phím, xác minh OAuth/RLS và giao dịch đồng thời trên Supabase staging, kiểm tra mobile. Chưa có xác thực hành trình liên tục từ máy chủ hoặc chi phí nhiên liệu và sửa xe. Chưa mở xếp hạng.
+
+## 15/12/2026 · VDO Phase 2 · Living World · Đã có bản chơi thử cục bộ
+
+- Nhánh `codex/vdo-phase-2`. Mở theo yêu cầu trong khi phần đo dài hạn Phase 1 vẫn còn. Giữ sân Lái tự do, không bật lại thi hoặc tính giờ DAT.
+- Khám phá có Ven biển, Khu công nghiệp, vịnh, hải đăng, thuyền, nhà xưởng và cửa sổ đô thị ban đêm. Thêm chỉnh giờ, sương mù, bật tắt xe lưu thông. Đường chính có xe đổi làn, giảm tốc theo thời tiết, điều tiết mật độ theo vùng, giờ và chất lượng. Xe chạy vòng phải trên các ô đường ngoài trục đã khép kín.
+- Điểm dịch vụ có mã theo tuyến, biển 3D, biểu tượng bản đồ, chọn GPS và gợi ý hướng rẽ. Xe dừng gần trạm được đổ xăng, sạc hoặc sửa miễn phí. Các địa điểm còn lại dùng làm mốc. HUD hiện tốc độ giới hạn, năng lượng và độ bền. Có hao năng lượng theo xe, dốc, tốc độ và hỏng do va chạm. Cứu hộ về đầu tuyến, tình trạng xe lưu cục bộ, tương thích bản lưu cũ.
+- Tệp Phase 2 trong src gồm game/{block-traffic,living-world,navigation,world-save}.js, dat.js, dat.jsx, dat-{clock,frontier,physics,traffic}.js, dat-{map,weather,world}.jsx và styles.css. Cập nhật tests/{living-world,explore}.test.js, README.md và TIEN-DO.md.
+- Kiểm tra 133/133 test đạt. Build thành công, còn cảnh báo dung lượng gói. Sau chỉnh Tất cả đã build lại và thử sinh bảy vùng với mã bien. git diff --check đạt. Chrome headless dùng hồ sơ thử với vị trí mẫu, xăng từ 32% lên 100%, giữ độ bền 82%, đặt điểm trên M, xem hai vùng mới và chuyển 21 giờ. Đo Node 1.200 bước 1/120 giây trên tuyến bien trước bước bổ sung xe ô đường xa, khoảng 350 ms bật giao thông, 69 ms tắt. Không phải phép đo FPS.
+- Còn kiểm thử lâu dài trên máy thật, kiểm toán giấy phép tài sản cũ và thông số vật lý từng xe. Chưa có AI chọn mọi đường rẽ, xe ô đường chạy vòng cố định. Chưa có nội thất và hoạt động nghề nghiệp tại mốc bản đồ. Chưa triển khai production.
+
+## 15/12/2026 · VDO Phase 1 · GPS, lưu vị trí và cứu hộ · Đang triển khai
+
+- Nhánh `codex/vdo-phase-1`. Tận dụng bản đồ M, điều khiển, camera và mạng đường hiện có. Thêm mã thế giới, lưu cục bộ phiên bản 1, Lái tiếp, chọn đích GPS, tính lại tuyến và trở về điểm xuất phát. Không cộng giờ DAT.
+- Tệp thay đổi trong bước này gồm `src/game/navigation.js`, `src/game/world-save.js`, `src/dat.js`, `src/dat.jsx`, `src/dat-map.jsx`, `src/styles.css`, `tests/explore.test.js`, README và nhật ký này.
+- 127/127 test đạt. Sau tối ưu dùng chung đồ thị, chạy lại 2 test Khám phá và build thành công, vẫn có cảnh báo gói lớn. Chrome desktop headless mở lại chuyến, đặt tuyến 115 m và về xuất phát. Đo trên Node với ba mã hoa, lotus, sen, dựng 6.920–7.583 cạnh trong khoảng 11–16 ms, tính tuyến trung bình 1,66–2,44 ms mỗi lần theo từng mã, 120/120 tuyến trên trục chính có kết quả. Đây là phép đo thuật toán, chưa đo FPS.
+- Chưa nghiệm thu Phase 1. Còn kiểm tra lái 30 phút, FPS, RAM, draw calls, thiết bị thật, mở rộng định tuyến ngoài vùng tải, xử lý tọa độ xa và các vùng địa lý còn thiếu. Phase 2 được mở sau đó theo yêu cầu.
+
+## 15/12/2026 · Phase 1 Vietnam Driving Online · Chuyển sang lái tự do
+
+- Đã gỡ lối vào thi sa hình, thi đường trường và Kỳ sát hạch. Giữ nguyên hình học sân, bỏ chọn thi liên hoàn, giới hạn lượt và chấm điểm trong luồng chơi. Liên kết sân cũ mở Lái tự do.
+- Khám phá thay Chạy DAT, cho chọn xe, thời tiết và vùng. Chỉ hiện quãng đường trong phiên và đồng hồ môi trường. Không tích giờ, lưu vị trí DAT hay gửi mốc chuyến lên Supabase. Giữ dữ liệu lịch sử cũ.
+- Thử phong cách anime với bầu trời chuyển sắc, mây trôi và màu nhà, mái ngói. Còn có thể tinh chỉnh vật liệu xe và cây cối. Chưa đo hiệu năng trên điện thoại thật.
+- Kiểm tra trên Chrome khi chưa đăng nhập, mở sân qua #sa-hinh và bắt đầu Khám phá. Build thành công với cảnh báo gói lớn. Đạt 125/125 kiểm thử, gồm kiểm tra xe chạy mà giờ DAT và mốc ghi nhận vẫn bằng 0. git diff --check đạt.
 
 ## Lộ trình triển khai
 
@@ -8,19 +367,19 @@ Cập nhật ngày 15/12/2026. Trang chủ mở mục lý thuyết hạng B. Kh�
 | --- | --- | --- |
 | **1. Bản lái thử** | Đã hoàn thành | Lái xe B số tự động từ ghế lái, nhìn ba gương, căn mốc để lùi vào ô và xem lỗi cán vạch. |
 | **2. Lý thuyết hạng B** | Đã hoàn thành phạm vi hiện tại | Ôn đủ 600 câu có đáp án và hình theo nguồn, luyện 20 đề cố định và thi thử đề ngẫu nhiên. |
-| **3. Sa hình hạng B** | Có thi liên hoàn 11 bài và lái tự do trên cùng sân | Có chữ XUẤT PHÁT và KẾT THÚC trên mặt đường, biển giao thông và vạch vàng tại các mốc vào bài. Xe đi liên tục qua bốn lượt ngã tư, chữ Z, chữ S và các bài ghép. Mỗi lượt thi có một tín hiệu nguy hiểm ở một trong ba vị trí. Thi và lái tự do có dải dự báo hướng xe qua kính lái và phản hồi rung khi va chạm. Mặt bằng có nhánh vệt bánh, chữ Z và chữ S cho B và C1. Cụm ghép dọc có hai ô B rồi đến một ô C1 trên vòng đường. Mỗi nhánh có một miệng chung để vào và ra. Ghép ngang dành cho B. Lan can dốc và vật cản cứng chặn xe. |
-| **4. Thi cùng xe bot** | Có hai bot cho từng hạng B và C1 | Chọn thi cùng bot ở màn hình trước thi. Các lượt xuất phát cách nhau ít nhất 20 giây và bot chỉ vào bài khi xe trước đã đi xa ít nhất hai số bài. Bot xếp hàng và chờ trước bài hoặc ngã tư nếu cần. Ghép dọc có hai điểm riêng cho B và một điểm cho C1. Xe dùng chung một điểm ghép sẽ chờ nhau. Bài ghép ngang hạng B vẫn có ba ô. Sơ đồ nhỏ hiển thị vị trí, điểm khi hoàn thành và lý do đình chỉ của từng bot. Khi thân xe va chạm, lỗi ghi vào lượt của xe đang thực hiện bước di chuyển gây va chạm. Bot C1 tiếp tục chạy phần còn lại sau khi người chơi về đích. |
+| **3. Sa hình hạng B** | Chỉ mở lái tự do | Giữ nguyên sân và các bài để tự tập. |
+| **4. Thi cùng xe bot** | Đã ngừng mở thi | Xem ghi chú chuyển đổi ngày 15/12/2026. |
 | **5. Chọn loại xe** | Xforce Ultimate là xe mặc định hạng B | Mitsubishi Xforce Ultimate có cụm đồng hồ tốc độ và vòng tua, màn hình trung tâm, táp-lô vân vải và vô lăng đáy phẳng ba chấu với logo nổi. Danh mục tập lái có BMW, Mercedes, VinFast VF 3 và VF 5 màu Xanh SM, sedan số sàn và xe tải C1. Sedan bạc và Hatchback đỏ chỉ còn dùng để đọc dữ liệu cũ. |
-| **6. Đường trường hạng B** | Có tuyến luyện theo seed | Mỗi lượt tạo tuyến khoảng 460 m cho B số tự động và số sàn. Sát hạch viên ảo ra bốn hiệu lệnh bằng giọng nói và chữ. Chấm thời điểm khởi hành, dây an toàn, xi nhan, tăng giảm tốc, số sàn, lấn làn, quá tốc độ, vị trí dừng và thao tác cố định xe. |
-| **7. Tài khoản và vòng sát hạch hạng B** | Đã kiểm tra từ đầu đến cuối trên Chrome | Sau khi đăng nhập, thi lần lượt lý thuyết, sa hình và đường trường. Lưu kết quả theo tài khoản, giữ phần đã đạt khi thi lại và hiển thị phiếu kết quả sau khi đạt đủ ba phần. Sa hình dùng chung hạn mức 5 lượt mỗi ngày, làm mới lúc 00:00 giờ Việt Nam. |
-| **8. DAT và nâng hạng** | Lưu mốc DAT, khôi phục vị trí và có bài tập vật lý | Liên tuyến Bắc Ninh xuất phát tại Bùi Xá, qua QL38, ĐT.281 và Cầu Gáy rồi vào phố, cao nguyên và đồng bằng tự sinh. Hình tuyến mở đầu rút quãng đường còn 1/4. Mốc DAT bắt đầu từ phần tuyến đã đăng ký. Ba chặng ngắn đã bỏ khỏi màn chọn. Tài khoản có chuyến cũ vẫn tiếp tục được. Supabase lưu mốc và cộng đúng một lần cho quãng đường đăng ký, hiện là 1 km 229 m cho chuyến mới. Trình duyệt lưu vị trí và quãng đường thực đi theo tài khoản và loại hộp số. Có thể mở lại đoạn dẫn nhập và phần khám phá sau khi nhận điểm DAT. Bài tập trong chuyến đo quãng phanh, độ trôi lùi và khoảng cách bám xe. B số tự động có mốc 710 km, B số sàn có mốc 810 km. Hồ sơ B số tự động → B số sàn ở Phase 14–15. |
-| **9. Thi trên điện thoại** | Dọc và ngang, đã thử đa chạm trên Chrome giả lập | Sa hình, đường trường và DAT mở được ở cả hai hướng. Màn lái có vô lăng kéo, nút xi nhan và cảnh báo, hộp số thu gọn, phanh, ga, côn cho số sàn và nút Hạ/Kéo phanh tay. Vẫn có tùy chọn hai nút trái/phải. Còn kiểm tra bản mới trên Safari iOS và Chrome Android bằng máy thật. |
+| **6. Đường trường hạng B** | Đã gỡ khỏi giao diện | Xem ghi chú chuyển đổi ngày 15/12/2026. |
+| **7. Tài khoản và vòng sát hạch hạng B** | Giữ tài khoản, bỏ vòng sát hạch | Xem ghi chú chuyển đổi ngày 15/12/2026. |
+| **8. DAT và nâng hạng** | Đã thay bằng Khám phá | Xem ghi chú chuyển đổi ngày 15/12/2026. |
+| **9. Thi trên điện thoại** | Chỉ giữ điều khiển lái tự do và Khám phá | Xem ghi chú chuyển đổi ngày 15/12/2026. |
 | **10. Đồng hồ, ánh sáng và thời tiết DAT** | Đã triển khai và kiểm tra trên Chrome | Đồng hồ ngày giờ ở góc trên phải, chuyển sáng–trưa–chiều–tối. Có nắng, mưa và tuyết mô phỏng. Giảm mật độ xe và người về đêm. |
 | **11. Ô tô lưu thông** | Có 9 nhóm ô tô đang lưu thông | Tái sử dụng sedan, hatchback, SUV và xe điện. Thêm MPV, bán tải, van, xe tải nhẹ và xe buýt với dáng khác nhau. Cùng tham gia giao thông DAT. |
 | **12. Xe máy lưu thông** | Có 4 nhóm xe máy đang lưu thông | Xe số, tay ga, côn tay và xe máy điện khác kiểu thân. Có người đội mũ ngồi lái và bánh quay theo tốc độ. |
 | **13. Xe đạp và nhân vật** | Có 4 nhóm xe đạp và hoạt ảnh nhân vật | Xe đạp phố, đường trường, địa hình và xe đạp điện. Chân bám theo bàn đạp khi xe chạy. Người đi bộ có khuôn mặt, trang phục, bước chân và đứng lại khi gặp vật cản. |
-| **14. Hồ sơ học B số sàn** | Đã triển khai và kiểm tra trên Supabase | Đạt kỳ sát hạch B số tự động và đủ 710 km DAT số tự động để đăng ký. Supabase lưu một hồ sơ theo tài khoản. Kết quả B số sàn đã đạt từ phiên bản trước được nhận diện. |
-| **15. Kỳ sát hạch B số sàn** | Đã triển khai và kiểm tra điều kiện mở | Khi hồ sơ đã mở và đủ 810 km DAT số sàn, làm lần lượt lý thuyết, sa hình và đường trường. Hai phần lái dùng xe số sàn. Tiến độ và phiếu kết quả mô phỏng lưu theo tài khoản. |
+| **14. Hồ sơ học B số sàn** | Đã gỡ khỏi giao diện | Xem ghi chú chuyển đổi ngày 15/12/2026. |
+| **15. Kỳ sát hạch B số sàn** | Đã gỡ khỏi giao diện | Xem ghi chú chuyển đổi ngày 15/12/2026. |
 | **16. Điều khiển chung và xi nhan khi rẽ** | Đã triển khai | Sa hình, đường trường và DAT dùng chung khung lái, điều khiển và phím tắt. Xe bắt đầu với máy tắt, phanh tay kéo, số P với xe tự động hoặc N với xe số sàn. Khi thi sa hình, thiếu xi nhan đúng hướng lúc vào ngã tư cần rẽ bị trừ 5 điểm. Đèn phanh sau sáng đỏ khi giữ phanh chân bằng Space, S hoặc nút Phanh. |
 | **17. Dựng lại khoang lái Xforce** | Đã triển khai và kiểm tra trên Chrome | Dựng khoang lái 3D theo sáu ảnh, có góc Ghế lái và góc Khoang lái riêng để xem cụm điều hòa, cần số và phanh tay. Sa hình, đường trường và DAT dùng chung mô hình. Nút trái/phải thay đổi góc bánh theo thời gian giữ. |
 | **18. Ngoại thất Xforce** | Đã triển khai và kiểm tra trên Chrome | Mẫu Xforce Ultimate màu đen ánh xám theo sáu ảnh. Dựng riêng thân SUV, hốc bánh, mâm hai tông, cụm đèn LED, lưới tản nhiệt và đuôi xe. Xi nhan hoạt động ở đầu xe, đuôi xe và gương. |

@@ -1,13 +1,20 @@
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {Box} from './yard.jsx';
+import {prices,money} from './game/career.js';
+import PlateEditor,{usePlate} from './plate-editor.jsx';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CarFront, Truck } from 'lucide-react';
 import { PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Cockpit, Exterior } from './vehicle-model.jsx';
-import { FLEET_GALLERY } from './vehicles.js';
+import { FLEET_GALLERY, SELECTABLE_VEHICLES } from './vehicles.js';
 import './fleet-gallery.css';
 
+const models=[...FLEET_GALLERY,...SELECTABLE_VEHICLES.filter(v=>!FLEET_GALLERY.some(m=>m.id===v.id))];
 const NOTES = {
+  manual:'Sedan số sàn · Dùng chân côn khi chuyển số.',
+  'truck-c1':'Xe tải số sàn · Sân tập hạng C1.',
   xforce: 'SUV · Đèn LED chữ T, hai màn hình ngang và cần số trượt P–R–N–D.',
   bmw: 'Sedan · Lưới tản nhiệt quả thận kép và hai màn hình nằm ngang.',
   glc: 'SUV · Lưới tản nhiệt một nan, màn hình dọc và cửa gió tròn.',
@@ -17,10 +24,11 @@ const NOTES = {
   volvo: 'Đầu kéo · Cabin cao, mặt ca-lăng có thanh chéo và sơ-mi rơ-moóc chở container 40 ft.',
 };
 const VIEWS = [
-  ['front', 'Chéo trước'], ['side', 'Ngang hông'], ['rear', 'Chéo sau'], ['cabin', 'Khoang lái'],
+  ['front', 'Chéo trước'], ['side', 'Ngang hông'], ['rear', 'Chéo sau'], ['plate','Cận biển số'], ['cabin', 'Khoang lái'],
 ];
 
-function GalleryScene({ vehicle, view, previewGear }) {
+export function GalleryScene({ capture, vehicle, view, previewGear, garage=false, door=false }) {
+  const plate=usePlate(vehicle.id);
   const frontWheels = useRef([]);
   const spinningWheels = useRef([]);
   const signals = useRef({});
@@ -33,6 +41,20 @@ function GalleryScene({ vehicle, view, previewGear }) {
   const size = useThree(state => state.size);
   const gl = useThree(state => state.gl);
   const scene = useThree(state => state.scene);
+  useLayoutEffect(()=>{
+    capture.current=()=>{
+      gl.render(scene,camera);
+      gl.domElement.toBlob(blob=>{
+        if(!blob)return;
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(blob);
+        link.download='xe-'+vehicle.id+'.png';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+      });
+    };
+    return ()=>{capture.current=null};
+  },[gl,scene,camera,vehicle,capture]);
   const invalidate = useThree(state => state.invalidate);
   const cabin = view === 'cabin';
   const front = view === 'front';
@@ -59,9 +81,15 @@ function GalleryScene({ vehicle, view, previewGear }) {
       camera.fov = size.width < size.height ? 72 : 64;
       camera.position.set(...cabinView.eye);
       camera.lookAt(...cabinView.target);
+    } else if(view==='plate'){
+      const y=commercial ? .82 : vehicle.id==='xforce' ? .508 : .44;
+      camera.fov=35;
+      camera.position.set(0,y+.16,body.rear+Math.max(1.35,1.9*size.height/size.width));
+      camera.lookAt(0,y+.06,body.rear);
     } else {
-      const vertical = commercial ? (vehicle.design === 'volvo' ? 1.6 : 1.3) : .68;
-      const distance = Math.max(5.0, length * .84) * Math.max(1, (1.55 * size.height) / size.width);
+      const truckPreview = garage && vehicle.licence==='C1';
+      const vertical = truckPreview ? 1.34 : commercial ? (vehicle.design === 'volvo' ? 1.6 : 1.3) : .68;
+      const distance = Math.max(truckPreview ? 6.8 : 5.0, length * .84) * Math.max(1, (1.55 * size.height) / size.width);
       camera.fov = 43;
       if (side) camera.position.set(distance * 1.12, vertical + .26, centre);
       else camera.position.set(distance * (front && !commercial ? .60 : .77),
@@ -70,8 +98,20 @@ function GalleryScene({ vehicle, view, previewGear }) {
     }
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, cabin, front, invalidate, side, size, vehicle]);
+  }, [camera, cabin, front, invalidate, side, size, vehicle, view, garage]);
 
+  useLayoutEffect(()=>{
+    if (garage || cabin || view==='plate') return;
+    const orbit=new OrbitControls(camera,gl.domElement);
+    orbit.target.set(0,vehicle.commercial ? 1.35 : .68,(vehicle.body.front+vehicle.body.rear)/2);
+    orbit.enablePan=false;
+    orbit.minDistance=2.5;
+    orbit.maxDistance=35;
+    orbit.maxPolarAngle=Math.PI*.495;
+    orbit.addEventListener('change',invalidate);
+    orbit.update();
+    return ()=>{orbit.removeEventListener('change',invalidate);orbit.dispose()};
+  },[camera,gl,vehicle,view,cabin,garage,invalidate,size]);
   return <>
     <color attach="background" args={[cabin ? '#778c99' : '#485860']} />
     <hemisphereLight args={['#e4f4ff', '#433a33', cabin ? 1.45 : .87]} />
@@ -83,30 +123,42 @@ function GalleryScene({ vehicle, view, previewGear }) {
         <planeGeometry args={[240, 240]} />
         <meshBasicMaterial color="#485860" />
       </mesh>
+      {door && <group position={[vehicle.body.halfWidth,.695,-vehicle.wheelbase+.35]} rotation-y={1.08}>
+        <Box position={[0,0,.52]} size={[.085,.67,1.04]} color={vehicle.paint}/>
+        <Box position={[0,.55,.52]} size={[.048,.46,1.02]} color="#304555"/>
+        <Box position={[0,.79,.52]} size={[.065,.045,1.04]} color={vehicle.paint}/>
+        <Box position={[0,.55,1.02]} size={[.07,.46,.055]} color={vehicle.paint}/>
+        <Box position={[.055,.22,.85]} size={[.045,.055,.2]} color="#ccc"/>
+      </group>}
       <Exterior key={vehicle.id} vehicle={vehicle} frontWheels={frontWheels}
-        spinningWheels={spinningWheels} signals={signals} decal="" />
+        spinningWheels={spinningWheels} signals={signals} plate={plate} decal="" />
     </>}
   </>;
 }
 
-export default function FleetGallery() {
-  const [vehicle, setVehicle] = useState(FLEET_GALLERY[0]);
+export default function FleetGallery({model,embedded=false}) {
+  const capture=useRef(null);
+  const [vehicle, setVehicle] = useState(()=>models.find(v=>v.id===model)??FLEET_GALLERY[0]);
   const [view, setView] = useState('front');
-  const [previewGear, setPreviewGear] = useState('P');
-  const gears = vehicle.design === 'isuzu' ? ['1', '2', '3', '4', '5', 'N', 'R']
+  const [previewGear, setPreviewGear] = useState(vehicle.commercial || vehicle.transmission==='manual' ? 'N' : 'P');
+  const gears = vehicle.design === 'isuzu' || vehicle.transmission==='manual' ? ['1', '2', '3', '4', '5', 'N', 'R']
     : vehicle.design === 'volvo' ? ['R', 'N', 'D', 'M'] : ['P', 'R', 'N', 'D'];
+  const trial=vehicle.id;
+  const [door,setDoor]=useState(false);
+  const [paint,setPaint]=useState('');
+  const preview=React.useMemo(()=>paint ? {...vehicle,paint} : vehicle,[vehicle,paint]);
   const labels = VIEWS.find(([id]) => id === view)?.[1];
   return <main className="shell fleet-shell">
     <header className="fleet-heading">
-      <h1>Xem xe 3D<span>.</span></h1>
-      <p>Chọn xe để xem ngoại thất và khoang lái.</p>
+      <h1>Showroom<span>.</span></h1>
+      <p>Kéo để xoay xe, cuộn để thu phóng. Màu xem thử chỉ áp dụng tại Showroom.</p>
     </header>
     <div className="fleet-layout">
       <div className="fleet-list" role="group" aria-label="Chọn mẫu xe">
-        {FLEET_GALLERY.map(model => {
+        {models.map(model => {
           const Icon = model.commercial ? Truck : CarFront;
           return <button key={model.id} type="button" aria-pressed={vehicle.id === model.id} data-model={model.id}
-            onClick={() => { setVehicle(model); setPreviewGear(model.commercial ? 'N' : 'P'); }}><Icon size={21} aria-hidden="true" /><span>{model.label}</span></button>;
+            onClick={() => { setDoor(false);setPaint('');setVehicle(model); setPreviewGear(model.commercial || model.transmission==='manual' ? 'N' : 'P'); }}><Icon size={21} aria-hidden="true" /><span>{model.label}</span></button>;
         })}
       </div>
       <section className="fleet-stage" aria-label={vehicle.label}>
@@ -115,12 +167,24 @@ export default function FleetGallery() {
           <div className="fleet-views" role="group" aria-label="Góc xem">
             {VIEWS.map(([id, label]) => <button key={id} type="button" data-view={id} aria-pressed={view === id}
               onClick={() => setView(id)}>{label}</button>)}
+            <button type="button" onClick={()=>capture.current?.()}>Tải ảnh PNG</button>
           </div>
         </div>
+        <div className="hub-links showroom-links">
+          <span>{(vehicle.body.rear-vehicle.body.front).toFixed(2)} m · {(vehicle.body.halfWidth*2).toFixed(2)} m</span>
+          {Object.hasOwn(prices,trial) && <span>{prices[trial]?money(prices[trial]):'Xe khởi đầu'}</span>}
+          {!vehicle.commercial && vehicle.licence!=='C1' && <button className="button button-light" onClick={()=>{setView('side');setDoor(!door)}}>{door?'Đóng cửa':'Mở cửa'}</button>}
+          <label>Thử màu <input type="color" value={paint||vehicle.paint} onChange={e=>setPaint(e.target.value)}/></label>
+          {paint && <button className="button button-light" onClick={()=>setPaint('')}>Màu gốc</button>}
+          {!embedded && vehicle.design==='volvo' && <a href="#kham-pha/volvo-fh-container">Thử trong Khám phá</a>}
+          {!embedded && !vehicle.commercial && <a href={'#lai-tu-do/'+trial}>Lái thử trên sân</a>}
+          {!embedded && <a href="#gara">Gara và mua xe</a>}
+        </div>
+        <PlateEditor id={vehicle.id}/>
         <div className="fleet-canvas" role="img" aria-label={`${vehicle.label} · ${labels}`}>
           <Canvas dpr={[1, 1.5]} frameloop={view === 'cabin' ? 'always' : 'demand'} camera={{ near: .035, far: 255 }}
             fallback={<p className="render-fallback">Cần WebGL 2 để xem mô hình xe.</p>}>
-            <GalleryScene vehicle={vehicle} view={view} previewGear={previewGear} />
+            <GalleryScene door={door} capture={capture} vehicle={preview} view={view} previewGear={previewGear} />
           </Canvas>
         </div>
         {view === 'cabin' && <div className="fleet-views fleet-preview-gears" role="group" aria-label="Thử chuyển số">
