@@ -10,11 +10,12 @@ export function DatMiniMap({ route, x, z, yaw, onOpen }) {
   const ref = useRef(null);
   const roads = useMemo(() => {
     const { left, right, top, bottom } = route.bounds;
+    const scale = Math.min(MAP_SCALE, 2048 / Math.max(right - left, bottom - top));
     const layer = document.createElement('canvas');
-    layer.width = Math.ceil((right - left) * MAP_SCALE);
-    layer.height = Math.ceil((bottom - top) * MAP_SCALE);
+    layer.width = Math.ceil((right - left) * scale);
+    layer.height = Math.ceil((bottom - top) * scale);
     const ctx = layer.getContext('2d');
-    ctx.setTransform(MAP_SCALE, 0, 0, MAP_SCALE, -left * MAP_SCALE, -top * MAP_SCALE);
+    ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     function trace(road, color, width) {
@@ -32,14 +33,16 @@ export function DatMiniMap({ route, x, z, yaw, onOpen }) {
       ctx.fillStyle = '#e7bc55';
       ctx.fillRect(left, top, right - left, bottom - top);
     }
-    return layer;
+    return { layer, scale };
   }, [route]);
   useEffect(() => {
     const ctx = ref.current.getContext('2d');
     const { left, top } = route.bounds;
     const anchorX = MAP_WIDTH / 2, anchorY = MAP_HEIGHT / 2;
     ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
-    ctx.drawImage(roads, anchorX - (x - left) * MAP_SCALE, anchorY - (z - top) * MAP_SCALE);
+    const factor = MAP_SCALE / roads.scale;
+    ctx.drawImage(roads.layer, anchorX - (x - left) * MAP_SCALE, anchorY - (z - top) * MAP_SCALE,
+      roads.layer.width * factor, roads.layer.height * factor);
     ctx.save();
     ctx.translate(anchorX, anchorY);
     ctx.rotate(-yaw);

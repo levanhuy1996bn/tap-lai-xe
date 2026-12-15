@@ -1,11 +1,13 @@
+import { mountainRelief, mountainWeight, passHeight } from './dat-landscape.js';
 import { advance, blockingFootprintContact, carFootprint, moveTowards, newSession, overlapsFootprint, rectangleFootprint, worldPoint } from './driving.js';
 import { locationOnPath, path, pathPoint } from './exam-layout.js';
 import { isManual } from './manual-driving.js';
-import { coldStart, START_PROMPT } from './drive-controls.js';
+import { START_PROMPT } from './drive-controls.js';
 import { datPoint, datRandom } from './dat-geometry.js';
 import { BUI_XA_LANES, projectBuiXa } from './dat-bui-xa.js';
+import { DAT_REGIONS, frontierName, WORLD_STEP, frontierBiome, frontierCenter, frontierRoads, worldLinks } from './dat-frontier.js';
 import { roadLabDistricts } from './dat-road-lab.js';
-import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVertices, regionalRingRoads, ruralLoopRoads } from './world-road-generator.js';
+import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVertices, mountainPass, regionalRingRoads, ruralLoopRoads } from './world-road-generator.js';
 import { datBranchRails, datJunctions, datKerbs, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
@@ -237,7 +239,6 @@ function routeSigns(route) {
     ...route.junctions.map(junction => [junction.at - 31, '', 'W.209']),
     ...sectors.flatMap(({ at, route: section }) => [
       [at + 24, String(route.delivery ? 40 : datMainSpeedLimit(route, at + 24)), 'speed'],
-      ...(section.roughAt === null ? [] : [[at + section.roughAt - 25, '', 'W.221a']]),
       ...(section.highwayAt === undefined ? [] : [[at + section.highwayAt + 39, String(datMainSpeedLimit(route, at + section.highwayAt + 39)), 'speed']]),
       ...(section.destinationAt === undefined ? [] : [[at + section.destinationAt + 15, '50', 'speed']]),
       ...(section.id === 'bui-xa' && section.wideRoad ? [[at + 211, '80', 'speed']] : []),
@@ -350,6 +351,12 @@ function defineRoute(spec, seed) {
     const varied = ends.map(([along, across], i) => i === 0 || kind !== 'trail'
       ? [along, across] : [along + jitter(3), across + jitter(5)]);
     const branch = path('dat-branch', null, [[at, 0], ...varied, ...(rejoins ? [[rejoins, 0]] : [])].map(([along, across]) => {
+      // Use world-space offsets on switchbacks so broad branches do not fold
+      // across the inside radius of the next bend.
+      if (spec.biome === 'highlands') {
+        const point = datPoint(main, along);
+        return [point.x, point.z + across];
+      }
       const point = datPoint(main, along, across);
       return [point.x, point.z];
     }), { radius: 8 });
@@ -371,6 +378,7 @@ function defineRoute(spec, seed) {
       for (let index = 1; index < streets.length; index++) {
         const first = streets[index - 1], second = streets[index];
         const a = first.points.at(-1), b = second.points.at(-1);
+        if (Math.hypot(a.x - b.x, a.z - b.z) < .01) continue;
         const loop = path('dat-branch', null, [[a.x, a.z], [b.x, b.z]]);
         sideRoads.push({ ...loop, at: first.at, kind: 'connector', width: first.width });
       }
@@ -395,7 +403,10 @@ function defineRoute(spec, seed) {
       at: street.at, rejoins: c.at, kind: 'connector', width: street.width });
   }
   const finishAt = main.length - END_BUFFER;
+  const pass = spec.scenery === 'highlands' && spec.wideRoad && spec.biome !== 'desert';
+  const span = main.points.at(-1).x;
   function elevation(at) {
+    if (pass) return passHeight(pathPoint(main, at).x, span);
     return grades.reduce((height, [start, end, peak]) => {
       const fraction = Math.max(0, Math.min(1, (at - start) / (end - start)));
       return height + peak * Math.sin(Math.PI * fraction) ** 2;
@@ -424,15 +435,15 @@ function defineRoute(spec, seed) {
     }
     return poles;
   });
-  const roughAt = highlands ? main.length * .39 : null;
+
   const leveeAt = plains && !placeNames ? main.length * .442 : null;
   const envelope = (at, center, radius) => center === null ? 0 : Math.max(0, 1 - ((at - center) / radius) ** 2) ** 2;
   const baseHeightAt = (x, z) => elevation(locationOnPath(main, { x, z }).at);
   const heightAt = (x, z) => {
+    if (pass) return passHeight(x, span);
     const { at, distance } = locationOnPath(main, { x, z });
     const taper = Math.max(0, 1 - Math.max(0, distance - spec.width - .9) / 7);
-    return elevation(at) + taper * (1.28 * envelope(at, leveeAt, 25)
-      + .19 * envelope(at, roughAt, 23) * Math.sin((at - roughAt) * 1.3));
+    return elevation(at) + taper * 1.28 * envelope(at, leveeAt, 25);
   };
   const terrainAt = (x, z) => {
     const ground = heightAt(x, z);
@@ -461,13 +472,22 @@ function defineRoute(spec, seed) {
   };
   const ridges = spec.scenery === 'highlands' ? placeRidges(main, sideRoads, spec.width, jitter) : [];
   const route = { ...options, id, main, sideRoads, ridges, startAt: START, finishAt, metres: Math.round(metres), bounds,
-    heightAt, baseHeightAt, terrainAt, bridges, village, roughAt, leveeAt, checkpoints, destinationAt, highwayEnd: destinationAt,
+    heightAt, baseHeightAt, terrainAt, bridges, village, leveeAt, checkpoints, destinationAt, highwayEnd: destinationAt,
     townCrossings, townSections, placeNames, villageSidewalks, powerPoles };
   route.fields = fieldPlots(route, jitter).filter(field => bridges.every(bridge => {
     const along = (field.x - bridge.x) * Math.cos(bridge.angle) + (field.z - bridge.z) * Math.sin(bridge.angle);
     return Math.abs(along) > 12 + field.length / 2;
   }));
-  return decorateRoute(route, sceneryObjects(route, jitter), random, seed);
+  let scenery = sceneryObjects(route, jitter);
+  if (route.biome === 'desert') {
+    route.ridges = ridges.map(ridge => ({ ...ridge, desert: true }));
+    scenery = scenery.filter(item => item.kind !== 'terrace' && (item.kind !== 'tree' || item.seed % 3 === 0))
+      .map(item => item.kind === 'tree' ? { ...item, cactus: true, label: 'xương rồng' } : item);
+  } else if (route.biome === 'steppe') {
+    route.fields = [];
+    scenery = scenery.filter(item => item.kind !== 'tree' || item.seed % 4 === 0);
+  }
+  return decorateRoute(route, scenery, random, seed);
 }
 
 const DAT_SPECS = [
@@ -530,9 +550,16 @@ function connectRoutes(routes, seed, exploration = null) {
   }
   const finishAt = main.length - END_BUFFER;
   const sectorAt = at => sectors.findLast(sector => at >= sector.at) ?? sectors[0];
+  const reliefAt = exploration ? (x, z) => mountainWeight(seed, exploration.regions, x, z) : null;
   const sampleSector = name => (x, z) => {
+    const weight = reliefAt && name !== 'baseHeightAt' ? reliefAt(x, z) : 0;
+    const relief = weight ? weight * mountainRelief(x, z) : 0;
+    const outside = exploration ? Math.max(0, -400 - x, -400 - z, z - 1060) : 0;
+    const rolling = 2 * Math.sin(x / 125) * Math.cos(z / 136);
+    if (outside >= 110) return rolling + relief;
     const sector = sectors.findLast(item => x >= item.x) ?? sectors[0];
-    return sector.route[name](x - sector.x, z - sector.z);
+    const base = sector.route[name](x - sector.x, z - sector.z);
+    return base + (rolling - base) * (outside / 110) + relief;
   };
   const heightAt = sampleSector('heightAt');
   const terrainAt = sampleSector('terrainAt');
@@ -551,7 +578,8 @@ function connectRoutes(routes, seed, exploration = null) {
     bottom: Math.max(...sectors.map(sector => sector.z + sector.route.bounds.bottom)) };
   const ring = exploration ? regionalRingRoads(main, sectors, seed, exploration.firstSector) : [];
   const labRoads = exploration ? roadLabDistricts(sectors, ring, seed, exploration.firstSector) : [];
-  const outerRoads = [...ring, ...labRoads];
+  const links = exploration ? worldLinks(sectors, ring, seed, exploration.firstSector) : [];
+  const outerRoads = [...ring, ...labRoads, ...links];
   if (outerRoads.length) {
     sideRoads.push(...outerRoads);
     for (const road of outerRoads) {
@@ -565,13 +593,14 @@ function connectRoutes(routes, seed, exploration = null) {
   }
   const route = {
     id: 'lien-tuyen', title: 'Liên tuyến DAT', detail: 'Phố trung tâm → Cao nguyên → Đồng bằng → Phố ven sông.',
-    main, sideRoads, sectors, sectorAt, heightAt, terrainAt, checkpoints, townCrossings, townSections, villageSidewalks,
+    main, sideRoads, sectors, sectorAt, heightAt, terrainAt, reliefAt, checkpoints, townCrossings, townSections, villageSidewalks,
     ridges: ridges.filter(ridge => outerRoads.every(road =>
       locationOnPath(road, ridge).distance > Math.max(ridge.radiusX, ridge.radiusZ) + road.width + 3)),
     startAt: START, finishAt, metres: Math.round(metres),
     bounds,
     ...(exploration && { id: 'kham-pha', title: 'Khám phá liên vùng',
-      detail: 'Lái qua phố, cao nguyên và đồng bằng. Các khu mới nối tiếp theo đường bạn chạy.', exploration: true, firstSector: exploration.firstSector, seed }),
+      detail: exploration.regions ? exploration.regions.map(frontierName).join(' · ') : 'Lái qua phố, cao nguyên và đồng bằng. Các khu mới nối tiếp theo đường bạn chạy.',
+      regions: exploration.regions, exploration: true, firstSector: exploration.firstSector, seed }),
   };
   const objects = sectors.flatMap(({ route: sector, x, z, next }) => sector.sceneryObjects.filter(object =>
     !next || object.kind !== 'rail' || object.at < sector.main.length - 27).map(object => ({
@@ -582,7 +611,7 @@ function connectRoutes(routes, seed, exploration = null) {
   const roadsideRoads = [...ring.filter(road => road.rejoins !== undefined), ...labRoads];
   for (const road of roadsideRoads) {
     const section = sectorAt(road.at).route;
-    if (section.scenery === 'highlands') continue;
+    if (section.scenery === 'highlands' || section.biome === 'steppe') continue;
     const random = datRandom(`dat-ring-houses:${seed}:${road.points[0].x.toFixed(1)}:${road.points[0].z.toFixed(1)}`);
     const city = section.scenery === 'city';
     for (let at = 24; at < road.length - 18; at += city ? 26 : 43) {
@@ -597,6 +626,7 @@ function connectRoutes(routes, seed, exploration = null) {
       }
     }
   }
+  if (links.length) objects.push(...frontierScenery(links, seed, datPavementIndex(route, datRoadWidth), route.regions));
   return decorateRoute(route, objects, datRandom(`dat-v1:${seed ?? 'template'}:junctions`), seed);
 }
 
@@ -640,11 +670,20 @@ export function createDeliveryRoute() {
 const EXPLORATION_SECTORS = 6;
 const EXPLORATION_STRIDE = 4;
 const EXPLORATION_LOOKAHEAD = 220;
-function explorationSector(seed, index) {
+function explorationSector(seed, index, regions) {
   const random = datRandom(`dat-explore-v3:${seed}:${index}`);
-  const template = explorationRegion(seed, index);
-  const spec = DAT_SPECS[template];
-  const vertices = explorationVertices(random, spec.scenery);
+  const selected = regions?.[index % regions.length];
+  const template = selected ? { city: 0, highlands: 1, desert: 1, plains: 2, steppe: 2 }[selected]
+    : explorationRegion(seed, index);
+  // Keep the seeded road profile stable across upgrades and vary its landscape.
+  const base = DAT_SPECS[template];
+  const dry = Math.floor(index / 3) % 2 === 1;
+  const biome = selected ?? (dry && template === 1 ? 'desert' : dry && template === 2 ? 'steppe' : base.scenery);
+  const title = selected ? frontierName(selected) : biome === 'desert' ? 'Sa mạc đá đỏ' : biome === 'steppe' ? 'Thảo nguyên' : base.title;
+  const spec = { ...base, biome, title };
+  const original = explorationVertices(random, spec.scenery);
+  const vertices = biome === 'highlands'
+    ? mountainPass(original.at(-1)[0], datRandom(`pass:${seed}:${index}`)) : original;
   const radius = 19 + random() * 16;
   const length = path('dat', null, vertices, { radius }).length;
   const stationScale = length / DAT_ROUTES[template].main.length;
@@ -655,32 +694,123 @@ function explorationSector(seed, index) {
   }, `${seed}:${index}`);
 }
 
-export function generateDatExploration(seed) {
-  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, index) => explorationSector(seed, index));
-  return connectRoutes(sectors, seed, { firstSector: 0 });
+export function generateDatExploration(seed, selection = []) {
+  const valid = [...new Set(selection.filter(id => DAT_REGIONS.includes(id)))];
+  const regions = valid.length ? valid : undefined;
+  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, index) => explorationSector(seed, index, regions));
+  return connectRoutes(sectors, seed, { firstSector: 0, regions });
 }
 
-function streamExploration(run) {
-  const { route, car } = run;
-  const forward = car.x >= route.main.points.at(-1).x - EXPLORATION_LOOKAHEAD;
-  const backward = route.firstSector > 0 && car.x <= route.main.points[0].x + EXPLORATION_LOOKAHEAD;
-  if (!forward && !backward) return;
+// Keep speculative geometry out of checkpoints and release it with the run.
+const pendingWindows = new WeakMap();
 
-  const firstSector = Math.max(0, route.firstSector + (forward ? EXPLORATION_STRIDE : -EXPLORATION_STRIDE));
-  const oldSharedIndex = forward ? EXPLORATION_STRIDE : 0;
-  const shared = route.sectors[oldSharedIndex];
-  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, index) => {
+function windowDirection(run, distance) {
+  const { route, car } = run;
+  if (car.x >= route.main.points.at(-1).x - distance) return 1;
+  if (route.firstSector > 0 && car.x <= route.main.points[0].x + distance) return -1;
+  return 0;
+}
+
+function nextWindow(run, direction) {
+  const { route } = run;
+  const cached = pendingWindows.get(run);
+  if (cached?.source === route.sectors && cached.direction === direction) return cached;
+  const firstSector = Math.max(0, route.firstSector + direction * EXPLORATION_STRIDE);
+  const oldIndex = Math.max(0, firstSector - route.firstSector);
+  const shared = route.sectors[oldIndex];
+  const sharedIndex = route.firstSector + oldIndex - firstSector;
+  const sectors = Array.from({ length: EXPLORATION_SECTORS }, (_, i) =>
+    route.sectors[firstSector + i - route.firstSector]?.route);
+  const pending = { source: route.sectors, direction, sectors, firstSector, shared, sharedIndex };
+  pendingWindows.set(run, pending);
+  return pending;
+}
+
+function buildWindowStep(run, pending) {
+  const { sectors, firstSector, shared, sharedIndex, direction } = pending;
+  const index = direction > 0 ? sectors.indexOf(undefined) : sectors.lastIndexOf(undefined);
+  if (index >= 0) {
     const absolute = firstSector + index;
-    return route.sectors[absolute - route.firstSector]?.route ?? run.sectorFactory?.(absolute) ?? explorationSector(route.seed, absolute);
-  });
-  const sharedIndex = route.firstSector + oldSharedIndex - firstSector;
+    sectors[index] = run.sectorFactory?.(absolute) ?? explorationSector(run.route.seed, absolute, run.route.regions);
+    return;
+  }
   const origin = { x: shared.x, z: shared.z };
   for (const sector of sectors.slice(0, sharedIndex)) {
     const end = sector.main.points.at(-1);
     origin.x -= end.x;
     origin.z -= end.z;
   }
-  const next = connectRoutes(sectors, route.seed, { firstSector, origin });
+  pending.next = connectRoutes(sectors, run.route.seed, { firstSector, origin, regions: run.route.regions });
+}
+
+export function prepareDatAhead(run) {
+  const { route } = run;
+  if (run.completed || !(route.exploration || route.continuous) || !route.sectors) return;
+  const direction = windowDirection(run, 650);
+  if (!direction) {
+    pendingWindows.delete(run);
+    return;
+  }
+  const pending = nextWindow(run, direction);
+  if (!pending.next) buildWindowStep(run, pending);
+}
+
+function frontierScenery(roads, seed, pavement, regions) {
+  const objects = [];
+  for (const road of roads) {
+    const random = datRandom(seed + '/lots/' + road.worldId);
+    for (let at = 26; at < road.length - 22; at += 26) {
+      const point = datPoint(road, at, (random() < .5 ? -1 : 1) * (12 + random() * 6));
+      const biome = frontierBiome(seed, point.x, point.z, regions);
+      if (!biome || pavement(point, { margin: 6 })) continue;
+      const city = biome === 'city';
+      if (city || (biome === 'plains' && random() < .55)) {
+        objects.push(solid('building', 'nhà', point, DAT_BUILDING_WIDTH, DAT_BUILDING_DEPTH,
+          { city, height: city ? 6 + random() * 13 : 3.5, index: Math.floor(random() * 24) }));
+      } else if (biome !== 'steppe' || random() < .25) {
+        const cactus = biome === 'desert';
+        objects.push(solid('tree', cactus ? 'xương rồng' : 'thân cây', point, .4, .4,
+          { cactus, scale: .8 + random() * .6, seed: Math.floor(random() * 500) }));
+      }
+    }
+  }
+  return objects;
+}
+
+// Keep rated checkpoints and traffic on the original spine. Only the nearby
+// exterior grid moves, and it is always derived from the unmodified corridor.
+function streamFrontier(run) {
+  const { car, route } = run;
+  const center = frontierCenter(car, route.frontier);
+  if (center === (route.frontier ?? null)) return;
+  const core = route.corridor ?? route;
+  if (!center) {
+    run.route = { ...core, exploration: route.exploration };
+  } else {
+    const extra = frontierRoads(core.seed, center, core.sideRoads);
+    const x = center.i * WORLD_STEP, z = center.j * WORLD_STEP;
+    const bounds = { left: x - 780, right: x + 780, top: z - 780, bottom: z + 780 };
+    const sideRoads = [...core.sideRoads, ...extra];
+    const local = { ...core, exploration: route.exploration, corridor: core, frontier: center, bounds, sideRoads };
+    local.pavement = datPavementIndex(local, datRoadWidth);
+    local.objects = [...core.objects, ...frontierScenery(extra, core.seed, local.pavement, core.regions)];
+    const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
+      && !local.pavement(rail, { margin: .14 }));
+    local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
+    run.route = local;
+  }
+  car.examBounds = run.route.bounds;
+}
+
+function streamExploration(run) {
+  const { route, car } = run;
+  const direction = windowDirection(run, EXPLORATION_LOOKAHEAD);
+  if (!direction) return;
+  const pending = nextWindow(run, direction);
+  // Teleports and background tabs can reach the boundary before idle work runs.
+  while (!pending.next) buildWindowStep(run, pending);
+  pendingWindows.delete(run);
+  const { next, sharedIndex, shared } = pending;
   const shift = next.sectors[sharedIndex].at - shared.at;
   const at = locationOnPath(next.main, car).at;
   const quiet = quietDatTraffic(datHour(car));
@@ -764,8 +894,9 @@ export function restoreDatPosition(run, saved) {
     Array.from({ length: EXPLORATION_SECTORS }, (_, index) => run.sectorFactory(saved.firstSector + index)),
     run.id, { firstSector: saved.firstSector, origin: { x: saved.originX, z: saved.originZ } },
   );
-  const { left, right, top, bottom } = world.bounds;
-  if (saved.x < left || saved.x > right || saved.z < top || saved.z > bottom) return;
+  const { left, right } = world.bounds;
+  if (saved.x > right || (saved.firstSector > 0 && saved.x < left)
+    || !Number.isSafeInteger(Math.floor(saved.z)) || !Number.isSafeInteger(Math.floor(saved.x))) return;
 
   const shift = saved.startAt - route.startAt;
   run.route = { ...world, title: route.title, detail: route.detail, continuous: true,
@@ -782,6 +913,7 @@ export function restoreDatPosition(run, saved) {
   car.course.heightAt = world.heightAt;
   car.datTraffic = newDatTraffic(run.route, run.progress, quietDatTraffic(datHour(car)));
   car.datWalkers = datWalkers(world);
+  streamFrontier(run);
 }
 
 export function continueDatAfterCredit(run) {
@@ -810,7 +942,6 @@ export function newDatRun(route, vehicle, saved) {
     id: 'chay-dat', title: route.title, lines: [], heightAt: route.heightAt,
     start: { ...start, yaw: -start.angle - Math.PI / 2 },
   }, route.bounds, vehicle);
-  coldStart(car);
   car.datClock = saved?.seconds ?? 0;
   car.datStartedAt = saved?.started_at ? Date.parse(saved.started_at) : Date.now();
   car.datTraffic = newDatTraffic(route, progress, quietDatTraffic(datHour(car)));
@@ -821,9 +952,25 @@ export function newDatRun(route, vehicle, saved) {
     ...(route.delivery && { delivery: { phase: 'drive', reversedIn: false, line: false, contact: false } }) };
 }
 
+// Reuse candidates across physics ticks. Leave a full cell of slack for
+// motion inside the cell, including contact with the trailer and slide tests.
+const nearbyRails = new WeakMap();
+function railsByCar(rails, car) {
+  if (!rails?.length) return [];
+  const x = Math.floor(car.x / 48), z = Math.floor(car.z / 48);
+  const cached = nearbyRails.get(rails);
+  if (cached && cached.x === x && cached.z === z) return cached.items;
+  const items = rails.filter(p => Math.abs(p.x - (x * 48 + 24)) < 72 && Math.abs(p.z - (z * 48 + 24)) < 72);
+  nearbyRails.set(rails, { x, z, items });
+  return items;
+}
+
 export function advanceDat(run, input, dt) {
   if (run.completed) return;
-  if ((run.route.exploration || run.route.continuous) && run.route.sectors) streamExploration(run);
+  if ((run.route.exploration || run.route.continuous) && run.route.sectors) {
+    streamExploration(run);
+    streamFrontier(run);
+  }
   const { route, car } = run;
   car.datClock += dt;
   if (run.trafficNotice && car.datClock >= run.trafficNotice.until) {
@@ -894,7 +1041,8 @@ export function advanceDat(run, input, dt) {
     const blocking = other => other && blockingFootprintContact(previousFootprint, footprint, other);
     const blocksObject = object => Math.abs(object.x - car.x) <= reach
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
-    const obstacle = route.objects.find(blocksObject) ?? route.branchRails?.find(blocksObject);
+    const rails = railsByCar(route.branchRails, car);
+    const obstacle = route.objects.find(blocksObject) ?? rails.find(blocksObject);
     let traffic;
     let normal;
     for (const bot of car.datTraffic) {
@@ -922,7 +1070,8 @@ export function advanceDat(run, input, dt) {
         const candidate = carFootprint({ ...slide, vehicle: car.vehicle });
         const blocksSlide = other => other && blockingFootprintContact(previousFootprint, candidate, other);
         if (car.datTraffic.some(bot => blocksSlide(bot.footprint) || blocksSlide(bot.crash?.riderFootprint))
-          || [...route.objects, ...(route.branchRails ?? [])].some(object => blocksSlide(object.footprint))
+          || route.objects.some(object => blocksSlide(object.footprint))
+          || rails.some(object => blocksSlide(object.footprint))
           || [...car.datWalkers.values()].some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
             && blocksSlide(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48)))) slide = null;
       }

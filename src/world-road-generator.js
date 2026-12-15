@@ -27,6 +27,22 @@ export function explorationVertices(random, region) {
   return [...points, [end - 60, 0], [end, 0]];
 }
 
+// Alternate broad bends between straight seam approaches. Keep the original
+// span so that changing the pass does not move downstream district origins.
+export function mountainPass(span, random) {
+  const side = random() < .5 ? -1 : 1;
+  const bends = [0, 1, -1, 1, -1, 0].map(sign => sign * side * (46 + random() * 16));
+  const points = [[0, 0]];
+  for (let i = 0; i < 5; i++) {
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      const z = bends[i] + (bends[i + 1] - bends[i]) * (.5 - .5 * Math.cos(Math.PI * t));
+      points.push([38 + (span - 76) * (i + t) / 5, z]);
+    }
+  }
+  return [...points, [span - 38, 0], [span, 0]];
+}
+
 export function explorationBranches(random, region, length) {
   const branches = [];
   if (region === 'city') {

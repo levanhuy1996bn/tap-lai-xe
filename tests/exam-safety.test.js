@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceExam, advanceExamClock, newExam, startExam } from '../src/driving-exam.js';
-import { C1_CURVE_ROADS, C1_PROFILE, C1_WHEEL_ROADS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CURBS, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD,
+import { INTERSECTION_CENTER, INTERSECTION_HALF_WIDTH, RAIL_AXIS, RAIL_HALF_WIDTH, EDGE_INSET, C1_CURVE_ROADS, C1_PROFILE, C1_WHEEL_ROADS, EXAM_BOUNDS, EXAM_ROUTE, INTERSECTION_CURBS, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD,
   examProfile, examRoadHeight, intersectionCrosswalk, intersectionStopDistance, intersectionStopPoint, locationOnPath, offsetRoadVertex, pathPoint, roadHalfWidthAt,
-  pedestrianCrossing, pointDistance, toLocal, toWorld } from '../src/exam-layout.js';
+  pedestrianCrossing, pointDistance, toWorld } from '../src/exam-layout.js';
 import { automaticGear, TIRES, newSession, shift, worldPoint } from '../src/driving.js';
 import { newExamTraffic, trafficSnapshot } from '../src/exam-traffic.js';
 import { VEHICLES } from '../src/vehicles.js';
 import { assessStop, newStopAssessment } from '../src/stop-assessment.js';
-import { advanceFreeDrive, hillExitEdge, isOnKerb, ROAD_KERBS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING, yardObstacle } from '../src/yard-obstacles.js';
+import { TRAFFIC_POSTS, advanceFreeDrive, hillExitEdge, isOnKerb, isOnEdgeLine, ROAD_KERBS, TRAINING_OFFICE, YARD_LIGHTS, YARD_PLANTING, yardObstacle } from '../src/yard-obstacles.js';
 import { INTERSECTION_MANDATORY_SIGNS, isInWheelTrackJunction, PARKING_SIGNS,
-  WHEEL_TRACK_APPROACH, WHEEL_TRACK_FILLET_EDGES } from '../src/yard-markings.js';
+  RAIL_DIVIDER, SPEED_APPROACH, SPEED_DIVIDER, WHEEL_TRACK_APPROACH, WHEEL_TRACK_FILLET_EDGES } from '../src/yard-markings.js';
 
 const dt = 1 / 120;
 
@@ -23,7 +23,7 @@ function examAt(routeIndex = 0, vehicle) {
   return exam;
 }
 
-test('both S courses have two broad bends and full-width straight mouths', () => {
+test('both S courses keep the full approach width through both bends', () => {
   const profiles = [
     [examProfile(), VEHICLES[0]],
     [C1_PROFILE, VEHICLES.find(vehicle => vehicle.id === 'truck-c1')],
@@ -31,10 +31,15 @@ test('both S courses have two broad bends and full-width straight mouths', () =>
   for (const [profile, vehicle] of profiles) {
     const stage = profile.route.find(part => part.kind === 'curves');
     const width = roadHalfWidthAt(stage, stage.length / 2, profile.scale);
-    assert.ok(width >= 3.3 * vehicle.body.halfWidth);
-    assert.ok(width >= .83 * ROAD_HALF_WIDTH * profile.scale);
-    assert.equal(roadHalfWidthAt(stage, 0, profile.scale), ROAD_HALF_WIDTH * profile.scale);
-    assert.equal(roadHalfWidthAt(stage, stage.length, profile.scale), ROAD_HALF_WIDTH * profile.scale);
+    assert.equal(profile.scale, 1);
+    assert.ok(Math.abs(width - EDGE_INSET) >= 2.2 * vehicle.body.halfWidth);
+    const pavement = profile.route.find(s => s.kind === 'corners').pavement;
+    assert.equal(roadHalfWidthAt(pavement, pavement.points[2].at), ROAD_HALF_WIDTH);
+    const track = profile.route.find(s => s.course?.finish).course.zone;
+    assert.ok(Math.abs(track.right - track.left - (vehicle.body.rear - vehicle.body.front)) < 1e-6);
+    for (const { at } of stage.points) {
+      assert.equal(roadHalfWidthAt(stage, at, profile.scale), ROAD_HALF_WIDTH * profile.scale);
+    }
     assert.ok(stage.length / profile.scale < 45);
     assert.equal(pathPoint(stage, 3.4 * profile.scale).angle, Math.PI / 2);
     assert.equal(pathPoint(stage, stage.length - 3.4 * profile.scale).angle, Math.PI / 2);
@@ -55,6 +60,44 @@ test('both S courses have two broad bends and full-width straight mouths', () =>
   }
 });
 
+test('speed approach divider is centered before C1 and joins the yellow speed line', () => {
+  const end = SPEED_APPROACH.points.at(-1);
+  const straight = SPEED_DIVIDER.points.slice(-2);
+  assert.equal(straight[0].z, straight[1].z);
+  assert.ok(straight[0].x > C1_CURVE_ROADS[0].points[0].x);
+  for (const x of [55, 62, 70, 76]) {
+    for (const side of [-1, 1]) {
+      assert.ok(isOnKerb({ x, z: straight[0].z + side * (ROAD_HALF_WIDTH + 1.8 + .21) }));
+    }
+  }
+  const join = SPEED_DIVIDER.points.at(-1);
+  assert.equal(join.x, end.x);
+  assert.equal(join.z, end.z + 1.8);
+  assert.ok(Math.abs(join.z - end.z - (C1_CURVE_ROADS[2].points[0].z - join.z)) < 1e-6);
+});
+
+test('rail and speed roads meet at right angles with equal lanes and an unpainted turn', () => {
+  const rail = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'rail');
+  assert.equal(rail.pavement.halfWidth, SPEED_APPROACH.pavement.halfWidth);
+  assert.equal(rail.pavement.halfWidth, RAIL_HALF_WIDTH);
+  const [a, b] = RAIL_DIVIDER.points;
+  const [c, d] = SPEED_DIVIDER.points;
+  assert.equal(a.x, b.x);
+  assert.equal(c.z, d.z);
+  assert.ok(b.z - c.z > RAIL_HALF_WIDTH && a.x - c.x > RAIL_HALF_WIDTH);
+  for (const z of [-34, -48, -55, -62]) {
+    for (const side of [-1, 1]) {
+      assert.ok(isOnKerb({ x: RAIL_AXIS + side * (RAIL_HALF_WIDTH + .21), z }));
+    }
+  }
+});
+
+test('C1 S bend leaves a grass strip between its outer edge and the rail approach', () => {
+  const rail = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'rail');
+  const outside = Math.max(...C1_CURVE_ROADS[0].points.map(p => p.x)) + ROAD_HALF_WIDTH;
+  assert.ok(rail.pavement.points[0].x - RAIL_HALF_WIDTH - outside >= 7);
+});
+
 test('the two exam routes join continuously and the pedestrian crossing follows the stop line', () => {
   for (const route of [EXAM_ROUTE, C1_PROFILE.route]) {
     for (let i = 1; i < route.length; i++) {
@@ -69,7 +112,8 @@ test('the two exam routes join continuously and the pedestrian crossing follows 
       const scale = route === C1_PROFILE.route ? C1_PROFILE.scale : 1;
       const crossing = intersectionCrosswalk(intersection, scale);
       const gap = (crossing.x - stop.x) * Math.cos(stop.angle) + (crossing.z - stop.z) * Math.sin(stop.angle);
-      assert.ok(gap > crossing.depth / 2 && gap - crossing.depth / 2 < .4);
+      assert.equal(crossing.depth, 3);
+      assert.ok(Math.abs(gap - crossing.depth / 2 - 1.6) < 1e-6);
     }
   }
   const stage = EXAM_ROUTE.find(stage => stage.course?.stop?.type === 'pedestrian');
@@ -80,10 +124,12 @@ test('the two exam routes join continuously and the pedestrian crossing follows 
   assert.ok(x - depth / 2 > stage.course.stop.x);
   assert.ok(x + depth / 2 < stage.exit);
   assert.ok(width > 7);
-  assert.ok(ROAD_KERBS.every(kerb => {
-    const point = toLocal(stage.frame, kerb.x, kerb.z);
-    return Math.abs(Math.abs(point.z - center) - 3.91) > 0.03 || Math.abs(point.x - x) >= depth / 2 + 0.5;
-  }));
+  for (const side of [-1, 1]) {
+    for (let at = stage.entry; at <= stage.exit; at += .05) {
+      assert.ok(isOnKerb(toWorld(stage.frame, at, center + side * (ROAD_HALF_WIDTH + .21))));
+      assert.ok(isOnEdgeLine(toWorld(stage.frame, at, center + side * (ROAD_HALF_WIDTH - EDGE_INSET))));
+    }
+  }
 });
 
 test('after the wheel track and square bends both classes go straight before entering the S bend', () => {
@@ -152,9 +198,33 @@ test('the wheel-track junction joins both road surfaces and keeps signs outside 
   assert.equal(isOnKerb(fork), false);
 });
 
+test('wheel tracks and square bends have continuous parallel edges for B and C1', () => {
+  for (const route of [EXAM_ROUTE, C1_WHEEL_ROADS]) {
+    const index = route.findIndex(stage => stage.course?.id === 'vet-banh');
+    const approach = route[index - 1];
+    const track = route[index];
+    const pavement = route[index + 1].pavement;
+    const width = roadHalfWidthAt(pavement, 0);
+    assert.equal(width, 3.7);
+    for (const { at } of approach.points) assert.equal(roadHalfWidthAt(approach, at), width);
+    for (let i = 0; i <= 40; i++) assert.equal(roadHalfWidthAt(track, track.length * i / 40), width);
+    for (const side of [-1, 1]) {
+      const edge = pavement.points.map(({ at }, i) =>
+        offsetRoadVertex(pavement.points, i, side * roadHalfWidthAt(pavement, at)));
+      assert.ok(Math.abs(edge[0].z - (track.points.at(-1).z - side * width)) < 1e-6);
+      for (let i = 1; i < edge.length; i++) {
+        const axis = i % 2 ? 'z' : 'x';
+        assert.ok(Math.abs(edge[i][axis] - edge[i - 1][axis]) < 1e-6);
+      }
+    }
+  }
+});
+
 test('C1 uses separate wheel-track and S lanes and both straight approaches are marked', () => {
   for (const vehicle of [undefined, VEHICLES.find(model => model.licence === 'C1')]) {
     const exam = newExam({ vehicle });
+    assert.equal(exam.car.engineOn, true);
+    assert.equal(exam.car.handbrake, false);
     const center = pathPoint(exam.profile.route[0], 0);
     assert.ok(exam.car.z - center.z > 1.5 * exam.profile.scale);
     const track = exam.profile.route.find(stage => stage.course?.id === 'vet-banh');
@@ -198,6 +268,20 @@ test('lampposts and tree trunks are outside the main exam lane', () => {
   for (const [x, z] of [...YARD_LIGHTS, ...YARD_PLANTING]) {
     assert.ok([...EXAM_ROUTE, ...C1_CURVE_ROADS].every(road => locationOnPath(road, { x, z }).distance > ROAD_HALF_WIDTH + 0.22));
   }
+});
+
+test('traffic lights and their entire bases sit behind both road edges', () => {
+  for (const [x, z] of TRAFFIC_POSTS) {
+    const base = INTERSECTION_CURBS.find(b => b.x === INTERSECTION_CENTER.x + x && b.z === INTERSECTION_CENTER.z + z);
+    assert.ok(base);
+    assert.ok(Math.min(Math.abs(x), Math.abs(z)) - base.halfSize > INTERSECTION_HALF_WIDTH);
+  }
+});
+
+test('finish gate is closer to the turn and leaves the parking approach open', () => {
+  const finish = EXAM_ROUTE.at(-1);
+  assert.equal(pathPoint(finish, finish.finishAt).x, -57);
+  assert.equal(pathPoint(finish, finish.length).x, -87);
 });
 
 test('wheel contact with a raised kerb disqualifies outside the intersection as well', () => {

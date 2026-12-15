@@ -56,6 +56,22 @@ export function roadLabDistricts(sectors, ring, seed, firstSector) {
         if (j < endJ) add(`${i}:${j}:north`, roadLabEdge(districtSeed, i, j, false).map(world), at, 12);
       }
     }
+    // Continue the two outer streets around the district. The raised arc
+    // stays outside the grid and meets both seeded junctions exactly.
+    const random = datRandom(`dat-rim:${districtSeed}`);
+    const depth = 90 + random() * 65;
+    const phase = random() * Math.PI * 2;
+    const left = roadLabNode(districtSeed, 0, endJ);
+    const right = roadLabNode(districtSeed, endI, endJ);
+    const rim = Array.from({ length: 25 }, (_, k) => {
+      if (k === 0) return world(left);
+      if (k === 24) return world(right);
+      const angle = Math.PI * k / 24;
+      const t = (1 - Math.cos(angle)) / 2;
+      const rise = Math.sin(angle) * (depth + 13 * Math.sin(4 * angle + phase));
+      return world([left[0] + (right[0] - left[0]) * t, left[1] + (right[1] - left[1]) * t + rise]);
+    });
+    add('rim', rim, sector.at + section.main.length / 2, 18);
     for (const i of [0, endI]) {
       const fraction = i === 0 ? .19 : .81;
       const inlet = datPoint(bypass, bypass.length * fraction);

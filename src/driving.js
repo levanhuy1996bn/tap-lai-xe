@@ -19,7 +19,7 @@ export function newSession(course = DEFAULT_COURSE, examBounds, vehicle = DEFAUL
   course = courseForVehicle(course, vehicle);
   return {
     ...course.start, course, vehicle, speed: 0, steer: 0, steerRate: 0, travel: 0, gear: isManual(vehicle) ? 'N' : 'P',
-    engineOn: true, clutch: 0, stallLoad: 0, stalls: 0, started: false, elapsed: 0,
+    engineOn: true, handbrake: false, clutch: 0, stallLoad: 0, stalls: 0, started: false, elapsed: 0,
     faults: [], overlap: new Map(), trackPasses: ['ready', 'ready'],
     reversed: false, turned: false, reverseStage: 0, done: false, notice: '', examBounds,
     stopAssessment: newStopAssessment(course),

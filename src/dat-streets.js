@@ -27,11 +27,15 @@ export function datPavementIndex(route, mainWidth) {
       }
     }
   }
-  return (point, { ignore, margin = 0, surface } = {}) => {
+  return (point, { ignore, margin = 0, surface, flatEnds = false } = {}) => {
     const segments = bins.get(`${cell(point.x)},${cell(point.z)}`) ?? [];
     return segments.some(({ road, a, b, dx, dz, squared }) => {
       if (road === ignore || (surface && surface !== (road.kind === 'trail' ? 'trail' : 'paved'))) return false;
-      const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / squared));
+      const projection = ((point.x - a.x) * dx + (point.z - a.z) * dz) / squared;
+      // Painted edges meet at the actual seam, without the rounded collision cap.
+      if (flatEnds && ((projection <= 1e-8 && a === road.points[0])
+        || (projection >= 1 - 1e-8 && b === road.points.at(-1)))) return false;
+      const t = Math.max(0, Math.min(1, projection));
       const distance = Math.hypot(point.x - a.x - t * dx, point.z - a.z - t * dz);
       if (road === route.main && distance > 14) return false;
       const width = road === route.main ? mainWidth(route, a.at + t * (b.at - a.at)) : road.width;

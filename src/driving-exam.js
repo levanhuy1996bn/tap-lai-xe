@@ -1,8 +1,8 @@
 import { advance, automaticGear, carFootprint, newSession, overlapsFootprint, parkingPosition, PENALTY, worldPoint } from './driving.js';
-import { examProfile, examStartPose, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, roadHalfWidthAt, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD, toLocal, toLocalYaw, toWorld, toWorldYaw } from './exam-layout.js';
+import { examProfile, examStartPose, EXAM_ROUTE, intersectionStopDistance, locationOnPath, pathPoint, ROAD_HALF_WIDTH, SPEED_TEST_THRESHOLD, toLocal, toLocalYaw, toWorld, toWorldYaw } from './exam-layout.js';
 import { courseForVehicle } from './courses.js';
 import { newStopAssessment, STOP_TOLERANCE } from './stop-assessment.js';
-import { isOnKerb, yardObstacle } from './yard-obstacles.js';
+import { isOnEdgeLine, isOnKerb, yardObstacle } from './yard-obstacles.js';
 import { isManual, manualRpm, updateClutch } from './manual-driving.js';
 
 export { EXAM_BOUNDS, EXAM_COURSES } from './exam-layout.js';
@@ -16,6 +16,7 @@ const STAGE_SECONDS = 120;
 const ENTRY_TOLERANCE = 0.15;
 const TIMED_STAGES = new Set(['corners', 'curves', 'speed']);
 const SIGNAL_SECONDS = 15;
+const AMBER_SECONDS = 3;
 const B_ACCELERATION_SPEED = 32 / 3.6;
 const stageTitle = (exam, stage = exam.profile.route[exam.routeIndex]) =>
   stage.pass ? 'Ngã tư đèn tín hiệu · Lượt ' + stage.pass : exam.profile.courses[stage.lesson - 1].title;
@@ -252,10 +253,10 @@ export function examSignal(exam, pass) {
   const elapsed = exam.intersection.now;
   const northSouth = EXAM_ROUTE.find(stage => stage.pass === pass)?.northSouth ?? true;
   const evenPhase = Math.floor(elapsed / SIGNAL_SECONDS) % 2 === 0;
-  return {
-    color: northSouth === evenPhase ? 'red' : 'green',
-    seconds: Math.ceil(SIGNAL_SECONDS - elapsed % SIGNAL_SECONDS),
-  };
+  const remaining = SIGNAL_SECONDS - elapsed % SIGNAL_SECONDS;
+  const red = northSouth === evenPhase;
+  const color = red ? 'red' : remaining <= AMBER_SECONDS ? 'amber' : 'green';
+  return { color, seconds: Math.ceil(color === 'green' ? remaining - AMBER_SECONDS : remaining) };
 }
 
 function checkIntersection(exam, stage, input) {
@@ -286,7 +287,7 @@ function checkIntersection(exam, stage, input) {
     state.delayed = true;
     addFault(exam, 'Quá 20 giây chưa qua ngã tư', 5, 'intersection-delay');
   }
-  if (color === 'green' && along > 0) state.crossedStop = true;
+  if (color !== 'red' && along > 0) state.crossedStop = true;
   if (stage.direction && !state.signalChecked && state.crossedStop && state.progress >= stage.stopAt) {
     state.signalChecked = true;
     const direction = stage.direction === 'left' ? 'trái' : 'phải';
@@ -346,10 +347,7 @@ function pathStage(exam, stage, input, dt, nearbyCars) {
   if (exam.status !== 'running' || exam.stageStartedAt === null) return;
 
   if (['curves', 'corners'].includes(stage.kind)) {
-    const wheelOnEdge = car.vehicle.tires.some(tire => {
-      const { distance, at } = locationOnPath(stage, worldPoint(car, tire.x, tire.z), state.progress);
-      return distance >= roadHalfWidthAt(stage, at, profile.scale) - .12;
-    });
+    const wheelOnEdge = car.vehicle.tires.some(tire => isOnEdgeLine(worldPoint(car, tire.x, tire.z)));
     if (wheelOnEdge && state.progress > 4 && state.progress < stage.length - 4) {
       if (state.wheelContact === null || elapsed - state.wheelContact >= 5) {
         const held = state.wheelContact !== null;
@@ -403,7 +401,7 @@ function pathStage(exam, stage, input, dt, nearbyCars) {
     }
     return;
   }
-  const handoff = stage.kind === 'link';
+  const handoff = stage.kind === 'link' || stage.kind === 'corners';
   if (state.progress < stage.length - (handoff ? 4.5 : 2)) return;
   const exit = gatePosition(stage, stage.length, worldPoint(car, 0, handoff ? -car.vehicle.wheelbase : car.vehicle.body.rear));
   if (exit.along < -0.08) return;

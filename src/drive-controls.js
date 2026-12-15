@@ -42,9 +42,10 @@ export function driveShortcut({ code, shiftKey }, manual) {
   return action ? { action } : {};
 }
 
-export function acceptsDriveGearKey({ repeat }, gear, manual, brake, pending) {
-  if (!gear || gear === pending) return false;
-  return !repeat || (!manual && brake && (gear === 'D' || gear === 'R'));
+// A gear is a discrete command. Repeating a held key must never undo a
+// newer selection, including one queued while the car is braking.
+export function acceptsDriveGearKey({ repeat }, gear, pending) {
+  return Boolean(gear) && !repeat && gear !== pending;
 }
 
 export function coldStart(car) {

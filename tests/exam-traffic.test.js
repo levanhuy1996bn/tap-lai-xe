@@ -50,7 +50,7 @@ test('bots wait for the player to leave and each completes all 11 exercises', ()
   }
   for (const [index, bot] of traffic.entries()) {
     assert.equal(bot.exam.status, 'passed', JSON.stringify(bot.exam.journal));
-    assert.equal(bot.exam.score, 100);
+    assert.equal(bot.exam.score, 100, JSON.stringify(bot.exam.journal));
     assert.equal(visited[index].size, EXAM_ROUTE.length);
   }
   assert.deepEqual([player.parkingBay, ...traffic.map(bot => bot.exam.parkingBay)], [1, 2, 3]);
@@ -70,7 +70,11 @@ test('vertical parking has two separate B sites and one C1 site', () => {
   assert.equal(b2.entryMark, b2.entry);
   assert.ok(b2.entryMark - b2.mouth < 2);
   assert.ok(c1.apron.bottom - c1.apron.top > b1.apron.bottom - b1.apron.top + 2);
-  assert.ok(c1.bays[0].zone.bottom - c1.bays[0].zone.top > b1.bays[0].zone.bottom - b1.bays[0].zone.top + 2);
+  for (const site of sites) {
+    const zone = site.bays[0].zone;
+    assert.ok(Math.abs(zone.bottom - zone.top - (site === c1 ? 6.92 : 5.39)) < 1e-6);
+    assert.ok(Math.abs(zone.right - zone.left - (site === c1 ? 2.65 : 2.41)) < 1e-6);
+  }
   for (const [index, stage] of sites.entries()) {
     const route = routes[index];
     const exit = route[route.indexOf(stage) + 1];
@@ -108,14 +112,16 @@ test('the four approaches alternate in opposing pairs every 15 seconds', () => {
   const exam = playerWithPermission();
   for (const [millis, seconds, expected] of [
     [0, 15, ['red', 'green', 'red', 'green']],
-    [14999, 1, ['red', 'green', 'red', 'green']],
+    [12000, 3, ['red', 'amber', 'red', 'amber']],
+    [14999, 1, ['red', 'amber', 'red', 'amber']],
     [15000, 15, ['green', 'red', 'green', 'red']],
+    [27000, 3, ['amber', 'red', 'amber', 'red']],
     [30000, 15, ['red', 'green', 'red', 'green']],
   ]) {
     advanceExamClock(exam, millis);
     const lights = [1, 2, 3, 4].map(pass => examSignal(exam, pass));
     assert.deepEqual(lights.map(light => light.color), expected);
-    assert.ok(lights.every(light => light.seconds === seconds));
+    assert.ok(lights.every(light => light.seconds === (light.color === 'green' ? seconds - 3 : seconds)));
   }
 });
 

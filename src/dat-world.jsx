@@ -5,8 +5,10 @@ import {
   DAT_BUILDING_DEPTH, DAT_BUILDING_WIDTH, DAT_POLE_WIDTH, DAT_RAIL_LENGTH, DAT_RAIL_WIDTH,
   datPoint, datRoadWidth, datTrunkAt,
 } from './dat.js';
-import { datPaintPlan } from './dat-paint.js';
-import { DAT_TRUNK_LANES } from './dat-geometry.js';
+import { DatFlora } from './dat-flora.jsx';
+import { frontierBiome } from './dat-frontier.js';
+import { datJunctionClear, datPaintPlan } from './dat-paint.js';
+import { DAT_TRUNK_LANES, datSurfacePoint } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
 import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal } from './dat-streets.js';
 import { DAT_SCENERY_CHUNK, datChunk, datChunkKey } from './dat-road-lab.js';
@@ -18,14 +20,14 @@ import { RoadTrafficBody, TwoWheelerBody } from './dat-vehicles.jsx';
 import { DELIVERY_APRON, DELIVERY_BAY } from './dat-delivery.js';
 
 function surfaceGeometry(road, heightAt, left, right, lift) {
-  const segments = Math.ceil(road.length / 1.25);
-  const across = 6;
+  const segments = Math.ceil(road.length / .8);
+  const across = Math.max(6, Math.ceil((right(0) - left(0)) / 1.1));
   const vertices = [], indices = [], uv = [];
   for (let row = 0; row <= segments; row++) {
     const at = road.length * row / segments;
     const low = left(at), high = right(at);
     for (let col = 0; col <= across; col++) {
-      const { x, z } = datPoint(road, at, low + (high - low) * col / across);
+      const { x, z } = datSurfacePoint(road, at, low + (high - low) * col / across);
       vertices.push(x, heightAt(x, z) + (typeof lift === 'function' ? lift(x, z) : lift), z);
       uv.push(x / 13, z / 13);
       if (row && col) {
@@ -54,6 +56,15 @@ function Surface({ road, route, left, right, lift = .014, color, texture, roughn
   </mesh>;
 }
 
+// Linear tints compensate for the green albedo of the shared grass texture.
+const terrainTints = {
+  desert: new THREE.Color().setRGB(4.9, 1.85, 1.35),
+  steppe: new THREE.Color().setRGB(1.18, 1.62, .75),
+  highlands: new THREE.Color('#b7c9ae'),
+  plains: new THREE.Color('#c1cfac'),
+  city: new THREE.Color('#b2c7a9'),
+};
+
 function Terrain({ route, texture, snow }) {
   const { left, right, top, bottom } = route.bounds;
   const geometry = useMemo(() => {
@@ -63,13 +74,50 @@ function Terrain({ route, texture, snow }) {
     ground.rotateX(-Math.PI / 2);
     ground.translate((left + right) / 2, 0, (top + bottom) / 2);
     const points = ground.attributes.position;
-    for (let i = 0; i < points.count; i++) points.setY(i, (route.terrainAt ?? route.heightAt)(points.getX(i), points.getZ(i)) - .095);
+    // Concentrate samples in the visible area. The outer terrain is behind fog.
+    const refine = (v, mid, extent) => {
+      const t = (v - mid) / extent;
+      return mid + extent * t * (.22 + .78 * t * t);
+    };
+    for (let i = 0; i < points.count; i++) {
+      let x = points.getX(i), z = points.getZ(i);
+      if (route.reliefAt) {
+        x = refine(x, (left + right) / 2, (right - left + 30) / 2);
+        z = refine(z, (top + bottom) / 2, (bottom - top + 30) / 2);
+      }
+      const clearance = route.reliefAt && route.pavement({ x, z }) ? .34 : .095;
+      points.setXYZ(i, x, (route.terrainAt ?? route.heightAt)(x, z) - clearance, z);
+    }
+    if (route.sectors) {
+      const colors = new THREE.BufferAttribute(new Float32Array(points.count * 3), 3);
+      const tint = new THREE.Color();
+      const palette = route.sectors.map(({ route: part }) => terrainTints[part.biome ?? part.scenery] ?? terrainTints.plains);
+      const regions = new Map();
+      for (let i = 0; i < points.count; i++) {
+        const x = points.getX(i), z = points.getZ(i);
+        const index = Math.max(0, route.sectors.findLastIndex(sector => x >= sector.x));
+        const blend = THREE.MathUtils.smoothstep(x - route.sectors[index].x, 0, 65);
+        tint.copy(palette[Math.max(0, index - 1)]).lerp(palette[index], blend);
+        if (route.exploration || route.continuous) {
+          const distance = Math.max(-520 - x, -520 - z, z - 1160);
+          if (distance > 0) {
+            const key = Math.floor(x / 800) + ',' + Math.floor(z / 800);
+            if (!regions.has(key)) regions.set(key, terrainTints[frontierBiome(route.seed, x, z, route.regions)]);
+            tint.lerp(regions.get(key), Math.min(1, distance / 80));
+          }
+        }
+        tint.multiplyScalar(1 + .085 * Math.sin(.065 * x + Math.sin(.04 * z)) * Math.cos(.09 * z));
+        colors.setXYZ(i, tint.r, tint.g, tint.b);
+      }
+      ground.setAttribute('color', colors);
+    }
     ground.computeVertexNormals();
     return ground;
   }, [route, left, right, top, bottom]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} receiveShadow>
-    <meshStandardMaterial key={snow ? 'snow' : 'grass'} color={snow ? '#d9e2e1' : route.scenery === 'highlands' ? '#b7c9ae' : '#c1cfac'}
+    <meshStandardMaterial key={snow ? 'snow' : 'grass'} vertexColors={!snow && !!route.sectors}
+      color={snow ? '#d9e2e1' : route.sectors ? '#ffffff' : route.scenery === 'highlands' ? '#b7c9ae' : '#c1cfac'}
       map={snow ? null : texture} roughness={1} />
   </mesh>;
 }
@@ -87,7 +135,7 @@ function RoadPaint({ route }) {
       color.set(ink);
       for (const [at, offset] of [[a, fromOffset], [b, toOffset]]) {
         for (const side of [-1, 1]) {
-          const p = datPoint(road, at, offset + side * width / 2);
+          const p = datSurfacePoint(road, at, offset + side * width / 2);
           vertices.push(p.x, getHeight(route, p, lift), p.z);
           colors.push(color.r, color.g, color.b);
         }
@@ -187,7 +235,7 @@ function BikeLanePaint({ route, pavement }) {
   const marks = useMemo(() => {
     const points = [];
     for (let at = 24; at < route.main.length - 10; at += 54) {
-      if (!datTrunkAt(route, at) || route.sideRoads.some(road =>
+      if (!datTrunkAt(route, at) || !datJunctionClear(route, at, 1.6) || route.sideRoads.some(road =>
         Math.abs(at - road.at) < 9 || Math.abs(at - road.rejoins) < 9)) continue;
       for (const side of [-1, 1]) {
         const offset = side * DAT_TRUNK_LANES.motorcycleCentre;
@@ -331,10 +379,10 @@ function VillageHouse({ width, depth, height, index }) {
 function MountainRidges({ route }) {
   const profile = useMemo(() => [[0, 1], [.18, .87], [.48, .72], [.76, .45], [.96, .16], [1, 0]]
     .map(([height, radius]) => new THREE.Vector2(radius, height)), []);
-  return route.ridges.map(({ x, z, height, radiusX, radiusZ }, i) =>
+  return route.ridges.map(({ x, z, height, radiusX, radiusZ, desert }, i) =>
     <mesh key={i} position={[x, route.heightAt(x, z) - .8, z]} scale={[radiusX, height, radiusZ]} receiveShadow>
       <latheGeometry args={[profile, 13, 0, Math.PI * 2]} />
-      <meshStandardMaterial color={i % 2 ? '#617d58' : '#789466'} flatShading />
+      <meshStandardMaterial color={desert ? (i % 2 ? '#bc6943' : '#d18752') : i % 2 ? '#617d58' : '#789466'} flatShading />
     </mesh>);
 }
 
@@ -366,7 +414,7 @@ function Scenery({ route }) {
   const villageWidth = route.village && datRoadWidth(route, route.village.at);
   return <>
     {route.powerPoles.length > 1 && <VillagePowerLines route={route} />}
-    {plains && <RiceFields route={route} />}
+    {plains && route.biome !== 'steppe' && <RiceFields route={route} />}
     {route.bridges.map(bridge => <group key={bridge.at} position={[bridge.x, bridge.waterY, bridge.z]} rotation-y={-bridge.angle}>
       <Box position={[0, -.04, 0]} size={[18, .08, 95]} color="#3d7e8c" roughness={.28} />
       <Box position={[0, getHeight(route, bridge) - bridge.waterY - .23, 0]}
@@ -743,6 +791,13 @@ function RoadsideObjects({ route, objects = route.objects }) {
       <Sign text={object.secondary} position={[0, 2.03, -.055]} rotation={Math.PI / 2} width={2.45} height={.37}
         color="#174a80" ink="#fffdf1" post={false} />
     </group>;
+    if (object.cactus) return <group key={index} position={[x, y - .12, z]} scale={object.scale} rotation-y={object.seed}>
+      <Box position={[0, 1.35, 0]} size={[.34, 2.7, .34]} color="#527855" />
+      {[-1, 1].map(side => <group key={side} position={[0, 1.15 + side * .23, 0]}>
+        <Box position={[side * .33, 0, 0]} size={[.65, .21, .21]} color="#62885b" />
+        <Box position={[side * .58, .37, 0]} size={[.21, .9, .21]} color="#62885b" />
+      </group>)}
+    </group>;
     if (kind === 'utility-pole') return <group key={index} position={[x, y, z]} rotation-y={-angle}>
       <Box position={[0, 3.16, 0]} size={[.26, 6.32, .26]} color="#99968b" />
       <Box position={[0, 5.94, 0]} size={[.16, .12, 1.2]} color="#4f5149" />
@@ -807,7 +862,32 @@ function ExplorationScenery({ route, session }) {
   </>;
 }
 
-export const DatWorld = memo(function DatWorld({ route, weather, session }) {
+// Keep rendering local even when the saved corridor is kilometres away.
+function useLocalWorld(source, session) {
+  const [center, setCenter] = useState(() => ({ x: session.current.x, z: session.current.z }));
+  useFrame(() => {
+    if (!source.continuous && !source.exploration) return;
+    const { x, z } = session.current;
+    if (Math.abs(center.x - x) > 170 || Math.abs(center.z - z) > 170) setCenter({ x, z });
+  });
+  return useMemo(() => {
+    if (!source.continuous && !source.exploration) return source;
+    const { x, z } = center;
+    const near = p => Math.abs(p.x - x) <= 550 && Math.abs(p.z - z) <= 550;
+    const sideRoads = source.sideRoads.filter(road => road.points.some((p, i) => {
+      if (near(p)) return true;
+      if (!i) return false;
+      const prev = road.points[i - 1];
+      return Math.min(p.x, prev.x) <= x + 550 && Math.max(p.x, prev.x) >= x - 550
+        && Math.min(p.z, prev.z) <= z + 550 && Math.max(p.z, prev.z) >= z - 550;
+    }));
+    return { ...source, sideRoads, branchRails: source.branchRails.filter(near),
+      bounds: { left: x - 590, right: x + 590, top: z - 590, bottom: z + 590 } };
+  }, [source, center]);
+}
+
+export const DatWorld = memo(function DatWorld({ route: source, weather, session }) {
+  const route = useLocalWorld(source, session);
   const texture = useMemo(asphaltTexture, []);
   const grass = useMemo(grassTexture, []);
   useEffect(() => () => { texture.dispose(); grass.dispose(); }, [texture, grass]);
@@ -826,6 +906,7 @@ export const DatWorld = memo(function DatWorld({ route, weather, session }) {
       <planeGeometry args={[x1 - x0 + 150, z1 - z0 + 120]} />
       <meshStandardMaterial color={weather === 'snow' ? '#d9e2e1' : '#7f975b'} roughness={1} />
     </mesh>
+    {(source.continuous || source.exploration) && <DatFlora route={source} session={session} />}
     <Terrain route={route} texture={grass} snow={weather === 'snow'} />
     <MountainRidges route={route} />
     <DatSidewalks route={route} />

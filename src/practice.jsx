@@ -709,7 +709,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
         syncInputs();
       } else if (gear) {
         syncInputs();
-        if (acceptsDriveGearKey(event, gear, manual, inputs.current.brake, pendingGear.current)) changeGear(gear);
+        if (acceptsDriveGearKey(event, gear, pendingGear.current)) changeGear(gear);
       } else if (!event.repeat) {
         syncInputs();
         if (signal) toggleSignal(signal);
@@ -878,7 +878,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
             </div>}
             {exam && result.status === 'running' && (examNote || result.signal) && <div className="exam-instruction">
               {result.signal && <strong className={result.signal.color}>{result.signal.color === 'red'
-                ? 'Đèn đỏ · ' + result.signal.seconds + ' giây' : 'Đèn xanh · ' + result.signal.seconds + ' giây'}</strong>}
+                ? 'Đèn đỏ · ' + result.signal.seconds + ' giây' : (result.signal.color === 'amber' ? 'Đèn vàng · ' : 'Đèn xanh · ') + result.signal.seconds + ' giây'}</strong>}
               {examNote && <span>{examNote}</span>}
             </div>}
             {assessed && finished && <div className="exam-ready">
@@ -1001,7 +1001,7 @@ export default function Practice({ course: practiceCourse, exam = false, tour = 
         </aside>
 
         <div className="workbench-footer">
-          {manual ? <span><KeyRound size={15} /> Giữ phanh và <kbd>C</kbd>, bấm <kbd>I</kbd> để nổ máy. Dùng <kbd>Shift+1</kbd> để vào số 1.</span>
+          {manual ? <span><KeyRound size={15} /> Giữ phanh và <kbd>C</kbd>, bấm <kbd>I</kbd> để nổ máy. Dùng <kbd>Shift+1</kbd> để vào số 1 rồi bấm <kbd>F</kbd> hạ phanh tay.</span>
             : <span><KeyRound size={15} /> Giữ <kbd>Space</kbd>, bấm <kbd>I</kbd> để nổ máy, chọn <kbd>D</kbd> tiến hoặc <kbd>R</kbd> lùi, rồi hạ phanh tay bằng <kbd>F</kbd>.</span>}
           {!assessed && <button type="button" className="button button-light" onClick={() => reset()}><RotateCcw size={16} /> {tour ? 'Đặt lại xe' : 'Tập lại'}</button>}
         </div>

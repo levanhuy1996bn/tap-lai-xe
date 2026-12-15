@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { advanceDat, continueDatAfterCredit, createDeliveryRoute, prepareContinuousDat, datHistory, datPoint, DAT_LANE, DAT_LONG_ROUTE, DAT_ROUTES, DAT_SAVE_INTERVAL, formatDatDistance, generateDatExploration, generateDatRoute, newDatRun, shiftDatGear, toggleDatEngine, toggleDatHandbrake } from '../src/dat.js';
+import { prepareDatAhead, advanceDat, continueDatAfterCredit, createDeliveryRoute, prepareContinuousDat, datHistory, datPoint, DAT_LANE, DAT_LONG_ROUTE, DAT_ROUTES, DAT_SAVE_INTERVAL, formatDatDistance, generateDatExploration, generateDatRoute, newDatRun, shiftDatGear, toggleDatEngine, toggleDatHandbrake } from '../src/dat.js';
 import { datMainSpeedLimit, datRoadWidth, datTrunkAt, restoreDatPosition } from '../src/dat.js';
 import { readDatResume, saveDatResume } from '../src/dat-resume.js';
 import { DELIVERY_APRON, DELIVERY_BAY, deliveryCategories, deliveryGuidance } from '../src/dat-delivery.js';
@@ -139,6 +139,9 @@ test('DAT exploration generates a connected variant by seed and supports two hea
   const same = generateDatExploration('alpha');
   const second = generateDatExploration('beta');
   assert.equal(first.sectors.length, 6);
+  assert.deepEqual(new Set(first.sectors.map(s => s.route.biome)), new Set(['city', 'plains', 'highlands', 'steppe', 'desert']));
+  assert.ok(first.objects.some(object => object.cactus));
+  assert.equal(first.sectors.find(s => s.route.biome === 'steppe').route.fields.length, 0);
   assert.ok(first.metres > 3000);
   assert.deepEqual(first.main, same.main);
   assert.deepEqual(first.objects, same.objects);
@@ -154,9 +157,7 @@ test('DAT exploration generates a connected variant by seed and supports two hea
     const manual = model.transmission === 'manual';
     const controls = { brake: true, clutch: Number(manual) };
     hold(run, controls, .35);
-    toggleDatEngine(run.car, controls);
     shiftDatGear(run.car, manual ? '1' : 'D', controls);
-    toggleDatHandbrake(run.car, controls);
     hold(run, { throttle: true, slowClutch: true }, 2);
     assert.ok(run.car.travel > .3, `${id} drove ${run.car.travel} m`);
   }
@@ -233,9 +234,7 @@ test('DAT starts and changes between D and R on the same continuous brake press'
   const run = newDatRun(DAT_ROUTES[0]);
   const { car } = run;
   const heldSpace = { brake: true };
-  toggleDatHandbrake(car, heldSpace);
   advanceDat(run, heldSpace, STEP);
-  toggleDatEngine(car, heldSpace);
   advanceDat(run, heldSpace, STEP);
   assert.equal(requestDriveShift(car, 'D', heldSpace), null);
   assert.equal(car.gear, 'D');
@@ -245,7 +244,7 @@ test('DAT starts and changes between D and R on the same continuous brake press'
     car.speed = speed;
     const pending = requestDriveShift(car, target, heldSpace);
     assert.equal(pending, target);
-    assert.equal(acceptsDriveGearKey({ repeat: true }, target, false, heldSpace.brake, pending), false);
+    assert.equal(acceptsDriveGearKey({ repeat: true }, target, pending), false);
     assert.notEqual(car.gear, target);
     assert.equal(continueDriveShift(car, pending, heldSpace), pending);
     hold(run, heldSpace, .9);
@@ -253,9 +252,14 @@ test('DAT starts and changes between D and R on the same continuous brake press'
     assert.equal(car.gear, target);
     assert.equal(car.speed, 0);
   }
-  assert.equal(acceptsDriveGearKey({ repeat: true }, 'D', false, true, null), true);
-  assert.equal(acceptsDriveGearKey({ repeat: true }, 'R', false, false, null), false);
-  assert.equal(acceptsDriveGearKey({ repeat: true }, 'R', true, true, null), false);
+  for (const target of ['D', 'R', 'D', 'R']) {
+    const previous = car.gear;
+    assert.ok(acceptsDriveGearKey({ repeat: false }, target, null));
+    assert.equal(requestDriveShift(car, target, heldSpace), null);
+    assert.equal(acceptsDriveGearKey({ repeat: true }, previous, null), false);
+    assert.equal(acceptsDriveGearKey({ repeat: true }, previous, target), false);
+    assert.equal(car.gear, target);
+  }
 });
 
 test('DAT landscape keeps the bridge deck above water and supports a raised levee', () => {
@@ -311,9 +315,7 @@ function prepare(run) {
   if (manual) {
     for (let tick = 0; tick < 12; tick++) advanceDat(run, pedals, STEP);
   }
-  toggleDatEngine(car, pedals);
   shiftDatGear(car, manual ? '1' : 'D', pedals);
-  toggleDatHandbrake(car, pedals);
 }
 
 function drive(run, checkpoint = run.route.checkpoints.length) {
@@ -376,6 +378,7 @@ test('delivery refuses a shortcut and a truck outside the bay, then reports dist
   assert.equal(run.completed, false);
   Object.assign(delivery, { reversedIn: true, line: true, contact: true });
   car.z = centerZ + 1.2;
+  toggleDatHandbrake(car, {});
   hold(run, {}, .1);
   assert.equal(run.completed, false);
   car.z = centerZ + .6;
@@ -447,7 +450,8 @@ test('DAT restores the Bùi Xá approach before the first rated checkpoint', () 
   assert.deepEqual([resumed.car.x, resumed.car.z, resumed.car.yaw], [original.car.x, original.car.z, .75]);
   assert.deepEqual([resumed.distanceDriven, resumed.elapsed, resumed.car.datClock], [74.5, 16, 16]);
   assert.equal(resumed.car.speed, 0);
-  assert.equal(resumed.car.handbrake, true);
+  assert.equal(resumed.car.handbrake, false);
+  assert.equal(resumed.car.engineOn, true);
   assert.equal(resumed.savedMilestone, 0);
 
   const newer = start(1);
@@ -582,8 +586,11 @@ test('DAT automatic ignition and gear changes require the right brake and parkin
   const run = newDatRun(DAT_ROUTES[0]);
   const { car } = run;
   assert.equal(car.gear, 'P');
+  assert.equal(car.engineOn, true);
+  assert.equal(car.handbrake, false);
+  toggleDatHandbrake(car, {});
+  toggleDatEngine(car, {});
   assert.equal(car.engineOn, false);
-  assert.equal(car.handbrake, true);
   toggleDatEngine(car, {});
   assert.equal(car.engineOn, false);
   assert.match(car.notice, /phanh chân/);
@@ -629,8 +636,11 @@ test('DAT manual car starts in neutral with brake and clutch, and shifts with th
   const run = newDatRun(DAT_ROUTES[0], VEHICLES.find(vehicle => vehicle.id === 'manual'));
   const { car } = run;
   assert.equal(car.gear, 'N');
+  assert.equal(car.engineOn, true);
+  assert.equal(car.handbrake, false);
+  toggleDatHandbrake(car, {});
+  toggleDatEngine(car, {});
   assert.equal(car.engineOn, false);
-  assert.equal(car.handbrake, true);
   toggleDatEngine(car, { brake: true });
   assert.match(car.notice, /côn/);
   for (let tick = 0; tick < 12; tick++) advanceDat(run, { brake: true, clutch: 1 }, STEP);
@@ -658,9 +668,7 @@ test('DAT automatic creeps in D and R after releasing the brake', () => {
     const run = newDatRun(DAT_ROUTES[0]);
     const { car } = run;
     const brake = { brake: true };
-    toggleDatEngine(car, brake);
     shiftDatGear(car, gear, brake);
-    toggleDatHandbrake(car, brake);
     hold(run, brake, 1);
     assert.equal(car.speed, 0);
     hold(run, {}, 3.8);
@@ -718,10 +726,35 @@ test('Road Lab edges share seeded nodes across positive and negative chunk coord
   const route = generateDatExploration('lab-district-connections');
   const streets = route.sideRoads.filter(road => road.kind === 'lab-street');
   assert.ok(streets.length > 12);
+  assert.ok(streets.some(road => road.labId.endsWith(':rim') && road.length > 350));
   for (const road of streets) {
     for (const point of [road.points[0], road.points.at(-1)]) {
       assert.ok(route.sideRoads.some(other => other !== road && locationOnPath(other, point).distance < .02));
     }
+  }
+});
+
+test('DAT stages the nearest sector first and reuses it on forward and reverse crossings', () => {
+  const id = 'prefetch';
+  const run = prepareContinuousDat(newDatRun(generateDatRoute('lien-tuyen', id), undefined, { id, milestone: 1 }));
+  const factory = run.sectorFactory;
+  const calls = [];
+  run.sectorFactory = i => { calls.push(i); return factory(i); };
+  for (const forward of [true, false]) {
+    const old = run.route;
+    const edge = forward ? old.main.length : 0;
+    const sign = forward ? -1 : 1;
+    Object.assign(run.car, datPoint(old.main, edge + sign * 420));
+    calls.length = 0;
+    for (let i = 0; i < 6; i++) {
+      prepareDatAhead(run);
+      assert.equal(calls.length, Math.min(i + 1, 4));
+      assert.equal(run.route, old);
+    }
+    Object.assign(run.car, datPoint(old.main, edge + sign * 90));
+    advanceDat(run, {}, STEP);
+    assert.equal(run.route.firstSector, forward ? 4 : 0);
+    assert.deepEqual(calls, forward ? [6, 7, 8, 9] : [3, 2, 1, 0]);
   }
 });
 
@@ -1185,5 +1218,127 @@ test('DAT traffic waits at a red light and pedestrians defer crossing when a car
   hold(parked, {}, 5);
   for (const human of parked.car.datWalkers.values()) {
     if (human.junction === junction && human.person.cross) assert.equal(human.pose, null);
+  }
+});
+
+test('DAT streams a bounded grid in all four directions and restores a remote trip', () => {
+  const id = 'dat-four-directions';
+  const route = generateDatRoute(DAT_LONG_ROUTE.id, id);
+  const start = () => prepareContinuousDat(newDatRun(route, undefined, { id, milestone: 0 }), { startInBuiXa: true });
+  const run = start();
+  const original = run.route;
+  const visit = (i, j) => {
+    Object.assign(run.car, { x: i * 320, z: j * 320 });
+    advanceDat(run, { brake: true }, STEP);
+    assert.equal(run.surface, 'paved');
+    assert.equal(run.car.examBounds, run.route.bounds);
+    assert.ok(run.car.x >= run.route.bounds.left && run.car.x <= run.route.bounds.right);
+    assert.ok(run.car.z >= run.route.bounds.top && run.car.z <= run.route.bounds.bottom);
+    const roads = run.route.sideRoads.filter(road => road.worldId);
+    assert.equal(new Set(roads.map(r => r.worldId)).size, roads.length);
+    assert.ok(run.route.sideRoads.length <= run.route.corridor.sideRoads.length + 40);
+    const incident = roads.filter(r => [r.points[0], r.points.at(-1)].some(p => Math.hypot(p.x - run.car.x, p.z - run.car.z) < .01));
+    assert.equal(incident.length, 4);
+    return incident.map(r => r.points);
+  };
+  const initial = visit(-3, -3);
+  for (const [x, z] of [[-4, -3], [-4, -4], [-3, -4], [-3, -3]]) visit(x, z);
+  assert.deepEqual(visit(-3, -3), initial);
+  visit(-50, 0);
+  visit(2, -65);
+  const remote = visit(3, 70);
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  saveDatResume('four', run, storage);
+  const resumed = start();
+  restoreDatPosition(resumed, readDatResume('four', 'automatic', storage));
+  assert.equal(resumed.car.z, 70 * 320);
+  assert.deepEqual(resumed.route.frontier, run.route.frontier);
+  assert.deepEqual(resumed.route.sideRoads.filter(r => r.worldId && locationOnPath(r, resumed.car).distance < .01)
+    .map(r => r.points), remote);
+  Object.assign(run.car, datPoint(original.main, original.startAt));
+  advanceDat(run, { brake: true }, STEP);
+  assert.equal(run.route.frontier, undefined);
+  assert.equal(run.route.sideRoads, original.sideRoads);
+  assert.equal(run.checkpoint, 0);
+});
+
+test('DAT leaves the full signal box clear while retaining both outside edge lines', () => {
+  const main = path('dat', null, [[0, 0], [160, 0]]);
+  const route = { main, wideRoad: true, sideRoads: [], townCrossings: [80] };
+  route.junctions = datJunctions(route, datRoadWidth, () => 0);
+  const [junction] = route.junctions;
+  const { lines, arrows } = datPaintPlan(route);
+  const inside = lines.filter(l => l.b > junction.stopAt && l.a < junction.reverseStopAt);
+  assert.ok(inside.some(l => l.fromOffset > 8) && inside.some(l => l.fromOffset < -8));
+  assert.ok(inside.every(l => Math.abs(l.fromOffset) > 8));
+  assert.ok(arrows.every(a => a.at + 1.8 < junction.stopAt || a.at - 1.8 > junction.reverseStopAt));
+});
+
+test('DAT clears both yellow lines at a T and joins the outer edge across a grid seam', () => {
+  const main = path('dat', null, [[0, 0], [160, 0]]);
+  const branch = (a, b) => ({ ...path('branch', null, [a, b]), width: 3.65 });
+  const first = branch([80, 0], [80, 60]);
+  const second = branch([80, 60], [80, 120]);
+  const route = { main, wideRoad: true, sideRoads: [first, second], junctions: [] };
+  const { lines } = datPaintPlan(route);
+  const across = lines.filter(l => l.road === main && l.a <= 80 && l.b >= 80);
+  assert.ok(across.length && across.every(l => l.fromOffset < -8));
+  assert.ok(lines.some(l => l.road === first && l.b === first.length));
+  assert.ok(lines.some(l => l.road === second && l.a === 0));
+});
+
+test('Khám phá keeps the chosen regions on new roads and leaves DAT progress untouched', () => {
+  const regions = ['desert', 'city', 'steppe'];
+  const run = newDatRun(generateDatExploration('chosen-regions', regions));
+  const checkRegions = () => assert.deepEqual(run.route.sectors.map(s => s.route.biome),
+    Array.from({ length: 6 }, (_, i) => regions[(run.route.firstSector + i) % regions.length]));
+  checkRegions();
+  Object.assign(run.car, datPoint(run.route.main, run.route.main.length - 90));
+  advanceDat(run, { brake: true }, STEP);
+  assert.equal(run.route.firstSector, 4);
+  checkRegions();
+  Object.assign(run.car, datPoint(run.route.main, 80));
+  advanceDat(run, { brake: true }, STEP);
+  assert.equal(run.route.firstSector, 0);
+  checkRegions();
+  assert.equal(run.checkpoint, 0);
+  saveDatResume('learner', run, { setItem: () => assert.fail('overwrote DAT trip') });
+  const desert = newDatRun(generateDatExploration('only-desert', ['desert']));
+  Object.assign(desert.car, { x: -3200, z: 0 });
+  advanceDat(desert, { brake: true }, STEP);
+  assert.ok(desert.route.sectors.every(s => s.route.biome === 'desert'));
+  assert.ok(desert.route.objects.some(o => o.x < -2500 && o.cactus));
+  assert.ok(!desert.route.objects.some(o => o.x < -2500 && o.kind === 'building'));
+});
+
+test('Steppe flowers repeat by position and highland tracks gain relief away from the main road', async () => {
+  const { landscapePatch } = await import('../src/dat-landscape.js');
+  const meadow = generateDatExploration('flowers', ['steppe']);
+  const patch = landscapePatch(meadow, 0, 0);
+  assert.deepEqual(landscapePatch(meadow, 0, 0), patch);
+  assert.ok(patch.flowers.length > 20 && new Set(patch.flowers.map(f => f.color)).size > 1);
+  assert.ok(patch.flowers.every(p => !meadow.pavement(p, { margin: 1.2 })));
+  const hills = generateDatExploration('flowers', ['highlands']);
+  const { rocks, pines } = landscapePatch(hills, 4, 2);
+  assert.ok(rocks.length && pines.length);
+  assert.ok([...rocks, ...pines].every(p => !hills.pavement(p, { margin: 1.9 })));
+  const branch = hills.sideRoads.find(r => r.kind === 'regional-road');
+  const points = Array.from({ length: 100 }, (_, i) => datPoint(branch, 80 + i * 2));
+  const samples = points.map(p => hills.heightAt(p.x, p.z));
+  assert.ok(Math.max(...samples) - Math.min(...samples) > 2);
+  const pass = hills.sectors[0].route.main;
+  const peaks = pass.points.filter((p, i, list) => i && i < list.length - 1
+    && Math.abs(p.z) > 40 && (p.z - list[i-1].z) * (p.z - list[i+1].z) > 0);
+  assert.equal(peaks.length, 4);
+  const span = pass.points.at(-1).x;
+  const crest = hills.heightAt(span * .55, 0);
+  assert.ok(crest > 19);
+  let last = 0;
+  for (let x = 1; x < span; x++) {
+    const y = hills.heightAt(x, 0);
+    assert.ok(Math.abs(y - last) < .20);
+    assert.ok(x < span * .6 ? y >= last : y <= last);
+    last = y;
   }
 });

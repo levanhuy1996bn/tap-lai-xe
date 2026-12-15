@@ -284,12 +284,12 @@ function DriveScene({ course, session, inputs, view, signal, hazards, vehicle, g
       camera.lookAt(focus.x, ground + 0.35, focus.z);
     } else {
       const portrait = size.width / size.height < 1.25;
-      const focus = worldPoint(car, 0, fullYard ? -7.1 : -6.5);
-      const eye = worldPoint(car, 0, fullYard ? 6.8 : -.7);
+      const focus = worldPoint(car, 0, fullYard ? -6.1 : -6.5);
+      const eye = worldPoint(car, 0, fullYard ? 5.9 : -.7);
       const cameraGround = datRoute || fullYard ? ground : 0;
       camera.fov = fullYard ? (portrait ? 52 : 46) : (portrait ? 51 : 45);
       camera.up.set(-Math.sin(car.yaw), 0, -Math.cos(car.yaw));
-      camera.position.set(eye.x, cameraGround + (fullYard ? 24.5 : road || datRoute ? 27.5 : car.course.finish ? 22 : 18), eye.z);
+      camera.position.set(eye.x, cameraGround + (fullYard ? 21 : road || datRoute ? 27.5 : car.course.finish ? 22 : 18), eye.z);
       camera.lookAt(focus.x, cameraGround, focus.z);
     }
     const shake = cameraImpact.current;

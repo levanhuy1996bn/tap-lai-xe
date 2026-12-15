@@ -1,6 +1,6 @@
 export const YARD_GUIDE = {
   'xuat-phat': {
-    steps: 'Thắt dây an toàn, giữ phanh chân và nổ máy. Bật xi nhan trái để nhận lệnh xuất phát. Vào số tiến, hạ phanh tay và đi qua vạch. Tắt xi nhan sau khi qua vạch.',
+    steps: 'Thắt dây an toàn, giữ phanh chân và nổ máy. Với xe số sàn, đạp hết côn trước khi nổ máy. Bật xi nhan trái để nhận lệnh xuất phát. Vào số tiến, hạ phanh tay rồi nhả phanh chân để đi qua vạch. Tắt xi nhan sau khi qua vạch.',
     faults: 'Trừ 5 điểm nếu thiếu dây an toàn, dùng sai xi nhan hoặc xuất phát chậm quá 20 giây. Xuất phát khi chưa có lệnh hoặc chậm quá 30 giây sẽ bị đình chỉ.',
   },
   'nhuong-nguoi-di-bo': {

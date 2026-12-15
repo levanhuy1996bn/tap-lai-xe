@@ -1,10 +1,10 @@
 import {
-  B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, CURVE_ENTRY_FILLETS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS,
+  EDGE_WIDTH, B2_PARKING_ROADS, C1_CURVE_ROADS, C1_PARKING_ROADS, C1_WHEEL_ROADS, CURVE_ENTRY_FILLETS, EXAM_ROUTE, INTERSECTION_CENTER, INTERSECTION_CURBS,
   PARKING_MOUTH_OVERLAP, PARKING_MOUTH_RADIUS, ROAD_HALF_WIDTH, SPEED_JUNCTION, crossingWarningSignPosition, locationOnPath, offsetRoadVertex, parkingMouthCurve, pathPoint, pedestrianCrossing, roadHalfWidthAt, stopSignPosition, toLocal, toWorld,
 } from './exam-layout.js';
 import { HILL_PROFILE } from './courses.js';
 import { advance, automaticGear, carFootprint, overlapsFootprint, worldPoint } from './driving.js';
-import { B2_PARKING_SIGN, C1_PARKING_SIGN, INTERSECTION_MANDATORY_SIGNS, isInWheelTrackJunction, PARKING_SIGNS, WHEEL_TRACK_APPROACH, WHEEL_TRACK_FILLET_EDGES } from './yard-markings.js';
+import { WARNING_SIGNS, SPEED_SIGNS, B2_PARKING_SIGN, C1_PARKING_SIGN, INTERSECTION_MANDATORY_SIGNS, isInWheelTrackJunction, PARKING_SIGNS, WHEEL_TRACK_APPROACH, WHEEL_TRACK_FILLET_EDGES } from './yard-markings.js';
 
 export const CURB_BAND_LENGTH = 1.65;
 export function curbBands(start, length) {
@@ -20,20 +20,23 @@ export function curbBands(start, length) {
 }
 
 export const CURB_COLORS = ['#f2eee3', '#b73731'];
-export const CURB_SIZE = [1.19, 0.116, 0.29];
+export const CURB_SIZE = [1.19, 0.16, 0.29];
 const FREE_DRIVE_SPEED = 40 / 3.6;
 export const HILL_RAIL_OFFSET = 3.54;
 export const HILL_RAIL_WIDTH = 0.30;
 export const START_APPROACH = { points: [{ x: -93, z: 66, at: 0 }, { x: -83, z: 66, at: 10 }], length: 10 };
 export const TRAINING_OFFICE = { x: -62, z: 35, halfLength: 6.25, halfWidth: 2.3 };
 export const YARD_PLANTING = [[-54, 36], [-42, 18], [-68, -82], [-57, -82], [-44, -82], [30, 53], [46, 56], [63, 55],
-  [6.5, -43], [33, -36], [39, -61.5], [49, -55], [63, -34], [31, -29], [49, -63], [7, 22.8], [-18, 18], [-69, 20]];
+  [6.5, -43], [22, -36], [28, -61.5], [38, -55], [52, -34], [20, -29], [38, -63], [7, 22.8], [-18, 18], [-69, 20]];
 export const YARD_LIGHTS = [[-61, 58], [-27, 58], [9, 60], [-47, -81], [56, -81.5], [-71, -81], [-34, -81],
-  [-39, 15], [-65, 15], [12, -25], [44, -65], [79, -61], [7.6, -18]];
-export const TRAFFIC_POSTS = [
-  [5.05, -5.35, 0, 0], [-5.05, 5.35, Math.PI, 0],
-  [-5.35, -5.05, Math.PI / 2, 1], [5.35, 5.05, -Math.PI / 2, 1],
-];
+  [-39, 15], [-65, 15], [12, -25], [33, -65], [75, -61], [10, -20]];
+export const TRAFFIC_POSTS = INTERSECTION_CURBS.map(island => {
+  const x = island.x - INTERSECTION_CENTER.x;
+  const z = island.z - INTERSECTION_CENTER.z;
+  const vertical = x * z < 0;
+  const rotation = vertical ? (x > 0 ? 0 : Math.PI) : -Math.sign(x) * Math.PI / 2;
+  return [x, z, rotation, vertical ? 0 : 1];
+});
 
 function rectangle(x, z, angle, halfLength, halfWidth) {
   return { x, z, angle, cos: Math.cos(angle), sin: Math.sin(angle), halfLength, halfWidth };
@@ -50,6 +53,9 @@ const inside = (zone, x, z, margin) => x >= zone.left - margin && x <= zone.righ
 function onParkingSurface(x, z) {
   return parking.some(stage => {
     const local = toLocal(stage.frame, x, z);
+    if (stage.apron && Math.abs(local.x - stage.mouth - .21) < .08
+      && local.z >= stage.apron.top - PARKING_MOUTH_RADIUS - .5
+      && local.z <= stage.apron.bottom + PARKING_MOUTH_RADIUS + .5) return true;
     const intoApron = Math.max(0, (local.x - stage.mouth) / PARKING_MOUTH_RADIUS);
     const flare = stage.apron && local.x >= stage.mouth - .7 && local.x < stage.mouth + PARKING_MOUTH_RADIUS
       ? PARKING_MOUTH_RADIUS * (1 - Math.sqrt(intoApron * (2 - intoApron))) : 0;
@@ -110,7 +116,7 @@ const curveEntryKerbs = CURVE_ENTRY_FILLETS.flatMap(arcKerbs);
 
 const junctionEdge = 5.63;
 const junctionRadius = .82;
-const junctionArm = 12.5;
+const junctionArm = 14.2;
 const intersectionCornerKerbs = [-1, 1].flatMap(sideX => [-1, 1].flatMap(sideZ => {
   const tangent = junctionEdge + junctionRadius;
   const arc = Array.from({ length: 7 }, (_, index) => {
@@ -156,17 +162,17 @@ function kerbCuts(edge) {
 
 function onRoadSurface(road, point, clearance) {
   const { distance, at } = locationOnPath(road.pavement ?? road, point);
-  return distance < (road.halfWidth ?? roadHalfWidthAt(road, at)) + clearance;
+  return distance < (road.halfWidth ?? roadHalfWidthAt(road.pavement ?? road, at)) + clearance;
 }
 
 const roadKerbs = roads.flatMap(stage => {
   if (stage.kind === 'intersection' || stage.bays || stage.course?.stop?.type === 'hill') return [];
   const segments = [];
   for (const side of [-1, 1]) {
-    const offset = side * ((stage.halfWidth ?? ROAD_HALF_WIDTH) + .21);
-    const edge = kerbEdge(stage.pavement ?? stage, stage.curveHalfWidth === undefined ? offset
-      : at => side * (roadHalfWidthAt(stage, at) + .21));
-    const paint = stage.pavement && kerbEdge(stage.pavement, offset - side * .60);
+    const surface = stage.pavement ?? stage;
+    const offset = at => side * ((stage.halfWidth ?? roadHalfWidthAt(surface, at)) + .21);
+    const edge = kerbEdge(surface, offset);
+    const paint = stage.pavement && kerbEdge(surface, at => offset(at) - side * .60);
     const joints = kerbCuts(edge);
     for (let index = 1; index < joints.length; index++) {
       const start = joints[index - 1];
@@ -176,14 +182,15 @@ const roadKerbs = roads.flatMap(stage => {
       const to = pathPoint(edge, end);
       const px = (from.x + to.x) / 2;
       const pz = (from.z + to.z) / 2;
+      // Both Z paths share the same final straight. Emit its two edges only once.
+      if (stage === C1_WHEEL_ROADS[2] && Math.abs(from.angle + Math.PI / 2) < .001 && px < 6) continue;
       if (stage.kind === 'finish' && side === -1 && px < -82.3) continue;
-      if (intersectionCornerKerbs.some(kerb => Math.abs(px - kerb.x) < .64 && Math.abs(pz - kerb.z) < .64)) continue;
-      if (stage === pedestrianStage && Math.abs(toLocal(stage.frame, px, pz).x - crossing.x) < crossing.depth / 2 + .65) continue;
+      if (intersectionCornerKerbs.some(kerb => Math.abs(px - kerb.x) < .30 && Math.abs(pz - kerb.z) < .30)) continue;
       if (stage.course?.stop?.type === 'rail' && Math.abs(toLocal(stage.frame, px, pz).x - stage.course.stop.x - 5.9) < 1.7) continue;
       if (side === 1 && (stage === WHEEL_TRACK_APPROACH || stage === wheelTrackBranch)
         && Math.abs(px - wheelTrackOutsideX) < .28 && pz <= wheelTrackKerbStart && pz >= wheelTrackKerbEnd) continue;
       if ((stage === WHEEL_TRACK_APPROACH || stage === wheelTrackBranch) && forkFilletKerbs.some(kerb =>
-        Math.hypot(px - kerb.x, pz - kerb.z) < .72)) continue;
+        Math.hypot(px - kerb.x, pz - kerb.z) < .24)) continue;
       if (CURVE_ENTRY_FILLETS.some(({ corner, center, side, radius }) =>
         (px - corner.x) * side >= -.36 && (px - center.x) * side <= .38
         && pz >= corner.z - .36 && pz <= corner.z + radius + .38)) continue;
@@ -262,20 +269,21 @@ export function parkingKerbs(stage) {
     });
     const mainEdge = parkingMouthCurve(stage, side, 0);
     let nearest = null;
-    let gap = 1.4;
+    let gap = 2.4;
     for (const kerb of roadKerbs) {
       const center = toLocal(stage.frame, kerb.x, kerb.z);
-      if (Math.abs(center.x - stage.mouth) > .36
+      if (Math.abs(center.x - mainEdge.x) > .01
         || Math.abs(kerb.cos * stage.frame.cos + kerb.sin * stage.frame.sin) > .25) continue;
       const clearance = (center.z - mainEdge.z) * side - kerb.halfLength;
-      if (clearance < -.65 || clearance >= gap) continue;
+      if (clearance < 0 || clearance >= gap) continue;
       gap = clearance;
       nearest = { x: center.x, z: center.z - side * kerb.halfLength };
     }
     const pieces = Array.from({ length: 12 }, (_, i) =>
       join(parkingMouthCurve(stage, side, Math.PI * i / 24),
         parkingMouthCurve(stage, side, Math.PI * (i + 1) / 24), CURB_COLORS[Math.floor(i / 6)]));
-    if (nearest && gap > .1) pieces.push(join(nearest, mainEdge, CURB_COLORS[0]));
+    if (nearest) pieces.push(join(nearest, mainEdge, CURB_COLORS[1]));
+    for (const piece of pieces) piece.paintInset = .32 + .28 * Math.abs(Math.sin(piece.angle));
     return pieces;
   });
   return [...fillets, ...bays, ...wings,
@@ -320,7 +328,7 @@ const YARD_OBJECTS = [
   ...hillKerbs.map(rail => ({ ...rail, name: 'lan can' })),
   rectangle(TRAINING_OFFICE.x, TRAINING_OFFICE.z, 0, TRAINING_OFFICE.halfLength, TRAINING_OFFICE.halfWidth),
   rectangle(-81.4, 32.75, 0, .07, .07),
-  ...[...PARKING_SIGNS, ...INTERSECTION_MANDATORY_SIGNS, B2_PARKING_SIGN, C1_PARKING_SIGN].map(({ id, x, z }) =>
+  ...[...WARNING_SIGNS, ...SPEED_SIGNS, ...PARKING_SIGNS, ...INTERSECTION_MANDATORY_SIGNS, B2_PARKING_SIGN, C1_PARKING_SIGN].map(({ id, x, z }) =>
     ({ ...rectangle(x, z, 0, 0.07, 0.07), bOnly: id === 'ghep-ngang' })),
   rectangle(pedestrianWarning.x, pedestrianWarning.z, 0, .07, .07),
   ...EXAM_ROUTE.filter(stage => ['pedestrian', 'rail'].includes(stage.course?.stop?.type)).map(stage => {
@@ -345,26 +353,35 @@ export function yardObstacle(car, scale = 1) {
 
 const CELL_SIZE = 8;
 const key = (x, z) => Math.floor(x / CELL_SIZE) + ',' + Math.floor(z / CELL_SIZE);
-const cells = new Map();
-for (const curb of kerbs) {
-  const radius = Math.hypot(curb.halfLength, curb.halfWidth);
-  for (let x = Math.floor((curb.x - radius) / CELL_SIZE); x <= Math.floor((curb.x + radius) / CELL_SIZE); x++) {
-    for (let z = Math.floor((curb.z - radius) / CELL_SIZE); z <= Math.floor((curb.z + radius) / CELL_SIZE); z++) {
-      const id = x + ',' + z;
-      if (!cells.has(id)) cells.set(id, []);
-      cells.get(id).push(curb);
+// The renderer and the wheel sensors share the same paint segments, even at square corners.
+export const ROAD_EDGE_LINES = ROAD_KERBS.map(kerb => {
+  const { x, z, cos, sin, angle, inside, halfLength } = kerb;
+  const edge = kerb.edgeLine ?? { x: x - sin * inside * .60, z: z + cos * inside * .60, angle, halfLength };
+  return rectangle(edge.x, edge.z, edge.angle, edge.halfLength + .0175, EDGE_WIDTH / 2);
+});
+
+function segmentTest(segments) {
+  const cells = new Map();
+  for (const segment of segments) {
+    const radius = Math.hypot(segment.halfLength, segment.halfWidth);
+    for (let x = Math.floor((segment.x - radius) / CELL_SIZE); x <= Math.floor((segment.x + radius) / CELL_SIZE); x++) {
+      for (let z = Math.floor((segment.z - radius) / CELL_SIZE); z <= Math.floor((segment.z + radius) / CELL_SIZE); z++) {
+        const id = x + ',' + z;
+        if (!cells.has(id)) cells.set(id, []);
+        cells.get(id).push(segment);
+      }
     }
   }
-}
-
-export function isOnKerb({ x, z }) {
-  return cells.get(key(x, z))?.some(curb => {
-    const dx = x - curb.x;
-    const dz = z - curb.z;
-    return Math.abs(dx * curb.cos + dz * curb.sin) <= curb.halfLength
-      && Math.abs(-dx * curb.sin + dz * curb.cos) <= curb.halfWidth;
+  return ({ x, z }) => cells.get(key(x, z))?.some(rect => {
+    const dx = x - rect.x;
+    const dz = z - rect.z;
+    return Math.abs(dx * rect.cos + dz * rect.sin) <= rect.halfLength
+      && Math.abs(-dx * rect.sin + dz * rect.cos) <= rect.halfWidth;
   }) ?? false;
 }
+
+export const isOnKerb = segmentTest(kerbs);
+export const isOnEdgeLine = segmentTest(ROAD_EDGE_LINES);
 
 export function advanceFreeDrive(car, input, dt) {
   const previous = { x: car.x, z: car.z, yaw: car.yaw, travel: car.travel };

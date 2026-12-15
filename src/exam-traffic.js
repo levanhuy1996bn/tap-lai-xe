@@ -107,7 +107,7 @@ function parkingInput(bot, stage, local, input) {
       break;
     }
     case 'reverse-in':
-      turn('right', (course.turnYaw ?? 0) - 0.012, course.turn ? 'reverse-align' : 'reverse-straight');
+      turn('right', course.turn ? course.turnYaw - .05 : -.012, course.turn ? 'reverse-align' : 'reverse-straight');
       break;
     case 'reverse-align':
       turn('left', -Math.PI / 2 + 0.01, 'depart');
@@ -189,10 +189,10 @@ export function botInput(bot, stage) {
   if (stage.kind === 'start' && exam.stage.progress < stage.entryAt + 4.8) input.signal = 'left';
   if (stage.pass) input.signal = stage.direction;
   const crossing = stage.pass ? stage : next?.pass ? next : null;
-  if (crossing && !(stage.pass && exam.stage.crossedStop) && examSignal(exam, crossing.pass).color === 'red') {
+  if (crossing && !(stage.pass && exam.stage.crossedStop) && examSignal(exam, crossing.pass).color !== 'green') {
     const front = worldPoint(car, 0, car.vehicle.body.front);
     const gap = intersectionStopDistance(crossing, front);
-    if (gap < 10) {
+    if (gap < 10 && (examSignal(exam, crossing.pass).color === 'red' || gap > car.speed ** 2 / 8 + .5)) {
       input.throttle = gap > 2;
       input.brake = stopAt(car.speed, gap - .26);
     }

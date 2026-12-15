@@ -1,6 +1,6 @@
 # Tiến độ Trường Lái Ảo
 
-Cập nhật ngày 14/12/2026. Trang chủ mở mục lý thuyết hạng B. Khách có thể xem hướng dẫn sa hình, bản đồ 2D và nghe cách làm từng bài. Đăng nhập để thi sa hình liên hoàn **11 bài hạng B** hoặc **10 bài hạng C1**, lái tự do trên sân hoặc luyện **đường trường 460 m**. Mỗi tài khoản có 5 lượt thi sa hình mỗi ngày. Lái tự do không chấm điểm và không tính lượt. Hai hạng thi có tùy chọn thi cùng hai bot. Thi trên điện thoại có vô lăng cảm ứng, ga, phanh, côn cho xe số sàn và cụm số riêng. Supabase lưu tiến độ, lịch sử và hạn mức theo tài khoản.
+Cập nhật ngày 15/12/2026. Trang chủ mở mục lý thuyết hạng B. Khách có thể xem hướng dẫn sa hình, bản đồ 2D và nghe cách làm từng bài. Đăng nhập để thi sa hình liên hoàn **11 bài hạng B** hoặc **10 bài hạng C1**, lái tự do trên sân hoặc luyện **đường trường 460 m**. Mỗi tài khoản có 5 lượt thi sa hình mỗi ngày. Lái tự do không chấm điểm và không tính lượt. Hai hạng thi có tùy chọn thi cùng hai bot. Thi trên điện thoại có vô lăng cảm ứng, ga, phanh, côn cho xe số sàn và cụm số riêng. Supabase lưu tiến độ, lịch sử và hạn mức theo tài khoản.
 
 ## Lộ trình triển khai
 
@@ -265,3 +265,100 @@ Theo hướng nhìn trên sơ đồ, ba bài đầu nằm dọc cạnh dưới. 
 - Quy tắc đang áp dụng đến hết 28/02/2027 lấy từ mục C Phụ lục IV Thông tư 12/2025/TT-BCA. Hạng B thi 11 bài, thang điểm 100, đạt tối thiểu 80 và thời gian chuẩn 18 phút. Quá giờ toàn lượt trừ 1 điểm mỗi 3 giây. Quá 2 phút ở các bài có giới hạn riêng trừ 5 điểm theo từng mốc 2 phút. Từ 01/03/2027 chuyển sang Phụ lục III Thông tư 108/2026/TT-BCA, vẫn có 11 bài và bổ sung chấm xi nhan khi rẽ hoặc chuyển làn, cũng như dừng sai vị trí giữa các bài. [Phụ lục IV](https://dangcongsan.vn/upload/2007075/20250616/b8398940e6ffa4067ae85269916b3af7Thong_tu_12.2025.TT.BCA.pdf#page=51) · [Thông tư 108/2026/TT-BCA](https://chinhphu.vn/?docid=218725&pageid=27160)
 - Ba bài dừng đo khoảng cách từ cản trước tới vạch. Với ghép xe, dừng đúng vị trí để nhận bài rồi lái qua vạch ra. Nếu rời bài khi chưa nhận, áp dụng lỗi theo tình trạng xe trong ô. Bỏ qua vệt bằng một trong hai bánh phải dẫn đến đình chỉ. Đoạn tăng tốc mô phỏng hộp số tự động lên D2 khi vượt 20 km/h trong 25 m đầu, rồi về D1 khi giảm dưới 20 km/h ở 25 m sau. [Dừng nhường đường và ngang dốc](https://dangcongsan.vn/upload/2007075/20250616/b8398940e6ffa4067ae85269916b3af7Thong_tu_12.2025.TT.BCA.pdf#page=53) · [Bài qua vệt bánh](https://dangcongsan.vn/upload/2007075/20250616/b8398940e6ffa4067ae85269916b3af7Thong_tu_12.2025.TT.BCA.pdf#page=55) · [Bài ghép xe và đường sắt](https://dangcongsan.vn/upload/2007075/20250616/b8398940e6ffa4067ae85269916b3af7Thong_tu_12.2025.TT.BCA.pdf#page=58) · [Bài thay đổi số](https://bocongan.gov.vn/KND/vb/vbqp/Lists/VBQP/Attachments/2822/Thong%20tu%2012.2025.TT.BCA.pdf#page=60)
 - Game phát **bính boong + tên bài** khi vào vùng chấm, **tút** khi cảm biến ghi nhận, thông báo lỗi và điểm trừ khi vi phạm, rồi báo lý do và kết quả khi đình chỉ hoặc kết thúc. Quy chuẩn quy định thông tin phải báo sau mỗi bài và báo ngay khi bị truất quyền. Âm sắc và câu thoại cụ thể là lựa chọn mô phỏng. [QCVN 15:2026/BCA, mục 2.3.4.2](https://thuvienphapluat.vn/tcvn/giao-thong/qcvn-15-2026-bca-trung-tam-sat-hach-lai-xe-co-gioi-duong-bo-922406.aspx) · [Ví dụ âm xe chip từ cơ sở đào tạo](https://dayotobinhduong.vn/cam-bien-cham-diem-sa-hinh/)
+
+### 15/12/2026 · Phase 3 · Sân mới thử nghiệm
+
+- Thêm tab #san-moi có mặt bằng riêng, lái tự do B/C1, bản đồ, va chạm, dốc cầu, đèn, biển và vạch. Giữ nguyên tuyến và cách chấm sân cũ.
+- Đã mở lái thử miễn phí LaixeHub, chụp góc xuất phát và dùng ảnh tham chiếu để ước lượng tỷ lệ. Chụp toàn cảnh và góc sau xe trên Chrome qua trang kiểm thử riêng.
+- 115/115 kiểm thử đạt, npm run build thành công, git diff --check sạch. Vite cảnh báo kích thước gói.
+- Còn kiểm chứng kích thước và biển theo hồ sơ kỹ thuật, chạy đủ một vòng B và C1. Sân mới chưa chấm điểm.
+
+### 15/12/2026 · Phase 3 · Gỡ sân thử nghiệm
+
+Đã gỡ tab Sân mới, mã thử nghiệm, kiểm thử riêng và thư viện polygon-clipping vì bố cục chưa sát mẫu. Khôi phục nguyên trạng sân cũ. Build thành công và 113/113 kiểm thử đạt. Không còn việc cần làm cho yêu cầu gỡ sân.
+
+### 15/12/2026 · Phase 3 · Hiệu chỉnh sân sa hình hiện có
+
+- Giữ bố cục và thứ tự bài. Căn kích thước đường cong, chuồng và vệt bánh theo xe B/C1. Giữ hai mép song song từ đầu vệt bánh qua hai góc Z, chỉ mở rộng ở chỗ rẽ tách nhánh. Đồng bộ vạch, bó vỉa và kiểm tra bánh xe.
+- Chỉnh biển, đèn và xe mô phỏng, vạch dừng và vạch đi bộ. Vạch vàng vào ngã tư chỉ nằm bên chờ đèn.
+- Đã xem ảnh trực giao sân, chữ Z và ngã tư. Đạt 114/114 kiểm thử, gồm kiểm tra bề rộng hai nhánh và mép góc vuông. Build đạt, Vite cảnh báo gói trên 500 kB. Còn kiểm tra cảm giác lái thực tế với từng xe.
+
+### 15/12/2026 · Phase 3 · Bỏ đoạn thắt trước chữ Z
+
+Khôi phục mặt đường gốc 7,4 m suốt lối vào, vệt bánh và chữ Z ở cả B và C1, bỏ chuyển tiếp thu hẹp. Trả bề rộng chữ S về 6,2 m và 6,4 m. Đây là số đo mô hình gốc, cần đối chiếu thêm khi xác nhận quy chuẩn. Đã kiểm tra ảnh toàn sân và cận cảnh Z, chạy lại 114/114 kiểm thử đạt, build thành công.
+
+### 15/12/2026 · Phase 3 · Đồng đều chiều rộng hai đường chữ S
+
+Bỏ nội suy thu hẹp ở hai đầu. Giữ tim đường và mở phần cong B, C1 bằng mặt đường vào 7,4 m suốt bài. Kiểm tra chiều rộng tại từng điểm dựng đường, bó vỉa hai bên và ảnh trực giao. Đạt 114/114 kiểm thử và build thành công. Kích thước theo mô hình sân hiện tại.
+
+### 15/12/2026 · Phase 3 · Tách cụm chữ S khỏi đường tàu
+
+Dịch cả B và C1 sang trái 11 m, điều chỉnh cây, đèn và bồn hoa. Giữ bề rộng 7,4 m và độ cong. Hai mép mặt đường C1 và đường qua ray cách nhau khoảng 11,6 m. Đã xem ảnh chụp trực giao, bổ sung kiểm thử khoảng trống, đạt 42/42 kiểm thử sa hình và build thành công.
+
+### 15/12/2026 · Phase 3 và DAT · Xe sẵn sàng khi vào lái
+
+Sa hình, tập lại và DAT kể cả tiếp tục chuyến đã nổ máy và hạ phanh tay sẵn. Giữ P cho số tự động, N cho số sàn và giữ quy trình riêng của sát hạch đường trường. Cập nhật hướng dẫn và kiểm thử thao tác khởi động, đỗ xe, tiếp tục chuyến. Đạt 115/115 kiểm thử, build thành công.
+
+### 15/12/2026 · Phase 3 và DAT · Vạch vàng C1 và đổi chiều
+
+Kết thúc vạch vàng đường dẫn tăng tốc ngang mép ngoài cửa S C1. Đã xem ảnh trực giao. Chặn tự lặp phím số ghi đè lệnh mới khi giữ Space, giữ điều kiện dừng xe. Kiểm thử đổi D/R liên tục và lệnh chờ, 115/115 đạt, build thành công. Chưa kiểm tra trực tiếp bàn phím của người dùng.
+
+### 15/12/2026 · Phase 3 · Căn vạch giữa đường dẫn tăng tốc
+
+Đặt vạch trắng giữa đường từ sau đường tàu qua cua, chuyển nhẹ theo tim phần đường mở rộng ở C1 rồi nối vạch vàng. Căn mũi tên vào giữa làn. Giữ bố cục sân. Kiểm tra ảnh trực giao, 43/43 kiểm thử sa hình đạt và build thành công.
+
+### 15/12/2026 · Phase 3 · Nắn thẳng vạch qua cửa C1
+
+Cắt lùi đảo cỏ 3,6 m, đồng bộ mặt đường, va chạm bó vỉa và vạch mép. Vạch trắng nối thẳng vạch vàng, hai làn đoạn thẳng rộng 5,5 m theo mô hình. Căn mũi tên và kiểm tra khoảng cách đến hai bó vỉa. Đã xem ảnh trực giao, 43/43 kiểm thử sa hình đạt, build thành công.
+
+### 15/12/2026 · Phase 3 · Góc đường tàu và đường tăng tốc
+
+Mở rộng nhánh đường tàu về phía trong để cả hai nhánh cùng rộng 11 m, giữ quỹ đạo lái, chỉnh góc vuông và bo nhẹ mép vỉa. Ngắt vạch giữa trước góc cua, căn ray, vạch dừng và mũi tên, dời cột đèn. Khoảng cỏ bên C1 còn khoảng 8 m. Hạ camera trên cao sa hình từ 24,5 xuống 21 m. Kích thước ước lượng theo ảnh. Đã xem ảnh phối cảnh với xe và ảnh trực giao, 117/117 kiểm thử đạt, build thành công với cảnh báo gói lớn.
+
+### 15/12/2026 · Phase 3 · Nối vạch vàng tại ngã tư
+
+Nối liền vạch tim đường từ ba hướng ghép ngang, đường tàu và đường chữ S đến vạch dừng. Giữ nguyên lối đi bộ và vạch ngang. Đã kiểm tra hai ảnh trực giao, 44/44 kiểm thử sa hình đạt, build thành công.
+
+### 15/12/2026 · Phase 3 · Cửa ghép dọc, đèn, kết thúc và vạch ghép ngang
+
+Căn điểm tiếp nối vỉa cong và vạch mép ở các cửa ghép dọc. Dời bốn bệ đèn, cột và vùng va chạm vào cỏ. Đưa vạch đích và mốc tính điểm sớm 20 m, giữ lối vào bãi. Chuyển vạch vàng ngắn về phía đuôi xe ở ba ô ghép ngang, giữ cách chấm theo thân xe và góc đỗ. Đã kiểm tra ảnh trực giao và chạy 119/119 kiểm thử đạt, build thành công với cảnh báo gói lớn. Chưa lái thử thủ công từng hướng rẽ.
+
+### 15/12/2026 · Phase 3 · Dừng xe nhường người đi bộ
+
+Bỏ vạch dọc ở giữa bài 2, giữ chữ DỪNG, vạch dừng ngang và vạch sang đường. Nối bó vỉa đỏ trắng và vạch mép hai bên qua lối đi bộ, bổ sung cho sân tập riêng. Đã kiểm tra ảnh trực giao, kiểm tra vỉa và vạch mỗi 5 cm, đạt 46/46 kiểm thử sa hình và build thành công.
+
+### 15/12/2026 · DAT · Dựng trước đường liên vùng
+
+Áp dụng cách ưu tiên cảnh gần xe từ Sunwind. Trong phạm vi 650 m trước ranh giới, chuẩn bị từng khu theo chiều tới hoặc quay lại, giữ tối đa một cửa sổ dự phòng và chuyển ở 220 m. Thêm đường vòng theo seed nối hai nút ngoài khu dân cư tự sinh. Giữ tuyến Bùi Xá và định dạng lưu chuyến. Đạt 120/120 kiểm thử gồm thứ tự tải hai chiều và kết nối đường, build thành công với cảnh báo gói lớn, git diff --check sạch. Còn đo thời gian khung hình khi ghép mạng đường trên thiết bị thật.
+
+### 15/12/2026 · DAT · Năm vùng địa lý
+
+Giữ đô thị, đồng bằng nông thôn, vùng cao và thêm thảo nguyên, sa mạc đá đỏ. Chuyển màu địa hình trong 65 m, giảm mật độ cây ở vùng khô, thêm xương rồng. Xuất sơ đồ sáu khu từ tọa độ tuyến mẫu. Kiểm thử 120/120 đạt, build thành công với cảnh báo gói lớn. Chưa kiểm tra trực quan toàn tuyến 3D.
+
+### 15/12/2026 · DAT · Mở rộng mạng đường theo bốn hướng
+
+Nối tuyến Bùi Xá và vành đai với mạng đường sinh theo seed và tọa độ tuyệt đối, tải tối đa 5 × 5 nút ngoại vi quanh xe. Dùng chung dữ liệu cho mặt đường, vạch, lan can, bản đồ M, minimap và khôi phục chuyến. Giới hạn vùng dựng cảnh và lọc lan can gần xe. Giữ chấm mốc trên tuyến DAT gốc. Kiểm thử 121/121 đạt, gồm đổi hướng, quay lại và khôi phục vị trí cách gốc 22,4 km. Build thành công có cảnh báo gói lớn, git diff --check sạch. Đã xuất sơ đồ từ tọa độ. Chưa lái thử 3D liên tục hoặc đo FPS, xe NPC vẫn theo tuyến chính.
+
+### 15/12/2026 · DAT · Rà soát vạch kẻ đường
+
+Dừng vạch tim và phân làn giữa hai vạch dừng, tránh mũi tên và ký hiệu xe máy trong nút giao. Ngắt đồng thời hai nét vàng ở miệng đường nhánh, nối mép qua ranh giới đường tự sinh, dùng chung cách tính mặt đường và vạch ở cua. Kiểm tra hình học 34 nút giao trên 3 tuyến mẫu, không còn đoạn vạch tim hoặc phân làn trong vùng giữa hai vạch dừng. Đạt 123/123 kiểm thử, build thành công có cảnh báo gói lớn, git diff --check sạch. Chưa lái thử trực quan trong cảnh 3D.
+
+### 15/12/2026 · DAT · Gỡ giao hàng C1 khỏi giao diện
+
+Bỏ mục nhận chuyến, GPS giao hàng, phiếu kết quả và nhật ký giao hàng C1. Ngừng tải và đồng bộ phiếu giao hàng khi vào DAT. Giữ nhật ký DAT và dữ liệu đã lưu. Đã kiểm tra mã giao diện, build thành công với cảnh báo gói lớn và git diff --check sạch.
+
+### 15/12/2026 · DAT · Khám phá theo vùng
+
+Thêm mục Khám phá cho phép chọn một, nhiều hoặc tất cả năm vùng. Tuyến chính lặp theo thứ tự lựa chọn, vùng ngoại vi sinh trong tập đã chọn. Mỗi chuyến dùng seed mới, không cộng km và không ghi đè chuyến DAT. Đã thử sinh từng vùng riêng, kiểm tra tải tiếp, quay lại, rẽ xa và bảo toàn dữ liệu DAT. Đạt 124/124 kiểm thử, build thành công với cảnh báo gói lớn, git diff --check sạch. Chưa thử giao diện trên trình duyệt.
+
+### 15/12/2026 · DAT · Hoa thảo nguyên và đường vùng cao
+
+Thêm hoa dại năm màu, lá và thân đung đưa theo đồng hồ mô phỏng. Sinh thông, đá, dốc và dải xóc trên tuyến chính, đường nhánh và vùng ngoại vi cao nguyên. Dùng chung độ cao cho xe và mặt đường, tăng rung thân xe ở đoạn xóc. Bỏ đoạn nối dài 0 m. Đã chụp hai cảnh trong Chrome, sửa lỗi cỏ xuyên đường và chụp lại đoạn xuống dốc. Đạt 125/125 kiểm thử, build thành công có cảnh báo gói lớn, git diff --check sạch. Chưa đo FPS hoặc lái liên tục trên thiết bị di động.
+
+### 15/12/2026 · DAT và Phase 3 · Đường đèo và khởi động xe
+
+Bỏ hiệu ứng xóc nhân tạo và biển báo tương ứng. Đường tự sinh vùng cao có bốn cua đổi hướng, lên dốc dài, qua đỉnh rồi xuống dốc. Giữ tim đường và mốc tính điểm tuyến DAT đã đăng ký. Khi mở DAT, khám phá, sa hình hoặc tập lại, xe người lái tắt máy và kéo phanh tay. Cập nhật hướng dẫn xuất phát. Đã xuất sơ đồ tim đường và độ cao từ tuyến mẫu, chạy 125/125 kiểm thử đạt, build thành công có cảnh báo gói lớn, git diff --check sạch. Chưa lái thử toàn tuyến đèo trong trình duyệt.
+
+### 15/12/2026 · Phase 3 · Vạch tim đường sau dốc
+
+Đổi vạch nét đứt sau chân dốc hướng tới bài vệt bánh xe sang màu trắng cùng màu vạch trên cầu. Giữ kích thước và khoảng cách các nét. Đạt 27/27 kiểm thử an toàn sa hình, build thành công với cảnh báo gói lớn, git diff --check sạch. Chưa kiểm tra trực quan trong trình duyệt.
