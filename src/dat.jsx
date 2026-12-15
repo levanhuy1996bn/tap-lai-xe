@@ -12,7 +12,7 @@ import FootControls from './foot-controls.jsx';
 import {readLook} from './game/appearance.js';
 import {Visit} from './interior.jsx';
 import {outfits, toggleOnFoot, walkKeys} from './game/on-foot.js';
-import {careerPosition,handoffGuide} from './game/career.js';
+import {careerPosition,handoffGuide,parkingHint} from './game/career.js';
 import {inHomeBay} from './game/homes.js';
 import { parkedInLot,streetHours,localWeather } from './game/street-life.js';
 import { readStamps, stampVisit } from './game/discovery.js';
@@ -236,16 +236,20 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const canWalk = !run.tutorial && (!net||(!net.riding&&!net.team.members.some(m=>m.riding===net.room.sessionId))) && !frozen && !mission?.exchange && !run.completed && (route.exploration || career);
   const changeSeat = useCallback(() => {
     if (!canWalk) return;
+    if(!car.onFoot&&mission?.recipient){
+      const reason=parkingHint(car,target);
+      if(reason){car.notice=reason;render(v=>v+1);return}
+    }
     if (car.onFoot?.bike) {
       if(changeBikeMode(run.route,car)) clear();
-    } else if (toggleOnFoot(run,outfit)) {
+    } else if (toggleOnFoot(run,outfit,mission?.recipient?mission.kind:null)) {
       clear();
       setBelt(false);
       if (car.onFoot) honk(false);
     }
     render(v=>v+1);
     focusDriving();
-  },[canWalk,run,outfit,clear,car,honk,focusDriving]);
+  },[canWalk,run,outfit,clear,car,honk,focusDriving,target,mission?.kind,!!mission?.recipient]);
 
   const phoneEnabled=!!mission?.phone && !frozen && !mission.exchange;
   const openPhone=useCallback((page='home')=>{
@@ -287,7 +291,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       if (event.target.closest?.('select, input, textarea')
         && (event.target.type !== 'range' || event.code.startsWith('Arrow'))) return;
       if(net?.riding&&event.code!=='KeyM')return;
-      if (event.code === 'KeyE' && canWalk) {
+      if ((event.code==='Enter'||event.code==='NumpadEnter') && canWalk) {
+        if(event.target.closest?.('button,a,[contenteditable],summary')&&!event.target.closest('.seat-button'))return;
         event.preventDefault();
         if (!event.repeat) changeSeat();
         return;
@@ -488,8 +493,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         <div className="dat-view-tools">
           <div className="sim-actions">
             {!compact && !walking && <DriveViews views={viewsFor(car.vehicle)} view={view} setView={setView} />}
-            {canWalk && <button type="button" className="seat-button" title={bike?'Dắt hoặc đạp xe (E)':'Lên hoặc xuống xe (E)'} onClick={changeSeat}>
-              {bike ? bike.side?'Đạp xe':'Dắt xe' : walking ? 'Lên xe' : 'Xuống xe'} <kbd>E</kbd>
+            {canWalk && <button type="button" className="seat-button" title={bike?'Dắt hoặc đạp xe (Enter)':'Lên hoặc xuống xe (Enter)'} onClick={changeSeat}>
+              {bike ? bike.side?'Đạp xe':'Dắt xe' : walking ? 'Lên xe' : 'Xuống xe'} <kbd>Enter</kbd>
             </button>}
             {mission?.phone && <button type="button" disabled={!phoneEnabled} aria-label="Điện thoại" title="Điện thoại (T)" onClick={()=>openPhone()}><Smartphone size={17}/><kbd>T</kbd></button>}
             <button type="button" aria-label="Cài đặt mô phỏng"  title="Cài đặt mô phỏng"
@@ -613,7 +618,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>}
         {nearbyEvent&&!mission?.complete&&<div className="region-alert">{nearbyEvent.hazard?'⚠ ':''}{nearbyEvent.name} · {Math.round(Math.hypot(nearbyEvent.x-focus.x,nearbyEvent.z-focus.z))} m{nearbyEvent.hazard?' · Giảm tốc':''}</div>}
         {waypoint && !walkingToCustomer && <div className="gps-distance">
-          {nearStop ? (stopDistance<=3?(Math.abs(position.speed)<.1?'Đã dừng đúng vị trí':'Trong vòng · Dừng xe'):'Vòng dừng · '+Math.ceil(stopDistance)+' m') :
+          {nearStop ? (stopDistance<=3?(mission?.recipient?(parkingHint(car,target)?'Căn xe theo ô':'Đã đỗ đúng bên phải'):Math.abs(position.speed)<.1?'Đã dừng đúng vị trí':'Trong vòng · Dừng xe'):'Vòng dừng · '+Math.ceil(stopDistance)+' m') :
             !gps?'Ngoài vùng định tuyến':<>
               {gps.detour?'Đi vòng · ':gps.caution?'Chú ý · ':''}
               {gps.metres<10 ? (mission?.target&&waypoint===target?'Tìm vòng dừng':'Đã tới đích') :
@@ -641,8 +646,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         signal={signal} onSignal={toggleSignal} belt={belt} onBelt={toggleBelt} hazards={hazards} onHazards={toggleHazards} />}
     </section>
     {walking ? <section className="trip-guide">{bike ?
-      <><Bike/> {bike.side?'W/S tiến lùi · A/D xoay · E lên xe':bike.vehicle.motor?'W ga · S/F phanh sau/trước · Space phanh cả hai · E dắt · L đèn · Z/X xi nhan'+(bike.vehicle.ratios?' · C/V giảm/tăng số':''):'W đạp · Shift tăng sức · A/D rẽ · S phanh sau · F phanh trước · Space phanh cả hai · E dắt xe'} · Q/R xoay camera · M bản đồ</>
-      : <>WASD di chuyển · Shift chạy · Q/R xoay camera · E lên xe · M bản đồ</>}</section> :
+      <><Bike/> {bike.side?'W/S tiến lùi · A/D xoay · Enter lên xe':bike.vehicle.motor?'W ga · S/F phanh sau/trước · Space phanh cả hai · Enter dắt · L đèn · Z/X xi nhan'+(bike.vehicle.ratios?' · C/V giảm/tăng số':''):'W đạp · Shift tăng sức · A/D rẽ · S phanh sau · F phanh trước · Space phanh cả hai · Enter dắt xe'} · Q/R xoay camera · M bản đồ</>
+      : <>WASD di chuyển · Shift chạy · Q/R xoay camera · Enter lên xe · M bản đồ</>}</section> :
     <section className="card dat-drive-notes" aria-labelledby="dat-drive-help">
       <div className="trip-meter"><Route/><span>Quãng đường</span><strong>{distance(metres)}</strong></div>
       <div>
@@ -650,7 +655,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         <p>Giữ phanh chân (Space){manual && ' và đạp hết côn (C)'}, bấm I để nổ máy, {manual ? 'vào số 1 (Shift+1)' : 'chọn D hoặc R'} rồi bấm F để hạ phanh tay.</p>
         <p>Nhấn M để đặt đích GPS hoặc đưa xe về điểm xuất phát.</p>
         {saveFailed && <p role="alert">Trình duyệt không lưu được vị trí xe.</p>}
-        {canWalk && <p><kbd>E</kbd> Xuống khi đã dừng, lên khi ở cạnh cửa xe. WASD di chuyển, Shift chạy, Q/R hoặc kéo màn hình để xoay. Khi lên xe, nhớ nhả phanh tay.</p>}
+        {canWalk && <p><kbd>Enter</kbd> Xuống khi đã dừng, lên khi ở cạnh cửa xe. WASD di chuyển, Shift chạy, Q/R hoặc kéo màn hình để xoay. Khi lên xe, nhớ nhả phanh tay.</p>}
         {coachControl}
         <p>{manual ? <>Giữ <kbd>C</kbd> để đạp côn trước khi chuyển số. <kbd>Shift+1</kbd> · <kbd>Shift+2</kbd> · <kbd>3–5</kbd> Số tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>I</kbd> Nổ máy</>
           : <><kbd>D</kbd> Tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>P</kbd> Đỗ</>}</p>

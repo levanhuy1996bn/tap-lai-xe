@@ -1,9 +1,9 @@
-export function createExamAudio(folder = 'sa-hinh', vehicle={}) {
-  const heavy=vehicle.commercial||vehicle.licence==='C1'||vehicle.serviceBus;
-  const sport=vehicle.id==='bmw-330i';
-  let master, cabinFilter;
+export function createExamAudio(folder = 'sa-hinh') {
+  let master, cabinFilter, lastVolume, lastCabin;
   function mix(volume,cabin){
-    if(!master)return;
+    if(!master||(lastVolume===volume&&lastCabin===cabin))return;
+    lastVolume=volume;
+    lastCabin=cabin;
     const t=context.currentTime;
     if(volume<=0)master.gain.cancelScheduledValues(t).setValueAtTime(0,t);
     else master.gain.setTargetAtTime(Math.min(1,volume/100)*(cabin ? .82 : 1),t,.04);
@@ -87,31 +87,40 @@ export function createExamAudio(folder = 'sa-hinh', vehicle={}) {
     }
   }
 
-  function engine(active, rpm, electric, load = 0) {
-    if (!context || context.state !== 'running' || (!active && !motor)) return;
-    if (!motor) {
-      const oscillator = context.createOscillator();
-      const filter = context.createBiquadFilter();
-      const gain = context.createGain();
-      filter.type = 'lowpass';
-      filter.frequency.value = 180;
-      gain.gain.value = 0;
-      oscillator.connect(filter).connect(gain).connect(cabinFilter);
-      oscillator.start();
-      const overtone=context.createOscillator(), blend=context.createGain();
-      blend.gain.value=.15;
-      overtone.connect(blend).connect(filter);
-      overtone.start();
-      motor = { oscillator, filter, gain, overtone, blend };
+  function engine(frame) {
+    if(context?.state!=='running')return;
+    const now=context.currentTime;
+    if(!frame){
+      if(motor?.running){
+        motor.gain.gain.setTargetAtTime(0,now,.035);
+        motor.running=false;
+      }
+      return;
     }
-    const { oscillator, filter, gain } = motor;
-    const base=Math.max(25,rpm/(electric?9:heavy?24:sport?16:19));
-    oscillator.type=electric?'sine':heavy?'sawtooth':'triangle';
-    oscillator.frequency.setTargetAtTime(base,context.currentTime,.10);
-    motor.overtone.frequency.setTargetAtTime(base*(electric?2.03:heavy?1.5:2),context.currentTime,.08);
-    motor.blend.gain.setTargetAtTime(electric ? .09 : (sport ? .28 : .16)+load*.20,context.currentTime,.09);
-    filter.frequency.setTargetAtTime(electric ? 520 : 210 + load * 190, context.currentTime, 0.12);
-    gain.gain.setTargetAtTime(active ? electric ? .026 * Math.min(1,rpm / 500) : .045 + load * .018 : 0, context.currentTime, 0.10);
+    const {voice,hz,level,cutoff,blend}=frame;
+    if(!motor){
+      const oscillator=context.createOscillator(), overtone=context.createOscillator();
+      const gain=context.createGain(), accent=context.createGain(), filter=context.createBiquadFilter();
+      gain.gain.value=0;
+      oscillator.connect(filter).connect(gain).connect(cabinFilter);
+      overtone.connect(accent).connect(filter);
+      oscillator.start();
+      overtone.start();
+      motor={oscillator,overtone,accent,gain,filter,waves:new Map()};
+    }
+    if(motor.voice!==voice){
+      const coefficients=Float32Array.of(0,...voice.harmonics);
+      if(!motor.waves.has(voice))motor.waves.set(voice,
+        context.createPeriodicWave(new Float32Array(coefficients.length),coefficients));
+      motor.oscillator.setPeriodicWave(motor.waves.get(voice));
+      motor.voice=voice;
+    }
+    motor.running=true;
+    motor.oscillator.frequency.setTargetAtTime(hz,now,voice.response);
+    motor.overtone.frequency.setTargetAtTime(hz*voice.accent,now,voice.response*.8);
+    motor.accent.gain.setTargetAtTime(blend,now,.06);
+    motor.filter.frequency.setTargetAtTime(cutoff,now,.08);
+    motor.gain.gain.setTargetAtTime(level,now,.06);
   }
 
   let effects;

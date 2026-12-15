@@ -1,3 +1,4 @@
+import {engineFrame} from './game/engine-sound.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -602,8 +603,12 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
     }
     setCar(frame);
     const phase = assessed ? run.current : null;
-    audio.current?.engine(settings.engineSound && !muted && current.engineOn && !current.done && (!phase || phase.startedAt !== null),
-      phase?.rpm ?? 800 + Math.abs(current.speed) * 350, current.vehicle.motor === 'electric');
+    if(audio.current){
+      const audible=settings.engineSound&&!muted&&!current.done&&(!phase||phase.startedAt!==null)
+        &&!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]');
+      audio.current.mix(settings.roadVolume,view==='driver'||view==='cabin');
+      audio.current.engine(audible?engineFrame(current,inputs.current,phase?.rpm):null);
+    }
     const events = assessed ? run.current.events : frame.stopAssessment?.events;
     if (events) {
       if (!muted) audio.current?.play(events.slice(heard.current));
@@ -618,9 +623,18 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       setResult(examSnapshot(run.current));
       if (traffic.current.length) setBots(trafficSnapshot(traffic.current));
     }
-  }, [assessed, exam, muted, qualification, road, settings, store]);
+  }, [assessed, exam, muted, qualification, road, settings, store, view]);
 
-  useEffect(() => () => audio.current?.close(), []);
+  useEffect(()=>{
+    const silence=()=>audio.current?.engine(null);
+    window.addEventListener('blur',silence);
+    document.addEventListener('visibilitychange',silence);
+    return ()=>{
+      window.removeEventListener('blur',silence);
+      document.removeEventListener('visibilitychange',silence);
+      audio.current?.close();
+    };
+  },[]);
 
   function reset(nextCourse = tour ? freeDriveCourse : practiceCourse, vehicle = session.current.vehicle, keepView = false) {
     clearInputs();

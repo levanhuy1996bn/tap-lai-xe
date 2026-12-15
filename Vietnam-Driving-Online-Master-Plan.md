@@ -208,7 +208,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | --- | --- | --- |
 | 5.12 | Đường sá, biển báo Việt Nam và bó vỉa | Kiểm tra nút giao, đường cong và ranh giới ô bản đồ theo tiêu chí bên dưới. |
 | 5.13 | Va chạm giữa xe người chơi và người đi bộ | Kiểm tra chạy tiến, lùi, tiếp xúc nhẹ và mạnh, tường chắn và khả năng đi tiếp sau va chạm. |
-| 6.0 | Nhân vật đi bộ, chạy, camera thứ ba, chọn ngoại hình, lên xuống xe bằng E | Dừng xe, xuống bên trống, đi bộ bằng WASD, chạy bằng Shift rồi quay lại. Xe giữ vị trí, độ bền, nhiên liệu và nhiệm vụ. Không xuống khi xe đang chạy hoặc xuyên tường. |
+| 6.0 | Nhân vật đi bộ, chạy, camera thứ ba, chọn ngoại hình, lên xuống xe bằng Enter | Dừng xe, xuống bên trống, đi bộ bằng WASD, chạy bằng Shift rồi quay lại. Xe giữ vị trí, độ bền, nhiên liệu và nhiệm vụ. Không xuống khi xe đang chạy hoặc xuyên tường. |
 | 6.0.1 | Điều hướng, Trường lái, Gara và Showroom | Giữ liên kết cũ, cho khách xem và lái thử xe. |
 | 6.0.2 | Sảnh chính Vietnam Driving Online | Xe, nhân vật, đường phố 3D, camera, ánh sáng và âm thanh tùy chọn. |
 | 6.0.3 | Hồ sơ và tiếp tục hành trình | Tách khách với tài khoản, ưu tiên nhiệm vụ, khôi phục Khám phá theo bản lưu. |
@@ -228,7 +228,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 ### Lộ trình 7.1–9.0 · Duyệt ngày 15/12/2026
 
-Đã thử cục bộ 7.1 đợt đầu và 7.2–8.5. Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 025 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+Đã thử cục bộ 7.1 đợt đầu và 7.2–8.9. Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
 
 | Phase | Phạm vi | Kiểm tra trước khi chốt |
 |---|---|---|
@@ -247,6 +247,10 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 8.3 | [Bảo vệ tiến độ và kinh tế game](PHASE-8.3.md) · Đã thử cục bộ, chờ Supabase | 8.3.1–8.3.7 · Phân quyền, tình trạng xe, hành trình, thưởng, xếp hạng, cảnh báo và khôi phục |
 | 8.4 | Xe giao thông 3D · Đã thử cục bộ | Sửa thân xe buýt xanh, thêm xe khách, minibus và xe ben. Còn thử mật độ xe cao trên điện thoại thật |
 | 8.5 | Xe chuyên dụng · Đã thử cục bộ | Mua, lái, bán lại ba xe và nhận sáu việc riêng. Còn triển khai SQL 025 sau 024 |
+| 8.6 | Hiệu năng 3D · Đã thử cục bộ | Tách gói dựng hình, tải sảnh sau menu, giảm lượt vẽ và hoãn dựng cabin. Còn đo trên điện thoại thật |
+| 8.7 | Âm thanh xe · Đã thử cục bộ | Tiếng máy theo xe và tải ga, đồng bộ trường lái và thế giới tự do. Còn nghe thử trên thiết bị thật |
+| 8.8 | Hoạt cảnh · Đã thử cục bộ | Enter lên xuống xe, khách lên xuống, đỗ bên phải và bê hàng giao tận tay |
+| 8.9 | Kinh tế · Đã thử cục bộ | Cước đường dài, phí giao tận tay và chi phí ô tô theo hồ sơ. Còn chạy SQL 026 sau 025 |
 | 9.0 | Beta và phát hành | Chạy thử có người chơi, xử lý lỗi chặn, kiểm tra sao lưu, khôi phục và triển khai chính thức |
 
 <a id="vdo-roads"></a>
@@ -271,7 +275,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 ### Phase 6.0 · Đi bộ và lên xuống xe
 
-Đã thử cục bộ ngày 15/12/2026 trong Khám phá và kiểm thử tự động với chuyến Nghề nghiệp. Dừng xe rồi nhấn E, đi bằng WASD, chạy bằng Shift, xoay bằng Q/R hoặc kéo màn hình. Dùng chỉ báo hướng để về xe rồi nhấn E bên cửa trống. Xe giữ phanh tay khi lên lại. Ngoại hình lưu trên thiết bị. Vị trí lưu của chuyến vẫn là vị trí xe. Chưa đồng bộ nhân vật đi bộ trực tuyến.
+Đã thử cục bộ ngày 15/12/2026 trong Khám phá và kiểm thử tự động với chuyến Nghề nghiệp. Dừng xe rồi nhấn Enter, đi bằng WASD, chạy bằng Shift, xoay bằng Q/R hoặc kéo màn hình. Dùng chỉ báo hướng để về xe rồi nhấn Enter bên cửa trống. Xe giữ phanh tay khi lên lại. Ngoại hình lưu trên thiết bị. Vị trí lưu của chuyến vẫn là vị trí xe. Chưa đồng bộ nhân vật đi bộ trực tuyến.
 
 ### Phase 6.0.1–6.0.4 · Sảnh Vietnam Driving Online
 

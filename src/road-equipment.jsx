@@ -1,14 +1,12 @@
-import {roadRpm} from './game/drivetrain.js';
-import { automaticSoundRpm } from './dat-physics.js';
+import {engineFrame} from './game/engine-sound.js';
 import React, { useId, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Object3D } from 'three';
 import { createExamAudio } from './exam-audio.js';
-import { isManual, manualRpm } from './manual-driving.js';
 import { datHour } from './dat-clock.js';
 
 export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, view, volume=75,hornButton) {
   const surroundings = useRef(null);
-  surroundings.current = { volume, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
+  surroundings.current = { frozen, volume, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
   const [lights, setLights] = useState(null);
   const [wipe, setWipe] = useState(null);
   const wet = weather === 'rain' || weather === 'snow';
@@ -17,33 +15,28 @@ export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, vie
   const wiping = wipe ?? wet;
 
   useEffect(() => {
-    if (!sound || frozen) return;
-    const player = createExamAudio('sa-hinh',car.vehicle);
+    if (!sound) return;
+    const player = createExamAudio();
     const mix=()=>player.mix(surroundings.current.volume,surroundings.current.cabin);
     const unlock = () => { if (sound) {player.enable();mix()} };
     const mute = () => {
-      player.engine(false, 0, false);
+      player.engine(null);
       player.road(0, 0);
       player.ambient(null);
     };
     let impact = car.impact, last = -Infinity;
     const timer = setInterval(() => {
-      if (document.hidden || !document.hasFocus() || document.querySelector('dialog[open]')) return mute();
+      if (surroundings.current.frozen || document.hidden || !document.hasFocus() || document.querySelector('dialog[open]')) return mute();
       mix();
       player.ambient(surroundings.current);
       const input = inputs.current;
-      const electric = car.vehicle.motor === 'electric';
-      const load = input.throttle && !input.brake && !car.handbrake ? 1 : 0;
-      const rpm = isManual(car.vehicle) ? manualRpm(car, input)
-        : car.gear==='D'&&car.driveGear ? roadRpm(car,load)
-        : automaticSoundRpm(car.speed, car.gear, load, electric);
-      player.engine(car.engineOn, rpm, electric, load);
+      player.engine(engineFrame(car,input));
       const hit = impact !== car.impact && car.impact && car.datClock - last > .25;
       if (hit) last = car.datClock;
       impact = car.impact;
       const rough = car.roadSurface === 'grass' || car.roadSurface === 'trail';
       const wetRoad = surroundings.current.weather === 'rain';
-      const rolling = Math.min(1,Math.abs(car.speed)/20) * (rough ? .095 : wetRoad ? .075 : .035);
+      const rolling = Math.min(1,Math.abs(car.onFoot?.bike?.speed??car.speed)/20) * (rough ? .095 : wetRoad ? .075 : .035);
       player.road(car.slip ?? 0, hit ? car.impact.strength ?? .65 : 0,
         rolling, rough ? 340 : wetRoad ? 2200 : 800);
     }, 65);
@@ -59,7 +52,7 @@ export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, vie
       document.removeEventListener('visibilitychange', mute);
       player.close();
     };
-  }, [car, sound, frozen, inputs]);
+  }, [car, sound, inputs]);
 
   const toggleLights = () => setLights(!lit);
   const toggleWipe = () => setWipe(!wiping);

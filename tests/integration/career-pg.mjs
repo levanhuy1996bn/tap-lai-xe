@@ -575,6 +575,45 @@ for(const [idx,[vehicle,kind,cost,fare,xp]] of orders85.entries()){
  assert.equal(sold.vehicle,'dat-city-bike');
 }
 await db.exec('reset role');
+// 026 enforces the same curb, heading, service tariffs and fare as the client.
+const patch89=fs.readFileSync('supabase/migrations/202612150026_delivery_economy.sql','utf8');
+await db.exec(patch89);
+await db.exec(patch89);
+for(const starter89 of [false,true]){
+ const owner=crypto.randomUUID(),trip=crypto.randomUUID(),client=crypto.randomUUID();
+ await db.exec('reset role');
+ await db.query('insert into auth.users values($1)',[owner]);
+ await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,5000000,4000,'xforce',$2)",[owner,starter89?['dat-city-bike','xforce']:['xforce']]);
+ await login(owner);
+ await age();
+ const accepted=await call('accept','tea',trip,0);
+ assert.equal(accepted.active.end,2);
+ await age();
+ await call('pickup',null,trip,1,142,-13,0,0,100);
+ const x=909.615-Math.sin(.06619)*6.5,z=-27.721+Math.cos(.06619)*6.5,yaw=-.06619-Math.PI/2;
+ for(let step=1;step<=7;step++){
+   await tick83();
+   await db.query('select public.vdo_checkpoint($1,$2,2,$3,$4,0,0,100)',[client,step,142+(x-142)*step/7,-13+(z+13)*step/7]);
+ }
+ await age();
+ const deliver=(pose,X=x,Z=z)=>call('deliver',JSON.stringify(pose),trip,2,X,Z,0,4,90);
+ const pose=[909.01,-18.592,yaw];
+ await assert.rejects(deliver(pose.slice(0,2)),/Park on the right/);
+ await assert.rejects(deliver([...pose.slice(0,2),yaw+Math.PI]),/Park on the right/);
+ await assert.rejects(deliver(pose,910,-34),/Park on the right/);
+ await assert.rejects(deliver([0,0,yaw]),/Invalid handoff/);
+ const paid=await deliver(pose);
+ const scale=starter89?9:1;
+ assert.equal(paid.balance,5000000+(125000+20000+279*20)*scale);
+ assert.equal((await deliver(pose)).balance,paid.balance);
+ await age();
+ const repaired=await call('service','repair',crypto.randomUUID(),3);
+ assert.equal(repaired.balance,paid.balance-4*500*scale);
+ await age();
+ const filled=await call('service','energy',crypto.randomUUID(),4);
+ assert.equal(filled.balance,repaired.balance-Math.ceil(100-repaired.garage.xforce.energy)*200*scale);
+}
+await db.exec('reset role');
 assert.equal(Number((await db.query(report83)).rows[0].unexpected_rpc_access),0);
 await db.exec('reset role;create or replace function auth.uid() returns uuid language sql as $$select null::uuid$$;set role anon');
 const guests69=[];

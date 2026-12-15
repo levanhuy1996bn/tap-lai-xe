@@ -24,7 +24,8 @@ export function upgradeOffer(p,key){
 export function serviceCost(p,key){
   const kit=equipment(p);
   const amount=key==='repair'?kit.damage:100-kit.energy;
-  return Math.ceil(amount)*(key==='repair'?500:['vf3','dat-ebike'].includes(p.vehicle)?120:200);
+  const scale=p.owned?.includes('dat-city-bike')&&!p.vehicle.startsWith('dat-')?9:1;
+  return scale*Math.ceil(amount)*(key==='repair'?500:['vf3','dat-ebike'].includes(p.vehicle)?120:200);
 }
 export function recordWear(p,car){
   if(!car)return p;
