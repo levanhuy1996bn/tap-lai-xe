@@ -2,6 +2,11 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Sau 13.0 · Google Search Console
+
+- Thêm thẻ xác minh quyền sở hữu vào phần head của trang chủ. Build thành công và kiểm tra mã khớp, xuất hiện đúng một lần trong dist/index.html.
+- Còn triển khai Vercel, xác minh trên Search Console và gửi sitemap.xml.
+
 ## 16/12/2026 · Sau 13.0 · Sitemap và tài liệu công khai
 
 - Kiểm tra tap-lai-xe.vercel.app trước triển khai, trang chủ 200 và cả sitemap.xml, robots.txt, llms.txt đều 404.
