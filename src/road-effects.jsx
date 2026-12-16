@@ -53,16 +53,17 @@ function Smoke({front}){
 }
 export function RoadEffects({car,damage}){
   const {front,rear,halfWidth:w}=car.vehicle.body;
-  const side=car.hitSide;
+  const side=car.hitSide??'front';
   const lateral=side==='left'||side==='right';
   return <>
     {car.towing&&<TowTruck start={car.towing} front={front}/>}
     {damage>=70&&<Smoke front={front}/>}
     {damage>=8&&side&&<group position={[lateral?(side==='left'?-w:w):w*.67,.68,lateral?(front+rear)/2:side==='front'?front:rear]}
       rotation-y={lateral?Math.PI/2:0}>
-      <Block at={[0,0,0]} size={[.5,.18,.08]} color="#292e32"/>
-      {[-1,0,1].map(i=><mesh key={i} rotation-z={.3+i*.45} position={[i*.15,i*.054,0]}>
-        <boxGeometry args={[.34,.023,.09]}/><meshStandardMaterial color="#989b9b"/></mesh>)}
+      <mesh scale={[.31,.092,.071]}><sphereGeometry args={[1,10,6]}/>
+        <meshStandardMaterial color="#464747" roughness={.91}/></mesh>
+      {[-1,0,1].map(i=><mesh key={i} rotation-z={.18+i*.12} position={[i*.15,i*.054,0]}>
+        <boxGeometry args={[.34,.012,.132]}/><meshStandardMaterial color="#989b9b"/></mesh>)}
     </group>}
   </>;
 }

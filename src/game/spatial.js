@@ -78,7 +78,7 @@ export function trafficMixer(ctx,output){
       }
       const brake=voice.speed-src.speed>.27;
       voice.speed=src.speed;
-      voice.hiss.frequency.setTargetAtTime(brake?2700:src.heavy?540:1050,now,.08);
+      voice.hiss.frequency.setTargetAtTime(brake?2700:(src.heavy?540:920)+Math.min(950,src.speed*42),now,.08);
       voice.rolling.gain.setTargetAtTime(src.gain*(brake?2.4:Math.min(1.6,src.speed/9)),now,.09);
       voice.bot=src.bot;
       const {pan,gain,oscillator}=voice;

@@ -1,7 +1,7 @@
 import {StreetLights} from './street-lights.jsx';
 import {streetGrid} from './game/street-lights.js';
 import {datRoadWidth} from './dat.js';
-import {stormAt,windAt} from './game/storm.js';
+import {stormAt,windAt,rainStrength} from './game/storm.js';
 import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
@@ -81,6 +81,11 @@ function DatPrecipitation({ weather, session, route,count }) {
     const speed=car.onFoot?.bike?.speed??car.speed;
     const t = car.datClock;
     const wind=windAt(t);
+    const shower=snow?0:rainStrength(t);
+    if(!snow){
+      mesh.current.material.opacity=.35+.38*shower;
+      mesh.current.geometry.setDrawRange(0,2*Math.round(drops.length*(.45+.55*shower)));
+    }
     const dx=actor.x-wind.drift,dz=actor.z+t*.85;
     drops.forEach((drop, index) => {
       const i = index * (snow ? 3 : 6);
@@ -93,7 +98,7 @@ function DatPrecipitation({ weather, session, route,count }) {
       buffer[i + 2] = z;
       if (!snow) {
         buffer[i + 3] = x - wind.speed*.023 + Math.sin(actor.yaw)*speed*.02;
-        buffer[i + 4] = y + .023*drop.speed;
+        buffer[i + 4] = y + (.016+.018*shower)*drop.speed;
         buffer[i + 5] = z + .03 + Math.cos(actor.yaw)*speed*.02;
       }
     });
@@ -214,7 +219,8 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const b = LIGHT[next];
     const t = (hour - a.hour) / (b.hour - a.hour);
     const atmosphere = sky.current.uniforms;
-    const mist = 1 - atmosphere.clarity.value;
+    const shower=weather==='rain'?rainStrength(car.datClock):0;
+    const mist = Math.min(.95,1 - atmosphere.clarity.value+Math.max(0,shower-.65)*.38);
     const flash=weather==='rain'&&!reduced?stormAt(car.datClock).flash:0;
     gust.value=reduced?0:(.54+.11*windAt(car.datClock).speed)*(1+.9*mist);
     const angle = (hour-6)*Math.PI/12;
@@ -273,7 +279,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       u.roadSky.value.copy(atmosphere.horizon.value);
       u.roadClock.value=reduced?0:car.datClock;
       u.roadNight.value=darkness;
-      u.roadRain.value=weather==='rain'?1:0;
+      u.roadRain.value=shower;
       u.roadSun.value.copy(lightAxis).normalize();
       u.roadGlow.value.copy(sun.current.color).multiplyScalar(sun.current.intensity*(1-mist)*Math.max(0,Math.min(1,Math.sin(angle)*8)));
       u.roadWet.value=car.roadWet??(weather==='rain'?1:0);
@@ -312,7 +318,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     <hemisphereLight ref={ambient} args={['#f2f5f1', '#81729b', 1.8]} />
     <primitive object={sunFocus}/>
     <directionalLight ref={sun} position={[-42,72,-33]} target={sunFocus} intensity={1.5}
-      key={shadow} shadow-radius={quality==='ultra'?2.4:1.6} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
+      key={shadow} shadow-radius={weather==='clear'?(quality==='ultra'?2.4:1.6):3} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
       shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
       shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={.045} shadow-bias={-.00035}/>
     <StreetLights grid={grid} session={session} weather={weather} route={route} quality={quality}/>

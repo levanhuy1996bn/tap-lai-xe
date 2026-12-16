@@ -82,7 +82,16 @@ const items=['Hộp bánh','Sách','Hoa khô','Đồ thủ công'];
 // Prefer short return links on the old bike. Express batches include the branches.
 const localDrops={paper:[1,0,1,2,2,2,3,5],bread:[1,2,1,2,2,2,3,5]};
 const batchDrops={paper:[2,5,4,2,1,2,3,5],bread:[4,2,5,6,2,1,3,5]};
+export function rushFare(now=Date.now()){
+  const h=new Date(now+7*3600000).getUTCHours();
+  return h>=6&&h<9||h>=16&&h<19?20000:0;
+}
+export function mealXP(profile,xp,now=Date.now()){
+  return profile.driver_life?.meal>now?Math.round(xp*.05):0;
+}
 function nextStop(profile,kind,start){
+  // Fixed coach circuit, including connections from every possible starting stop.
+  if(kind==='intercity')return [6,2,3,7,1,0,4,5][start];
   const job=jobs[kind];
   if(job.cycle){
     const routes=profile.vehicle==='dat-road-bike'?batchDrops:localDrops;
@@ -90,6 +99,12 @@ function nextStop(profile,kind,start){
   }
   if(profile.station==null)return firstDrop[kind];
   return (start+1+(profile.xp+start+(job.offset??0))%7)%8;
+}
+// Rotate through the seven valid destinations, skipping the pickup station.
+export function taxiRequest(profile,index=0){
+  const {start,end}=offer(profile,'taxi');
+  const drop=(start+1+((end-start+8)%8-1+index)%7)%8;
+  return offer({...profile,active:{start,end:drop}},'taxi');
 }
 export function offer(profile,kind){
   const active=profile.active, job=jobs[kind];
@@ -240,6 +255,10 @@ export function guestAction(profile,action,key,id,car,goal) {
 }
 function transition(profile,action,key,id,car,goal) {
   if(action==='attendance')return claimAttendance(profile);
+  if(action==='contract'){
+    if(profile.active||profile.driver_life?.contract!=null||key!=='five')throw Error('Invalid contract');
+    return {...profile,revision:profile.revision+1,driver_life:{...profile.driver_life,contract:0}};
+  }
   car=careerPosition(car);
   const p={...profile, revision:profile.revision+1};
   const {prices,unlockXP,homes,base}=market(p);
@@ -317,9 +336,14 @@ function transition(profile,action,key,id,car,goal) {
     return {...p,active:{kind:first.kind,id,status:'accepted',start:first.start,end:first.end,
       next:{kind:last.kind,start:last.start,end:last.end}}};
   }
+  if(action==='accept'&&!p.active&&/^taxi:[1-6]$/.test(key)&&canDrive(p,'taxi')){
+    const {start,end}=taxiRequest(p,Number(key.at(-1)));
+    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,rush:rushFare()}};
+  }
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
-    return {...p,active:{kind:key,id,status:'accepted',start,end}};
+    const extra=key==='taxi'?{rush:rushFare()}:{};
+    return {...p,active:{kind:key,id,status:'accepted',start,end,...extra}};
   }
   if (p.active && p.active.id===id) {
     const job=jobs[p.active.kind];
@@ -333,9 +357,18 @@ function transition(profile,action,key,id,car,goal) {
       const timely=now-p.active.since<=trip.seconds*1000;
       const safe=!p.active.damaged && (car.damage??0)<=p.active.damage;
       const stars=job.passenger?5-Number(!precise)-Number(!timely)-2*Number(!safe):null;
-      const xp=p.xp+job.xp+(precise?10:0)+(safe&&timely?5:0);
+      const xp=p.xp+job.xp+mealXP(p,job.xp,now)+(precise?10:0)+(safe&&timely?5:0);
       const progress=challenges(p,now);
       const bonuses={};
+      if(p.active.kind==='taxi'){
+        if(stars===5)bonuses.tip=15000;
+        if(p.active.rush)bonuses.rush=p.active.rush;
+      }
+      const driver_life={...p.driver_life};
+      if(driver_life.contract!=null&&++driver_life.contract===5){
+        bonuses.contract=100000;
+        delete driver_life.contract;
+      }
       for(const counter of ['daily','weekly','season'])progress[counter]++;
       for(const {key,counter=key,target,reward} of milestones){
         if(progress[counter]===target)bonuses[key]=reward;
@@ -344,7 +377,7 @@ function transition(profile,action,key,id,car,goal) {
       const reward=trip.reward+(levelInfo(xp).level-levelInfo(p.xp).level)*levelReward+
         Object.values(bonuses).reduce((sum,n)=>sum+n,0);
       const active=p.active.next?{...p.active.next,id:newId(),status:'picked_up',since:now,damage:car.damage??0,second:true}:null;
-      return {...recordWear(p,car),active,station:trip.end,balance:p.balance+reward,xp,challenges:progress,
+      return {...recordWear(p,car),active,driver_life,station:trip.end,balance:p.balance+reward,xp,challenges:progress,
         history:[{...p.active,status:'rewarded',reward,stars,bonuses},...p.history].slice(0,20)};
     }
   }

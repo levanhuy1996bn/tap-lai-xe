@@ -124,7 +124,7 @@ test('powered deliveries, passenger resume, energy and refill costs',()=>{
     assert.equal(car.onFoot.bike.energy,90);
     Object.assign(car.onFoot,{x:drop.x,z:drop.z});
     const paid=guestAction(picked,'deliver',null,'a',car,drop);
-    assert.equal(paid.balance-driver.balance,kind==='parcel'?378320:661520);
+    assert.equal(paid.balance-driver.balance,kind==='parcel'?378320:661520+15000+task.active.rush);
     const full=guestAction(paid,'service','energy');
     assert.equal(paid.balance-full.balance,kind==='parcel'?1200:2000);
     assert.equal(full.garage[id].energy,100);

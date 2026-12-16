@@ -306,7 +306,8 @@ function Console({ design, x, y, z, trim, shell, session }) {
 
 export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, session, vehicle, needle, Dial, Pillar }) {
   const { design, commercial, body } = vehicle;
-  const { dashY: y, dashZ: z, wheelY, wheelZ, shell, trim, glow, name, seat } = CABIN[design];
+  const { dashY: y, dashZ: z, wheelY, wheelZ, shell, trim:baseTrim, glow, name, seat } = CABIN[design];
+  const trim=vehicle.cabinTrim??baseTrim;
   const [eyeX] = vehicle.eye ?? [-.47];
   const extra = design === 'volvo' ? .15 : 0;
   const bmw = design === 'bmw';

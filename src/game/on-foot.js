@@ -110,9 +110,15 @@ export function walk(route,car,input,dt) {
   const z = Number(input.brake || 0)-Number(input.throttle || 0);
   p.moving = false;
   p.running = false;
+  // A short burst above the original sprint speed. Never penalise normal movement.
+  const sprinting=input.sprint&&(x||z)&&!p.carrying;
+  const burst=sprinting&&car.sprintReserve>0;
+  if(car.sprintReserve!=null)car.sprintReserve=Math.max(0,Math.min(100,car.sprintReserve+(sprinting?-8:6)*dt));
   if (!x && !z) return;
   delete p.activity;
-  const scale = (input.sprint ? (p.carrying?2.8:car.boostUntil>car.datClock?5.4:4.65) : 1.65)*dt/Math.max(1,Math.hypot(x,z));
+  const boosted=car.boostUntil>car.datClock||car.coffeeUntil>Date.now();
+  const speed=!input.sprint?1.65:p.carrying?2.8:(boosted?5.4:4.65)+(burst?.25:0);
+  const scale=speed*dt/Math.max(1,Math.hypot(x,z));
   const next = worldPoint(p,x*scale,z*scale);
   if(car.convoy&&distance(next,car)>40&&distance(next,car)>=distance(p,car)){
     car.notice='Trong đoàn, hãy ở trong vòng 40 m quanh xe.';

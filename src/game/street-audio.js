@@ -2,6 +2,8 @@ import {cityOpen} from './city-lots.js';
 
 export const stations={off:'Tắt radio',lofi:'Tài Xế · Lofi',chill:'Tài Xế · Chill',dance:'Tài Xế · EDM',piano:'Tài Xế · Không lời'};
 const scores={
+  jazz:[94,[46,43,48,41],[14,15,19,22,21,17,12,10]],
+  acoustic:[82,[48,43,45,41],[0,7,12,16,19,16,12,7]],
   lofi:[78,[48,45,41,43],[12,19,14,16,21,16,14,7]],
   chill:[96,[45,41,48,43],[7,12,19,15,10,14,7,12]],
   dance:[124,[38,46,41,48],[12,12,19,24,22,19,12,7]],
@@ -10,6 +12,10 @@ const scores={
 const calls=['Mời cô chú ghé xem nào!','Bánh mì nóng giòn đây!','Hôm nay có trái cây tươi đấy!'];
 const chat=['Chiều nay mình đi đâu nhỉ?', 'Đợi mình một chút nhé!', 'Hẹn gặp lại ngày mai nhé!', 'Cho mình một ly cà phê sữa.'];
 
+export function venueMusic(type,hour){
+  if(type==='cafe'&&cityOpen(type,hour))return hour<11?'acoustic':hour<17?'lofi':'jazz';
+  if((type==='walk'||type==='night')&&hour>=20&&hour<23)return 'dance';
+}
 export function soundPlace(route,ear,hour){
   let best=null,range=38;
   for(const sites of [route.parks,route.cityLots]){
@@ -31,7 +37,7 @@ export function streetAudio(ctx,master,ambient){
   radio.connect(master);
   shop.connect(local);
   local.connect(ambient);
-  let siren=0;
+  let siren=0, regional=0;
   let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
   const speech=globalThis.speechSynthesis;
   function quiet(){
@@ -64,7 +70,8 @@ export function streetAudio(ctx,master,ambient){
       for(const n of [0,7,14])tone(out,t,key(n),key(n),period*5,.042);
     }
     if(id!=='piano'&&beat%2===0)tone(out,t,130,44,.18,id==='dance'?.15:.075);
-    beat++;next=t+period;
+    if(id==='dance'&&beat%2)tone(out,t,key(-12),key(-12),period,.16,'triangle');
+    beat++;next=t+period*(id==='jazz'?(beat%2?1.32:.68):1);
   }
   function update(scene,car){
     if(!scene)return quiet();
@@ -77,9 +84,9 @@ export function streetAudio(ctx,master,ambient){
     const alert=car.roadAlert?.until>car.datClock||car.police?.active||scene.warning;
     const station=!car.onFoot&&scores[s.radioStation]&&s.radioVolume?s.radioStation:null;
     radio.gain.setTargetAtTime(station?s.radioVolume/100*(alert?.2:1):0,now,.1);
-    const cafe=place?.type==='cafe'&&!station&&s.ambientVolume>0;
-    shop.gain.setTargetAtTime(cafe?place.level*.58:0,now,.1);
-    if(station||cafe)music(station?radio:shop,station||'chill',now);
+    const venue=!station&&s.ambientVolume>0&&venueMusic(place?.type,hour);
+    shop.gain.setTargetAtTime(venue?place.level*(alert?.18:.95):0,now,.1);
+    if(station||venue)music(station?radio:shop,station||venue,now);
     if(car.police?.active&&now>=siren&&s.trafficVolume>0){
       siren=now+6;
       for(let i=0;i<2;i++)tone(master,now+i*.26,760,1190,.24,.07*s.trafficVolume/100);
@@ -88,6 +95,16 @@ export function streetAudio(ctx,master,ambient){
     if(car.onFoot?.moving&&!car.onFoot.bike&&now>=nextFoot){
       tone(ambient,now,155,55,.092,.09,'triangle');
       nextFoot=now+(ear.running?.27:.43);
+    }
+    if(now>=regional&&!alert){
+      regional=now+6+Math.random()*6;
+      if(scene.biome==='industry'&&hour>=7&&hour<18){
+        for(let i=0;i<9;i++)tone(ambient,now+i*.12,154,55,.1,.062,'triangle');
+      }else if(scene.biome==='plains'){
+        if(hour>=5&&hour<8){
+          [510,680,540,820].forEach((hz,i)=>tone(ambient,now+i*.16,hz,hz*(i===3?.72:1.22),i===3?.68:.17,.045,'triangle'));
+        }else for(let i=0;i<2;i++)tone(ambient,now+i*.31,375,115,.2,.05,'sawtooth');
+      }
     }
     if(!place){
       if(now>=nextFx&&(hour<5||hour>=19)&&scene.biome!=='city'){
@@ -104,6 +121,10 @@ export function streetAudio(ctx,master,ambient){
         if(site.court&&hour<22)for(let i=0;i<3;i++)tone(local,now+i*.38,160,65,.14,.18*level);
         else if(hour>5&&hour<19)tone(local,now,1640,2980,.19,.08*level);
       }else{
+        if(!alert&&(type==='night'||type==='walk'||type==='cafe'&&hour>=11&&hour<13)){
+          tone(local,now,2140,2130,.31,.052*level);
+          tone(local,now+.08,2870,2850,.26,.037*level);
+        }
         // Distant crowd murmur, distinct from intelligible nearby calls.
         for(let i=0;i<6;i++){
           const hz=105+Math.random()*105;

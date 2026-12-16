@@ -56,6 +56,11 @@ export function cityAction(route,car){
   const vehicle=car.careerCycle?p:car;
   if(!p.bike||car.careerCycle&&p.bike.vehicle.motor){
     const station=nearbyService(vehicle,route.places??[]);
+    if(!p.bike&&Math.abs(car.speed)<.1){
+      if(station?.kind==='garage')add(station,'garage','Vào xưởng',station,5,{open:true});
+      if(station?.kind==='showroom')add(station,'showroom','Vào Showroom',station,5);
+      if(station?.kind==='energy'&&car.energy>=100)add(station,'energy','Vào trạm',station,5,{open:true});
+    }
     if(station?.kind==='energy'&&car.energy<100&&Math.abs(car.speed)<.1)
       add(station,'energy',car.vehicle.motor==='electric'||p.bike?.vehicle.motor==='electric'?'Sạc đầy':'Đổ đầy',station,5);
   }

@@ -49,6 +49,10 @@ function model(type){
       }
     }
     for(const x of [-2.5,2.5])box(blue,x,4.44,5.12,.04,1.08,.36);
+    for(const side of [-1,1]){
+      box('#242334',side*3.48,3.72,5,.68,1.37,.49);
+      for(const y of [3.42,4])glow.bush('#fa76cd',side*3.48,y,5.24,.234,.234);
+    }
     for(const [x,z] of carts){
       for(const side of [-1,1]){
         add(new T.TorusGeometry(.35,.064,6,18),blue,x+side*.8,.47,z+.62,1,1,1);
@@ -220,7 +224,16 @@ function model(type){
       for(let i=-5;i<=5;i++)box(ivory,side*8.55,.39,-2+i*.76,.12,.77,.16);
     }
   }
-  const design={base:finish(),lit:mall||night||walk||flats||school||hospital?glow.finish():null};
+  if(flats||cafe||type==='mart'){
+    // Tile the side alley within the existing lot, keeping its walkable width.
+    const x=cafe?8:9.25;
+    box('#be9e83',x,.047,0,cafe?3.9:1.42,.012,13.8);
+    for(let i=-6;i<=6;i++){
+      box('#907969',x,.056,i,cafe?3.9:1.42,.009,.024);
+      if(i%3===0)glow.box('#ffce71',cafe?6.22:8.72,3.1,i,.42,.48,.38);
+    }
+  }
+  const design={base:finish(),lit:cafe||type==='mart'||mall||night||walk||flats||school||hospital?glow.finish():null};
   cache.set(type,design);
   return design;
 }
@@ -248,6 +261,9 @@ export default function CityLot({lot,route,evening,session}){
     </mesh>}
     <mesh geometry={design.base} receiveShadow><meshStandardMaterial vertexColors/></mesh>
     {design.lit&&<mesh geometry={design.lit}>{evening?<meshBasicMaterial vertexColors/>:<meshStandardMaterial vertexColors/>}</mesh>}
+    {type==='flats'&&<Sign text="NGÕ 18" position={[7.4,3.55,2.4]} post={false} width={2.3} height={.68} fontSize={110} color="#165189" ink="#fff"/>}
+    {type==='cafe'&&<Sign text="BÁNH MÌ • VÒM LÁ" position={[0,2.84,2.42]} post={false} width={5.5} height={.62} fontSize={104} color="#9a3621" ink="#ffe3a1"/>}
+    {type==='walk'&&<Sign text="BAR • ÁNH TRĂNG   20–23H" position={[0,4.58,5.3]} post={false} width={6} height={.78} fontSize={104} color="#34204f" ink="#ff99da"/>}
     {type==='school'&&<Clock session={session}/>}
     {type==='mall'&&<Sign text="VỊNH SAO   /   PLAZA" position={[0,14.45,2.15]} post={false} width={11} height={1.25} fontSize={126} color="#214273" ink="#ffdf93"/>}
     {type==='hospital'&&<Sign text="TIẾP ĐÓN   •   24/24" position={[0,2.86,4.36]} post={false} width={5} height={.54} fontSize={116} color="#156557" ink="#fff"/>}

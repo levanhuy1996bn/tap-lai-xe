@@ -371,9 +371,9 @@ Ngày 16/12/2026. Gộp thành sáu bản để kiểm thử và phát hành the
 | Bản | Phạm vi | Trạng thái |
 |---|---|---|
 | 1 · Đường sá và cảm giác lái | 14.6 hệ thống treo, 14.6.1 độ cao mặt đường, 14.6.2 va chạm, 14.6.3 điều khiển, 14.6.4 camera, 14.18 tối ưu ban đầu | Đã triển khai cục bộ 16/12/2026 |
-| 2 · Thành phố sống động | 14.1, 14.2, 14.4, 14.4.1 và 14.4.2 mật độ giao thông theo giờ | Backlog |
-| 3 · Đồ họa và xe | 14.3, 14.5, 14.7, 14.8 và 14.8.1 ánh sáng, vật liệu, kính và bóng đổ | Backlog |
-| 4 · Cuộc sống và kinh tế | 14.9–14.12, ăn uống và nghỉ ngơi tự nguyện | Backlog |
+| 2 · Thành phố sống động | 14.1, 14.2, 14.4, 14.4.1 và 14.4.2 mật độ giao thông theo giờ | Đã triển khai cục bộ 16/12/2026 |
+| 3 · Đồ họa và xe | 14.3, 14.5, 14.7, 14.8 và 14.8.1 ánh sáng, vật liệu, kính và bóng đổ | Đã triển khai cục bộ 16/12/2026 |
+| 4 · Cuộc sống và kinh tế | 14.9–14.12, ăn uống và nghỉ ngơi tự nguyện | Đã triển khai cục bộ 16/12/2026 · Cần SQL 040 |
 | 5 · Chơi trực tuyến | 14.13–14.16 | Backlog |
 | 6 · Hoàn thiện | 14.17, 14.18 tối ưu tổng thể và 14.19 | Backlog |
 
@@ -383,6 +383,13 @@ Ngày 16/12/2026. Gộp thành sáu bản để kiểm thử và phát hành the
 - Kiểm tra độ nhún qua gờ và lề, phản lực theo khối lượng, tốc độ và góc va chạm. Thử va quệt, đâm trực diện, tách xe khỏi vật cản và va chạm với người đi bộ.
 - Kiểm tra đánh lái, ga, phanh, lùi, độ bám đường và camera sau xe khi rẽ hoặc lên xuống dốc. Tái sử dụng xử lý chung giữa các chế độ lái.
 - Đo chi phí lấy mẫu địa hình, kiểm tra FPS và bộ nhớ trên trình duyệt ở nhiều kích thước màn hình.
+
+#### Bản 2 và 3 · Phạm vi triển khai ngày 16/12/2026
+
+- **14.1, 14.2, 14.4 và 14.4.2**. Dùng khu phố hiện hữu để giữ tọa độ thế giới. Bổ sung ngõ lát gạch, bảng hiệu, cư dân theo ca và xe hạn chế vượt khi ùn. Đi bộ tới quầy rồi chọn nút tương tác hoặc F. Nội thất hiển thị dưới dạng cảnh 3D tại quầy. Vòm Lá phục vụ bánh mì buổi trưa, phố Ánh Trăng có nhạc buổi tối. Ăn uống tự nguyện.
+- **14.4.1**. Âm thanh tổng hợp theo vùng, giờ và khoảng cách. Để nghe nhạc địa điểm, tắt radio xe và bật âm thanh đường phố. Thử gần Vòm Lá từ 6–22h hoặc phố đi bộ từ 20–23h.
+- **14.3, 14.5, 14.7, 14.8 và 14.8.1**. Mưa biến thiên đồng bộ với tầm nhìn, âm thanh và mặt đường. GPS tự đổi tỉ lệ, thêm dấu trên vô lăng Xforce, sắc kính gương và bóng tiếp xúc. Va chạm nặng làm lốp biến dạng trực quan. Gara cho xe con phối cánh gió, ốp hông, màu nội thất cùng mâm, đèn và tem. Áp dụng cấu hình lưu trên thiết bị.
+- Chưa có nội thất đi bộ tự do cho từng cửa hàng, bản đồ tái tạo địa danh thật hay mô phỏng áp suất lốp. Các bản 5–6 và Phase 15 vẫn trong backlog.
 
 #### 14.1–14.4 · Thế giới và giao thông
 
@@ -397,7 +404,7 @@ Ngày 16/12/2026. Gộp thành sáu bản để kiểm thử và phát hành the
 
 **Nhịp sống dự kiến cho 14.2 và 14.4** thay đổi theo giờ trong game. Xe đi làm đông từ 6–9h, quán ăn đông từ 11–13h, đường chính dễ ùn tắc từ 16–19h. Phố đi bộ và chợ đêm nhộn nhịp từ 20–23h. Sau nửa đêm, xe thưa dần và một số cửa hàng đóng cửa.
 
-##### Phase 14.4.1 · Âm thanh thành phố · Backlog
+##### Phase 14.4.1 · Âm thanh thành phố · Đã triển khai cục bộ
 
 Mục tiêu là nghe được nhịp sống quanh xe ngay cả khi đỗ và tắt máy. Phát triển từ hệ thống âm thanh theo vị trí hiện có.
 
@@ -442,6 +449,14 @@ Mục tiêu là nghe được nhịp sống quanh xe ngay cả khi đỗ và t�
 ##### 14.11 · Ứng dụng gọi xe
 
 Tài xế bật nhận khách trên điện thoại trong game. Khi có đơn, ứng dụng hiện điểm đón, điểm trả, khoảng cách và giá cước để tài xế nhận hoặc từ chối. Dự kiến có đánh giá, tiền boa và điều chỉnh cước theo giờ cao điểm hoặc trời mưa.
+
+##### Bản 4 · Phạm vi đã triển khai ngày 16/12/2026
+
+- **14.9**. Vào nhà từ cửa khi đi bộ hoặc chọn Nhà ở → Xem nhà 3D. Di chuyển bằng WASD hoặc giữ phím mũi tên trên màn hình. Tủ đồ lưu trên máy. Đặt đèn và đồ đạc ở tab Phòng. Ngủ đến 6h chỉ tua giờ trong game.
+- **14.10**. Mua tại Vòm Lá, chợ đêm, phố đi bộ hoặc trung tâm thương mại tùy món. Dùng tại quầy hoặc trên điện thoại → Túi đồ. Phở giá 40.000 ₫, cộng 5% XP nghề làm tròn đến số nguyên trước thưởng đỗ chính xác và an toàn. Cà phê và phở tính theo thời gian thực. Trà sữa giá 25.000 ₫. Sức chạy tự hồi, tốc độ khi hết sức vẫn bằng tốc độ chạy cơ bản.
+- **14.11**. Điện thoại → Nhận khách, bật nhận chuyến, từ chối để đổi điểm đến sau 4 giây. Cước cộng 20.000 ₫ khi nhận vào 6–9h và 16–19h theo giờ Việt Nam thực, thêm 15.000 ₫ nếu khách đánh giá 5 sao. Chưa cộng cước mưa. Điện thoại → Việc làm có ghép đơn và ký hợp đồng 5 chuyến thưởng 100.000 ₫, không thời hạn. Mỗi đơn giao xong tính một lượt. Xe khách liên tỉnh chạy vòng 8 điểm, mỗi lần nhận một chặng.
+- **14.12**. Công ty vận tải tổng hợp lương, thu, chi, lãi các ca đã giao. Có thể sửa và nạp đầy xe dự phòng rảnh. Dùng lại luồng thuê và phân công tài xế.
+- **Triển khai**. Sau 039 chạy [040](supabase/migrations/202612160040_driver_life.sql) trước khi phát hành frontend. Kết quả cần có `driver_life_ready = true`. Không cần thêm biến môi trường. Hồ sơ online lưu hiệu ứng, hợp đồng và tính thưởng trong giao dịch Supabase. Chế độ khách lưu riêng tại máy.
 
 #### 14.13–14.16 · Chơi trực tuyến và cộng đồng
 

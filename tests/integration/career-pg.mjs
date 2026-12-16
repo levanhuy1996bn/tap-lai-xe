@@ -1010,6 +1010,9 @@ await db.exec(sql38);
 const sql39=fs.readFileSync('supabase/migrations/202612160039_service_jobs.sql','utf8');
 await db.exec(sql39);
 await db.exec(sql39);
+const sql40=fs.readFileSync('supabase/migrations/202612160040_driver_life.sql','utf8');
+await db.exec(sql40);
+await db.exec(sql40);
 const user37=crypto.randomUUID();
 await db.query('insert into auth.users values($1)',[user37]);
 await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,50000000,1400,'xforce',array['xforce'])",[user37]);
@@ -1050,6 +1053,47 @@ for(const [kind,base,xp] of [['ambulance',285000,110],['mechanic',240000,95],['f
   assert.ok(!done.active);
 }
 console.log('Service jobs passed');
+await action37('contract','five');
+await assert.rejects(action37('contract','five'));
+for(const key of ['pho','coffee','milkTea']){
+  await action37('supply',key);
+  const used=await action37('consume',key);
+  assert.equal(used.supplies[key],0);
+  if(key!=='milkTea')assert.ok(used.driver_life[key==='pho'?'meal':'coffee']>Date.now());
+  await assert.rejects(action37('consume',key));
+}
+await db.exec("reset role;update public.vdo_profiles set vehicle='xforce',owned=array['xforce'] where owner=auth.uid();set role authenticated");
+for(let i=1;i<=5;i++){
+  const {taxiRequest}=await import('../../src/game/career.js');
+  const expectedTaxi=taxiRequest(await call(),i);
+  const order=await action37('accept','taxi:'+i);
+  const {id,start,end}=order.active;
+  assert.equal(end,expectedTaxi.end);
+  await age();
+  const loaded=await call('pickup',null,id,order.revision,...stops[start],0,0,100);
+  await age();
+  await db.exec('reset role');
+  await db.query('update vdo_private.track set points=50,metres=5000,midway=true,x=$1,z=$2,stamp=clock_timestamp() where owner=auth.uid()',stops[end]);
+  const duration=Math.ceil((await import('../../src/game/career.js')).offer(order,'taxi').metres/20);
+  await db.exec("update public.vdo_profiles set stage_at=now()-interval '"+duration+" seconds' where owner=auth.uid();set role authenticated");
+  const done=await call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
+  assert.equal(done.xp-order.xp,99);
+  assert.equal(done.driver_life.contract,i===5?undefined:i);
+  assert.equal(done.history[0].bonuses.tip,15000);
+  assert.equal(done.history[0].bonuses.contract,i===5?100000:undefined);
+}
+await db.exec(`reset role;
+ update public.vdo_profiles set vehicle='coach',owned=array['coach','vf3'],station=6,
+ business='{"transport":{}}',garage='{"vf3":{"damage":10,"energy":50,"engine":2}}' where owner=auth.uid();
+ set role authenticated`);
+const before40=await call();
+const fixed40=await action37('fleetcare','vf3');
+assert.equal(fixed40.balance,before40.balance-11000);
+assert.equal(fixed40.garage.vf3.engine,2);
+assert.equal(fixed40.garage.vf3.energy,100);
+await assert.rejects(action37('fleetcare','vf3'));
+assert.equal((await action37('accept','intercity')).active.end,4);
+console.log('Driver life passed');
 await db.exec('reset role');
 await db.query('delete from auth.users where id=$1',[user37]);
 console.log('Vehicle prices passed');

@@ -1,3 +1,4 @@
+import {tyreCompression} from './game/instruments.js';
 import {chasePose} from './game/ride.js';
 import {photoPose,photoSession} from './game/photo.js';
 import {photoFilm} from './photo-film.js';
@@ -364,8 +365,14 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       const tire=vehicle.tires?.[i];
       const metres=tire?rollingDistance(travelled,curvature,tire,car.brakingSlip??0,car.handbrake??handbrake):travelled;
       wheel.rotation.x=(wheel.rotation.x-metres/vehicle.wheelRadius)%(Math.PI*2);
-      if(!exterior.current.visible||vehicle.serviceBus||!vehicle.tires?.[i]||!suspension)return;
-      wheel.position.y=wheelTravel(wheel.userData,vehicle.tires[i],car,heightAt,ground,pitch,delta);
+      if(!exterior.current.visible||vehicle.serviceBus||!tire)return;
+      const flat=tyreCompression(car.damage,car.hitSide,tire);
+      // Compress the stationary axle so the tyre stays flat against the road as it spins.
+      if(!vehicle.transitId&&!vehicle.commercial&&vehicle.licence!=='C1'){
+        wheel.parent.scale.set(1+flat*.24,1-flat,1);
+        wheel.parent.position.y=vehicle.wheelRadius*(1-flat)-(vehicle.rideHeight??0);
+      }
+      wheel.position.y=suspension?wheelTravel(wheel.userData,tire,car,heightAt,ground,pitch,delta):0;
     });
     const period = hazards ?? signal?.since;
     const lit = period != null && (performance.now() - period) % 760 < 380;

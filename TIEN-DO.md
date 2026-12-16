@@ -2,6 +2,21 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 14 · Bản 4 · Đã triển khai cục bộ
+
+- 14.9–14.10. Vào nhà từ cửa, di chuyển bằng WASD hoặc nút cảm ứng, thay đồ và dùng đèn trong nhà 3D. Giữ thao tác bố trí đồ và ngủ tự nguyện. Túi đồ có phở cộng 5% XP nghề trong 10 phút, cà phê tăng tốc chạy trong 5 phút, trà sữa tạo cử chỉ vui, bánh mì hồi sức chạy và đạp xe. Sức chạy tự hồi và không giảm tốc độ cơ bản.
+- 14.11. Nhận khách trên điện thoại, đổi điểm đến khi từ chối, phụ phí 20.000 ₫ giờ cao điểm Việt Nam thực và boa 15.000 ₫ cho chuyến taxi 5 sao. Giữ ghép đơn, thêm tuyến xe khách vòng 8 điểm và hợp đồng 5 chuyến thưởng 100.000 ₫. Chưa tính phụ phí mưa.
+- 14.12. Tổng hợp doanh thu dự kiến, lương, chi phí và lãi các ca vận tải. Sửa và nạp đầy xe dự phòng chưa giao cho tài xế.
+- Đạt release:check với 407 kiểm thử, PGlite chạy 040 hai lần và kiểm tra thưởng, hợp đồng, bảo dưỡng, quyền truy cập, build, Chrome máy tính, điện thoại dọc/ngang và đoàn xe hai người. Thử thêm trên Chrome với hồ sơ khách tại 320–1280 px, gồm lưu quần áo, ngủ tới 6h, dùng phở, đổi chuyến và phân công xe. Hai lượt giao hàng tương đương nhận 65 và 68 XP khi bỏ qua hoặc dùng phở, cùng tiền và tiến độ.
+- Trước khi phát hành cần chạy [SQL 040](supabase/migrations/202612160040_driver_life.sql) sau 039 và kiểm tra driver_life_ready = true. Chưa chạy trên Supabase thật, chưa đẩy Vercel, chưa thử điện thoại thật. Không thêm biến môi trường.
+
+## 16/12/2026 · Phase 14 · Bản 2 và 3 · Đã triển khai cục bộ
+
+- Bản 2 (14.1, 14.2, 14.4, 14.4.1, 14.4.2) bổ sung ngõ, đèn, bảng hiệu, quầy 3D, dịch vụ khi đi bộ và sinh hoạt theo giờ. Tăng lưu lượng 6–9h và 16–19h, hạn chế vượt hàng xe chậm. Thêm nhạc quán, âm thanh theo vùng, tiếng xe và mưa. Bánh mì trưa ở Vòm Lá là tùy chọn.
+- Bản 3 (14.3, 14.5, 14.7, 14.8, 14.8.1) đồng bộ cường độ mưa với âm thanh, sương và phản sáng. Chỉnh vật liệu, bóng xe, gương, GPS, dấu vô lăng Xforce, vết xước và lốp xẹp theo va chạm. Gara xe con có cánh gió, ốp hông và màu nội thất lưu cục bộ theo hồ sơ và xe.
+- release:check đạt 403 kiểm thử, PGlite, build, Chrome máy tính, mobile dọc/ngang và đoàn xe hai người. Sau chỉnh sửa cuối về giao diện, loa phố đêm và điều kiện chuyển làn, build và 52 kiểm thử liên quan đạt. Kiểm tra Chrome 390×740, 740×390 và 1280×800 với cấu hình gara lưu qua tải lại, thanh nút tách khỏi xe, quầy siêu thị không tràn ngang và nút quay lại hiện ngay.
+- Web Audio ngoại tuyến trên Chrome có tín hiệu tại quán lúc 8h và phố đi bộ lúc 21h khi tắt máy. Nguồn phố đi bộ im ở 50 m hoặc 23h. Cần nghe thử loa điện thoại thật và kiểm tra thêm các mẫu xe. Cảnh quầy 3D có góc nhìn cố định, lốp xẹp chỉ là hiệu ứng. Không có SQL mới, chưa đẩy lên Vercel.
+
 ## 16/12/2026 · Phase 14 · Bản 1 · Đã triển khai cục bộ
 
 - Gộp kế hoạch thành 6 bản. Bản 1 gồm 14.6, 14.6.1–14.6.4 và phần đầu 14.18. Các bản 2–6 và Phase 15 vẫn ở backlog.

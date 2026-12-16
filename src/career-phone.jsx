@@ -1,9 +1,10 @@
+import {supplies,effectSeconds} from './game/supplies.js';
 import CarMarket from './car-market.jsx';
 import {assigned,companies,drivers} from './game/business.js';
 import React,{useEffect,useRef,useState} from 'react';
-import {ContactRound,CloudSun,LifeBuoy,ArrowLeft,MapPinned,BriefcaseBusiness,CarTaxiFront,Landmark,House,CarFront,MessagesSquare,Camera,UserRound,X,ChevronRight,Download} from 'lucide-react';
+import {Backpack,ContactRound,CloudSun,LifeBuoy,ArrowLeft,MapPinned,BriefcaseBusiness,CarTaxiFront,Landmark,House,CarFront,MessagesSquare,Camera,UserRound,X,ChevronRight,Download} from 'lucide-react';
 import {PairedJobs} from './paired-jobs.jsx';
-import {canDrive,offer,levelInfo,market,money,stations,rideFare,jobs} from './game/career.js';
+import {taxiRequest,rushFare,canDrive,offer,levelInfo,market,money,stations,rideFare,jobs} from './game/career.js';
 import './phone.css';
 
 import {DAT_WEATHER,datDayPart,datHour} from './dat-clock.js';
@@ -16,13 +17,14 @@ const tips={
 };
 const apps=[
   ['gps','GPS',MapPinned,'#287363'],['work','Việc làm',BriefcaseBusiness,'#ba5d36'],['ride','Đặt xe',CarTaxiFront,'#98630a'],
+  ['bag','Túi đồ',Backpack,'#7e5036'],['taximeter','Nhận khách',CarTaxiFront,'#187463'],
   ['wallet','Ngân hàng',Landmark,'#35649c'],['homes','Nhà đất',House,'#87538c'],['cars','Chợ xe',CarFront,'#39565e'],
   ['contacts','Danh bạ',ContactRound,'#397674'],['weather','Thời tiết',CloudSun,'#256593'],['rescue','Cứu hộ',LifeBuoy,'#ae4437'],
   ['chat','Tin nhắn',MessagesSquare,'#308454'],['photo','Máy ảnh',Camera,'#454552'],['me','Hồ sơ',UserRound,'#994258']
 ];
 import {reputation,offences,sides,assistance} from './game/road-care.js';
 import {recordWear as wearAtStop} from './game/garage.js';
-const labels={market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
+const labels={fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
 function Row({title,detail,action,disabled,children}){
   const Tag=action?'button':'div';
   return <Tag className="mobile-row" disabled={disabled} onClick={action}><span><b>{title}</b>{detail&&<small>{detail}</small>}</span>{children}{action&&<ChevronRight size={16}/>}</Tag>;
@@ -35,6 +37,14 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
   const page=stack.at(-1);
   const hour=datHour(run.car);
   const sky=DAT_WEATHER[weather]??DAT_WEATHER.clear;
+  const [request,rotateRequest]=useState(0);
+  const [listening,listen]=useState(false);
+  const [waitUntil,wait]=useState(0);
+  useEffect(()=>{
+    if(!waitUntil)return;
+    const timer=setTimeout(()=>wait(0),Math.max(0,waitUntil-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[waitUntil]);
   const [ask,setAsk]=useState(null);
   const [info,setInfo]=useState('');
   const [photo,setPhoto]=useState(null);
@@ -76,14 +86,17 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
     if(action==='returnGarage'){await rescue();return}
     const next=await act(action,key);
     if(!next)return;
+    if(action==='contract'){setAsk(null);setInfo('Đã ký hợp đồng. Không giới hạn thời gian.');return}
     if(action==='tow')return;
     if(['fine','insure','roadfix'].includes(action)){
       setInfo(labels[action]+' thành công · '+money(p.balance-next.balance));setAsk(null);return;
     }
-    if(action==='accept'||action==='ride'){close();return}
+    if(action==='accept'||action==='ride'||action==='consume'){close();return}
     setInfo(action==='order'?'Xe đã về gara. Bạn vẫn lái xe hiện tại.':'Đã bán xe. Tiền đã về ví.');
     setAsk(null);
   }
+  const taxi=!active&&canDrive(p,'taxi')&&run.route.firstSector===0?taxiRequest(p,request):null;
+  const rush=rushFare(time);
   const target=mission.target;
   const directions=point=>{close();navigate(point)};
   const home=page==='home';
@@ -162,13 +175,40 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
           return point&&<Row key={id} title={name} action={()=>directions(point)}/>;
         })}
       </>}
-      {page==='work'&&(job?<><Row title={job.title} detail={job.from+' → '+job.to+' · '+money(job.reward)}/>
+      {page==='bag'&&<>
+        <p>Ghé Vòm Lá, chợ hoặc phố đi bộ để mua đồ. Dùng tùy thích khi dừng xe.</p>
+        {Object.entries(supplies).map(([id,item])=>{
+          const left=effectSeconds(vehicle,id);
+          const stock=p.supplies?.[id]??0;
+          const walking=vehicle.onFoot&&!vehicle.onFoot.bike&&!vehicle.onFoot.carrying;
+          return <Row key={id} title={item.label+' × '+stock}
+            detail={left?'Còn '+left+' giây':id==='milkTea'&&!walking?'Xuống xe để dùng':item.effect}
+            disabled={busy||!stock||left>0||(!walking&&!stopped)||id==='milkTea'&&!walking}
+            action={()=>setAsk({title:'Dùng '+item.label+'?',detail:item.effect,action:'consume',key:id})}/>;
+        })}
+      </>}
+      {page==='taximeter'&&(active?<Row title={job.title} detail="Đang có chuyến" action={()=>go('work')}/>:
+        !taxi?<p>Cần 50 XP, phương tiện chở khách phù hợp và đang ở khu trung tâm.</p>:<>
+          <button className="mobile-primary" aria-pressed={listening} onClick={()=>listen(!listening)}>
+            {listening?'Tắt nhận khách':'Bật nhận khách'}</button>
+          <p>Phụ phí 20.000 ₫ từ 6–9h và 16–19h theo giờ Việt Nam lúc nhận chuyến. Khách đánh giá 5 sao boa thêm 15.000 ₫.</p>
+          {listening&&(waitUntil?<p role="status">Đang tìm khách…</p>:<>
+            <Row title={taxi.customer+' · '+taxi.title} detail={taxi.from+' → '+taxi.to+' · '+taxi.metres+' m'}/>
+            <Row title={money(taxi.reward+rush)} detail={rush?'Gồm phụ phí cao điểm':'Cước tiêu chuẩn'}/>
+            <button className="mobile-primary" disabled={busy} onClick={()=>submit('accept',request?'taxi:'+request:'taxi')}>Nhận chuyến</button>
+            <button className="mobile-back" disabled={busy} onClick={()=>{rotateRequest((request+1)%7);wait(Date.now()+4000)}}>Từ chối</button>
+          </>)}
+        </>)}
+      {page==='work'&&<Row title={'Hợp đồng 5 chuyến · '+(p.driver_life?.contract??0)+'/5'}
+        detail={p.driver_life?.contract!=null?'Đã ký · Thưởng 100.000 ₫ khi đủ 5 chuyến':'Thưởng 100.000 ₫ · Không giới hạn thời gian'}
+        action={active||p.driver_life?.contract!=null?null:()=>setAsk({action:'contract',key:'five',title:'Ký hợp đồng 5 chuyến?',detail:'Mỗi đơn hoàn thành được tính một lần. Hủy chuyến không mất tiến độ.'})}/>}
+      {page==='work'&&(job?<><Row title={job.title} detail={job.from+' → '+job.to+' · '+money(job.reward+(active.rush??0))}/>
         <Row title={'Dẫn đường · '+mission.label} action={()=>directions(target)}/><Row title={job.customer} detail={job.item} action={()=>go('chat')}/></>:
         run.route.firstSector!==0?<p>Hãy về khu trung tâm để nhận việc.</p>:
         <><PairedJobs profile={p} disabled={mission.busy} accept={key=>setAsk({title:'Nhận hai đơn',detail:key.split(',').map(k=>jobs[k].title).join(' → '),action:'accept',key})}/>
         {Object.keys(jobs).filter(k=>k!=='bus'&&canDrive(p,k)).map(k=>{
           const j=offer(p,k);
-          return <Row key={k} title={j.title+' · '+money(j.reward)} detail={j.from+' → '+j.to+' · '+j.metres+' m'} action={()=>setAsk({title:'Nhận việc · '+j.title,detail:j.from+' → '+j.to+' · '+money(j.reward),action:'accept',key:k})}/>;
+          return <Row key={k} title={(k==='intercity'?'Tuyến cố định · ': '')+j.title+' · '+money(j.reward+(k==='taxi'?rush:0))} detail={j.from+' → '+j.to+' · '+j.metres+' m'} action={()=>setAsk({title:'Nhận việc · '+j.title,detail:j.from+' → '+j.to+' · '+money(j.reward+(k==='taxi'?rush:0)),action:'accept',key:k})}/>;
         })}</>)}
       {page==='ride'&&(active?<p>Hoàn thành chuyến hiện tại trước khi đặt xe.</p>:<>
         <p>Di chuyển nhanh cùng phương tiện đến trạm. Phí mỗi lần {money(rideFare)}.</p>

@@ -134,7 +134,8 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     hips.current.rotation.z=idle?Math.sin(time*1.4)*.022:twist*.22;
     hips.current.rotation.x=board?-.26*board.bend:running?-.095*gaitWeight:0;
     hips.current.rotation.y=twist;
-    hips.current.position.y = gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
+    const joy=idle&&current?.joyUntil>performance.now()?Math.abs(Math.sin(time*9))*.14:0;
+    hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
       (breathing?Math.sin(time*2.4)*.007:0);
     head.current.rotation.y=-twist*.8+(breathing ? .105*Math.sin(time*.85):0);
     head.current.rotation.x=raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0;

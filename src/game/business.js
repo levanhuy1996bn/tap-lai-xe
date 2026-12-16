@@ -20,7 +20,7 @@ export const staff={
   bao:{name:'Quốc Bảo',role:'Kỹ thuật',specialty:['garage','fuel']}
 };
 export const shiftMs=4*3600000;
-export const businessActions=['invest','dispatch','settle','recruit','haul','payout'];
+export const businessActions=['fleetcare','invest','dispatch','settle','recruit','haul','payout'];
 export const assigned=(p,vehicle)=>Object.values(p.business??{}).some(b=>b.shift?.vehicle===vehicle);
 export const hired=(p,driver)=>Object.values(p.business??{}).some(b=>b.shift?.driver===driver);
 export const vehicleClass=id=>['truck-c1','tipper','coach'].includes(id)?'truck':id.startsWith('dat-')?'bike':'car';
@@ -45,7 +45,19 @@ export function forecast(p,key,driver,vehicle){
   const expenses=company.expenses*mult;
   return {gross,expenses,wage:wage*mult,travel:travel*mult,net:gross-expenses-(wage+travel)*mult};
 }
+export function fleetCareCost(p,id){
+  const kit=p.garage?.[id];
+  if(!p.business?.transport||p.active||id===p.vehicle||!p.owned.includes(id)||assigned(p,id)||!kit)return 0;
+  const rate=p.owned.includes('dat-city-bike')&&!id.startsWith('dat-')?9:1;
+  return rate*(Math.ceil(kit.damage??0)*500+Math.ceil(100-(kit.energy??100))*
+    (['vf3','dat-ebike'].includes(id)?120:200));
+}
 export function businessAction(p,action,key,now=Date.now()){
+  if(action==='fleetcare'){
+    const cost=fleetCareCost(p,key);
+    if(!cost||cost>p.balance)throw Error('Vehicle unavailable');
+    return {...p,balance:p.balance-cost,garage:{...p.garage,[key]:{...p.garage[key],damage:0,energy:100}}};
+  }
   if(['recruit','haul','payout'].includes(action))return transportAction(p,action,key,now);
   const args=key.split(':'),[kind,driver,vehicle]=args;
   if(!Object.hasOwn(companies,kind)||p.active)throw Error('Unavailable business');

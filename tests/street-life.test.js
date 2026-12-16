@@ -60,7 +60,7 @@ test('market closes at midday and night, shops stay open later',()=>{
   assert.equal(streetHours('market',19).open,false);
   assert.equal(streetHours('shop',22).open,true);
   assert.equal(streetHours('shop',23).open,false);
-  assert.equal(rushLevel(6.75),.5);
+  assert.equal(rushLevel(5.75),.5);
   for(const biome of ['industry','plains','city']){
     assert.ok(trafficDensity(biome,17,'normal')>trafficDensity(biome,12,'normal'));
     assert.ok(trafficDensity(biome,12,'normal')>trafficDensity(biome,2,'normal'));

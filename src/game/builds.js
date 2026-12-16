@@ -1,6 +1,9 @@
 import {parts,equipment,rims,styles} from './garage.js';
 
 export const options={
+  wing:['Cánh gió',['Gốc','Đồng màu thân xe','Đen nhám']],
+  skirts:['Ốp hông',['Gốc','Đồng màu thân xe','Than chì']],
+  trim:['Nội thất',['Gốc','Da nâu','Kem','Đỏ rượu']],
   spokes:['Kiểu mâm',['Gốc','6 chấu','10 chấu']],
   stance:['Gầm xe',['Gốc','Hạ 3 cm','Nâng 3 cm']],
   light:['Đèn nội thất',['Tắt','Lam','Hổ phách','Tím']],
@@ -9,7 +12,7 @@ export const options={
 };
 export function supports(model,key){
   if(key==='shift')return model.motor!=='electric'&&model.transmission!=='manual';
-  if(key==='spokes'||key==='stance')return !model.transitId&&!model.commercial&&model.licence!=='C1';
+  if(['wing','skirts','trim','spokes','stance'].includes(key))return !model.transitId&&!model.commercial&&model.licence!=='C1';
   return true;
 }
 export function settingsFor(model,data){
@@ -21,6 +24,9 @@ export function settingsFor(model,data){
 export function configure(vehicle,data){
   const mode=settingsFor(vehicle,data);
   return {...vehicle,spokes:[0,6,10][mode.spokes],rideHeight:[0,-.03,.03][mode.stance],
+    wing:[null,vehicle.paint,'#20252a'][mode.wing],
+    skirts:[null,vehicle.paint,'#34383e'][mode.skirts],
+    cabinTrim:[null,'#a0613e','#ead5af','#8d3039'][mode.trim],
     cabinLight:[null,'#36d3ff','#ffab44','#be88ff'][mode.light],
     shiftOffset:[0,-.8,1.6][mode.shift],springRate:[1,.84,1.18][mode.suspension]};
 }

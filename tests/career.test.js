@@ -54,7 +54,8 @@ test('level payout is applied once and new job starts at last destination',()=>{
   assert.notEqual(trip.start,trip.end);
   p=guestAction(p,'pickup',null,'a',car,car);
   p=guestAction(p,'deliver',null,'a',car,car);
-  assert.equal(p.balance,320000+Math.max(0,trip.metres-500)*20);
+  assert.equal(p.history[0].bonuses.tip,15000);
+  assert.equal(p.balance,335000+(p.history[0].rush??0)+Math.max(0,trip.metres-500)*20);
   assert.equal(p.xp,160);
   assert.equal(levelInfo(p.xp).percent,60);
   assert.equal(offer(p,'parcel').start,trip.end);

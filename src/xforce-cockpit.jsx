@@ -230,6 +230,7 @@ function SteeringWheel({ wheel, leather, grip }) {
   }, [rim, seam, hub]);
   return <group position={[-.409, 1.158, -1.816]} rotation-x={-.27}>
     <group ref={wheel}>
+      <RoundedPart position={[0,.208,.001]} size={[.017,.055,.054]} radius={.008} color="#f3bc56"/>
       <mesh geometry={rim}>
         <meshPhysicalMaterial attach="material-0" color="#2b2a29" roughness={.62} bumpMap={leather} bumpScale={.007} clearcoat={.14} />
         <meshPhysicalMaterial attach="material-1" color="#292828" roughness={.72} bumpMap={grip} bumpScale={.011} clearcoat={.09} />
@@ -382,7 +383,7 @@ export function XforceCockpit({ wheel, vehicle, ...displayProps }) {
     <RoundedPart position={[.568, .791, -1.934]} size={[.133, .027, .017]} radius={.006}
       color="#5b5c5f" metalness={.34} />
     <RoundedPart position={[.023, 1.075, -1.997]} size={[1.707, .149, .118]} radius={.027}
-      color="#c0b2a7" roughness={.94} map={textures.clothColor} bumpMap={textures.cloth} bumpScale={.023} />
+      color={vehicle.cabinTrim??"#c0b2a7"} roughness={.94} map={textures.clothColor} bumpMap={textures.cloth} bumpScale={.023} />
     {vehicle.cabinLight?<mesh position={[.021,1.003,-1.931]}>
       <boxGeometry args={[1.61,.011,.016]}/><meshBasicMaterial color={vehicle.cabinLight} toneMapped={false}/>
     </mesh>:<Box position={[.021, 1.003, -1.934]} size={[1.61, .009, .015]} color="#7f766d" metalness={.35} />}
@@ -406,7 +407,7 @@ export function XforceCockpit({ wheel, vehicle, ...displayProps }) {
       <RoundedPart position={[side * .807, .665, -1.667]} size={[.027, .181, .209]} radius={.050}
         color="#25282a" bumpMap={textures.grip} bumpScale={.021} />
       <RoundedPart position={[side * .497, .565, -.615]} size={[.503, .213, .594]} radius={.072}
-        color="#36373c" roughness={.88} bumpMap={textures.leather} bumpScale={.016} />
+        color={vehicle.cabinTrim??"#36373c"} roughness={.88} bumpMap={textures.leather} bumpScale={.016} />
     </group>)}
     <SteeringStalk side={-1} labels={['◀  ▶', 'AUTO  OFF']} />
     <SteeringStalk side={1} labels={['MIST  AUTO', 'OFF  LO  HI']} />

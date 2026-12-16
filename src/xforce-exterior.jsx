@@ -22,7 +22,7 @@ for (let y = 0; y < envHeight; y++) {
     pixels.set([value*.89,value*.96,value,255],(y*envWidth+x)*4);
   }
 }
-const reflections = new THREE.DataTexture(new Uint8Array(pixels.buffer), envWidth, envHeight);
+export const reflections = new THREE.DataTexture(new Uint8Array(pixels.buffer), envWidth, envHeight);
 reflections.mapping = THREE.EquirectangularReflectionMapping;
 reflections.colorSpace = THREE.SRGBColorSpace;
 reflections.magFilter = THREE.LinearFilter;

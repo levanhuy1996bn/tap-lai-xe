@@ -12,6 +12,6 @@ select
  (select count(*) from public.vdo_profiles p
   where jsonb_typeof(p.supplies) is distinct from 'object' or exists (
     select from jsonb_each(case when jsonb_typeof(p.supplies)='object' then p.supplies else '{}'::jsonb end) s
-    where s.key not in ('coffee','bread','water') or s.value::text !~ '^[0-9]$'
+    where s.key not in ('coffee','bread','water','milkTea','pho') or s.value::text !~ '^[0-9]$'
   )) as invalid_bags,
  (select count(*) from vdo_private.feedback where category='bug' and created_at>=now()-interval '24 hours') as bugs_24h;

@@ -4,7 +4,9 @@
 .city-menu small{display:block;font-size:13px;letter-spacing:.02em}
 .city-menu button,.dat-sim button.city-action{margin:0;min-height:44px;border:none;border-radius:12px;background:#f8cd60;color:#183830;font-weight:700;padding:10px 14px;cursor:pointer}
 .city-menu button:disabled{opacity:.55;cursor:default}
-.city-menu button.leave{background:#dfe9df}
+.city-menu>header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:#faf8ef;z-index:1}
+.city-menu button.leave{background:#dfe9df;flex-shrink:0}
+.city-menu .inside-scene{height:clamp(145px,30dvh,255px)}
 .city-menu button small{margin-top:4px;font-weight:500}
 .dat-sim button.city-action{order:-1;white-space:nowrap}
 .throw-rail{height:22px;border-radius:8px;background:linear-gradient(to right,#914334 35%,#18814c 35% 65%,#914334 65%);position:relative;overflow:hidden}

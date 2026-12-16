@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {routes,vehicleClass,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {fleetCareCost,routes,vehicleClass,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
 const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
@@ -71,6 +71,9 @@ function FleetDriver({id,p,now,act,busy}){
 function Transport({p,busy,act,now}){
   const open=p.business?.transport,cost=capital(p,'transport');
   const team=Object.keys(drivers).filter(id=>p.business?.[fleetSlot(id)]);
+  const shifts=team.map(id=>p.business[fleetSlot(id)].shift).filter(Boolean);
+  const total=field=>shifts.reduce((sum,s)=>sum+s[field],0);
+  const service=market(p).fleet.filter(v=>fleetCareCost(p,v.id)>0);
   const profit=team.reduce((sum,id)=>{
     const j=p.business[fleetSlot(id)];
     return sum+j.gross-j.expenses-j.cost;
@@ -85,6 +88,15 @@ function Transport({p,busy,act,now}){
         if(window.confirm('Mở công ty vận tải với '+money(cost)+'?'))act('invest','transport');
       }}>{p.xp<1000?'Cần thêm '+(1000-p.xp)+' XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
       <div className="biz-row"><b>{team.length}/3 tài xế</b><span>Sau vốn và phí tuyển · {money(profit)}</span></div>
+      {shifts.length>0&&<details open><summary>Dự toán {shifts.length} ca đang giao</summary>
+        {breakdown(Object.fromEntries(['gross','expenses','wage','travel','net'].map(k=>[k,total(k)])))}</details>}
+      {service.length>0&&<details><summary>Bảo dưỡng xe dự phòng · {service.length} xe</summary>
+        {service.map(v=>{
+          const cost=fleetCareCost(p,v.id);
+          return <button key={v.id} className="biz-action" disabled={busy||p.balance<cost}
+            onClick={()=>{if(window.confirm('Sửa và nạp đầy '+v.label+' với '+money(cost)+'?'))act('fleetcare',v.id)}}>
+            {v.label} · {money(cost)}</button>;
+        })}</details>}
       <p>Xe cần còn năng lượng và hoạt động được. Xe khởi đầu, xe đang chọn và xe chạy ca khác được giữ lại. Mỗi 3 ca tăng một bậc, tối đa 6 bậc.</p>
       {Object.keys(drivers).map(id=><FleetDriver key={id} {...{id,p,busy,act,now}}/>)}
     </>}

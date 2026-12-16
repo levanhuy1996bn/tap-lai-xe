@@ -129,7 +129,10 @@ for(const [width,height] of [[320,640],[568,260]]){
    if(open==='Điện thoại'){
      const phone=p.locator('.career-phone[open]');
      const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
-     assert.equal(await phone.locator('.mobile-grid button').count(),12);
+     assert.equal(await phone.locator('.mobile-grid button').count(),14);
+     for(const name of ['Túi đồ','Nhận khách']){
+       assert.equal(await phone.getByRole('button',{name,exact:true}).count(),1);
+     }
      assert.ok(await phone.locator('.mobile-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
      if(width===320){
        await p.waitForTimeout(200);

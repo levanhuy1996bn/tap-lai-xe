@@ -1,6 +1,6 @@
 import {streetAudio} from './game/street-audio.js';
 import {trafficMixer} from './game/spatial.js';
-import {stormAt,windAt} from './game/storm.js';
+import {stormAt,windAt,rainStrength} from './game/storm.js';
 import {cabinEvents,roadSound} from './game/engine-sound.js';
 
 // Frequency sweep, duration and peak gain. All cues use the driving mix.
@@ -274,6 +274,9 @@ export function createExamAudio(folder = 'sa-hinh') {
       roof.frequency.value=1200;
       patter.loop=true;
       patter.connect(roof).connect(drops).connect(ambientBus??cabinFilter);
+      const glass=context.createBiquadFilter();
+      glass.type='bandpass';glass.frequency.value=3100;
+      patter.connect(glass).connect(drops);
       patter.start();
       const low=context.createBiquadFilter(),rumble=context.createGain();
       low.frequency.value=145;
@@ -287,8 +290,8 @@ export function createExamAudio(folder = 'sa-hinh') {
     const city = biome==='city' || biome==='industry';
     const sea = biome==='coast', rain = weather==='rain';
     environment.rumble.gain.setTargetAtTime(rain?.78*stormAt(time).thunder:0,now,.065);
-    environment.drops.gain.setTargetAtTime(rain ? (scene.cabin ? .14 : .075) : 0,now,.12);
-    const level = rain ? .026+.007*windAt(time).speed : sea ? .047 + .022*Math.sin(time*1.1) : city ? .055 : .024;
+    environment.drops.gain.setTargetAtTime(rain ? rainStrength(time)*(scene.cabin ? .21 : .11) : 0,now,.12);
+    const level = rain ? .026+.007*windAt(time).speed : sea ? .061 + .036*Math.sin(time*.88) : city ? .055 : .024;
     filter.frequency.setTargetAtTime(rain ? 3800 : sea ? 1150 : city ? 235 : 550,now,.3);
     gain.gain.setTargetAtTime(level,now,.18);
     if (now>=environment.next && !rain && !city && biome!=='desert' && hour>=6 && hour<18) {

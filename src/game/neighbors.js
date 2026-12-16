@@ -10,6 +10,22 @@ export function activities(site,hour,weather){
   const wet=weather==='rain'||weather==='snow';
   const roles=[];
   const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
+  const commute=hour>=6&&hour<9||hour>=16&&hour<19;
+  if(site.kind==='station'){
+    if(hour>=5&&hour<22){
+      add('waiting',-1.6,0,-half*site.direction);
+      if(commute&&!wet)add('waiting',1.6,0,-half*site.direction);
+    }
+    return roles;
+  }
+  if(!wet){
+    if(site.type==='flats'&&commute)add('commuter',0,4,0);
+    if(site.type==='mart'&&hour>=7&&hour<23)add('shopper',1.2,3.6,Math.PI);
+    if((site.type==='cafe'&&hour>=11&&hour<13) || (['walk','night'].includes(site.type)&&hour>=20&&hour<23)){
+      add('chat',-1,4.6,0);
+      add('chat',1,4.6,Math.PI);
+    }
+  }
   if(site.kind==='lot'){
     // Keep the playable centre bay clear.
     if(!wet && hour>=6 && hour<21){
@@ -67,6 +83,10 @@ export function activities(site,hour,weather){
 }
 
 function location(site,job,clock){
+  if(job.role==='commuter'){
+    const t=clock%22;
+    return {...parkPoint(site,(Math.min(t,22-t)-5.5)*.88,job.z),angle:site.angle+(t<11?0:Math.PI)};
+  }
   const running=job.role==='jog';
   const speed=running?2.6:1.13;
   const end=running?6:5;
@@ -87,7 +107,7 @@ function refresh(route,car,limit){
   const next=[];
   const radius=limit<=8?48:76;
   const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
-  const sites=[...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot')].filter(p=>distance(p)<radius**2)
+  const sites=[...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
     .sort((a,b)=>distance(a)-distance(b));
   for(const site of sites){
     const jobs=activities(site,hour,car.drivingWeather);
@@ -98,7 +118,7 @@ function refresh(route,car,limit){
       if(prior&&prior.site===site){next.push(prior);continue}
       const style=Math.abs(Math.floor(site.x*13+site.z*3+job.x*7+job.z));
       const clock=car.datClock+style%13;
-      const mobile=job.role==='jog'||job.role==='stroll'||job.role==='dogWalker';
+      const mobile=job.role==='commuter'||job.role==='jog'||job.role==='stroll'||job.role==='dogWalker';
       const pose=mobile?location(site,job,clock):{...parkPoint(site,job.x,job.z),angle:site.angle+job.angle};
       if(occupied(car,pose))continue;
       next.push({id,site,job,style,clock,mobile,pose,distance:0,person:{cross:false},

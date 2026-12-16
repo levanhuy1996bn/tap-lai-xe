@@ -22,7 +22,7 @@ test('every eligible vehicle and job pays exactly once across both economies',()
         assert.equal(paid.active,null);
         assert.equal(paid.xp,p.xp+job.xp+15);
         const bonus=(levelInfo(paid.xp).level-levelInfo(p.xp).level)*levelReward;
-        assert.equal(paid.balance-p.balance,trip.reward+bonus+(key==='express'?30000:0),id+' '+key);
+        assert.equal(paid.balance-p.balance,trip.reward+bonus+(key==='express'?30000:key==='taxi'?15000+q.active.rush:0),id+' '+key);
         assert.throws(()=>guestAction(paid,'deliver',key,'job',car,goal));
         seen.add(key);
       }

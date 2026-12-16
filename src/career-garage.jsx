@@ -60,7 +60,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
   function change(key,value){
     tryFinish({...draft,[key]:value});
     say('');
-    setView(key==='light'?'cabin':'side');
+    setView(key==='light'||key==='trim'?'cabin':key==='wing'?'rear':'side');
   }
   const changes=finishChanges(model,profile,preview);
   const car=useMemo(()=>{
@@ -154,7 +154,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
           </div>
           <div className="build-actions apply-build">
             {changes.map(k=><button key={k} onClick={()=>act(k,draft[k])}>Lưu {{paint:'sơn',rim:'mâm',stripe:'tem'}[k]}</button>)}
-            {Object.keys(options).some(k=>draft[k]!==active[k])&&<button onClick={()=>store({...book,active:settingsFor(model,draft)},'Đã áp dụng cấu hình lái và kiểu mâm trên máy này.')}>Áp dụng cấu hình</button>}
+            {Object.keys(options).some(k=>draft[k]!==active[k])&&<button onClick={()=>store({...book,active:settingsFor(model,draft)},'Đã áp dụng cấu hình lái và ngoại hình trên máy này.')}>Áp dụng cấu hình</button>}
           </div>
           <small role="status">{message||'Bản phối và cấu hình lưu trên máy theo từng xe. Lưu sơn, màu mâm và tem riêng vào hồ sơ. Phối thử miễn phí.'}</small>
         </fieldset>

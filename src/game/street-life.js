@@ -41,7 +41,7 @@ export function passengerGap(bot, places, clock) {
 
 export function rushLevel(hour) {
   // Half-hour shoulders avoid a sudden jump in density at the start of a shift.
-  return Math.max(0,Math.min(1,3-2*Math.min(Math.abs(hour-8),Math.abs(hour-17.5))));
+  return Math.max(0,Math.min(1,4-2*Math.min(Math.abs(hour-7.5),Math.abs(hour-17.5))));
 }
 
 export function streetHours(kind,hour) {

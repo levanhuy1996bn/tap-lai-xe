@@ -1,3 +1,6 @@
+.home-move{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.home-move button{touch-action:none;user-select:none;min-height:44px}
+.home-move button:active{background:#f8cd60}
 .visit-room{border:0;border-radius:20px;background:#faf8ef;color:#17372e;padding:20px;width:min(720px,94vw);max-height:92dvh;overflow:auto}
 .visit-room::backdrop{background:#102e28bf}
 .visit-view header,.visit-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}

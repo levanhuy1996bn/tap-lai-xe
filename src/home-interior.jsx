@@ -55,7 +55,7 @@ export function Room({room,pick,place,busy,night}){
 export default function Interior({p,home,walkIn,act,close,busy,error,drive}){
   const [pick,setPick]=useState('plant');
   const [vehicle,setVehicle]=useState(p.vehicle);
-  const [tab,setTab]=useState(walkIn?'Gara 3D':'Phòng');
+  const [tab,setTab]=useState(walkIn===true?'Gara 3D':walkIn==='door'?'Xem nhà 3D':'Phòng');
   const slots=capacity(p,home),fee=expansionFee(p,home);
   const [now,tick]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);

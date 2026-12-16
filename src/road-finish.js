@@ -54,7 +54,9 @@ export function roadFinish(){
         float radius=length(fract(cell)-center);
         float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool;
         float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6);
-        float glint=smoothstep(.56,.60,sheen+fleck*.12)*pool*rangeFade;
+        float glint=smoothstep(.54,.66,sheen+fleck*.12)*pool*rangeFade;
+        glint*=1.-.55*roadRain*ring;
+        outgoingLight*=1.-.16*wet*(1.-sheen);
         outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring*roadRain+roadSky*lip*.045;
         // Stretched solar reflection along the view direction on wet asphalt.
         vec3 reflected=reflect(-eye,normalize(vec3(fleck*.038,1.,fleck*.021)));

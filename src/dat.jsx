@@ -533,6 +533,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     const current=cityAction(route,car);
     if(!current||current.kind!==action.kind||current.site!==action.site)return;
     clear();
+    if(current.kind==='showroom'){
+      setVisiting(true);showroom.current.showModal();return;
+    }
     if(current.kind==='bus')boardPassengers(car,current.site);
     else{
       startActivity(car,current);
@@ -547,7 +550,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   }
   const trigger=action&&<button className="city-action" ref={cityButton} onClick={interact}>
     {walking&&!bike?'F':'G'} · {action.label}</button>;
-  const showPlace=(!career||mission?.free&&!service)&&place&&!frozen&&
+  const showPlace=!(walking&&trigger)&&(!career||mission?.free&&!service)&&place&&!frozen&&
     !(walking&&place.kind==='energy')&&!(place.kind==='station'&&(trigger||car.boardUntil>car.datClock));
   const stopDistance=mission?.target&&Math.hypot(position.x-target.x,position.z-target.z);
   const recipientSide=!walking&&mission?.recipient&&stopDistance<=25
@@ -683,8 +686,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>}
         {(showPlace||disabled&&!frozen) && <div className="world-service">
           {disabled ? car.energy <= 0 ? 'Hết năng lượng' : 'Xe hỏng' : place.label}
-          {house?.home==='tile' && mission.homes.includes('room') && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome('room')}>Vào phòng</button>}
-          {house && mission.homes.includes(house.home) && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome(house.home)}>
+          {house?.home==='tile' && mission.homes.includes('room') && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome('room',walkHome?'door':false)}>Vào phòng</button>}
+          {house && mission.homes.includes(house.home) && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome(house.home,walkHome?'door':false)}>
             {mission.leases?.[house.home]?'Hợp đồng thuê':'Vào nhà'}</button>}
           {walkHome&&mission.homes.includes(house.home)&&!mission.leases?.[house.home]&&
             <button disabled={mission.busy} onClick={()=>mission.enterHome(house.home,true)}>Gara 3D</button>}

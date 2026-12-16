@@ -75,6 +75,9 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const driveRun=(p,...args)=>{
     const drive=careerRun(p,...args);
     const car=drive.car;
+    car.sprintReserve??=100;
+    car.coffeeUntil=p.driver_life?.coffee??0;
+    car.mealUntil=p.driver_life?.meal??0;
     car.vehicle={...car.vehicle,registeredPlate:user?p.plates?.[p.vehicle]?.[0]??'':''};
     if(!car.careerCycle&&!car.vehicle.serviceBus){
       const builds=readBuilds(carePrefix+p.vehicle,car.vehicle,p);
@@ -198,6 +201,15 @@ function CareerBoard({user,onGuest,garage,resume}) {
         setNotice('Giao dịch đã được ghi nhận. Đã tải hồ sơ mới nhất.');
         return;
       }
+      if(run&&action==='consume'){
+        const car=run.car;
+        car.mealUntil=next.driver_life?.meal??0;
+        car.coffeeUntil=next.driver_life?.coffee??0;
+        if(key==='water')car.boostUntil=car.datClock+90;
+        if(key==='milkTea'&&car.onFoot)car.onFoot.waveUntil=car.onFoot.joyUntil=performance.now()+2800;
+        if(key==='bread')car.sprintReserve=100;
+        if((key==='bread'||key==='water')&&car.onFoot?.bike)car.onFoot.bike.stamina=100;
+      }
       if(run)run.car.ticketCount=next.road?.due?.length??0;
       if(action==='report')run.car.reports.shift();
       if((action==='fuel'||action==='service'&&key==='energy')&&run){
@@ -304,7 +316,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         <p>Nạp tại trạm trong chuyến · {money(receipt.fuel)} · Thu sau nạp · {money(receipt.reward-receipt.fuel)}</p>
         {receipt.stars&&<strong>Khách đánh giá {'★'.repeat(receipt.stars)} · {receipt.stars}/5</strong>}
         {Object.entries(receipt.bonuses??{}).map(([key,value])=><span key={key}>
-          {({daily:'Thưởng ngày',daily6:'Tăng ca hôm nay',weekly:'Thưởng tuần',weekly24:'Bền bỉ trong tuần',season:'Thưởng mùa',express:'Giao nhanh đúng giờ'})[key]} · Đã cộng {money(value)}
+          {({tip:'Tiền boa 5 sao',rush:'Phụ phí cao điểm',contract:'Hợp đồng 5 chuyến',daily:'Thưởng ngày',daily6:'Tăng ca hôm nay',weekly:'Thưởng tuần',weekly24:'Bền bỉ trong tuần',season:'Thưởng mùa',express:'Giao nhanh đúng giờ'})[key]} · Đã cộng {money(value)}
         </span>)}
         {receipt.up&&<h3>Lên cấp {receipt.level} · Đã cộng {money(levelReward)} vào tổng thưởng</h3>}
         <Level xp={profile.xp}/>
@@ -336,7 +348,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         hint:walk?car=>handoffHint(car,target):null,dialogue:tickets?
           (pickup?'Đã bán ':'Trên xe ')+sold+'/'+tickets.seats+' vé · '+money(sold*tickets.fare)+(pickup?'':' · '+current.to):bulk?current.item+' · '+(exchange?(pickup?'Đang chất vật liệu':'Đang dỡ vật liệu'):pickup?'Điểm bốc hàng':'Trên thùng xe'):walk?current.customer+' · '+current.item+' · Bàn giao trong 3 m':pickup&&active.next?current.item+' + '+jobs[active.next.kind].item:cycle?current.item+' · '+(pickup?'Điểm nhận':current.customer):current.steps?current.item+' · '+(exchange?'Đang thực hiện…':current.steps[pickup?0:1]):exchange&&active.kind==='assist'&&!pickup?'Đang hỗ trợ kích bình…':exchange?(passenger?(pickup?'Mình lên xe nhé!':'Cho mình xuống ở đây nhé!'):(pickup?'Mình cất hàng vào cốp nhé!':'Mình lấy hàng từ cốp nhé!')):
           (pickup&&!passenger?'Nhân viên kho':current.customer)+' · '+current.item+(!pickup&&!passenger?' · Trong cốp':''),
-        title:current.title,detail:current.from+' → '+current.to+' · '+money(current.reward)+(walk?' · Đỗ đúng ô bên phải +10 XP':' · Dừng trong 3 m +10 XP')+' · Đúng giờ, không thêm hư hỏng +5 XP',
+        title:current.title,detail:current.from+' → '+current.to+' · '+money(current.reward+(active.rush??0))+(walk?' · Đỗ đúng ô bên phải +10 XP':' · Dừng trong 3 m +10 XP')+' · Đúng giờ, không thêm hư hỏng +5 XP',
         label:step+(pickup?current.from:current.to),target,error:error||journey.status,busy,ready,
         action:current.steps?current.steps[pickup?0:1]:group?'Bán '+group+' vé':bulk?(pickup?'Bốc vật liệu':'Dỡ vật liệu'):walk?'Bàn giao tận tay':pickup&&active.next?'Nhận cả hai đơn':passenger?(pickup?'Đón khách':'Trả khách'):(active.kind==='assist'?(pickup?'Nhận bộ kích bình':'Kích bình tại chỗ'):pickup?'Nhận hàng':'Giao hàng'),
         stop:()=>{

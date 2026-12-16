@@ -1,5 +1,5 @@
 import {personal} from './game/cloud.js';
-import React,{useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
@@ -73,19 +73,83 @@ function Avatar({look,shirt,spin=0,action='idle',at=[0,0,0]}){
     <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} state={()=>pose.current} look={look}/>
   </group>
 }
+function Resident({room,look,shirt,wave,controls}){
+  const node=useRef(),pose=useRef({stride:0});
+  useEffect(()=>{
+    const reset=()=>controls.current.clear();
+    const press=e=>{
+      if(e.ctrlKey||e.altKey||e.metaKey||!['KeyW','KeyS','KeyA','KeyD'].includes(e.code))return;
+      controls.current.add(e.code);
+    };
+    const release=e=>controls.current.delete(e.code);
+    window.addEventListener('keydown',press);
+    window.addEventListener('keyup',release);
+    window.addEventListener('blur',reset);
+    return ()=>{
+      reset();
+      window.removeEventListener('keydown',press);
+      window.removeEventListener('keyup',release);
+      window.removeEventListener('blur',reset);
+    };
+  },[]);
+  useFrame((_,dt)=>{
+    const root=node.current,keys=controls.current;
+    const x=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+    const z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
+    const step=Math.min(.05,dt)*1.8/Math.max(1,Math.hypot(x,z));
+    const free=(a,b)=>Math.abs(a)<3.44&&Math.abs(b)<2.68&&
+      Object.entries(room).every(([id,slot])=>id==='rug'||slot==null||
+        Math.abs(a-(slot%4-1.5)*1.8)>(id==='plant'||id==='lamp'?.5:.97)||
+        Math.abs(b-(Math.floor(slot/4)-1)*1.85)>(id==='bed'?1.04:.63));
+    const p=root.position;
+    const prevX=p.x,prevZ=p.z;
+    if(x&&free(p.x+step*x,p.z))p.x+=step*x;
+    if(z&&free(p.x,p.z+step*z))p.z+=step*z;
+    const d=Math.hypot(p.x-prevX,p.z-prevZ);
+    if(d)root.rotation.y=Math.atan2(-x,-z);
+    pose.current.moving=d>0;
+    pose.current.stride+=d*4;
+    pose.current.waving=wave;
+  });
+  return <group ref={node} position={[room.bed===9?.5:room.bed===10?-.5:0,0,2.62]} rotation-y={Math.PI}>
+    <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} look={look} state={()=>pose.current}/>
+  </group>;
+}
+
 export function HomeView({room,night,sleep,busy}){
   const [light,toggle]=useState(true);
   const [wave,rest]=useState(false);
-  const [look]=useState(readLook);
+  const [look,setLook]=useState(readLook);
+  const controls=useRef(new Set());
+  const [closet,openCloset]=useState(false);
+  const [notice,inform]=useState('');
   const [book]=useState(readBook);
-  const [shirt]=useState(()=>{try{return Number(localStorage.getItem(personal('vdo:outfit')))||0}catch{return 0}});
+  const [shirt,dress]=useState(()=>{try{return Number(localStorage.getItem(personal('vdo:outfit')))||0}catch{return 0}});
+  if(closet)return <Visit site="wardrobe" look={look} outfit={shirt} close={()=>openCloset(false)}
+    apply={(style,index)=>{
+      setLook(style);dress(index);
+      try{
+        localStorage.setItem(personal('vdo:look'),JSON.stringify(style));
+        localStorage.setItem(personal('vdo:outfit'),String(index));
+        inform('Đã lưu trang phục trên máy.');
+      }catch{inform('Chỉ đổi được trang phục trong phòng này.')}
+    }}/>;
   return <section className="visit-view">
-    <Room night={night}>{Object.entries(room).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
+    {notice&&<p role="status">{notice}</p>}
+    <Room night={night&&(!light||room.lamp==null)}>{Object.entries(room).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
       <Shelf book={book}/>
-      <Avatar shirt={shirt} look={look} at={[0,0,2.48]} action={wave?'wave':'idle'}/>
+      <Resident controls={controls} room={room} shirt={shirt} look={look} wave={wave}/>
     </Room>
+    <div className="home-move" aria-label="Đi lại trong nhà bằng WASD">
+      {Object.entries({A:'←',W:'↑',S:'↓',D:'→'}).map(([code,arrow])=>
+        <button key={code} onPointerDown={e=>{
+          e.currentTarget.setPointerCapture(e.pointerId);
+          controls.current.add('Key'+code);
+        }} onLostPointerCapture={()=>controls.current.delete('Key'+code)}>{arrow} {code}</button>)}
+    </div>
     {Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
     <div className="visit-actions">
+      <button onClick={()=>openCloset(true)}>Thay đồ</button>
       <button onClick={()=>rest(!wave)}>{wave?'Đứng yên':'Vẫy tay'}</button>
       {room.lamp!=null&&<button onClick={()=>toggle(!light)}>{light?'Tắt đèn':'Bật đèn'}</button>}
       {room.bed!=null&&<button disabled={busy} onClick={sleep}>Ngủ tới 6h</button>}
@@ -182,4 +246,25 @@ export function Visit({site,look,outfit,close,apply}){
       <p role="status">{error||Object.keys(souvenirs).filter(k=>book[k]).map(k=>souvenirs[k]).join(' · ')}</p>
     </>}
   </section>;
+}
+
+// Reuse the same room and lighting as home visits. Mount only while the counter is open.
+export function CounterRoom({kind,night}){
+  const food=kind==='cafe',service=kind==='energy'||kind==='garage';
+  const color=food?'#a44a32':service?'#255078':kind==='mall'?'#864372':'#237260';
+  return <Room night={night}>
+    <Plant x={-3} z={-2}/>
+    <Block at={[.5,.52,-1.3]} size={[4.9,1.04,.82]} tint={color}/>
+    <Block at={[.5,1.07,-1.3]} size={[5.05,.09,.94]} tint="#fff2ce"/>
+    <Block at={[1.7,1.36,-1.35]} size={[.73,.49,.11]} tint="#203436"/>
+    {[0,1,2].map(row=><group key={row} position={[1.6,1.3+row*.55,-2.62]}>
+      <Block at={[0,0,0]} size={[3.4,.08,.5]} tint={color}/>
+      {Array.from({length:7},(_,i)=><Block key={i} at={[(i-3)*.45,.21,0]}
+        size={[.31,.34,.23]} tint={['#fda948','#d75342','#f9e6bb','#498f90'][(i+row)%4]}/>)}
+    </group>)}
+    {service?[0,1,2].map(i=><mesh key={i} position={[-2.6,.15+i*.3,1]} rotation-x={Math.PI/2}>
+      <torusGeometry args={[.46,.145,8,20]}/><meshStandardMaterial color="#232631"/></mesh>):
+      food?<><Item id="table" slot={9}/><Item id="table" slot={11}/></>:
+      <><Plant x={3} z={1.8}/><Item id="rug" slot={9}/></>}
+  </Room>;
 }

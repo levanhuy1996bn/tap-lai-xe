@@ -9,6 +9,11 @@ export function stormAt(seconds){
   return {flash,thunder};
 }
 
+// A common rain envelope for the sky, road, streaks and sound.
+export function rainStrength(t){
+  return .68+.22*Math.sin(t*.19)+.1*Math.sin(t*.53);
+}
+
 export function windAt(t){
   // Integrated drift and its derivative keep streaks aligned as gusts vary.
   return {drift:2.8*t-2*Math.cos(.6*t)-.25*Math.cos(1.6*t),

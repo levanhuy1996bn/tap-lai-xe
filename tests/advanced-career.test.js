@@ -37,7 +37,7 @@ test('job requirements, passenger ratings and express deadline',()=>{
     assert.equal(fast.stars,j.passenger?5:null);
     assert.equal(slow.stars,j.passenger?1:null);
     assert.equal(fast.bonuses.express,kind==='express'?30000:undefined);
-    assert.deepEqual(slow.bonuses,{});
+    assert.deepEqual(slow.bonuses,slow.rush?{rush:20000}:{});
   }
 });
 test('daily and weekly rewards credited once, even after guest reload',()=>{

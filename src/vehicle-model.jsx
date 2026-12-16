@@ -6,7 +6,7 @@ import { RoundedPart } from './rounded-part.jsx';
 import { SEDAN_VEHICLE } from './vehicles.js';
 import { Box, Sign } from './yard.jsx';
 import {Beacon} from './road-effects.jsx';
-import { XforceExterior } from './xforce-exterior.jsx';
+import { XforceExterior, reflections } from './xforce-exterior.jsx';
 import { XforceCockpit } from './xforce-cockpit.jsx';
 import { FleetBadge, FreightBody, GLCRear, PassengerFront, TaxiMark, VinFastFront, VinFastRear } from './fleet-exterior.jsx';
 import { FleetCockpit } from './fleet-cockpit.jsx';
@@ -128,7 +128,7 @@ function Loft({ glazed, stripe, sections, color, roof = false, tallRoof = false,
   }, [sections, roof, tallRoof, topPaint, rearPillar]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh key={stripe} name={roof ? 'glass-shell' : 'body-shell'} geometry={geo} castShadow receiveShadow>
-    <meshPhysicalMaterial transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .18 : .28}
+    <meshPhysicalMaterial envMap={reflections} envMapIntensity={roof?1.08:.94} transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .18 : .28}
       clearcoat={.68} clearcoatRoughness={.16} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
       metalness={.29} roughness={.32} clearcoat={.44} />}
@@ -193,6 +193,7 @@ function ContactShadow({ body }) {
     const ctx = canvas.getContext('2d');
     const gradient = ctx.createRadialGradient(32, 32, 9, 32, 32, 31);
     gradient.addColorStop(0, 'rgba(18, 26, 24, 0.55)');
+    gradient.addColorStop(.5, 'rgba(18, 26, 24, 0.34)');
     gradient.addColorStop(1, 'rgba(18, 26, 24, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 64, 64);
@@ -330,6 +331,26 @@ function ServiceKit({kind,vehicle}){
   </>;
 }
 
+// Mount on the boot of a saloon or the roof rail of a hatchback.
+function AeroKit({vehicle:v}){
+  const {rear,halfWidth:w}=v.body;
+  const [y,z]=({
+    xforce:[1.62,.32],vf5:[1.52,.34],vf3:[1.53,.26],
+    'mercedes-glc':[1.56,.49],'bmw-330i':[.91,.82]
+  })[v.id]??[.93,rear-.2];
+  return <>
+    {v.wing&&<group position={[0,y,z]}>
+      {[-1,1].map(side=><RoundedPart key={side} position={[side*w*.52,.018,0]}
+        size={[.052,.27,.14]} radius={.018} color="#22262c"/>)}
+      <RoundedPart position={[0,.151,.022]} rotation={[-.13,0,0]} size={[w*1.68,.058,.27]}
+        radius={.024} color={v.wing} metalness={.38} roughness={.31}/>
+    </group>}
+    {v.skirts&&[-1,1].map(side=><RoundedPart key={side}
+      position={[side*(w-.045),.246,-v.wheelbase/2]} size={[.15,.124,v.wheelbase-2*v.wheelRadius-.13]}
+      radius={.038} color={v.skirts} metalness={.33} roughness={.38}/>)}
+  </>;
+}
+
 export function Exterior(props) {
   const {vehicle}=props;
   const service=['ambulance','mechanic','fire'].includes(props.service)?props.service:null;
@@ -342,6 +363,7 @@ export function Exterior(props) {
     <ContactShadow body={vehicle.body}/>
     <group position-y={vehicle.rideHeight??0}>
     <VehicleShell {...props} vehicle={shell} plate={plate}/>
+    {!truck&&(vehicle.wing||vehicle.skirts)&&<AeroKit vehicle={vehicle}/> }
     {service&&<ServiceKit kind={service} vehicle={vehicle}/>}
     {plate && <>
       <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>

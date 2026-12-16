@@ -110,7 +110,7 @@ function painter(){
       if(child&&side===1){
         handZ=-.44;handX=.32;handY=1.19+.22*Math.sin(phase*1.22*Math.PI*2-Math.PI/2);
       }
-      if((seller||role==='shopper')&&side===1){
+      if((seller||role==='chat'||role==='shopper')&&side===1){
         const gesture=.5+.5*Math.sin(phase*2);
         handY=shoulder-.48+.31*gesture;
         handZ=-.13-.26*gesture;
