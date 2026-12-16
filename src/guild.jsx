@@ -3,7 +3,10 @@ import {Truck} from 'lucide-react';
 import {supabase} from './account.jsx';
 import './guild.css';
 
+const cars={vf3:['VF 3',1],xforce:['Xforce',3],'bmw-330i':['BMW 330i',5]};
 const messages={
+  'Insufficient credits':'Quỹ hội chưa đủ điểm.',
+  'Invalid vehicle':'Xe không hợp lệ hoặc đã được mở.',
   'Invalid name':'Biệt danh cần 2–24 ký tự, tên hội cần 3–32 ký tự.',
   'Invalid code':'Mã mời không đúng hoặc đã đổi.',
   'Guild full':'Hội đã đủ 12 tài xế.',
@@ -15,15 +18,15 @@ export async function guildRequest(op,arg=null,nick=null){
   if(error)throw error;
   return data;
 }
-export default function Guild({user,name,join,busy}){
+export default function Guild({user,name,join,busy,borrow,selected}){
   const [open,toggle]=useState(false);
   return <details className="guild" onToggle={e=>toggle(e.currentTarget.open)}>
     <summary><Truck size={20}/> Bang hội vận tải</summary>
-    {open&&(user?<Roster key={user.id} name={name} join={join} busy={busy}/>:
+    {open&&(user?<Roster borrow={borrow} selected={selected} key={user.id} name={name} join={join} busy={busy}/>:
       <p>Đăng nhập để lập hội, tham gia bằng mã mời và giao hàng cùng đồng đội.</p>)}
   </details>;
 }
-function Roster({name,join,busy}){
+function Roster({name,join,busy,borrow,selected}){
   const [data,set]=useState(null),[loading,wait]=useState(false),[notice,say]=useState('');
   const [nick,rename]=useState(name),[value,edit]=useState(''),[creating,mode]=useState(false);
   async function send(op,arg){
@@ -50,6 +53,19 @@ function Roster({name,join,busy}){
       <p>Ít nhất 2 thành viên cùng hoàn thành một chuyến có thưởng. Tạo phòng riêng, mở bảng đoàn và chọn “Mời bang hội”. Mỗi phòng tối đa 4 người.</p>
       {data.code&&<div className="guild-line"><b>Mã mời · {data.code}</b>
         <button onClick={()=>{if(confirm('Vô hiệu hóa mã cũ và tạo mã mới?'))send('rotate')}}>Đổi mã</button></div>}
+      {data.fleet&&<>
+        <h3>Gara chung · Quỹ hội {data.credits} điểm</h3>
+        <p>Mỗi chuyến có thưởng với ít nhất hai người cùng hội cộng 1 điểm. Chuyến thứ ba trong tuần cộng thêm 2 điểm. Xe màu xanh ngọc, tem vàng dùng trong đoàn, không chuyển vào tài sản cá nhân.</p>
+        {Object.entries(cars).map(([id,[label,price]])=><div className="guild-line" key={id}>
+          <strong>{label}</strong>
+          {data.fleet.includes(id)?<button aria-pressed={selected===id} onClick={()=>borrow(id)}>
+            {selected===id?'Đang chọn':'Mượn xe'}</button>:<button disabled={!data.captain||data.credits<price}
+            onClick={()=>{if(confirm('Dùng '+price+' điểm hội mở '+label+' cho mọi thành viên?'))send('unlock',id)}}>Mở · {price} điểm</button>}
+        </div>)}
+        <h3>Top hội giao hàng tuần này</h3>
+        {!data.board?.length&&<span>Chưa có chuyến chung trong tuần.</span>}
+        {data.board?.map((g,i)=><div key={i} className="guild-line"><strong>{i+1}. {g.title}{g.mine?' · Hội mình':''}</strong>{g.trips} chuyến</div>)}
+      </>}
       <h3>Thành viên · {data.members.length}/12</h3>
       {data.members.map(m=><div key={m.badge} className="guild-line">
         <span>{m.name}{m.me?' (bạn)':''}{m.captain?' · Hội trưởng':''}</span>

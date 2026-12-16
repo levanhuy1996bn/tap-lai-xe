@@ -44,7 +44,8 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     }
     const posts=route.exploration?route.junctions.filter((_,i)=>i%2===0)
       .map(j=>datPoint(route.main,j.at-14,j.width+1.2)):[];
-    return { layer, scale,posts };
+    const markers=[...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])];
+    return {layer,scale,posts,markers};
   }, [route]);
   useEffect(() => {
     const ctx = ref.current.getContext('2d');
@@ -70,7 +71,11 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.lineWidth=6;
       ctx.stroke();
     }
+    // Cull before projecting. Cover the farthest corner even with a rotated map.
+    const range=(Math.hypot(anchorX,Math.max(anchorY,MAP_HEIGHT-anchorY))+18)/MAP_SCALE;
+    const inRange=p=>Math.abs(p.x-x)<=range&&Math.abs(p.z-z)<=range;
     for(const e of events){
+      if(!inRange(e))continue;
       const [px,py]=project(e);
       ctx.fillStyle=e.hazard?'#c03b21':'#196c57';
       ctx.fillRect(px-7,py-7,14,14);
@@ -78,7 +83,8 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.lineWidth=1.5;
       ctx.strokeRect(px-7,py-7,14,14);
     }
-    for (const p of [...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])]) {
+    for (const p of roads.markers) {
+      if(!inRange(p.stop))continue;
       const [px,py]=project(p.stop);
       if (Math.abs(px)>MAP_WIDTH/2+10 || py< -anchorY-11 || py>MAP_HEIGHT-anchorY+11) continue;
       ctx.fillStyle=p.color;
@@ -90,6 +96,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.fillText(p.icon,px-5,py+5);
     }
     for(const post of roads.posts){
+      if(!inRange(post))continue;
       const [px,py]=project(post);
       if(Math.abs(px)>anchorX+10||py< -anchorY-10||py>MAP_HEIGHT-anchorY+10)continue;
       ctx.fillStyle='#144eaa';

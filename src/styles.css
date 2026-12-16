@@ -1507,3 +1507,32 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .guide-search {display:grid;gap:6px;margin-bottom:16px;font-weight:650}
 .guide-search input {width:100%;min-width:0;min-height:46px;border:1px solid #9fb4a6;border-radius:11px;padding:10px 12px;font:400 16px system-ui;color:#19392e;background:white}
 .guide-search input:focus-visible {outline:2px solid #20604c;outline-offset:2px}
+
+/* Guidance stays in the space between the instruments and the map. */
+.gps-distance {
+  display:flex;align-items:center;gap:7px;box-sizing:border-box;
+  border:1px solid #ffffff42;border-radius:12px;font-weight:700;
+  font-variant-numeric:tabular-nums;box-shadow:0 2px 9px #09251e33;
+  background:#102f2bf5;color:#fff;line-height:1.25;
+}
+.gps-direction {flex:none;color:#ffda74;stroke-width:2.7}
+.gps-distance[data-urgent=true] {background:#ffda74;color:#162e29}
+.gps-distance[data-urgent=true] .gps-direction {color:inherit}
+.gps-distance[data-stop=true] {border-color:#ffda74;color:#ffe39a}
+.gps-hazard {display:block;color:#ffbd86}
+.gps-distance[data-urgent=true] .gps-hazard {color:#752408}
+@media(max-width:420px){
+  .gps-distance {gap:3px}
+  .gps-direction {width:14px}
+}
+.drive-loading {
+  z-index:32;background:radial-gradient(ellipse at 50% 40%,#254c42,#0e2824);
+  color:#d2e3da;font-size:13px;text-align:center;padding:16px;
+}
+.drive-loading strong {font-size:clamp(16px,3vw,22px);color:#fff}
+.drive-loading progress {height:6px}
+@media(prefers-reduced-motion:no-preference){
+  .drive-loading img {animation:wheel-ready 1.6s ease-in-out infinite alternate}
+  .gps-distance {transition:color .16s,background-color .16s}
+  @keyframes wheel-ready {from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+}

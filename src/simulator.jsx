@@ -306,7 +306,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
   const low=settings.quality==='low'||settings.batterySaver;
   const glazed=!low&&!vehicle.commercial&&!vehicle.serviceBus&&!vehicle.transitId&&vehicle.licence!=='C1';
   const mirror = useMemo(()=>mirrorRenderer(low), [low]);
-  const lastMirror=useRef(new WeakMap());
+  const mirrorIdle=useRef(null);
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
 
   useLayoutEffect(() => {
@@ -396,15 +396,17 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
         camera.lookAt((p.x+shot.target.x)/2,groundY+(shot.kind==='football' ? .85:2.02),(p.z+shot.target.z)/2);
       }else camera.lookAt(p.x,groundY+1.12,p.z);
     } else if (driver || cabin) {
-      const [eyeX, eyeY, eyeZ] = vehicle.eye;
+      const [driverX,eyeY,eyeZ]=vehicle.eye;
+      const passenger=!!convoy?.net.riding;
+      const eyeX=passenger?-driverX:driverX;
       const xforce = vehicle.id === 'xforce';
       const narrowXforceCabin = xforce && size.width < size.height;
       const cabinEye = narrowXforceCabin ? [-.04, 1.61, -.55] : cabinView?.eye ?? [eyeX + .23, 1.61, -.72];
       const cabinTarget = narrowXforceCabin ? [.09, 1.01, -1.77] : cabinView?.target ?? [-.06, 1.058, -1.77];
       const datSeatLift = driver && datRoute ? (xforce ? .12 : .10) : 0;
-      const eye = worldPoint(car, cabin ? cabinEye[0] : eyeX,
+      const eye = worldPoint(car, cabin&&!passenger ? cabinEye[0] : eyeX,
         (cabin ? cabinEye[2] : eyeZ + (xforce ? .12 : 0) - datSeatLift) - settings.seatDepth / 100);
-      const focus = cabin ? worldPoint(car, cabinTarget[0], cabinTarget[2])
+      const focus = cabin ? worldPoint(car, passenger ? .14 : cabinTarget[0], cabinTarget[2])
         : worldPoint(car, eyeX + (xforce ? .20 : .09), -12);
       camera.fov = cabin ? 63 : size.width / size.height < 1.25 ? 70 : xforce ? 64 : 59;
       camera.up.set(0, 1, 0);
@@ -521,9 +523,19 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
     }
     camera.updateProjectionMatrix();
 
-    const canvas = gl.domElement.getBoundingClientRect();
     const mirrorRects = photo?[]:mirrorRefs.current.map(el => el?.getBoundingClientRect());
-    if (mirrorRects.some(rect => rect?.width && rect.height)) {
+    const mirrorsVisible=mirrorRects.some(rect=>rect?.width&&rect.height);
+    const now=performance.now();
+    if(!mirrorsVisible&&mirror.targets.length){
+      mirrorIdle.current??=now;
+      if(now-mirrorIdle.current>=5000){
+        mirror.material.map=null;
+        mirror.targets.forEach(target=>target.dispose());
+        mirror.targets.length=0;
+      }
+    }
+    if (mirrorsVisible) {
+      mirrorIdle.current=null;
       cockpit.current.visible = false;
       exterior.current.visible = true;
       const autoShadows = gl.shadowMap.autoUpdate;
@@ -532,9 +544,8 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
         if (!rect?.width || !rect.height) continue;
         const mirrorCamera = mirror.cameras[i];
         if(low||reducedDetail){
-          const now=performance.now();
-          if(now-lastMirror.current.get(mirrorCamera)<50)continue;
-          lastMirror.current.set(mirrorCamera,now);
+          if(mirror.targets[i]&&now-mirrorCamera.userData.lastDraw<50)continue;
+          mirrorCamera.userData.lastDraw=now;
         }
         mirrorCamera.aspect = rect.width / rect.height;
         mirrorCamera.updateProjectionMatrix();
@@ -586,7 +597,8 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
     }else if(film.current)film.current.draw(scene,camera,night);
     else gl.render(scene,camera);
 
-    if (mirrorRects.some(rect => rect?.width && rect.height)) {
+    if (mirrorsVisible) {
+      const canvas=gl.domElement.getBoundingClientRect();
       const formerAutoClear = gl.autoClear;
       gl.autoClear = false;
       gl.setScissorTest(true);
@@ -666,13 +678,17 @@ function BatteryLoop(){
 }
 
 function FrameMonitor({sample,output,onResolution,detail,onDetail}){
-  useFrame(({viewport},delta)=>{
+  useFrame(({viewport,gl},delta)=>{
     const stats=sample(delta);
     if(!stats)return;
     recordFps(stats.fps);
     onDetail(detail(stats.fps));
     if(viewport.dpr!==stats.dpr)onResolution(stats.dpr);
-    if(output.current)output.current.textContent=stats.fps+' FPS · '+stats.dpr.toFixed(2)+'×';
+    if(output.current){
+      const {textures,geometries}=gl.info.memory;
+      Object.assign(output.current.dataset,{textures,geometries,pixels:gl.domElement.width*gl.domElement.height});
+      output.current.textContent=stats.fps+' FPS · '+stats.dpr.toFixed(2)+'×';
+    }
   });
   return null;
 }
@@ -697,23 +713,27 @@ export const Simulator = memo(function Simulator(props) {
   const [stage,setStage]=React.useState(0);
   const suspended=hidden||(stage===2&&props.paused);
   const ready=useRef(false);
+  const [started]=React.useState(()=>performance.now());
   function onReady(){
     if(ready.current)return;
     ready.current=true;
+    if(output.current)output.current.dataset.sceneMs=Math.round(performance.now()-started);
     setStage(2);
   }
   const [dpr,setDpr]=React.useState(limit);
   useLayoutEffect(()=>{setDpr(limit);setReduced(false)},[sample,limit]);
-  return <><Canvas onCreated={()=>setStage(1)} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
-    gl={{ antialias: props.settings.quality!=='low', powerPreference: 'high-performance' }}
+  return <><Canvas onCreated={()=>{if(!ready.current)setStage(1)}} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
+    gl={{ antialias: props.settings.quality!=='low', powerPreference: saver?'low-power':'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
     {saver&&!suspended&&!props.photo&&<BatteryLoop/>}
     {!props.photo&&<FrameMonitor detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>}
     <DriveScene {...props} reducedDetail={saver||(adaptive&&reduced)} hidden={suspended} onReady={onReady} />
   </Canvas>
     {stage<2&&<div className="drive-loading" role="status">
+      <img src="/favicon.svg" width="52" height="52" alt=""/>
+      <strong>{props.vehicle.label}</strong>
       {stage?'Đang dựng khung hình đầu tiên':'Đang khởi tạo đồ họa'}
-      <progress value={stage+1} max={3}/>
+      <progress aria-label="Chuẩn bị cảnh lái xe"/>
     </div>}
     {props.settings.showFps&&<span ref={output} className="frame-stats">FPS…</span>}</>;
 });

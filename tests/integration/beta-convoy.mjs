@@ -1,3 +1,4 @@
+import {mockConvoy} from './convoy-fixture.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -28,17 +29,7 @@ const [a,c]=await Promise.all(ids.map(async(id,index)=>{
   if(p_op!=='sync')console.log(index,p_op,data.me)
   return {data}
  }).catch(error=>{console.log(error.message);return {error:{message:error.message,code:error.code}}}));
- await p.route('**/src/account.jsx*',async r=>r.fulfill({contentType:'application/javascript',body:`
- export const useProgress=()=>({user:{id:"test"},authReady:true});export const socialRpc=()=>null;export const AccountButton=()=>null;export const AccountProvider=({children})=>children;export const careerRpc=()=>null;export const yardAttempts=()=>null;export const deliveryRpc=()=>null;export const datRpc=()=>null;export const manualProfile=()=>null;
- export const supabase={rpc:(name,data)=>name==='vdo_worlds'?window.directory():name==='vdo_sync'?{abortSignal:async()=>({data:{fields:{},conflicts:[]}})}:({abortSignal:()=>window.localRoom(data)}),channel(topic){
- const ch=new BroadcastChannel(topic),handlers={};
- ch.onmessage=e=>handlers[e.data.event]?.(e.data);
- return {on(type,{event},cb){handlers[event]=cb;return this},subscribe(cb){cb("SUBSCRIBED")},track(){},send(m){ch.postMessage(m)},close(){ch.close()},presenceState(){return {}}}
- },removeChannel(c){c.close()}};
- `}))
- await p.route('**/src/game/realtime-convoy.js*',async r=>{
- const response=await r.fetch();
- await r.fulfill({response,body:(await response.text()).replace('return net;','window.net=net;return net;')})})
+ await mockConvoy(p);
  await p.goto(new URL('/#doan-xe/the-gioi/coast',base).href)
  return p;
 }));
@@ -64,6 +55,14 @@ await click(a,'Tập kết tại xe tôi')
 await c.waitForFunction(()=>!!window.net.team.goal)
 await click(a,'Đợi tôi')
 await c.locator('.convoy-panel p').filter({hasText:'Đợi tôi'}).first().waitFor()
+await click(a,'Sẵn sàng')
+await click(c,'Sẵn sàng')
+await a.getByText('2/2 tài xế sẵn sàng').waitFor()
+await click(a,'Triển lãm xe')
+await click(c,'Bình chọn')
+await click(a,'Bình chọn')
+await click(a,'Đóng kết quả')
+await c.locator('.rally-board').waitFor()
 await click(a,'Sẵn sàng')
 await click(c,'Sẵn sàng')
 await a.getByText('2/2 tài xế sẵn sàng').waitFor()

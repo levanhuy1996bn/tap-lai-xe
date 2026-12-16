@@ -26,7 +26,7 @@ import { parkedInLot,streetHours,localWeather } from './game/street-life.js';
 import { readStamps, stampVisit } from './game/discovery.js';
 import { useRoadEquipment, Windshield } from './road-equipment.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CircleAlert, Clock3, Flag, Maximize, Minimize, Settings } from 'lucide-react';
+import { CornerUpLeft, CornerUpRight, ArrowLeft, ArrowRight, CircleAlert, Clock3, Flag, Maximize, Minimize, Settings } from 'lucide-react';
 import {locationOnPath} from './exam-layout.js';
 import {activityAt,incidentAt,regionalEvents,safeEvents} from './game/region-events.js';
 import {datPoint} from './dat-geometry.js';
@@ -34,7 +34,7 @@ import { datRoadWidth,advanceDat, resumeExploration, formatDatDistance as distan
 import { DAT_REGIONS, frontierBiome, frontierName } from './dat-frontier.js';
 import {dirtLevel,cleanVehicle,inWashBay} from './game/maintenance.js';
 import { nearbyService, serviceVehicle } from './game/living-world.js';
-import { models as convoyModels } from './game/convoy.js';
+import { guildModel,models as convoyModels } from './game/convoy.js';
 import { readWorld, saveWorld } from './game/world-save.js';
 import { navigate, roadGraph, snapDestination, nextTurn } from './game/navigation.js';
 import { DatMapDialog, DatMiniMap } from './dat-map.jsx';
@@ -73,7 +73,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const [mapOpen, setMapOpen] = useState(false);
   const net=convoy?.net;
   const riding=net?.riding&&net.team.members.find(m=>m.id===net.riding);
-  const visibleModel=riding?convoyModels.find(v=>v.id===riding.vehicle)??car.vehicle:car.vehicle;
+  const visibleModel=React.useMemo(()=>{
+    const v=riding?convoyModels.find(v=>v.id===riding.vehicle)??car.vehicle:car.vehicle;
+    return riding?.guildCar?guildModel(v):v;
+  },[car.vehicle,riding?.vehicle,riding?.guildCar]);
   const walking = !!car.onFoot;
   const focus = car.onFoot ?? car;
   const [outfit,setOutfit]=useState(readOutfit);
@@ -174,6 +177,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   }, [run, mode, career, net]);
   const manual = isManual(car.vehicle);
   const [view, setView] = useState('chase');
+  const passengerView=useRef();
+  useEffect(()=>{
+    if(riding&&passengerView.current==null){passengerView.current=view;setView('driver')}
+    else if(!riding&&passengerView.current!=null){setView(passengerView.current);passengerView.current=null}
+  },[riding?.id]);
   const [preferences, setPreferences] = useState(loadDrivingSettings);
   const [signal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);
@@ -556,6 +564,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const recipientSide=!walking&&mission?.recipient&&stopDistance<=25
     ? handoffGuide(car,mission.recipient).side : null;
   const nearStop=mission?.target&&waypoint===target&&stopDistance<=30;
+  const showGps=waypoint&&!walkingToCustomer;
+  const maneuver=showGps&&!nearStop&&gps?.metres>=10&&turn;
+  const Direction=maneuver?.side==='trái'?CornerUpLeft:CornerUpRight;
   const clock = new Date(datTimestamp(car));
   const switchTrip = <button type="button" className="button button-light" onClick={onExit}>
     <ArrowLeft size={16} /> {run.tutorial ? "Thoát chuyến tập" : net ? "Rời phòng" : career ? "Về bảng việc" : "Thoát khám phá"}
@@ -722,14 +733,18 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           }} disabled={Math.abs(car.speed) > .1}>{Math.abs(car.speed) > .1 ? 'Dừng xe để sử dụng' : service + ' miễn phí'}</button>}
           {disabled && <button onClick={rescue}>{career ? 'Về gara' : 'Cứu hộ về điểm đầu'}</button>}
         </div>}
-        {nearbyEvent&&!mission?.complete&&<div className="region-alert">{nearbyEvent.hazard?'⚠ ':''}{nearbyEvent.name} · {Math.round(Math.hypot(nearbyEvent.x-focus.x,nearbyEvent.z-focus.z))} m{nearbyEvent.hazard?' · Giảm tốc':''}</div>}
-        {waypoint && !walkingToCustomer && <div className="gps-distance">
+        {nearbyEvent&&!mission?.complete&&(!compact||!showGps)&&<div className="region-alert">{nearbyEvent.hazard?'⚠ ':''}{nearbyEvent.name} · {Math.round(Math.hypot(nearbyEvent.x-focus.x,nearbyEvent.z-focus.z))} m{nearbyEvent.hazard?' · Giảm tốc':''}</div>}
+        {showGps && <div className="gps-distance" data-urgent={!!(maneuver&&turn.metres<=35)} data-stop={!!nearStop}>
+          {maneuver&&<Direction className="gps-direction" aria-hidden="true" size={18}/>}
+          <span>
+          {compact&&nearbyEvent?.hazard&&<b className="gps-hazard">⚠ Giảm tốc </b>}
           {nearStop ? (stopDistance<=3?(mission?.recipient?(parkingHint(car,target)?'Căn xe theo ô':'Đã đỗ đúng bên phải'):Math.abs(position.speed)<.1?'Đã dừng đúng vị trí':'Trong vòng · Dừng xe'):'Vòng dừng · '+Math.ceil(stopDistance)+' m') :
             !gps?'Ngoài vùng định tuyến':<>
               {gps.detour?'Đi vòng · ':gps.caution?'Chú ý · ':''}
               {gps.metres<10 ? (mission?.target&&waypoint===target?'Tìm vòng dừng':'Đã tới đích') :
                 turn ? `Rẽ ${turn.side} · ${turn.metres} m` : distance(Math.round(gps.metres))}
             </>}
+          </span>
         </div>}
         </>}
         {!run.completed && (warning||car.notice) && !(career&&warning) &&

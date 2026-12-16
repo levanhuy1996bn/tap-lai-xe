@@ -1,10 +1,10 @@
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
-import React,{useRef,useState} from 'react';
+import React,{useRef,useState,useMemo} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Exterior} from './vehicle-model.jsx';
 import {poseInterval,peerSignalLit} from './game/realtime-convoy.js';
-import {models} from './game/convoy.js';
+import {models,guildModel} from './game/convoy.js';
 
 function Companion({route,net,member}){
   const group=useRef(),pose=useRef(),last=useRef('');
@@ -33,7 +33,10 @@ function Companion({route,net,member}){
 
 export function ConvoyCar({route,net,member}){
   const body=useRef(),front=useRef([]),wheels=useRef([]),signals=useRef({});
-  const model=models.find(v=>v.id===member.vehicle);
+  const model=useMemo(()=>{
+    const v=models.find(v=>v.id===member.vehicle);
+    return member.guildCar?guildModel(v):v;
+  },[member.vehicle,member.guildCar]);
   useFrame((_,dt)=>{
     const s=net.peers.get(member.id);
     body.current.visible=!!s&&!net.blocked.includes(member.id);

@@ -2,12 +2,16 @@ import {drivingMs} from './poll.js';
 import {newId} from '../uuid.js';
 import {datPoint,followRide,generateDatExploration} from '../dat.js';
 import {DAT_REGIONS} from '../dat-frontier.js';
-import {spawn} from './convoy.js';
+import {spawn,guildModel} from './convoy.js';
 
 export const poseInterval=drivingMs.pose;
 const heartbeat=drivingMs.heartbeat;
 const errors={
   'Already joined':'Tài khoản đang trong đoàn. Nếu vừa mất mạng, chờ 35 giây rồi thử lại.',
+  'Select finish':'Trưởng đoàn mở bản đồ M đặt đích cách mọi xe 10–5.000 m khi thi đỗ hoặc 200–5.000 m khi tính giờ.',
+  'Not at finish':'Dừng xe trong vùng đích và kiểm tra quãng đường đã đi.',
+  'Locked guild car':'Xe hội chưa mở. Chọn lại xe ở sảnh.',
+  'Consent required':'Lời mời đã hết hạn hoặc chưa được xác nhận.',
   'Room full':'Phòng đã đủ 4 người.',
   'Invalid invite':'Link mời không hợp lệ.',
   'Crew not ready':'Cần ít nhất hai tài xế sẵn sàng, cùng dừng trong 120 m.',
@@ -19,6 +23,14 @@ const errors={
 export const convoyError=e=>errors[e?.message]??(e?.code==='PGRST202'?'Chưa cài migration 021 trên Supabase.':'Không kết nối được phòng. Kiểm tra mạng và link mời.');
 export function routeStops(run,type){
   const main=run.route.main;
+  if(type==='crossCountry'){
+    const start=run.progress;
+    const end=start<main.length/2?main.length-35:35;
+    return Array.from({length:7},(_,i)=>{
+      const {x,z}=datPoint(main,start+(end-start)*(i+1)/7,end>start?2:-2);
+      return {x,z};
+    });
+  }
   const sign=run.progress+1250<main.length?1:-1;
   return (type==='tour'?[350,750,1150]:[600]).map(distance=>{
     const {x,z}=datPoint(main,run.progress+sign*distance,2);
@@ -101,6 +113,7 @@ export function createConvoy(client,events){
     if(net.riding&&net.run)net.run.car.onFoot=null;
     if(reset||!net.run){
       net.run=spawn(generateDatExploration(result.room,team.region?[team.region]:DAT_REGIONS),mine.vehicle,result.slot);
+      if(mine.guildCar)net.run.car.vehicle=guildModel(net.run.car.vehicle);
       net.run.car.datStartedAt=result.start;
       net.run.car.datClock=Math.max(0,(Date.now()-result.start)/1000);
       net.run.car.convoy=net;
@@ -109,6 +122,15 @@ export function createConvoy(client,events){
     }else if(wasRiding&&!net.riding){
       Object.assign(net.run.car,{x:mine.x,z:mine.z,yaw:mine.yaw,speed:0,gear:'P',engineOn:false,handbrake:true});
       net.input={};
+    }
+    const gesture=mine.proposal;
+    if(gesture?.kind==='shake'&&gesture.until!==net.lastShake){
+      net.lastShake=gesture.until;
+      const p=net.run.car.onFoot,q=net.peers.get(gesture.to)?.foot;
+      if(p&&q&&Math.hypot(q.x-p.x,q.z-p.z)<2&&!net.blocked.includes(gesture.to)){
+        p.facing=Math.atan2(p.x-q.x,p.z-q.z);
+        p.shakeUntil=performance.now()+2400;
+      }
     }
     net.team=team;
     const now=performance.now();
@@ -171,13 +193,13 @@ export function createConvoy(client,events){
   };
   net.action=(op,data)=>{
     if(closed||!net.connected)return;
-    if(net.run?.car.onFoot&&['rescue','askRide','allowRide','ready','tour','freight'].includes(op)){
+    if(net.run?.car.onFoot&&!(op==='score'&&net.team.trip?.type==='expo')&&['rescue','askRide','allowRide','inviteRide','takeSeat','ready','tour','freight','crossCountry','parking','timed','score'].includes(op)){
       events.status('Lên xe trước khi thực hiện thao tác này.');
       return;
     }
     events.status('');
-    if(op==='freight'||op==='tour')data={stops:routeStops(net.run,op)};
-    if(['freight','tour','askRide','allowRide','unseat','rescue'].includes(op))sync();
+    if(['freight','tour','crossCountry'].includes(op))data={stops:routeStops(net.run,op)};
+    if(['freight','tour','crossCountry','parking','timed','score','inviteRide','takeSeat','askRide','allowRide','unseat','rescue'].includes(op))sync();
     enqueue(op,data);
   };
   net.join=async(mode,id,options)=>{

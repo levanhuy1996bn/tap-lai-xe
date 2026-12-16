@@ -2,6 +2,22 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 14 · Bản 6 · Đã triển khai cục bộ
+
+- 14.17. Thêm màn hình chờ theo xe, mũi tên GPS và màu vàng trong 35 m trước khi rẽ. Gộp cảnh báo giảm tốc vào chỉ đường trên mobile, làm rõ điểm dừng.
+- 14.18. Lọc điểm bản đồ nhỏ từ xa, bỏ đọc kích thước canvas khi không có gương, thu hồi bộ đệm sau 5 giây và ưu tiên GPU tiết kiệm điện khi khởi tạo ở chế độ tiết kiệm pin.
+- 14.19. Kiểm tra thưởng tuần, giao dịch lặp, quyền mượn xe, phát hiện quyền ghi quỹ cấp nhầm. Thêm [SQL kiểm tra chỉ đọc](docs/sql/check-041.sql) sau 041. Không cần migration mới.
+- Đạt `npm run release:check` với 408 bài logic, SQL PGlite, build, các trang 360/1366 px, mobile hai chế độ và phòng 2 người. Đạt `npm run test:db` với truy vấn kiểm tra mới và `git diff --check`. Bộ đệm gương từ 3 về 0 và tạo lại được. Chrome mô phỏng 5 kích thước khi đi bộ, 60 FPS thường và 30–32 FPS tiết kiệm, khung hình đầu sau 1.120–1.126 ms kể từ lúc gắn trình mô phỏng. JS heap trong các mẫu 208–438 MiB, sau rời sân và thu gom rác 23/16/16 MiB.
+- Còn đo pin, nhiệt và bộ nhớ GPU trên điện thoại thật, xác nhận Supabase và Vercel sau phát hành. Phase 15 vẫn ở backlog.
+
+## 16/12/2026 · Phase 14 · Bản 5 · Đã triển khai cục bộ
+
+- 14.13. Thử tải Chrome với 4, 8 và 12 người mô phỏng bằng `tools/convoy-load.mjs`. Cả ba đạt 60 FPS, p95 nhận vị trí đến khung hình lần lượt 16, 12 và 25 ms. Giữ 4 người mỗi phòng, chờ đo thiết bị thật, mạng và mức dùng Supabase.
+- 14.14–14.15. Vẫy tay, bắt tay, lời mời ghế phụ có xác nhận, lối vào giao dịch bạn bè. Thêm triển lãm xe, thi đỗ, đua tính giờ và Xuyên Việt 7 chặng. Máy chủ chấm điểm và kiểm tra phiếu.
+- 14.16. Quỹ từ chuyến nhóm có thưởng, thưởng thêm mốc 3 chuyến mỗi tuần, gara cho mượn 3 mẫu xe và top 10 hội.
+- Kiểm tra đạt `npm run release:check` gồm 408 bài kiểm thử, PGlite, build, Chrome desktop và mobile dọc/ngang, hai người cùng bình chọn rồi mở chuyến phượt. Chạy lại `npm run test:db` sau khi bổ sung mô phỏng hoàn thành cả 7 chặng. SQL 041 chạy lặp hai lần trong PGlite. Đã kiểm tra `git diff --check`.
+- Còn lại chạy 041 sau 040 trên Supabase, kiểm tra events_ready và guild_ready, phát hành Vercel và xác nhận trên mạng thật. Bản 6 vẫn trong kế hoạch.
+
 ## 16/12/2026 · Phase 14 · Bản 4 · Đã triển khai cục bộ
 
 - 14.9–14.10. Vào nhà từ cửa, di chuyển bằng WASD hoặc nút cảm ứng, thay đồ và dùng đèn trong nhà 3D. Giữ thao tác bố trí đồ và ngủ tự nguyện. Túi đồ có phở cộng 5% XP nghề trong 10 phút, cà phê tăng tốc chạy trong 5 phút, trà sữa tạo cử chỉ vui, bánh mì hồi sức chạy và đạp xe. Sức chạy tự hồi và không giảm tốc độ cơ bản.

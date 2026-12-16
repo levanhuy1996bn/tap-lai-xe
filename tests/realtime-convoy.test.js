@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
-import {createConvoy,validPose,shouldSend,peerSignalLit} from '../src/game/realtime-convoy.js';
+import {routeStops,createConvoy,validPose,shouldSend,peerSignalLit} from '../src/game/realtime-convoy.js';
 
 test('pose validation and idle heartbeat',()=>{
   const p={id:'a',x:1,z:2,yaw:0,speed:0,steer:0,clock:0,signal:null};
@@ -68,4 +68,20 @@ test('parked peer signals keep blinking between idle packets',()=>{
     assert.equal(peerSignalLit(peer,'left',t+380),false);
   }
   assert.equal(peerSignalLit({...peer,signal:'both'},'right',100),true);
+});
+
+test('seven stops fit server limits in either direction',async()=>{
+  const {generateDatExploration,datPoint}=await import('../src/dat.js');
+  const {DAT_REGIONS}=await import('../src/dat-frontier.js');
+  const route=generateDatExploration('test',DAT_REGIONS);
+  for(const progress of [route.startAt,route.main.length-25]){
+    let prev=datPoint(route.main,progress,2);
+    const stops=routeStops({route,progress},'crossCountry');
+    assert.equal(stops.length,7);
+    for(const stop of stops){
+      const d=Math.hypot(stop.x-prev.x,stop.z-prev.z);
+      assert.ok(d>=200&&d<=850);
+      prev=stop;
+    }
+  }
 });

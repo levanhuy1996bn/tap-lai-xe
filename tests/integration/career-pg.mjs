@@ -1013,6 +1013,91 @@ await db.exec(sql39);
 const sql40=fs.readFileSync('supabase/migrations/202612160040_driver_life.sql','utf8');
 await db.exec(sql40);
 await db.exec(sql40);
+const sql41=fs.readFileSync('supabase/migrations/202612160041_convoy_events.sql','utf8');
+await db.exec(sql41);
+await db.exec(sql41);
+const members41=[crypto.randomUUID(),crypto.randomUUID()];
+for(const id of members41)await db.query('insert into auth.users values($1)',[id]);
+const [host41,guest41]=members41;
+await login(host41);
+const club41=await guild36('create','Hội Xanh');
+await assert.rejects(guild36('unlock','vf3'),/Insufficient credits/);
+await login(guest41);
+await guild36('join',club41.code);
+await assert.rejects(guild36('unlock','vf3'),/Captain only/);
+await db.exec('reset role;set role service_role');
+const first41=crypto.randomUUID();
+await pay80(first41,members41);
+await pay80(first41,members41);
+await login(host41);
+assert.equal((await guild36()).credits,1);
+const unlock41=await guild36('unlock','vf3');
+assert.deepEqual(unlock41.fleet,['vf3']);
+assert.equal(unlock41.credits,0);
+assert.ok(unlock41.board.some(row=>row.mine&&row.trips===1));
+// Only the third paid trip earns the weekly bonus, even on retry.
+await assert.rejects(guild36('unlock','vf3'));
+await assert.rejects(guild36('unlock','coach'));
+for(let i=2;i<=4;i++){
+ await db.exec('reset role');
+ await db.query("update public.vdo_freight set paid=now()-interval '15 minutes' where members && $1::uuid[]",[members41]);
+ await db.exec('set role service_role');
+ const trip=crypto.randomUUID();
+ await pay80(trip,members41);
+ await pay80(trip,members41);
+ await login(host41);
+ const result=await guild36();
+ assert.equal(result.credits,[0,0,1,4,5][i]);
+ assert.equal(result.board.find(row=>row.mine).trips,i);
+}
+await assert.rejects(rpc('private',null,crypto.randomUUID(),{vehicle:'xforce',guildCar:true}),/Locked guild car/);
+const sa41=crypto.randomUUID(),sb41=crypto.randomUUID();
+const a41=await rpc('private',null,sa41,{vehicle:'vf3',guildCar:true});
+assert.ok(a41.team.members[0].guildCar);
+await login(guest41);
+const b41=await rpc('link',a41.room,sb41,{vehicle:'xforce',invite:a41.invite});
+const room41=async(i,op,data={})=>{
+ await login(members41[i]);
+ return (await rpc(op,a41.room,i?sb41:sa41,data)).team;
+};
+await assert.rejects(room41(1,'takeSeat',{id:a41.me}));
+await room41(0,'inviteRide',{id:b41.me});
+assert.equal((await room41(1,'takeSeat',{id:a41.me})).members[1].riding,a41.me);
+await room41(1,'unseat');
+await db.exec("reset role;update public.vdo_seats set last_chat=null where room='"+a41.room+"'");
+await room41(0,'hand',{id:b41.me});
+assert.equal((await room41(1,'shake',{id:a41.me})).members[0].proposal.kind,'shake');
+for(const mode of ['expo','parking','timed']){
+ await room41(0,'ready');await room41(1,'ready');
+ await room41(0,'goal',{x:310,z:2});
+ const start=await room41(0,mode);
+ assert.equal(start.trip.stage,'contest');
+ if(mode==='expo')await assert.rejects(room41(0,'score',{id:a41.me}));
+ else {
+  await assert.rejects(room41(0,'score'));
+  await db.exec("reset role;update public.vdo_seats set x=310,metres=baseline+303 where room='"+a41.room+"';update public.vdo_rooms set trip=jsonb_set(trip,'{since}',to_jsonb(now()-interval '30 seconds')) where id='"+a41.room+"'");
+ }
+ await room41(0,'score',{id:b41.me});
+ await assert.rejects(room41(0,'score',{id:b41.me}));
+ const finish=await room41(1,'score',{id:a41.me});
+ assert.equal(finish.trip.stage,'done');
+ assert.equal(finish.trip.share,0);
+ await room41(0,'endTrip');
+ await db.exec("reset role;update public.vdo_seats set x=7 where room='"+a41.room+"'");
+}
+await room41(0,'ready');await room41(1,'ready');
+const route41=Array.from({length:7},(_,i)=>({x:7+400*(i+1),z:2}));
+assert.equal((await room41(0,'crossCountry',{stops:route41})).trip.total,7);
+for(const [i,stop] of route41.entries()){
+ await db.exec("reset role;update public.vdo_seats set x="+stop.x+",metres=baseline+400 where room='"+a41.room+"';update public.vdo_rooms set trip=jsonb_set(trip,'{since}',to_jsonb(now()-interval '12 seconds')) where id='"+a41.room+"'");
+ const state=await room41(0,'resume');
+ if(i<6) assert.equal(state.trip.index,i+1);
+ else assert.equal(state.trip.stage,'done');
+}
+await room41(0,'endTrip');
+await room41(1,'leave');await room41(0,'leave');
+await db.exec('reset role');
+console.log('Convoy activities passed');
 const user37=crypto.randomUUID();
 await db.query('insert into auth.users values($1)',[user37]);
 await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,50000000,1400,'xforce',array['xforce'])",[user37]);
@@ -1118,6 +1203,15 @@ try{
   await recovered.exec('rollback');
   assert.deepEqual(await snapshot(recovered),expected);
 }finally{await recovered.close()}
+const audit41=fs.readFileSync('docs/sql/check-041.sql','utf8');
+const check41=async()=> (await db.query(audit41)).rows[0];
+const verified41=await check41();
+for(const key of ['driver_life_ready','events_ready','guild_ready','writes_protected'])assert.equal(verified41[key],true,key);
+for(const key of ['invalid_guilds','over_capacity'])assert.equal(Number(verified41[key]),0,key);
+assert.equal(Number(verified41.ledger_mismatches),Number(releaseRow.ledger_mismatches));
+await db.exec('begin; grant update(credits) on vdo_private.guilds to authenticated');
+assert.equal((await check41()).writes_protected,false);
+await db.exec('rollback');
 const finalAudit=(await db.query(report83)).rows[0];
 for(const key of ['missing_rls','unexpected_table_access','unexpected_rpc_access'])
   assert.equal(Number(finalAudit[key]),0,key);

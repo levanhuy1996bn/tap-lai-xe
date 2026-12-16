@@ -15,14 +15,14 @@ function Message({body}){
     ?<a href={'/doan-xe#room/'+path}>Vào đoàn được mời →</a>:body;
 }
 const labels={friend:'Bạn bè',sent:'Đã mời',received:'Lời mời đến'};
-export default function Friends({compact=false}){
+export default function Friends({compact=false,trading=false}){
   const {user}=useProgress();
-  return user?<Contacts key={user.id} compact={compact}/>:<section className="friends"><h2><Users/> Bạn bè</h2>
+  return user?<Contacts key={user.id} trading={trading} compact={compact}/>:<section className="friends"><h2><Users/> Bạn bè</h2>
     <p>Đăng nhập để nhận mã kết bạn, nhắn tin riêng, thăm nhà và giao dịch xe. Khách vẫn có thể vào Đoàn xe bằng link mời.</p></section>;
 }
-function Contacts({compact}){
+function Contacts({compact,trading}){
   const [data,setData]=useState(null),[busy,setBusy]=useState(false);
-  const [status,setStatus]=useState(''),[tab,setTab]=useState('Tin nhắn');
+  const [status,setStatus]=useState(''),[tab,setTab]=useState(trading?'Mua bán xe':'Tin nhắn');
   const [offline,setOffline]=useState(false),[draft,setDraft]=useState('');
   const current=useRef(null),pending=useRef(false),attempt=useRef(null),log=useRef(null);
   async function send(action='read',peer=current.current,value=null,auto=false){
@@ -40,7 +40,7 @@ function Contacts({compact}){
       if(action==='message'){setDraft('');attempt.current=null}
       if(action==='purchase')setStatus('Đã nhận xe trong gara.');
       if(action==='remove'||!result.friends.some(f=>f.code===peer))peer=null;
-      if(current.current!==peer){setDraft('');setTab('Tin nhắn')}
+      if(current.current!==peer){setDraft('');setTab(trading?'Mua bán xe':'Tin nhắn')}
       current.current=peer;
       setOffline(false);
       setData(result);

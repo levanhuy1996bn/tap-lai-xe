@@ -374,8 +374,8 @@ Ngày 16/12/2026. Gộp thành sáu bản để kiểm thử và phát hành the
 | 2 · Thành phố sống động | 14.1, 14.2, 14.4, 14.4.1 và 14.4.2 mật độ giao thông theo giờ | Đã triển khai cục bộ 16/12/2026 |
 | 3 · Đồ họa và xe | 14.3, 14.5, 14.7, 14.8 và 14.8.1 ánh sáng, vật liệu, kính và bóng đổ | Đã triển khai cục bộ 16/12/2026 |
 | 4 · Cuộc sống và kinh tế | 14.9–14.12, ăn uống và nghỉ ngơi tự nguyện | Đã triển khai cục bộ 16/12/2026 · Cần SQL 040 |
-| 5 · Chơi trực tuyến | 14.13–14.16 | Backlog |
-| 6 · Hoàn thiện | 14.17, 14.18 tối ưu tổng thể và 14.19 | Backlog |
+| 5 · Chơi trực tuyến | 14.13–14.16 | Đã triển khai cục bộ 16/12/2026 · SQL 041 · Giữ 4 người, chờ đo mạng thật |
+| 6 · Hoàn thiện | 14.17, 14.18 tối ưu tổng thể và 14.19 | Đã triển khai cục bộ 16/12/2026 · Chờ đo trên điện thoại thật |
 
 #### Bản 1 · Tiêu chí kiểm tra
 
@@ -467,6 +467,14 @@ Tài xế bật nhận khách trên điện thoại trong game. Khi có đơn, �
 | 14.15 | Sự kiện | Triển lãm xe, thi đỗ xe, đua tính giờ và hành trình xuyên Việt. |
 | 14.16 | Bang hội | Gara chung, quỹ hội, nhiệm vụ tuần và bảng xếp hạng bang hội. |
 
+**Bản 5 · 16/12/2026** — Chạy `supabase/migrations/202612160041_convoy_events.sql` sau 040 trước khi phát hành. Kiểm tra hai cột `events_ready` và `guild_ready` đều đúng.
+
+- 14.13. Giữ 4 tài xế/phòng. Chạy `CHROME_CHANNEL=chrome node tools/convoy-load.mjs` để thử một máy khách 1240 × 850 nhận vị trí qua BroadcastChannel trong 8 giây mỗi mức. Với 4/8/12 người, Chrome ghi nhận 60 FPS, thấy đủ 40 đợt mỗi mức, độ trễ p95 đến lần đọc vị trí ở khung hình kế tiếp lần lượt 16/12/25 ms. Đây là nhịp trình duyệt, chưa đo GPU điện thoại, độ trễ qua Supabase hoặc chi phí thực.
+- Nếu mọi xe liên tục phát 5 lần/giây, tổng lượt gửi và chuyển tiếp vị trí theo mô hình N² tương ứng 288.000, 1.152.000 và 2.592.000 mỗi giờ một phòng. Nhịp đồng bộ nền 3 giây tương ứng 4.800, 9.600 và 14.400 RPC/giờ. Chưa tính thao tác bổ sung và giảm tần suất khi xe đứng yên. Đo lại trên thiết bị thật và theo dõi mức dùng Supabase trước khi tăng giới hạn.
+- 14.14. Trong bảng đoàn, vẫy tay hoặc bắt tay khi đứng gần nhau dưới 2 m. Để mời đi chung, hai xe dừng trong 15 m. Lời mời có hiệu lực 20 giây. Hành khách vào góc nhìn ghế phụ và trở lại góc cũ khi rời ghế. Mua bán dùng luồng giao dịch bạn bè có sẵn tại sảnh chơi cùng bạn bè.
+- 14.15. Cần ít nhất hai tài xế sẵn sàng. Triển lãm mỗi người một phiếu cho xe khác. Trưởng đoàn đặt điểm bằng M để thi đỗ trong 6 m hoặc đua tính giờ, dừng trong 12 m sau ít nhất 160 m và 8 giây. Xuyên Việt có 7 chặng trong phòng nhiều vùng. Các sự kiện mới không trả tiền.
+- 14.16. Mỗi chuyến giao nhóm có thưởng với ít nhất hai tài xế cùng hội góp 1 điểm, chuyến thứ ba mỗi tuần thêm 2 điểm. Hội trưởng mở VF 3, Xforce và BMW 330i với giá lần lượt 1, 3 và 5 điểm. Xe mượn chỉ dùng trong đoàn. Top 10 theo số chuyến tuần, quỹ không đổi thành tiền cá nhân.
+
 #### 14.17–14.19 · Giao diện, hiệu năng và kiểm thử
 
 | Phase | Hạng mục | Phạm vi dự kiến |
@@ -474,6 +482,13 @@ Tài xế bật nhận khách trên điện thoại trong game. Khi có đơn, �
 | 14.17 | Giao diện | Cải thiện màn hình chơi, chuyển cảnh và bố cục thông tin khi lái xe. |
 | 14.18 | Hiệu năng | Đo và tối ưu FPS, RAM, GPU, tải bản đồ và mức tiêu thụ pin trên điện thoại. |
 | 14.19 | Kiểm thử tổng thể | Kiểm tra chống gian lận, đồng bộ dữ liệu, cân bằng kinh tế và các luồng chơi chính. |
+
+**Bản 6 · 16/12/2026**
+
+- 14.17. Màn hình chờ có tên xe và vô lăng, tôn trọng tùy chọn giảm chuyển động. GPS hiển thị mũi tên, chuyển vàng khi còn tối đa 35 m tới chỗ rẽ và ưu tiên thông tin dừng xe. Trên mobile, cảnh báo nguy hiểm nằm cùng chỉ đường khi GPS hoạt động.
+- 14.18. Lọc điểm ngoài tầm bản đồ nhỏ trước khi xoay, dùng lại danh sách địa điểm. Sau 5 giây không hiện gương, thu hồi bộ đệm và dựng lại khi cần. Chế độ tiết kiệm pin yêu cầu WebGL ưu tiên GPU tiết kiệm điện lúc mở cảnh. Bài thử mobile ghi thời gian đến khung hình đầu từ lúc gắn trình mô phỏng, FPS, JS heap, số điểm ảnh, texture và hình học đang dùng.
+- 14.19. Chạy `npm run release:check` trước phát hành. Sau SQL 041 có thể dùng [kiểm tra chỉ đọc](docs/sql/check-041.sql) trên Supabase. Bốn cột đầu cần đúng, ba cột cuối cần bằng 0. Nếu có sai lệch, đối chiếu sổ giao dịch, quỹ hội và số ghế trước khi phát hành.
+- Kiểm tra thực địa còn lại. Trên cùng điện thoại, độ sáng và tuyến đường, chạy hai lượt 15 phút với tiết kiệm pin tắt và bật. Ghi chênh lệch mức pin, nhiệt, FPS và thời gian mở cảnh. Xác nhận đổi camera, xoay máy, ẩn và mở lại tab. Số tài nguyên WebGL trên Chrome giả lập chưa cho biết điện năng hay dung lượng VRAM thực.
 
 ### Phase 15 · Chuyển sang tên miền riêng · Backlog
 

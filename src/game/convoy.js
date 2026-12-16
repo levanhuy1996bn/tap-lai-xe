@@ -5,6 +5,7 @@ import { datPoint,newDatRun } from '../dat.js';
 
 export const versions={protocol:3,generatorVersion};
 export const models=DAT_EXPLORATION_VEHICLES.filter(v=>['xforce','vf3','bmw-330i'].includes(v.id));
+export const guildModel=model=>({...model,paint:'#106453',roof:'#e5d6a1',stripe:'gold',rim:'#db985a'});
 export function spawn(route,vehicle,slot){
   const run=newDatRun(route,models.find(v=>v.id===vehicle)??models[0]);
   const at=route.startAt+slot*8;

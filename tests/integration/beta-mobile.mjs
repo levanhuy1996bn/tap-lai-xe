@@ -15,6 +15,14 @@ await r.fulfill({response,body:(await response.text()).replace('coldStart(run.ca
 await p.addInitScript(saver=>{localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',showFps:true,batterySaver:saver}));},process.env.SAVER!=='0');
 const base=new URL(process.env.VDO_URL||'http://127.0.0.1:5197');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
+// Count allocations and disposals directly. Other textures stream in as the camera changes.
+await p.route('**/src/simulator.jsx*',async r=>{
+ const response=await r.fetch();
+ await r.fulfill({response,body:(await response.text()).replace('targets[index] = target;',`
+  targets[index] = target;
+  window.liveMirrors=(window.liveMirrors??0)+1;
+  target.addEventListener('dispose',()=>window.liveMirrors--);`)});
+});
 await p.goto(new URL('/#nghe-nghiep',base).href);
 await p.getByText('Tiếp tục',{exact:true}).first().click();
 const hud=p.locator('.job-hud');
@@ -35,6 +43,24 @@ await p.evaluate(()=>{
  document.dispatchEvent(new Event('visibilitychange'));
 });
 await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
+
+// Returning to chase view should release the three mirror textures after the grace period.
+if(process.env.SAVER==='1'){
+ const mirrors=()=>p.evaluate(()=>window.liveMirrors);
+ await p.keyboard.press('x');
+ await p.locator('.mirror-0').waitFor();
+ await p.waitForFunction(()=>window.liveMirrors>0);
+ const inside=await mirrors();
+ await p.keyboard.press('x');
+ await p.locator('.mirror-0').waitFor({state:'detached'});
+ await p.waitForFunction(()=>window.liveMirrors===0);
+ console.log('Mirror textures released',inside,await mirrors());
+ await p.keyboard.press('x');
+ await p.locator('.mirror-0').waitFor();
+ await p.waitForFunction(n=>window.liveMirrors===n,inside);
+ await p.keyboard.press('x');
+ await p.locator('.mirror-0').waitFor({state:'detached'});
+}
 
 // Exercise the real touch handlers with one finger still pressing the brake.
 async function checkBrakes(){
@@ -200,12 +226,17 @@ for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]])
      const {left,right,top,bottom}=document.querySelector(name).getBoundingClientRect();
      return {name,left,right,top,bottom};
    });
-   return {rects,fps:document.querySelector('.frame-stats').textContent,
+   const stats=document.querySelector('.frame-stats');
+   const {sceneMs,textures,geometries,pixels}=stats.dataset;
+   return {rects,fps:stats.textContent,sceneMs:Number(sceneMs),textures:Number(textures),
+     geometries:Number(geometries),pixels:Number(pixels),
      heapMiB:Math.round(performance.memory?.usedJSHeapSize/1048576),
      loadMs:Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd)};
  });
  const {rects,...stats}=metrics;
  console.log(width,height,stats);
+ assert(stats.sceneMs>=0&&stats.textures>0&&stats.geometries>0&&stats.pixels>0,JSON.stringify(stats));
+ if(process.env.SAVER==='1')assert(stats.pixels<=width*height,JSON.stringify(stats));
  for(const [i,a] of rects.entries()){
    assert(a.left>=0 && a.right<=width && a.right>a.left && a.bottom>a.top,a.name);
    for(const b of rects.slice(i+1)){
