@@ -28,11 +28,39 @@ async function checkBrakes(){
   const pedal=p.locator('.compact-drive [data-pedal="brake"]');
   const parking=p.locator('.compact-parking');
   const send=(type,touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
-  for(const [width,height] of [[320,640],[640,320],[390,844],[844,390]]){
+  for(const [width,height] of [[320,640],[568,260],[640,320],[812,300],[390,670],[390,844],[844,390]]){
    await p.setViewportSize({width,height});
+   await p.locator('.compact-sim').evaluate((frame,notch)=>{
+     for(const [side,size] of Object.entries({left:44,right:44,bottom:21})){
+       if(notch)frame.style.setProperty('--drive-'+side,size+'px');
+       else frame.style.removeProperty('--drive-'+side);
+     }
+   },width===812);
    await p.waitForTimeout(350);
-   if(process.env.VDO_SCREENSHOTS&&height>=390&&width>=390)
+   if(process.env.VDO_SCREENSHOTS&&width>=390)
      await p.screenshot({path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
+   const [home,meter]=await Promise.all(['.drive-home','.sensor'].map(sel=>p.locator(sel).boundingBox()));
+   assert(home.width>=44&&home.height>=44&&home.x>=0&&home.y>=0&&home.x+home.width<=meter.x,JSON.stringify({home,meter}));
+   for(const action of await p.locator('.sim-actions button:visible').all()){
+     const box=await action.boundingBox();
+     assert(box.y>=meter.y+meter.height||box.x>=meter.x+meter.width,JSON.stringify({width,meter,box}));
+   }
+   if(width>height){
+     const toggle=p.locator('.compact-gear-toggle');
+     await toggle.tap();
+     await p.locator('.compact-drive .gears').waitFor();
+     const rects=await p.locator('.compact-drive button,.compact-drive .touch-wheel,.drive-home,.sensor,.sim-actions button,.dat-map,.frame-stats,.gps-distance,.job-hud button,.world-status').evaluateAll(nodes=>
+       nodes.filter(el=>el.getClientRects().length).map(el=>{
+         const {left,right,top,bottom}=el.getBoundingClientRect();
+         return {name:el.className||el.textContent,left,right,top,bottom};
+       }));
+     for(const [i,a] of rects.entries()){
+       assert(a.left>=0&&a.right<=width&&a.top>=0&&a.bottom<=height,JSON.stringify({width,a}));
+       for(const b of rects.slice(i+1))
+         assert(a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top,JSON.stringify({width,a,b}));
+     }
+     await toggle.tap();
+   }
    const [foot,hand]=await Promise.all([pedal.boundingBox(),parking.boundingBox()]);
    assert(hand.width>=44&&hand.height>=44&&hand.x>=0&&hand.y>=0&&hand.y+hand.height<=height);
    assert(hand.x+hand.width<foot.x-65,JSON.stringify({width,foot,hand}));
@@ -56,16 +84,30 @@ async function checkBrakes(){
    console.log('Brake held and parking toggled twice',width,height);
   }
 
+  // Simulate visible browser bars without changing the layout viewport.
+  await p.evaluate(()=>{
+    Object.defineProperties(visualViewport,{height:{value:innerHeight-60,configurable:true},offsetTop:{value:20,configurable:true}});
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await p.waitForFunction(()=>{
+    const frame=document.querySelector('.compact-sim').getBoundingClientRect();
+    return frame.top===20&&frame.bottom===innerHeight-40;
+  });
+  await p.evaluate(()=>{
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
   await touch.detach();
 }
 await checkBrakes();
 await p.locator('.seat-button').tap();
 await p.locator('.foot-pad').waitFor();
-for(const [width,height] of [[360,800],[800,360],[320,640],[640,320]]){
+for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]]){
  await p.setViewportSize({width,height});
  await p.waitForTimeout(1800);
  const metrics=await p.evaluate(()=>{
-   const rects=['.foot-info','.dat-map','.job-hud','.foot-run','.foot-pad','.seat-button','.frame-stats'].map(name=>{
+   const rects=['.drive-home','.foot-info','.dat-map','.job-hud','.foot-run','.foot-pad','.seat-button','.frame-stats'].map(name=>{
      const {left,right,top,bottom}=document.querySelector(name).getBoundingClientRect();
      return {name,left,right,top,bottom};
    });
@@ -82,10 +124,18 @@ for(const [width,height] of [[360,800],[800,360],[320,640],[640,320]]){
    }
  }
 }
+async function goHome(){
+ await p.locator('.drive-home').tap();
+ await p.waitForURL('**/#sanh');
+ await p.locator('.compact-sim').waitFor({state:'detached'});
+}
+await goHome();
+assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).active.kind),'tea');
 if(process.env.SAVER!=='0'){
  await p.goto(new URL('/#lai-tu-do/manual',base).href);
  await p.locator('.compact-parking').waitFor();
  await checkBrakes();
+ await goHome();
 }
 assert.deepEqual(errors,[]);
 }finally{await b.close()}

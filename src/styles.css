@@ -653,8 +653,22 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   --drive-toolbar-height: 44px;
   overscroll-behavior: none;
   touch-action: none;
-  width: 100dvw; height: 100dvh;
-  inset: 0 auto auto 0;
+  width: 100%; height: 100vh; height: var(--visible-height,100dvh);
+  inset: var(--visible-top,0px) auto auto 0;
+}
+.compact-sim .drive-home {
+  position:absolute; z-index:5; top:var(--drive-top); left:var(--drive-left);
+  display:grid; place-items:center; width:44px; height:44px; margin:0; padding:0;
+  border-radius:11px; border:1px solid var(--drive-border);
+  color:#ffda7b; background:var(--drive-panel); touch-action:manipulation;
+}
+.compact-sim .drive-home:active {background:#365049}
+.compact-sim .drive-home:disabled {opacity:.6}
+@media(max-width:375px){
+  .compact-sim.dat-sim .viewport .sensor {width:62px; padding-inline:2px; gap:2px; justify-content:center}
+  .compact-sim.dat-sim .sensor .hud-gear {width:22px;font-size:13px}
+  .compact-sim.dat-sim .sensor .hud-speed {display:grid;justify-items:center;font-size:14px;line-height:1}
+  .compact-sim.dat-sim .sensor .hud-speed small {font-size:9px}
 }
 .compact-sim .viewport { min-height: 0; height: auto; }
 .compact-sim .sim-bar {
@@ -690,7 +704,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 }
 .compact-sim.dat-sim .view-label span { display: none; }
 .compact-sim .sensor {
-  z-index: 3; inset: var(--drive-top) auto auto var(--drive-left); transform: none;
+  z-index: 3; inset: var(--drive-top) auto auto calc(var(--drive-left) + 48px); transform: none;
   min-height: 44px; padding: 4px 7px; border-color: var(--drive-border); border-radius: 11px; background: var(--drive-panel);
 }
 .compact-sim .sensor .signal-btn, .compact-sim .sensor .hud-rpm { display: none; }
@@ -1294,7 +1308,19 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 }
 .setting-tabs[aria-label="Góc xoay có sẵn"] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}
 .setting-tabs[aria-label="Góc xoay có sẵn"] .button {margin:0;min-height:44px;justify-content:center;padding:6px}
+.compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .gps-distance {
+  top:calc(var(--drive-top) + 50px); text-align:center;
+}
 @media(max-width:760px){
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .gps-distance {
+    left:calc(var(--drive-left) + 112px); right:calc(var(--drive-right) + 102px);
+    transform:none; max-width:calc(100% - var(--drive-left) - var(--drive-right) - 214px); width:fit-content; margin:auto;
+    padding:4px; font-size:11px; line-height:1.1;
+  }
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .job-hud {
+    top:calc(var(--drive-top) + 100px); left:var(--drive-left);
+    max-width:min(220px,100% - var(--drive-left) - var(--drive-right) - 104px);
+  }
   .compact-sim.dat-sim .world-status {inset:calc(var(--drive-top) + 50px) auto auto var(--drive-left);display:grid;grid-template-columns:auto 1fr;gap:1px 4px;padding:3px 4px;height:44px;width:108px;font-size:10px}
   .compact-sim.dat-sim .world-status b {grid-row:1/3;padding:3px;text-align:center}
   .compact-sim.dat-sim .world-status .abs-active {position:absolute;left:0;bottom:0;font-size:9px;background:#133332;border-radius:3px}
@@ -1312,7 +1338,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .compact-sim .sim-bar .sim-actions>button {width:44px;min-width:44px;height:44px;line-height:1.15;white-space:normal;padding:2px;justify-content:center}
 .compact-sim .sim-bar .sim-actions>.seat-button {font-size:11px}
 @media(min-width:761px){
-  .compact-sim.dat-sim .world-status {left:calc(var(--drive-left) + 116px);top:var(--drive-top);height:44px}
+  .compact-sim.dat-sim .world-status {left:calc(var(--drive-left) + 164px);top:var(--drive-top);height:44px}
 }
 @media(max-width:480px){
   .driving-settings .setting-tabs[aria-label="Nhóm cài đặt"]:has(>:nth-child(4)) {grid-template-columns:1fr 1fr;grid-auto-flow:row;grid-auto-rows:1fr}
@@ -1353,4 +1379,45 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .job-hud {display:flex;flex-wrap:wrap;max-width:calc(100% - 125px);padding:2px;gap:4px}
   .dat-sim .dat-viewport:has(.foot-pad) .job-hud>:not(button,[role=alert]) {display:none}
   .dat-sim .dat-viewport:has(.foot-pad) .job-hud button {flex:1;min-width:0}
+}
+
+/* Keep the second row clear of the steering wheel on short landscape screens. */
+@media (orientation:landscape) and (max-height:550px) {
+  .compact-sim .compact-drive .gears {left:50%;transform:translateX(-50%);width:max-content}
+  .compact-sim .compact-drive .gears button {width:44px;margin:0}
+  .compact-sim .compact-drive .touch-wheel {width:clamp(86px,calc(var(--visible-height,100dvh) - var(--drive-top) - var(--drive-bottom) - 162px),116px)}
+  .compact-sim.dat-sim .dat-clock {display:none}
+  .compact-sim.dat-sim .world-status {
+    inset:var(--drive-top) auto auto calc(var(--drive-left) + 145px);
+    display:grid;grid-template-columns:auto 1fr;gap:1px 4px;padding:3px 4px;height:44px;width:108px;font-size:10px
+  }
+  .compact-sim.dat-sim .world-status b {grid-row:1/3;padding:3px}
+  .compact-sim.dat-sim .world-status .abs-active {position:absolute;bottom:0;left:0;background:#133332}
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .frame-stats {
+    left:auto;right:var(--drive-right);top:calc(var(--drive-top) + 50px)
+  }
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .dat-map {top:calc(var(--drive-top) + 76px)}
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .job-hud {
+    inset:calc(var(--drive-top) + 50px) auto auto var(--drive-left);
+    display:flex;gap:4px;padding:2px;font-size:11px;max-width:min(245px,40%);align-items:center
+  }
+  .compact-sim.dat-sim .job-hud>:not(button,[role=alert]) {display:none}
+  .compact-sim.dat-sim .job-hud button {flex:1;min-width:0;margin:0;padding:3px;min-height:44px;line-height:1.1}
+  .compact-sim.dat-sim .job-hud [role=alert] {position:absolute;top:100%;left:0;background:#452422;padding:4px}
+  .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .gps-distance {
+    left:calc(var(--drive-left) + min(245px,40%) + 4px);right:calc(var(--drive-right) + 110px);
+    width:fit-content;max-width:calc(100% - min(245px,40%) - var(--drive-left) - var(--drive-right) - 114px);
+    margin:auto;transform:none;font-size:11px;padding:5px
+  }
+  .compact-sim.dat-sim .world-service {
+    bottom:calc(var(--drive-bottom) + 54px);max-width:calc(100% - var(--drive-left) - var(--drive-right) - 306px);
+    font-size:11px;padding:4px;gap:4px
+  }
+  .compact-sim:has(.gears:not([hidden])) .world-service {display:none}
+}
+@media (orientation:landscape) and (max-height:300px) {
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .job-hud {
+    top:auto;bottom:var(--drive-bottom);left:calc(var(--drive-left) + 160px);
+    max-width:calc(100% - var(--drive-left) - var(--drive-right) - 266px);max-height:none
+  }
 }

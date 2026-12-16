@@ -2,6 +2,19 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 10.0 · Điện thoại xoay ngang
+
+- Tách nút giao hàng khỏi xi nhan và vô lăng, chuyển FPS sang phía bản đồ, căn giữa bảng chọn số. Khi màn hình ngang cao tối đa 550 px, thu gọn chi tiết đơn và ẩn đồng hồ trong game. Lúc đi bộ trên màn hình ngang cao tối đa 300 px, đặt thao tác đơn giữa hai cụm điều khiển dưới.
+- Build thành công và 302 kiểm thử đạt. Playwright Chrome kiểm tra giao hàng, đi bộ và sân tập số sàn, mở bảng số và đo vùng chồng lấn khi lái ở 568 × 260, 640 × 320, 812 × 300 (giả lập vùng an toàn) và 844 × 390.
+- Cần đối chiếu trên iPhone thật có thanh trình duyệt thay đổi chiều cao.
+
+## 16/12/2026 · Phase 10.0 · Trở về sảnh trên điện thoại
+
+- Thêm nút hình ngôi nhà ở góc trên trái khung lái cảm ứng. Hỏi trước khi rời bài thi đang chạy hoặc đoàn xe. Chờ lưu chuyến nghề nghiệp trước khi về sảnh.
+- Khung lái theo chiều cao và mép trên của vùng hiển thị khi thanh trình duyệt thay đổi. Tách đồng hồ khỏi nút về sảnh và bố trí chỉ dẫn GPS giữa thông tin xe và bản đồ trên màn hình hẹp.
+- Build thành công, 302 kiểm thử đạt. Playwright trên Chrome mô phỏng màn hình dọc, ngang, thay đổi vùng hiển thị, thao tác đồng thời hai phanh và về sảnh từ sân tập hoặc khi đi bộ giao hàng. Đơn trà sữa của khách vẫn còn sau khi thoát.
+- Còn kiểm tra trên Chrome iPhone thật sau khi triển khai lên Vercel.
+
 ## 16/12/2026 · Phase 10.0 · Bản ứng viên 10.0.0 và phanh tay trên điện thoại
 
 - Phanh tay dùng chung cho Trường lái và thế giới mở. Khi cầm dọc, nút nằm dưới cùng cột trái. Khi xoay ngang, nút nằm bên trái cụm cần số. Nút 46 × 46 px, có biểu tượng và nhãn Hạ hoặc Kéo. Phanh chân vẫn ở bên phải. Giữ phím F trên máy tính.

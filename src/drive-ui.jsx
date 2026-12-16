@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, House, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
 import { isManual } from './manual-driving.js';
 import { moveTouchSteering } from './drive-controls.js';
 import { steeringWheelRange } from './driving-settings.js';
@@ -24,6 +24,50 @@ const VIEWS = [
 
 const CABIN_VIEWS = [...VIEWS, { id: 'cabin', label: 'Khoang lái' }];
 export const viewsFor = vehicle => vehicle.id === 'xforce' || vehicle.cabinView ? CABIN_VIEWS : VIEWS;
+
+export function MobileHome({onLeave,disabled=false}) {
+  const ref=useRef(null);
+  const pending=useRef(false);
+  React.useLayoutEffect(()=>{
+    const viewport=window.visualViewport;
+    const frame=ref.current.closest('.compact-sim');
+    if(!viewport||!frame)return;
+    let raf;
+    function fit(){
+      // Keep browser zoom usable. The CSS dynamic viewport remains the fallback.
+      if(viewport.scale!==1||!viewport.height){
+        frame.style.removeProperty('--visible-height');
+        frame.style.removeProperty('--visible-top');
+        return;
+      }
+      frame.style.setProperty('--visible-height',viewport.height+'px');
+      frame.style.setProperty('--visible-top',viewport.offsetTop+'px');
+    }
+    function schedule(){
+      cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(fit);
+    }
+    fit();
+    viewport.addEventListener('resize',schedule);
+    viewport.addEventListener('scroll',schedule);
+    return ()=>{
+      cancelAnimationFrame(raf);
+      viewport.removeEventListener('resize',schedule);
+      viewport.removeEventListener('scroll',schedule);
+      frame.style.removeProperty('--visible-height');
+      frame.style.removeProperty('--visible-top');
+    };
+  },[]);
+  async function home(){
+    if(pending.current)return;
+    pending.current=true;
+    try{
+      if(await onLeave())location.hash='sanh';
+    }finally{pending.current=false}
+  }
+  return <button type="button" ref={ref} className="drive-home" aria-label="Về sảnh" title="Về sảnh"
+    disabled={disabled} onClick={home}><House size={21} aria-hidden="true"/></button>;
+}
 
 export function DriveViews({ views, view, setView }) {
   return <>

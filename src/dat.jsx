@@ -38,7 +38,7 @@ import { advanceDatCoach, DAT_COACH_EXERCISES, datCoachMessage } from './dat-coa
 import { isManual } from './manual-driving.js';
 import { acceptsDriveGearKey, cancelDriveShift, continueDriveShift, driveShortcut, requestDriveShift,
   coldStart, toggleDriveEngine, toggleDriveHandbrake } from './drive-controls.js';
-import { DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsFor } from './drive-ui.jsx';
+import { MobileHome, DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsFor } from './drive-ui.jsx';
 import DrivingSettingsPanel from './driving-settings-panel.jsx';
 import { Simulator } from './simulator.jsx';
 import { DAT_EXPLORATION_VEHICLES } from './vehicles.js';
@@ -521,6 +521,19 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     </header>
     <section className={'sim dat-sim hud-' + settings.hud + (car.careerCycle ? ' career-cycle' : '') + ' steer-' + settings.steerMode + (expanded ? ' sim-expanded' : '') + (compact ? ' compact-sim' : '')}
       aria-label="Lái xe khám phá">
+      {compact&&<MobileHome disabled={!!(mission?.busy||mission?.exchange)} onLeave={async()=>{
+        clear();
+        if(net&&!window.confirm('Rời đoàn xe và về sảnh?'))return false;
+        if(career){
+          const saved=await onExit();
+          if(!saved)window.alert('Chưa lưu được chuyến. Hãy thử lại khi có kết nối.');
+          return !!saved;
+        }
+        if(net)onExit();
+        else if(!run.tutorial&&!saveWorld(run,mode))
+          return window.confirm('Không lưu được vị trí xe. Vẫn về sảnh?');
+        return true;
+      }}/>}
       <div className="sim-bar">
         <div className="view-label"><Flag size={17} aria-hidden="true" /> {distance(metres)}{!route.exploration && !route.continuous && ' / ' + distance(route.metres)}
           {region && <span> · {region}</span>}
