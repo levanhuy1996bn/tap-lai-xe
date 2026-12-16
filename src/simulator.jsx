@@ -227,7 +227,9 @@ function PlayerOnFoot({session, route, outfit, mission}) {
     const kerb = route.kerbs.find(k => Math.abs(k.x-p.x)<3 && Math.abs(k.z-p.z)<3 &&
       Math.hypot(k.sidewalk.x-p.x,k.sidewalk.z-p.z)<.97);
     root.current.position.set(p.x,route.heightAt(p.x,p.z)+(kerb && !kerb.lowered ? .132 : .026),p.z);
-    root.current.rotation.y = p.facing;
+    const seat=p.activity?.seat;
+    if(seat)root.current.position.set(seat.x,route.heightAt(seat.x,seat.z)+.026,seat.z);
+    root.current.rotation.y = seat?.facing??p.facing;
     if(cargo.current){
       const reach=p.givingAt==null||!mission?.recipient?0:handoffPose(p,mission.recipient,performance.now()).reach;
       cargo.current.position.set(0,1.08+.06*Math.sin(reach*Math.PI),-.43-.12*reach);
@@ -340,7 +342,10 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       camera.fov = 57;
       camera.up.set(0,1,0);
       camera.position.set(eye.x,Math.max(groundY,heightAt(eye.x,eye.z))+2.48,eye.z);
-      camera.lookAt(p.x,groundY+1.12,p.z);
+      const shot=car.shot;
+      if(shot&&car.datClock-shot.start<2&&!p.moving){
+        camera.lookAt((p.x+shot.target.x)/2,groundY+2.02,(p.z+shot.target.z)/2);
+      }else camera.lookAt(p.x,groundY+1.12,p.z);
     } else if (driver || cabin) {
       const [eyeX, eyeY, eyeZ] = vehicle.eye;
       const xforce = vehicle.id === 'xforce';

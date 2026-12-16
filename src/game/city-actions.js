@@ -1,0 +1,117 @@
+import {datHour} from '../dat-clock.js';
+import {nearbyService} from './living-world.js';
+import {benches,parkPoint} from './parks.js';
+import {carts} from './city-lots.js';
+
+const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+const vehicleCanBoard=v=>v.serviceBus||['minibus','coach','dat-bus'].includes(v.id);
+
+export function cityAction(route,car){
+  const p=car.onFoot,hour=datHour(car);
+  if(!p){
+    if(!vehicleCanBoard(car.vehicle)||Math.abs(car.speed)>.08||car.boardUntil>car.datClock)return;
+    if(!car.passengers&&(hour<5||hour>=22))return;
+    const site=route.places?.find(s=>s.kind==='station'&&distance(s,car)<6&&distance(s.stop,car)<s.width+2);
+    if(!site)return;
+    const trip=car.passengers;
+    if(trip?.from===site.id||site.id===car.lastStop&&car.boardUntil+15>car.datClock)return;
+    return {site,kind:'bus',label:trip?'Trả khách':'Đón khách'};
+  }
+  if(p.carrying||p.bike&&(!p.bike.side||Math.abs(p.bike.speed)>.08))return;
+  if(p.activity)return {kind:'stop',label:p.activity.seat?'Đứng dậy':'Dừng tập'};
+  let best,range=Infinity;
+  function add(site,kind,label,point,r,extra){
+    const gap=distance(point,p);
+    if(gap<=r&&gap<range){
+      best={site,kind,label,point,...extra};
+      range=gap;
+    }
+  }
+  const vehicle=car.careerCycle?p:car;
+  if(!p.bike||car.careerCycle&&p.bike.vehicle.motor){
+    const station=nearbyService(vehicle,route.places??[]);
+    if(station?.kind==='energy'&&car.energy<100&&Math.abs(car.speed)<.1)
+      add(station,'energy',car.vehicle.motor==='electric'||p.bike?.vehicle.motor==='electric'?'Sạc đầy':'Đổ đầy',station,5);
+  }
+  for(const site of route.parks??[]){
+    if(p.bike||distance(site,p)>16)continue;
+    for(const [x,z] of benches){
+      const seat=parkPoint(site,x,z);
+      if(!car.neighbors?.some(n=>distance(n.pose,seat)<.9))
+        add(site,'rest','Ngồi nghỉ',seat,1.8,{seat:{...seat,facing:-site.angle+(z<0?Math.PI:0)}});
+    }
+    add(site,'exercise','Tập thể dục',parkPoint(site,-3,-5),2.6);
+    if(site.court&&!(car.shot?.start+2>car.datClock))add(site,'ball','Ném bóng rổ',parkPoint(site,4,0),3.4);
+  }
+  for(const site of route.cityLots??[]){
+    if(distance(site,p)>13)continue;
+    const at=(x,z)=>parkPoint(site,x,z);
+    if(site.type==='cafe'){
+      const seat=at(-4,3.7);
+      const free=!p.bike&&distance(p,seat)<2.4&&!car.neighbors?.some(n=>distance(n.pose,seat)<.65);
+      add(site,'cafe','Cà phê',at(0,2),4,{open:hour>=6&&hour<22});
+      for(const x of [-5,5])add(site,'cafe','Cà phê',at(x,3.7),3.3,
+        {open:hour>=6&&hour<22,seat:free?{...seat,facing:Math.PI/2-site.angle}:null});
+    }
+    if(site.type==='market')for(const x of [-3,3])for(const z of [-2,2])
+      add(site,'market','Ghé sạp hàng',at(x,z),3.7,{open:hour>=5&&hour<19});
+    if(site.type==='mart')add(site,'mart','Siêu thị',at(0,2),4.5,{open:true});
+    if(site.type==='walk')for(const [x,z] of carts)
+      add(site,'walk','Xe hàng rong',at(x,z),3,{open:hour>=15&&hour<23&&!['rain','snow'].includes(car.drivingWeather)});
+  }
+  return best;
+}
+
+export function boardPassengers(car,site){
+  if(car.passengers?.from===site.id||car.boardUntil>car.datClock)return false;
+  car.lastStop=site.id;
+  car.boardUntil=car.datClock+5;
+  car.boardingOut=!!car.passengers;
+  car.passengers=car.boardingOut?null:{from:site.id};
+  car.notice=car.boardingOut?'Đang trả khách tại bến':'Đang đón khách · Đến bến khác để trả khách';
+  return true;
+}
+
+export function startActivity(car,action){
+  const p=car.onFoot;
+  if(!p)return;
+  if(action.kind==='stop'){delete p.activity;return}
+  p.moving=false;
+  p.running=false;
+  if(action.kind==='rest'||action.kind==='exercise'){
+    p.activity={seat:action.seat,exercise:!action.seat};
+    return;
+  }
+  const person=car.neighbors?.filter(n=>n.site===action.site&&!n.reaction&&!n.mobile&&
+    (action.kind!=='ball'||n.job.role==='basketball'))
+    .sort((a,b)=>distance(a.pose,p)-distance(b.pose,p))[0];
+  if(person&&distance(person.pose,p)<5){
+    person.gaze={angle:Math.atan2(p.z-person.pose.z,p.x-person.pose.x),until:car.datClock+3};
+    p.facing=Math.atan2(p.x-person.pose.x,p.z-person.pose.z);
+  }
+}
+
+export function shoot(car,site,accuracy){
+  const p=car.onFoot;
+  const hoop=parkPoint(site,7.66,0);
+  p.yaw=p.facing=Math.atan2(p.x-hoop.x,p.z-hoop.z);
+  const scored=Math.abs(accuracy-.5)<=.15;
+  const target=parkPoint(site,7.66,scored?0:Math.sign(accuracy-.5)*.97);
+  const mate=car.neighbors?.find(n=>n.site===site&&n.job.role==='basketball');
+  const shot={ground:mate?.ground??site.ground??0,start:car.datClock,from:{x:p.x,z:p.z},target,scored,mate:mate?.pose};
+  if(mate)mate.passUntil=car.datClock+2;
+  car.shot=shot;
+  p.throwUntil=performance.now()+650;
+  return shot;
+}
+
+export function ballAt(shot,time){
+  const t=time-shot.start;
+  if(t<0||t>=2)return null;
+  const end=shot.mate??shot.from;
+  const [a,b,f]=t<1?[shot.from,shot.target,t]:[shot.target,end,t-1];
+  // Gravity on the shot, then a bounce pass to the partner.
+  const y=t<1?1.64+1.44*f+4.9*f*(1-f)
+    :f<=.5?3.08-3.46*f-4.9*f*f:.125+4.12*(f-.5)-4.9*(f-.5)**2;
+  return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y};
+}

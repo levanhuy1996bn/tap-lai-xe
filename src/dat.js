@@ -1,3 +1,6 @@
+import {advanceNeighbors} from './game/neighbors.js';
+import {addCityLots} from './game/city-lots.js';
+import {addParks} from './game/parks.js';
 import {newId} from './uuid.js';
 import {inFlood} from './game/region-events.js';
 import {cycle} from './game/bicycle.js';
@@ -767,6 +770,10 @@ function* connectSteps(routes, seed, exploration = null) {
     yield;
     openDriveways(world);
     fillCityFrontage(world);
+    yield;
+    addParks(world);
+    yield;
+    yield* addCityLots(world);
   }
   return world;
 }
@@ -1169,6 +1176,9 @@ export function advanceDat(run, input, dt) {
     car.datWalkers.clear();
   } else advanceDatTraffic(route, car, before.at, dt);
   if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
+  const wet=input.weather==='rain'?1:0;
+  car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
+  advanceNeighbors(route,car,dt,run.online);
   const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
   if (car.onFoot) {
     if(flooded&&car.onFoot.bike)car.onFoot.bike.speed*=Math.exp(-.7*dt);
@@ -1182,8 +1192,6 @@ export function advanceDat(run, input, dt) {
   const surface = inDeliveryApron || onRoad || route.pavement?.(car, { surface: 'paved' }) ? 'paved'
     : route.pavement?.(car, { surface: 'trail' }) ? 'trail' : 'grass';
   run.surface = surface;
-  const wet=input.weather==='rain'?1:0;
-  car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
   const grip = datGrip(surface, input.weather, car.vehicle, car, dt);
   car.roadSurface = surface;
   let speedLimit = onRoad ? postedSpeedLimit(route,before.at,car.yaw) : 50;
@@ -1264,9 +1272,10 @@ export function advanceDat(run, input, dt) {
         break;
       }
     }
+    const nearbyPeople = [...car.datWalkers.values(), ...(car.neighbors ?? [])];
     let walkerNormal;
     const pedestrian = car.datTraffic.find(bot => blocking(bot.crash?.riderFootprint))?.crash
-      ?? [...car.datWalkers.values()].find(({ pose }) => {
+      ?? nearbyPeople.find(({ pose }) => {
         if (!pose || Math.abs(pose.x - car.x) > 6 || Math.abs(pose.z - car.z) > 6) return false;
         walkerNormal = blocking(walkerFootprint(pose));
         return walkerNormal;
@@ -1292,7 +1301,7 @@ export function advanceDat(run, input, dt) {
           || route.objects.some(object => blocksSlide(object.footprint))
           || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
           || rails.some(object => blocksSlide(object.footprint))
-          || [...car.datWalkers.values()].some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
+          || nearbyPeople.some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
             && blocksSlide(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48)))) slide = null;
       }
       let rebound = 0;

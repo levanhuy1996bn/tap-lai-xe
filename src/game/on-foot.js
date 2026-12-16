@@ -38,6 +38,7 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
   if ((!door && !car.careerCycle && hits(carFootprint(car))) || nearby(route, point).some(hits)) return false;
   const vehicle = bot => hits(bot.footprint) || hits(bot.crash?.riderFootprint);
   if (car.datTraffic.some(vehicle) || car.blockCars?.some(vehicle)) return false;
+  if(car.neighbors?.some(n=>hits(bodyAt(n.pose))))return false;
   for (const w of car.datWalkers.values()) if (w.pose && overlapsFootprint(box,bodyAt(w.pose))) return false;
   return true;
 }
@@ -100,7 +101,8 @@ export function walk(route,car,input,dt) {
   p.moving = false;
   p.running = false;
   if (!x && !z) return;
-  const scale = (input.sprint ? (p.carrying?2.8:4.65) : 1.65)*dt/Math.max(1,Math.hypot(x,z));
+  delete p.activity;
+  const scale = (input.sprint ? (p.carrying?2.8:car.boostUntil>car.datClock?5.4:4.65) : 1.65)*dt/Math.max(1,Math.hypot(x,z));
   const next = worldPoint(p,x*scale,z*scale);
   if(car.convoy&&distance(next,car)>40&&distance(next,car)>=distance(p,car)){
     car.notice='Trong đoàn, hãy ở trong vòng 40 m quanh xe.';

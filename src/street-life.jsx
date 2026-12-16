@@ -18,22 +18,23 @@ export function WaitingArea({ place, session }) {
       people.current.visible=arriving.current.visible=false;
       return;
     }
-    const boarding = car.datTraffic.find(bot=>bot.visible && bot.lastStop===place.id && bot.boardUntil>car.datClock);
+    const local=bus&&car.lastStop===place.id&&car.boardUntil>car.datClock;
+    const boarding = local?car:car.datTraffic.find(bot=>bot.visible && bot.lastStop===place.id && bot.boardUntil>car.datClock);
     if (boarding) returnAt.current = boarding.boardUntil + 32;
     const elapsed = boarding ? car.datClock - boarding.boardUntil + (bus ? 5 : 3) : 0;
-    const active=datHour(car)>=5 && datHour(car)<22;
+    const active=local||datHour(car)>=5 && datHour(car)<22;
     const duration=bus?5:3;
     const out=passengerMotion(elapsed,duration,true);
     const enter=passengerMotion(elapsed,duration,false);
     const lateral=boarding?Math.abs((boarding.x-place.x)*Math.sin(place.angle)-(boarding.z-place.z)*Math.cos(place.angle)):0;
     const distance=boarding?Math.max(.85,lateral-boarding.vehicle.body.halfWidth-.45):0;
-    arriving.current.visible=active && !!boarding && out.visible;
+    arriving.current.visible=active && !!boarding && (!local||car.boardingOut) && out.visible;
     arriving.current.position.set(1.12+.9*(1-out.progress),.05,.32+distance*out.progress);
     Object.assign(arrivalPose.current,{moving:out.moving,distance:distance*(1-out.progress)});
     step.current.moving=enter.moving;
     step.current.distance=distance*enter.progress;
     people.current.position.z=step.current.distance;
-    people.current.visible=active && (boarding?enter.visible:car.datClock>=returnAt.current);
+    people.current.visible=active && (!local||!car.boardingOut) && (boarding?enter.visible:car.datClock>=returnAt.current);
   });
   return <>
     {bus && <>

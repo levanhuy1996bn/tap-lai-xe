@@ -1,0 +1,120 @@
+import {datHour} from '../dat-clock.js';
+import {advanceWalkerReaction,walkerFootprint} from '../dat-impact.js';
+import {carFootprint,overlapsFootprint} from '../driving.js';
+import {parkPoint} from './parks.js';
+import {carts,tables} from './city-lots.js';
+
+const half=Math.PI/2;
+export const crowdLimit={low:8,normal:16,high:24,ultra:32,off:0};
+export function activities(site,hour,weather){
+  const wet=weather==='rain'||weather==='snow';
+  const roles=[];
+  const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
+  if(!site.type && !wet && hour>=5 && hour<21){
+    add('jog',.12,0,half);
+    add('rest',-6,4,-half);
+    if(site.court&&hour>=6)add('basketball',4,0,0);
+    if(hour<9||hour>=16)add('exercise',-3,-5,-half);
+  }
+  if(site.type==='market'&&hour>=5&&hour<19){
+    for(const side of [-1,1]){
+      add('seller',side*3.25,-2,side>0?Math.PI:0);
+      add('shopper',side*2.35,-1.65,side>0?0:Math.PI);
+      add('seller',side*3.25,2,side>0?Math.PI:0);
+    }
+  }
+  if(site.type==='walk'&&hour>=15&&hour<23&&!wet){
+    for(const [x,z] of carts){
+      add('vendor',x,z-1.06,half);
+      add('shopper',x,z+1.16,-half);
+    }
+    add('stroll',0,0,half);
+  }
+  if(site.type==='cafe'&&hour>=6&&hour<22){
+    for(const [x,z] of tables){
+      add('coffee',x-1,z,0);
+      if(x>0)add('coffee',x+1,z,Math.PI); // Leave the inside stool for the player.
+    }
+  }
+  return roles;
+}
+
+function location(site,job,clock){
+  const running=job.role==='jog';
+  const speed=running?2.6:1.13;
+  const end=running?6:5;
+  const leg=end*2/speed;
+  const time=clock%(2*(leg+.6));
+  const sign=time<leg+.6?1:-1;
+  const phase=time%(leg+.6);
+  const turn=Math.max(0,(phase-leg)/.6);
+  const z=sign*(Math.min(leg,phase)*speed-end);
+  const angle=site.angle+sign*half+Math.PI*turn;
+  return {...parkPoint(site,job.x,z),angle};
+}
+
+function refresh(route,car,limit){
+  const focus=car.onFoot??car;
+  const hour=datHour(car);
+  const old=new Map(car.neighbors?.map(n=>[n.id,n]));
+  const next=[];
+  const radius=limit<=8?48:76;
+  const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
+  const sites=[...(route.parks??[]),...(route.cityLots??[])].filter(p=>distance(p)<radius**2)
+    .sort((a,b)=>distance(a)-distance(b));
+  for(const site of sites){
+    const jobs=activities(site,hour,car.drivingWeather);
+    for(const job of jobs){
+      if(next.length>=limit)break;
+      const id=[site.id,job.role,job.x,job.z].join('/');
+      const prior=old.get(id);
+      if(prior&&prior.site===site){next.push(prior);continue}
+      const style=Math.abs(Math.floor(site.x*13+site.z*3+job.x*7+job.z));
+      const clock=car.datClock+style%13;
+      const mobile=job.role==='jog'||job.role==='stroll';
+      const pose=mobile?location(site,job,clock):{...parkPoint(site,job.x,job.z),angle:site.angle+job.angle};
+      if(occupied(car,pose))continue;
+      next.push({id,site,job,style,clock,mobile,pose,distance:0,person:{cross:false},
+        ground:route.heightAt(site.x,site.z)+(site.type ? .04:.05)});
+    }
+  }
+  car.neighbors=next;
+}
+
+function occupied(car,pose){
+  const foot=car.onFoot;
+  const seat=foot?.activity?.seat;
+  if(seat&&Math.hypot(seat.x-pose.x,seat.z-pose.z)<.72)return true;
+  if(foot&&Math.hypot(foot.x-pose.x,foot.z-pose.z)<.72)return true;
+  return !car.careerCycle&&Math.abs(car.x-pose.x)<12&&Math.abs(car.z-pose.z)<12&&
+    overlapsFootprint(carFootprint(car),walkerFootprint(pose));
+}
+
+export function advanceNeighbors(route,car,dt,online){
+  const limit=online?0:crowdLimit[car.trafficQuality]??16;
+  if(!limit||!route.parks?.length&&!route.cityLots?.length){
+    if(car.neighbors?.length)car.neighbors=[];
+    car.nextNeighbors=0;
+    return;
+  }
+  if(!car.nextNeighbors||car.datClock>=car.nextNeighbors||car.neighborSites!==route.parks){
+    refresh(route,car,limit);
+    car.nextNeighbors=car.datClock+.5;
+    car.neighborSites=route.parks;
+  }
+  for(const n of car.neighbors){
+    if(n.reaction){
+      advanceWalkerReaction(route,car,n,car.datTraffic,dt,()=>null);
+      continue;
+    }
+    if(!n.mobile)continue;
+    const pose=location(n.site,n.job,n.clock+dt);
+    n.moving=false;
+    if(occupied(car,pose))continue;
+    const step=Math.hypot(n.pose.x-pose.x,n.pose.z-pose.z);
+    n.distance+=step;
+    n.moving=step>1e-6;
+    n.pose=pose;
+    n.clock+=dt;
+  }
+}

@@ -228,7 +228,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 ### Lộ trình 7.1–10.0 · Duyệt ngày 15/12/2026
 
-Đã thử cục bộ 7.1 đợt đầu và 7.2–9.8 và phần code 9.9–9.9.1. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước Beta. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận các migration đến 026 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+Đã thử cục bộ đến bản ứng viên 10.0.0. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước khi mở 10.0. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận migration 029 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
 
 | Phase | Phạm vi | Kiểm tra trước khi chốt |
 |---|---|---|
@@ -262,7 +262,15 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 9.8 | Khôi phục | Đã phục hồi và đối chiếu 24 nhóm dữ liệu trên PGlite. Còn diễn tập bản sao Supabase tách biệt |
 | 9.9 | Beta công khai | Đã thử [biểu mẫu và thông báo bản mới](docs/beta.md) cục bộ. Còn chạy 027, triển khai, thu phản hồi và sửa lỗi chặn trên thiết bị thật |
 | 9.9.1 | Chống spam góp ý | Đã thử giới hạn, xác minh mô phỏng và dọn dữ liệu. Còn [cấu hình](docs/beta.md) và chạy 028 trên môi trường thật |
-| 10.0 | Phát hành | Xác nhận không còn lỗi chặn, chuẩn bị quay lui và theo dõi sau triển khai |
+| 9.9.2 | Không gian đô thị | Bổ sung công viên, sân chơi, chỉ đường và chi tiết nhân vật. Còn đo trên điện thoại thật trước khi tăng mật độ cảnh |
+| 9.9.3 | Công trình đô thị | Đã dựng chung cư, trường học, bệnh viện, siêu thị và thêm chỉ đường |
+| 9.9.4 | Hàng quán và phố đi bộ | Đã dựng quán cà phê, chợ, xe hàng rong, đèn lồng và lối đi. Chưa có giao dịch tại quầy |
+| 9.9.5 | Sinh hoạt đô thị | Đã thêm cư dân theo giờ và thời tiết tại công viên, chợ, quán cà phê và phố đi bộ trong Khám phá chơi đơn |
+| 9.9.6 | Tạo hình và chuyển động | Đã cập nhật khuôn mặt, trang phục, dáng đi, chạy, vẫy tay và bê đồ. Cần đo hiệu năng trên điện thoại thật |
+| 9.9.7 | Cảnh quan đô thị | Đã thêm hồ sen, cầu đi bộ, sân bóng đá mini, cầu lông, vòng quay và chi tiết khu dân cư. Cập nhật ánh sáng và mặt đường sau mưa |
+| 9.9.8 | Tương tác gần người chơi | Đã có ngồi nghỉ, tập thể dục, bóng rổ, mua và dùng đồ, nhận việc, nạp nhiên liệu và đón trả khách. Chờ chạy [029](supabase/migrations/202612160029_city_supplies.sql) trên Supabase thật |
+| 9.9.9 | Hiệu năng | Đã tối ưu sinh bản đồ và phạm vi vẽ cảnh 3D. Đã đo trên Chrome mô phỏng màn hình điện thoại, còn đo FPS và RAM khi lái lâu trên thiết bị thật |
+| 10.0 | Phát hành | Bản ứng viên 10.0.0 đạt kiểm thử cục bộ. Còn xác nhận 029, thiết bị thật, hai tài khoản online và theo dõi sau triển khai theo [quy trình phát hành](docs/phat-hanh-10.md) |
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

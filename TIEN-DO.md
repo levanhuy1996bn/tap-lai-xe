@@ -1,6 +1,51 @@
 # Tiến độ Vietnam Driving Online
 
-Cập nhật ngày 15/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
+Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
+
+## 16/12/2026 · Phase 10.0 · Bản ứng viên 10.0.0 và phanh tay trên điện thoại
+
+- Phanh tay dùng chung cho Trường lái và thế giới mở. Khi cầm dọc, nút nằm dưới cùng cột trái. Khi xoay ngang, nút nằm bên trái cụm cần số. Nút 46 × 46 px, có biểu tượng và nhãn Hạ hoặc Kéo. Phanh chân vẫn ở bên phải. Giữ phím F trên máy tính.
+- Đồng bộ phiên bản package, version.json và Góp ý. Đặt no-store cho version.json, sửa mô tả chia sẻ đoàn 4 người. Thêm lệnh npm run release:check, [hướng dẫn theo dõi và quay lui](docs/phat-hanh-10.md) và [truy vấn chỉ đọc sau 029](docs/sql/check-029.sql).
+- Bản cục bộ 10.0.0.mxpk6y2d đã qua release:check. Bộ Node sau khi thêm kiểm tra phiên bản và cache đạt 302/302. Build Vite, git diff --check và công cụ kiểm kê tài nguyên đạt. PGlite chạy migration đến 029, thử mua và dùng đồ, chống ghi lặp, kiểm tra quyền, phục hồi và đối chiếu 26 bảng.
+- Chrome thử bản build 12 trang ở 360 và 1366 px. Vite dev thử hai ngón giữ phanh chân, hạ rồi kéo phanh tay trên xe tự động giao trà sữa và xe số sàn sân tập ở 320 × 640, 640 × 320, 390 × 844, 844 × 390. Đã thử HUD đi bộ, chế độ tiết kiệm pin và phòng hai người qua Realtime mô phỏng.
+- Chưa phát hành công khai, chưa push hoặc thay đổi Supabase thật. 10.0 không thêm migration. Trước khi mở cần xác nhận 029, sao lưu và phục hồi trên môi trường riêng, thử Android và iPhone thật, hai tài khoản online, Turnstile và theo dõi sau triển khai.
+
+## 16/12/2026 · Phase 9.9.9 · Hiệu năng thế giới 3D
+
+- Đã tối ưu tra cứu mặt đường, lấy mẫu vỉa hè và tìm điểm gần nhất trên tuyến. Dùng mảng định kiểu khi tạo lưới mặt đường. Giới hạn phần đường, vạch sơn, vỉa hè, người đi bộ và đèn giao thông được vẽ quanh người chơi. Cửa sổ hiển thị đi theo người khi xuống xe. Giảm chi tiết và dung lượng bộ đệm cư dân ở mức Thấp. Giữ dữ liệu vật lý, GPS và mô phỏng giao thông.
+- Đo thời gian tạo bản đồ bằng Node với CPU profiler và GC trước mỗi lượt. Trung vị 4 lượt cho mỗi mã, spring chỉ Đô thị giảm từ 955 xuống 578 ms. vdo3 gồm Đô thị, Khu công nghiệp, Nông thôn và Ven biển giảm từ 695,5 xuống 413 ms. Mã băm danh sách vật thể, công viên, lô đô thị và điểm dịch vụ trùng trước và sau cho cả hai bản đồ.
+- Chrome cục bộ với kích thước 390 × 844, DPR thiết bị mô phỏng 2, cảm ứng, đồ họa Thấp. Cùng góc nhìn đi bộ tại chợ vdo3, 5 giây mỗi lần đo. Số đối tượng trong cảnh giảm từ 13.914 xuống 9.306. Số tam giác khung hình mẫu giảm từ 392.372 xuống 96.746. Heap JavaScript sau thu gom giảm từ 138 xuống 106 MiB, về 105 MiB sau khi chuyển qua quán, hai công viên rồi quay lại chợ. FPS trước và sau đều khoảng 60. Đây là phép đo cục bộ, chưa đo tổng RAM hay bộ nhớ GPU trên điện thoại.
+- Build thành công, git diff --check sạch và 300/300 kiểm thử Node đạt. Đã thử chuyển vị trí ô tô ở 8 mốc trên tuyến trong Chrome ngang 844 × 390, gồm quay lại điểm ban đầu. Còn đo khi lái lâu trên thiết bị Android và iOS thật. Chưa triển khai Vercel. Phase này không thêm SQL, vẫn cần 029 cho giao dịch của 9.9.8.
+
+## 16/12/2026 · Phase 9.9.7 và 9.9.8 · Cảnh quan và tương tác
+
+- 9.9.7 đã thêm hồ sen có lối đi qua cầu, khung thành sân bóng đá mini, sân cầu lông, vòng quay sân chơi, thùng rác, lối sau nhà, hàng rào, hoa ban công, điều hòa và biển quảng cáo. Cây ven đường đung đưa, ánh sáng đổi lúc chạng vạng, mặt đường khô dần cả khi đi bộ và khi dùng đồ họa thấp.
+- 9.9.8 trong thế giới chơi đơn, đến gần và bấm F khi đi bộ hoặc chạm nút hiện theo vị trí. Có thể ngồi ghế, đứng dậy, tập thể dục, ném bóng rổ theo vạch và xem cư dân quay về phía mình. Bóng đá và cầu lông hiện là cảnh quan.
+- Sự nghiệp → Lái tự do cho phép mua cà phê, bánh mì và nước, dùng đồ trong túi tại quầy, nhận đơn ở chợ và siêu thị. Điểm lấy và trả theo tuyến nghề hiện có. Xe dừng gần trạm có thể nạp khi xuống xe. Dùng G khi dắt xe hoặc lái minibus, coach tại bến để giữ F cho phanh. Đón khách từ 05–22h, chờ 5 giây, trả tại bến khác. Chuyến tự do không cộng tiền hay XP.
+- Chạy [migration 029](supabase/migrations/202612160029_city_supplies.sql) sau 028 trước khi triển khai. Kết quả cần có version 029 và city_supplies true. Hồ sơ đăng nhập dùng giao dịch Supabase, tối đa 9 đơn vị mỗi loại. Máy chủ kiểm tra giá, số dư, số lượng và phiên bản hồ sơ. Vị trí gần quầy do game kiểm tra. Hồ sơ khách vẫn lưu cục bộ.
+- Build thành công, 295/295 kiểm thử Node đạt, git diff --check sạch. Chrome cục bộ dùng hồ sơ thử nghiệm đã mua hàng, mở giao diện 390 × 844, ném bóng, ngồi, đứng lên và đổ xăng. PGlite chạy 009–026 và 029 hai lần trên cơ sở dữ liệu tạm với auth giả lập. Đã thử mua, dùng, gửi lặp, sai phiên bản, thiếu tiền, túi đầy, vật phẩm lạ và tính phí nạp.
+- Chưa chạy trên Supabase thật hoặc triển khai Vercel. Còn thử tuyến đón khách bằng xe thật trong game và đo hiệu năng trên điện thoại thật ở 9.9.9.
+
+## 16/12/2026 · Phase 9.9.5 và 9.9.6 · Cư dân và hoạt ảnh
+
+- 9.9.5 đã thêm người chạy bộ, tập thể dục, nghỉ trên ghế, dẫn bóng rổ, uống cà phê, bán hàng, xem hàng và đi dạo. Giờ trong game và thời tiết quyết định hoạt động. Người di chuyển dừng khi bị chắn và có phản ứng va chạm với xe.
+- Chỉ áp dụng cho Khám phá chơi đơn khi bật giao thông. Hai nhóm hình học dùng chung cho tối đa 8, 16, 24 hoặc 32 cư dân theo chất lượng. Quầy hàng chưa hỗ trợ giao dịch.
+- 9.9.6 đã bổ sung chi tiết tóc, mắt, chớp mắt, tay áo và đồng hồ. Chỉnh chuyển động thân, khuỷu tay và chân khi đi, chạy, vẫy tay, bê đồ và đứng nghỉ.
+- Build thành công, 290/290 kiểm thử Node đạt, gồm 4 bài mới cho cư dân. Đã xem cảnh thử riêng của công viên, quán và chợ trong Chrome. Còn đo FPS trên điện thoại thật và kiểm tra trực tiếp khi lái qua các khu phố. Chưa triển khai Vercel. Không đổi SQL.
+
+## 16/12/2026 · Phase 9.9.3 và 9.9.4 · Địa điểm đô thị
+
+- 9.9.3 thêm chung cư An Bình, trường Tiểu học Ban Mai, bệnh viện Hòa An và siêu thị Mầm Xanh. Mỗi loại có biển tên, hình khối, mái và màu nhận diện riêng. Cửa sổ một số tầng sáng về đêm.
+- 9.9.4 thêm cà phê Vòm Lá có bàn dù, chợ Hoa Nắng có quầy trái cây và phố đi bộ Ánh Trăng có đèn lồng, bồn hoa và xe hàng rong. Mô hình ngoại cảnh để lái xe tới và đi bộ tham quan. Chưa có mua bán, nội thất hay hoạt động NPC mới.
+- Bản đồ M có nhóm Địa điểm đô thị gần nhất. Chọn từng loại để dẫn đường tới phố cạnh lối vào. Kiểm tra đường, địa hình, vật cản, công viên, vị trí dịch vụ và lối bộ hành trước khi đặt. Dùng chung hình học theo mẫu và chia việc tìm đất theo đường khi tải vùng mới.
+- Đã kiểm tra cảnh dựng bảy mẫu bằng Chrome. Hai bản đồ chỉ chọn Đô thị có đủ bảy loại, mã spring sinh 32 địa điểm và long-bien sinh 30 trong cửa sổ ban đầu. Build thành công, 286/286 kiểm thử Node đạt. Chưa đo FPS trên điện thoại thật hay triển khai Vercel. Không đổi SQL.
+
+## 16/12/2026 · Phase 9.9.2 · Công viên đô thị và nhân vật
+
+- Bố trí công viên 26 × 20 m trong các khoảng trống ven trục đường đô thị. Kiểm tra mặt đất, đường nhánh, rào, công trình và điểm dịch vụ trước khi đặt. Mỗi mẫu dùng chung hình học tĩnh, hiển thị theo vùng gần người chơi. Đèn đổi độ sáng buổi tối.
+- Có sân bóng rổ hoặc sân chơi với cầu trượt và xích đu, đài phun nước, đường đi bộ, hoa, cây và ghế. Có va chạm với đồ vật. Chưa có tương tác chơi bóng, trượt hay ngồi xích đu.
+- Bản đồ M có nhóm Công viên và sân chơi, liệt kê tối đa sáu điểm gần nhất. GPS dẫn đến đường gần công viên để xuống xe. Cải thiện mặt, tóc, áo, ba lô và giày của nhân vật tùy chỉnh.
+- Kiểm tra Chrome với hai mô hình riêng, build thành công, 283/283 kiểm thử Node đạt. Bản đồ Đô thị mã spring sinh 15 công viên, long-bien sinh 12. Kiểm thử vị trí, đường đi, vật cản và vùng sa mạc. Còn đo hiệu năng điện thoại thật và lái thử trên bản triển khai. Không đổi SQL.
 
 ## 15/12/2026 · 9.9.1 · Sửa sảnh và thử góp ý trên localhost
 

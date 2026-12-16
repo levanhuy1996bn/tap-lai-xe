@@ -64,7 +64,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.lineWidth=1.5;
       ctx.strokeRect(px-7,py-7,14,14);
     }
-    for (const p of route.places ?? []) {
+    for (const p of [...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])]) {
       const px=(p.stop.x-x)*MAP_SCALE, py=(p.stop.z-z)*MAP_SCALE;
       if (Math.abs(px)>MAP_WIDTH/2+10 || Math.abs(py)>MAP_HEIGHT/2+10) continue;
       ctx.fillStyle=p.color;
@@ -190,6 +190,11 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
     pan(start.offset.x - (event.clientX - start.x) / start.scale,
       start.offset.z - (event.clientY - start.y) / start.scale);
   }
+  const nearestSites=new Map();
+  for(const lot of route.cityLots??[]){
+    const distance=Math.round(Math.hypot(lot.stop.x-car.x,lot.stop.z-car.z));
+    if(distance<(nearestSites.get(lot.type)?.distance??Infinity))nearestSites.set(lot.type,{lot,distance});
+  }
   const eventPlaces=events.map(e=>({
     id:'event/'+e.kind,label:e.name+' · '+e.region,
     stop:e.hazard?{x:e.stop.x-30*Math.cos(e.stop.angle),z:e.stop.z-30*Math.sin(e.stop.angle)}:e.stop
@@ -198,7 +203,7 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
     if (drag.current?.id !== event.pointerId) return;
     if (!drag.current.moved && event.type === 'pointerup') {
       const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse());
-      const place = route.places?.find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
+      const place = [...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
       const index=events.findIndex(e=>Math.hypot(e.x-point.x,e.z-point.y)<16*markerScale);
       selectPoint(eventPlaces[index]?.stop ?? place?.stop ?? {x:point.x,z:point.y});
     }
@@ -216,7 +221,7 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
       <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
         <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = [...eventPlaces,...route.places].find(p=>p.id===event.target.value);
+        const place = [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value);
         if (!place) return;
         selectPoint(place.stop);
         setOverview(false);
@@ -225,6 +230,14 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
       }}>
         <option disabled value="">Chọn địa điểm</option>
         {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
+        {nearestSites.size>0&&<optgroup label="Địa điểm đô thị gần nhất">
+          {[...nearestSites.values()].sort((a,b)=>a.distance-b.distance).map(({lot,distance})=>
+            <option key={lot.id} value={lot.id}>{lot.label} · {distance} m</option>)}
+        </optgroup>}
+        {!!route.parks?.length&&<optgroup label="Công viên và sân chơi">
+          {[...route.parks].sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
+            .slice(0,6).map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
+        </optgroup>}
         {route.places?.some(p=>p.regional)&&<optgroup label="Điểm đến vùng miền">
           {route.places.filter(p=>p.regional).sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
             .map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
@@ -285,7 +298,7 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
           <polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           {gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
         </g>
-        {[...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
+        {[...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
           <title>{p.label}</title>
           {p.home && <text y="-19" textAnchor="middle" fontSize="14" fontWeight="700" fill="#ffdc82" stroke="#162f26" strokeWidth="4" paintOrder="stroke">{p.label}</text>}
           <circle r={p.home?14:11} fill={p.color} stroke="#fff" strokeWidth="1.4" />

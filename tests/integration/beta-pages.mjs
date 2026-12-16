@@ -6,6 +6,7 @@ const base=new URL(process.env.VDO_URL||'http://127.0.0.1:4173');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
 const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
 const problems=[];
+const {build}=await (await fetch(new URL('/version.json',base))).json();
 const pages=['sanh','huong-dan','truong-lai','ly-thuyet','lai-tu-do','kham-pha','kham-pha/ky-nang',
   'nghe-nghiep','gara','xem-xe','doan-xe','cong-dong'];
 try{
@@ -17,6 +18,14 @@ try{
       await page.goto(base.href+'#'+name);
       await page.waitForFunction(()=>!document.querySelector('.loading-state')&&document.querySelector('#root')?.innerText.length>25,null,{timeout:15000});
       await page.waitForTimeout(450);
+      if(name==='sanh'){
+        await page.locator('.beta-open:visible').first().click({timeout:6000});
+        const form=page.locator('.beta-form[open]');
+        assert.equal(await form.locator('header strong').innerText(),'Góp ý · '+build);
+        await form.getByRole('button',{name:'Báo lỗi'}).click();
+        await form.getByRole('button',{name:'Đóng phản hồi'}).click();
+      }
+      assert.equal(await page.getByText('Không mở được màn hình này',{exact:true}).count(),0,name);
       const result=await page.evaluate(()=>[document.title,document.documentElement.scrollWidth,innerWidth,document.querySelector('#root').innerText.slice(-65)]);
       console.log(width,name,...result.slice(0,3));
       if(result[1]>result[2]+1||/Đang tải…|Đang mở hồ sơ…/.test(result[3]))problems.push([name,result]);

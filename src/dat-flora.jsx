@@ -74,11 +74,11 @@ const cell = car => [Math.floor(car.x / PATCH), Math.floor(car.z / PATCH)];
 export function DatFlora({ route, session }) {
   const shapes = useMemo(assets, []);
   useEffect(() => () => Object.values(shapes).forEach(part => part.dispose?.()), [shapes]);
-  const [[cx, cz], setCell] = useState(() => cell(session.current));
+  const [[cx, cz], setCell] = useState(() => cell(session.current.onFoot??session.current));
   useFrame(() => {
     const car = session.current;
     shapes.wind.value = car.datClock;
-    const [x, z] = cell(car);
+    const [x, z] = cell(car.onFoot??car);
     if (cx !== x || cz !== z) setCell([x, z]);
   });
   const cache = useMemo(() => new Map(), [route]);

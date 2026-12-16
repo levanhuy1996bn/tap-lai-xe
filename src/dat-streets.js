@@ -20,39 +20,56 @@ export function datPavementIndex(route, mainWidth, padding = 2) {
       const segment = { road, a, b, dx, dz, squared };
       for (let x = cell(Math.min(a.x, b.x) - width); x <= cell(Math.max(a.x, b.x) + width); x++) {
         for (let z = cell(Math.min(a.z, b.z) - width); z <= cell(Math.max(a.z, b.z) + width); z++) {
-          const key = `${x},${z}`;
-          if (!bins.has(key)) bins.set(key, []);
-          bins.get(key).push(segment);
+          let column = bins.get(x);
+          if (!column) bins.set(x, column = new Map());
+          let list = column.get(z);
+          if (!list) column.set(z, list = []);
+          list.push(segment);
         }
       }
     }
   }
+  // Adjacent sidewalk samples usually share a cell. Cache only the immutable
+  // segment list, never a query result (width, surface and margin vary).
+  let lastX, lastZ, segments;
   return (point, { ignore, margin = 0, surface, flatEnds = false } = {}) => {
-    const segments = bins.get(`${cell(point.x)},${cell(point.z)}`) ?? [];
-    return segments.some(({ road, a, b, dx, dz, squared }) => {
-      if (road === ignore || (surface && surface !== (road.kind === 'trail' ? 'trail' : 'paved'))) return false;
-      const projection = ((point.x - a.x) * dx + (point.z - a.z) * dz) / squared;
+    const x = cell(point.x), z = cell(point.z);
+    if (x !== lastX || z !== lastZ) {
+      lastX = x;
+      lastZ = z;
+      segments = bins.get(x)?.get(z);
+    }
+    if (!segments) return false;
+    for (let i = 0; i < segments.length; i++) {
+      const { road, a, b, dx, dz, squared } = segments[i];
+      if (road === ignore || (surface && surface !== (road.kind === 'trail' ? 'trail' : 'paved'))) continue;
+      const px = point.x - a.x, pz = point.z - a.z;
+      const projection = (px * dx + pz * dz) / squared;
       // Painted edges meet at the actual seam, without the rounded collision cap.
       if (flatEnds && ((projection <= 1e-8 && a === road.points[0])
-        || (projection >= 1 - 1e-8 && b === road.points.at(-1)))) return false;
+        || (projection >= 1 - 1e-8 && b === road.points.at(-1)))) continue;
       const t = Math.max(0, Math.min(1, projection));
-      const distance = Math.hypot(point.x - a.x - t * dx, point.z - a.z - t * dz);
-      if (road === route.main && distance > 14) return false;
-      const width = road === route.main ? mainWidth(route, a.at + t * (b.at - a.at)) : road.width;
-      return distance < width + margin;
-    });
+      const rx = px - t * dx, rz = pz - t * dz;
+      const d2 = rx * rx + rz * rz;
+      if (road === route.main && d2 > 196) continue;
+      const width = (road === route.main ? mainWidth(route, a.at + t * (b.at - a.at)) : road.width) + margin;
+      if (width > 0 && d2 < width * width) return true;
+    }
+    return false;
   };
 }
 
 export function datSidewalkClear(pavement, point, length, width) {
   const cos = Math.cos(point.angle), sin = Math.sin(point.angle);
   const rows = Math.ceil(length / .28), columns = Math.ceil(width / .25);
+  const sample = {x:0,z:0}, options = {margin:.065};
   for (let i = 0; i <= rows; i++) {
     const along = length * (i / rows - .5);
     for (let j = 0; j <= columns; j++) {
       const lateral = width * (j / columns - .5);
-      if (pavement({ x: point.x + cos * along - sin * lateral, z: point.z + sin * along + cos * lateral },
-        { margin: .065 })) return false;
+      sample.x = point.x + cos * along - sin * lateral;
+      sample.z = point.z + sin * along + cos * lateral;
+      if (pavement(sample, options)) return false;
     }
   }
   return true;

@@ -1,0 +1,143 @@
+import {ballAt} from './game/city-actions.js';
+import React,{useMemo,useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {crowdLimit} from './game/neighbors.js';
+
+const shirts=['#da6548','#2a9394','#fec453','#3b67ad','#a161ad','#da566e','#f8ecd1'];
+const pants=['#263248','#51423b','#334e58','#695d51'];
+const skins=['#d89361','#a66343','#edb57d','#d9a271'];
+const hair=['#302620','#191d24','#48322a'];
+const white='#fff4da',black='#232837';
+const up=new T.Vector3(0,1,0);
+const max=crowdLimit.ultra;
+
+// Transform local joints using one root matrix per person. Two batches for the whole neighborhood.
+function painter(){
+  const root=new T.Object3D(),part=new T.Object3D(),color=new T.Color();
+  const vector=new T.Vector3(),matrix=new T.Matrix4();
+  let boxes,round,bi,ri;
+  function put(balls,tint,w,h,d){
+    part.scale.set(w,h,d);
+    part.updateMatrix();
+    matrix.multiplyMatrices(root.matrix,part.matrix);
+    const mesh=balls?round:boxes,id=balls?ri++:bi++;
+    mesh.setMatrixAt(id,matrix);
+    mesh.setColorAt(id,color.set(tint));
+  }
+  function shape(balls,tint,x,y,z,w,h,d,tilt=0){
+    part.position.set(x,y,z);
+    part.rotation.set(tilt,0,0);
+    put(balls,tint,w,h,d);
+  }
+  function limb(tint,x,y,z,u,v,w,size){
+    part.position.set((x+u)/2,(y+v)/2,(z+w)/2);
+    vector.set(u-x,v-y,w-z);
+    const length=vector.length();
+    part.quaternion.setFromUnitVectors(up,vector.normalize());
+    put(true,tint,size,length+.07,size);
+  }
+  function actor(n,t){
+    const role=n.job.role,s=n.style;
+    const hit=n.reaction,lean=hit?.lean??0;
+    const sitting=role==='rest'||role==='coffee',run=role==='jog';
+    const seller=role==='seller'||role==='vendor';
+    const shirt=shirts[s%shirts.length],trouser=pants[s%4],skin=skins[(s>>2)%4];
+    const phase=t+s%17,step=n.distance*(run?4:5.3),pace=n.moving?Math.sin(step):0;
+    const bounce=(phase*1.65)%1;
+    const ball=.13+.83*4*bounce*(1-bounce);
+    const hip=(sitting ? .66:.85)+(run ? .054:.024)*Math.abs(pace);
+    const shoulder=hip+.46+.008*Math.sin(phase*2);
+    root.position.set(n.pose.x,n.ground,n.pose.z);
+    const facing=n.gaze?.until>t?n.gaze.angle:n.pose.angle;
+    root.rotation.set(lean,-Math.PI/2-facing,0,'YXZ');
+    root.updateMatrix();
+    shape(false,trouser,0,hip,0,.32,.19,.23);
+    shape(false,shirt,0,hip+.28,-.01,.37,.49,.25);
+    shape(true,skin,0,shoulder+.09,0,.14,.18,.14);
+    shape(true,skin,0,shoulder+.24,-.022,.238,.283,.246);
+    shape(true,hair[s%3],0,shoulder+.324,.006,.247,.183,.228);
+    if(seller){
+      shape(true,white,0,shoulder+.37,0,.29,.14,.31);
+      shape(false,white,0,hip+.18,-.147,.26,.41,.03);
+    }else if(run||s%5===0){
+      shape(true,shirt,0,shoulder+.338,0,.271,.169,.27);
+      shape(false,shirt,0,shoulder+.309,-.143,.233,.024,.16);
+    }
+    for(const side of [-1,1]){
+      shape(true,black,side*.046,shoulder+.245,-.137,.03,.022,.022);
+      const x=side*.097;
+      const stride=side*pace*(run ? .36:.24);
+      const lift=n.moving?Math.max(0,-side*Math.cos(step))*(run ? .25:.14):0;
+      const kneeZ=sitting?-.383:stride*.45-.067-lift*.25;
+      const kneeY=sitting ? .55:hip*.52+lift*.4;
+      const z=sitting?-.41:stride;
+      limb(trouser,x,hip,0,x,kneeY,kneeZ,.158);
+      limb(trouser,x,kneeY,kneeZ,x,.106+lift,z,.132);
+      shape(false,black,x,.07+lift,z-.045,.139,.104,.245);
+      shape(false,white,x,.029+lift,z-.045,.141,.031,.25);
+      let handZ=-stride-.09,handY=shoulder-.49,handX=side*.26;
+      if(sitting){handZ=-.35;handY=hip+.095;handX=x*1.35}
+      if(run){handY+=.198;handZ-=.15}
+      if((seller||role==='shopper')&&side===1){
+        const gesture=.5+.5*Math.sin(phase*2);
+        handY=shoulder-.48+.31*gesture;
+        handZ=-.13-.26*gesture;
+      }
+      if(role==='coffee'&&side>0){
+        const sip=Math.max(0,Math.sin(phase*1.1));
+        handY=hip+.29+.312*sip;handZ=-.448+.25*sip;
+        shape(false,white,handX,handY+.061,handZ,.104,.143,.104);
+      }
+      if(role==='exercise'){
+        const a=1.38+1.23*Math.sin(phase*1.9);
+        handX=side*(.21+.54*Math.sin(a));handY=shoulder-.54*Math.cos(a);
+      }
+      if(role==='basketball'&&side>0&&!(n.passUntil>t)){
+        handX=.33;handY=.86+.223*Math.sin(2*Math.PI*(bounce-.25));handZ=-.336;
+        shape(true,'#e56620',handX,ball,handZ,.245,.245,.245);
+        shape(true,black,handX,ball,handZ,.249,.021,.249);
+      }
+      const elbowX=(side*.21+handX)/2,elbowY=(shoulder+handY)/2-(role==='exercise'?0:.065);
+      const elbowZ=handZ*.38+(run ? .135:.035);
+      limb(shirt,side*.19,shoulder,0,elbowX,elbowY,elbowZ,.129);
+      limb(skin,elbowX,elbowY,elbowZ,handX,handY,handZ,.092);
+      shape(true,skin,handX,handY,handZ,.094,.117,.097);
+    }
+  }
+  return (a,b,people,time,limit)=>{
+    boxes=a;round=b;bi=ri=0;
+    for(let i=0;i<people.length&&i<limit;i++)actor(people[i],time);
+    boxes.count=bi;round.count=ri;
+    for(const mesh of [boxes,round])if(mesh.count){
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.instanceColor.needsUpdate=true;
+    }
+  };
+}
+
+export default function Neighbors({session,low}){
+  const boxes=useRef(),round=useRef(),ball=useRef();
+  const draw=useMemo(painter,[]);
+  const capacity=low?crowdLimit.low:max;
+  const rounded=useMemo(()=>new RoundedBoxGeometry(1,1,1,1,.16),[]);
+  React.useEffect(()=>()=>rounded.dispose(),[rounded]);
+  useFrame(()=>{
+    const car=session.current;
+    const point=car.shot&&ballAt(car.shot,car.datClock);
+    ball.current.visible=!!point;
+    if(point)ball.current.position.set(point.x,car.shot.ground+point.y,point.z);
+    if(boxes.current&&round.current)draw(boxes.current,round.current,car.neighbors??[],car.datClock,capacity);
+  });
+  return <>
+    <mesh ref={ball} visible={false}><sphereGeometry args={[.123,12,8]}/><meshStandardMaterial color="#e56620"/></mesh>
+    <instancedMesh ref={boxes} args={[null,null,capacity*10]} frustumCulled={false}>
+      <primitive object={rounded} attach="geometry"/>
+      <meshStandardMaterial/>
+    </instancedMesh>
+    <instancedMesh ref={round} args={[null,null,capacity*22]} frustumCulled={false}>
+      <sphereGeometry args={[.5,low?6:8,low?5:6]}/><meshStandardMaterial/>
+    </instancedMesh>
+  </>;
+}

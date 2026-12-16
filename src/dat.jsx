@@ -1,3 +1,5 @@
+import {cityAction,startActivity,boardPassengers} from './game/city-actions.js';
+import CityMenu from './city-menu.jsx';
 import {drivingMs} from './game/poll.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
@@ -80,7 +82,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     window.addEventListener('vdo-cloud',update);
     return ()=>window.removeEventListener('vdo-cloud',update);
   },[car]);
-  const visit=useRef(null);
+  const visit=useRef(null),cityButton=useRef(null);
   const [inside,setInside]=useState(null);
   useLayoutEffect(()=>{if(car.onFoot)car.onFoot.look=look;if(car.onFoot?.bike)car.onFoot.bike.appearance=look},[car,car.onFoot,car.onFoot?.bike,look]);
   const bike=car.onFoot?.bike;
@@ -234,7 +236,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const toggleBelt = useCallback(() => setBelt(current => !current), []);
   const focusDriving = useCallback(() => drivingViewport.current?.focus({ preventScroll: true }), []);
 
-  const canWalk = !run.tutorial && (!net||(!net.riding&&!net.team.members.some(m=>m.riding===net.room.sessionId))) && !frozen && !mission?.exchange && !run.completed && (route.exploration || career);
+  const canWalk = !(car.boardUntil>car.datClock) && !run.tutorial && (!net||(!net.riding&&!net.team.members.some(m=>m.riding===net.room.sessionId))) && !frozen && !mission?.exchange && !run.completed && (route.exploration || career);
   const changeSeat = useCallback(() => {
     if (!canWalk) return;
     if(!car.onFoot&&mission?.recipient){
@@ -292,6 +294,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       if (event.target.closest?.('select, input, textarea')
         && (event.target.type !== 'range' || event.code.startsWith('Arrow'))) return;
       if(net?.riding&&event.code!=='KeyM')return;
+      if(cityButton.current&&event.code===(car.onFoot&&!car.onFoot.bike?'KeyF':'KeyG')){
+        event.preventDefault();
+        if(!event.repeat)cityButton.current.click();
+        return;
+      }
       if ((event.code==='Enter'||event.code==='NumpadEnter') && canWalk) {
         if(event.target.closest?.('button,a,[contenteditable],summary')&&!event.target.closest('.seat-button'))return;
         event.preventDefault();
@@ -415,8 +422,13 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     }
     run.car.trafficQuality = traffic ? settings.quality : 'off';
     run.car.drivingWeather = weather;
-    const controls = { ...input, weather };
+    const boarding=run.car.boardUntil>run.car.datClock;
+    const controls = boarding?{...input,throttle:false,brake:true,weather}:{ ...input, weather };
     advanceDat(run, controls, dt);
+    if(car.shot&&car.datClock>=car.shot.start+1&&!car.shot.reported){
+      car.shot.reported=true;
+      car.notice=car.shot.scored?'Vào rổ!':'Trượt rồi · Thử lại nhé';
+    }
     if (run.car.onFoot) return;
     if (coach.current) advanceDatCoach(coach.current, run.car, controls, dt, run.surface, Boolean(run.blockedBy));
     pendingGear.current = continueDriveShift(run.car, pendingGear.current, input);
@@ -457,6 +469,28 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const repairCost = place?.kind==='garage' && mission?.repairCost ? mission.repairCost(car) : null;
   const service = place?.kind === 'energy' ? electric ? 'Sạc đầy' : 'Đổ đầy' : place?.kind === 'garage' ? 'Sửa xe' : null;
   const needsService = place?.kind==='energy' ? car.energy<99 : car.damage>0;
+  const action=route.exploration&&!net&&!run.tutorial&&!frozen&&!mission?.exchange&&
+    (walking||!career||mission.free)&&cityAction(route,car);
+  function interact(){
+    const current=cityAction(route,car);
+    if(!current||current.kind!==action.kind||current.site!==action.site)return;
+    clear();
+    if(current.kind==='bus')boardPassengers(car,current.site);
+    else{
+      startActivity(car,current);
+      if(!['rest','stop','exercise'].includes(current.kind)){
+        setInside({...current,cityAction:true,label:current.site.label});
+        visit.current.showModal();
+        return;
+      }
+    }
+    render(v=>v+1);
+    focusDriving();
+  }
+  const trigger=action&&<button className="city-action" ref={cityButton} onClick={interact}>
+    {walking&&!bike?'F':'G'} · {action.label}</button>;
+  const showPlace=(!career||mission?.free&&!service)&&place&&!frozen&&
+    !(walking&&place.kind==='energy')&&!(place.kind==='station'&&(trigger||car.boardUntil>car.datClock));
   const stopDistance=mission?.target&&Math.hypot(position.x-target.x,position.z-target.z);
   const recipientSide=!walking&&mission?.recipient&&stopDistance<=25
     ? handoffGuide(car,mission.recipient).side : null;
@@ -535,7 +569,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </aside>}
         {!walking && <DriveHud car={car} autoGear={car.engineOn?car.driveGear:0} signal={signal} hazards={hazards} onSignal={toggleSignal} onHazards={toggleHazards} />}
         {!run.completed && <DatMiniMap events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />}
-        {walking ? <FootControls focusDriving={focusDriving} car={car} shop={shop} openRoom={site=>{
+        {walking ? <FootControls trigger={trigger} focusDriving={focusDriving} car={car} shop={shop} openRoom={site=>{
             clear();setInside(site??'wardrobe');visit.current.showModal();
           }} update={updateControl} canBorrow={!net && canWalk && (!mission || mission.free) && !coach.current}
           borrow={model=>{
@@ -547,6 +581,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           try { localStorage.setItem(personal('vdo:outfit'),String(index)); } catch { /* available for this trip */ }
           focusDriving();
         }}/> : <>
+        {(trigger||car.boardUntil>car.datClock)&&<div className="world-service">
+          {car.boardUntil>car.datClock?<span>Đợi khách · {Math.ceil(car.boardUntil-car.datClock)} s</span>:trigger}
+        </div>}
         <div className="world-status">
           <b className={Math.abs(car.speed)*3.6>(car.roadLimit??50)+.5?'over-limit':''} title="Giới hạn tốc độ trên đường">{car.roadLimit ?? 50}</b>
           {car.absActive&&<span className="abs-active" title="Chống bó cứng phanh">ABS</span>}
@@ -575,6 +612,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           {mission.error && <span role="alert">{mission.error}</span>}
         </div>}
         {!walking && career && service && needsService && !disabled && !frozen && !mission.exchange && !mission.complete && <div className="world-service">
+          {place.kind==='energy'&&Math.abs(car.speed)<=.1&&<span>Xuống xe và đến gần trụ để nạp tại đây</span>}
           {repairCost!=null ? <button disabled={Math.abs(car.speed)>.1 || !repairCost || repairCost>mission.balance}
             onClick={()=>{mission.repair(); focusDriving();}}>
             {Math.abs(car.speed)>.1?'Dừng xe để sửa':!repairCost?'Xe đã đủ độ bền':
@@ -583,7 +621,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             {Math.abs(car.speed)>.1?'Dừng xe để bảo dưỡng':'Về gara · '+service}
           </button>}
         </div>}
-        {(!career && place || mission?.free && place && !service && !frozen || disabled && !frozen) && <div className="world-service">
+        {(showPlace||disabled&&!frozen) && <div className="world-service">
           {disabled ? car.energy <= 0 ? 'Hết năng lượng' : 'Xe hỏng' : place.label}
           {house?.home==='tile' && mission.homes.includes('room') && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome('room')}>Vào phòng</button>}
           {house && mission.homes.includes(house.home) && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome(house.home)}>
@@ -671,7 +709,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     {phonePage && mission?.phone && <CareerPhone dialog={phoneDialog} initial={phonePage} mission={mission} run={run}
       close={closePhone} openMap={openMap} navigate={setWaypoint} capture={capture} area={region}/>}
     <dialog ref={visit} aria-label={inside?.label??"Tủ đồ"} className="visit-room" onClose={()=>{setInside(null);focusDriving()}}>
-      {inside&&<Visit site={inside} look={look} outfit={outfit} close={()=>visit.current.close()}
+      {inside?.cityAction?<CityMenu action={inside} car={car} mission={mission} close={()=>visit.current.close()}
+        refuel={()=>{
+          if(serviceVehicle(car,inside.site))saveWorld(run,mode);
+          visit.current.close();
+        }}/>:inside&&<Visit site={inside} look={look} outfit={outfit} close={()=>visit.current.close()}
         apply={(next,shirt)=>{
           setLook(next);setOutfit(shirt);
           if(car.onFoot){
@@ -684,7 +726,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     <DatMapDialog net={net} events={events} parked={walking && !car.careerCycle ? car : null} career={career} stamps={(!career || mission?.free) && !net ? stamps : null} dialog={mapDialog} open={mapOpen} onClose={() => { setMapOpen(false); focusDriving(); }}
       gps={gps} waypoint={waypoint} rescue={rescue}
       selectPoint={point => {
-        const dest=point ? snapDestination(graph,point)??point : null;
+        const dest=point ? snapDestination(graph,point.street??point)??point.approach??point : null;
         if(dest && convoy?.host && !net.team.trip)convoy.send('goal',{x:dest.x,z:dest.z});
         else setWaypoint(dest);
       }}

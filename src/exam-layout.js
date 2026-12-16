@@ -455,17 +455,23 @@ export function intersectionStopDistance(stage, { x, z }) {
 }
 
 export function locationOnPath(stage, position, near = null) {
-  let result = { distance: Infinity, at: 0 };
+  let nearest = Infinity, at = 0, bestX = Infinity, bestZ = 0;
   for (let i = 1; i < stage.points.length; i++) {
-    const [a, b] = [stage.points[i - 1], stage.points[i]];
+    const a = stage.points[i - 1], b = stage.points[i];
     if (near !== null && (b.at < near - 8 || a.at > near + 12)) continue;
     const x = b.x - a.x;
     const z = b.z - a.z;
     const t = Math.max(0, Math.min(1, ((position.x - a.x) * x + (position.z - a.z) * z) / (x*x + z*z)));
-    const distance = pointDistance(lerp(a, b, t), position);
-    if (distance < result.distance) result = { distance, at: a.at + (b.at - a.at) * t };
+    const dx = a.x + x * t - position.x, dz = a.z + z * t - position.z;
+    const squared = dx * dx + dz * dz;
+    if (squared < nearest) {
+      nearest = squared;
+      bestX = dx;
+      bestZ = dz;
+      at = a.at + (b.at - a.at) * t;
+    }
   }
-  return result;
+  return {distance:Math.hypot(bestX, bestZ), at};
 }
 
 const truckRoute = EXAM_ROUTE.map((stage, index) => {

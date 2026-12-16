@@ -1,3 +1,4 @@
+import {breeze} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -5,6 +6,7 @@ import * as THREE from 'three';
 import { DAT_WEATHER, datHour, quietDatTraffic } from './dat-clock.js';
 import { datRandom } from './dat-geometry.js';
 
+const dusk=new THREE.Color('#ffb387');
 const LIGHT = [
   [0, '#16204a', '#29375a', '#b2c5fa', .66, .15],
   [5, '#152339', '#1b2a37', '#a0b4ec', .70, .2],
@@ -186,6 +188,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     if (!fog.current || !sun.current || !beam.current) return;
     const car = session.current;
     const actor=car.onFoot??car;
+    breeze.value=reduced?0:car.datClock*1.46;
     const hour = datHour(car);
     const next = LIGHT.findIndex(light => hour < light.hour);
     const a = LIGHT[next - 1];
@@ -224,7 +227,9 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       .addScaledVector(up,Math.round(py/texel)*texel-py);
     sunFocus.updateMatrixWorld();
     sun.current.position.copy(sunFocus.position).add(lightAxis);
-    ambient.current.color.set(night?'#b8ccff':'#e3f1ff');
+    const twilight=1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(angle)),0,.4);
+    ambient.current.color.set(night?'#aebffc':'#e3f1ff').lerp(dusk,twilight*.49*(1-mist));
+    ambient.current.groundColor.set(night?'#76698f':'#947d79');
 
     const ground = route.heightAt(car.x, car.z);
     const x = -Math.sin(car.yaw), z = -Math.cos(car.yaw);

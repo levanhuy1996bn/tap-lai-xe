@@ -22,6 +22,43 @@ await hud.waitFor();
 await p.waitForTimeout(1600);
 console.log(await hud.innerText());
 
+// Exercise the real touch handlers with one finger still pressing the brake.
+async function checkBrakes(){
+  const touch=await p.context().newCDPSession(p);
+  const pedal=p.locator('.compact-drive [data-pedal="brake"]');
+  const parking=p.locator('.compact-parking');
+  const send=(type,touchPoints)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints});
+  for(const [width,height] of [[320,640],[640,320],[390,844],[844,390]]){
+   await p.setViewportSize({width,height});
+   await p.waitForTimeout(350);
+   if(process.env.VDO_SCREENSHOTS&&height>=390&&width>=390)
+     await p.screenshot({path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
+   const [foot,hand]=await Promise.all([pedal.boundingBox(),parking.boundingBox()]);
+   assert(hand.width>=44&&hand.height>=44&&hand.x>=0&&hand.y>=0&&hand.y+hand.height<=height);
+   assert(hand.x+hand.width<foot.x-65,JSON.stringify({width,foot,hand}));
+   const centre=({x,y,width:w,height:h},id)=>({x:x+w/2,y:y+h/2,id});
+   const left=centre(hand,2),right=centre(foot,1);
+   for(const other of await p.locator('.compact-drive button:visible:not(.compact-parking),.compact-drive .touch-wheel:visible').all()){
+     const box=await other.boundingBox();
+     if(box)assert(hand.x>=box.x+box.width||hand.x+hand.width<=box.x||hand.y>=box.y+box.height||hand.y+hand.height<=box.y,await other.getAttribute('class'));
+   }
+   const initial=await parking.getAttribute('aria-pressed');
+   await send('touchStart',[right]);
+   for(const expected of [String(initial!=='true'),initial]){
+     await send('touchStart',[right,left]);
+     await p.waitForFunction(value=>document.querySelector('.compact-parking').getAttribute('aria-pressed')===value,expected);
+     // CDP takes the contact being lifted here. Keep the brake contact down.
+     await send('touchEnd',[left]);
+     assert.equal(await pedal.getAttribute('data-pressed'),'true');
+   }
+   await send('touchEnd',[right]);
+   await p.waitForFunction(()=>document.querySelector('.compact-drive [data-pedal="brake"]').dataset.pressed==='false');
+   console.log('Brake held and parking toggled twice',width,height);
+  }
+
+  await touch.detach();
+}
+await checkBrakes();
 await p.locator('.seat-button').tap();
 await p.locator('.foot-pad').waitFor();
 for(const [width,height] of [[360,800],[800,360],[320,640],[640,320]]){
@@ -44,6 +81,11 @@ for(const [width,height] of [[360,800],[800,360],[320,640],[640,320]]){
      assert(a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top,JSON.stringify([a,b]));
    }
  }
+}
+if(process.env.SAVER!=='0'){
+ await p.goto(new URL('/#lai-tu-do/manual',base).href);
+ await p.locator('.compact-parking').waitFor();
+ await checkBrakes();
 }
 assert.deepEqual(errors,[]);
 }finally{await b.close()}

@@ -1,3 +1,6 @@
+import Neighbors from './neighbors.jsx';
+import CityLot from './city-lot.jsx';
+import Park from './park.jsx';
 import {homePad} from './game/homes.js';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
 import {Attendant,RoadsideLot} from './roadside-life.jsx';
@@ -19,7 +22,8 @@ import { datJunctionClear, datPaintPlan } from './dat-paint.js';
 import { DAT_TRUNK_LANES, datSurfacePoint } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
 import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal, signalSeconds } from './dat-streets.js';
-import { DAT_SCENERY_CHUNK, datChunk, datChunkKey } from './dat-road-lab.js';
+import { datChunkKey } from './dat-road-lab.js';
+import { sceneCell, sceneWindow, streetGroups, roadBatches, roadRange } from './game/scenery-window.js';
 import { asphaltTexture, Box, grassTexture, Sign } from './yard.jsx';
 import { Exterior } from './vehicle-model.jsx';
 import {roadFinish} from './road-finish.js';
@@ -31,27 +35,38 @@ import { DELIVERY_APRON, DELIVERY_BAY } from './dat-delivery.js';
 function surfaceGeometry(road, heightAt, left, right, lift) {
   const segments = Math.ceil(road.length / .8);
   const across = Math.max(6, Math.ceil((right(0) - left(0)) / 1.1));
-  const vertices = [], indices = [], uv = [], edges=[];
+  const count=(segments+1)*(across+1);
+  const vertices=new Float32Array(count*3),uv=new Float32Array(count*2),edges=new Float32Array(count);
+  const indices=count>=65536?new Uint32Array(segments*across*6):new Uint16Array(segments*across*6);
+  let offset=0;
   for (let row = 0; row <= segments; row++) {
     const at = road.length * row / segments;
     const low = left(at), high = right(at);
     for (let col = 0; col <= across; col++) {
       const { x, z } = datSurfacePoint(road, at, low + (high - low) * col / across);
-      vertices.push(x, heightAt(x, z) + (typeof lift === 'function' ? lift(x, z) : lift), z);
-      uv.push(x / 13, z / 13);
-      edges.push((high-low)*Math.min(col,across-col)/across);
+      const current = row * (across + 1) + col;
+      vertices[current*3]=x;
+      vertices[current*3+1]=heightAt(x,z)+(typeof lift==='function'?lift(x,z):lift);
+      vertices[current*3+2]=z;
+      uv[current*2]=x/13;
+      uv[current*2+1]=z/13;
+      edges[current]=(high-low)*Math.min(col,across-col)/across;
       if (row && col) {
-        const current = row * (across + 1) + col;
         const previous = current - across - 1;
-        indices.push(previous - 1, previous, current - 1, previous, current, current - 1);
+        indices[offset++]=previous-1;
+        indices[offset++]=previous;
+        indices[offset++]=current-1;
+        indices[offset++]=previous;
+        indices[offset++]=current;
+        indices[offset++]=current-1;
       }
     }
   }
   const mesh = new THREE.BufferGeometry();
-  mesh.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  mesh.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  mesh.setAttribute('edgeDistance',new THREE.Float32BufferAttribute(edges,1));
-  mesh.setIndex(indices);
+  mesh.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  mesh.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  mesh.setAttribute('edgeDistance',new THREE.BufferAttribute(edges,1));
+  mesh.setIndex(new THREE.BufferAttribute(indices,1));
   mesh.computeVertexNormals();
   return mesh;
 }
@@ -59,10 +74,25 @@ function surfaceGeometry(road, heightAt, left, right, lift) {
 const constant = value => () => value;
 const getHeight = (route, point, lift = 0) => route.heightAt(point.x, point.z) + lift;
 
-function Surface({ finish,road, route, left, right, lift = .014, color, texture, roughness = .97 }) {
+function RoadRange({geometry,session}){
+  const batches=useMemo(()=>roadBatches(geometry.attributes.position.array,geometry.index.array),[geometry]);
+  const last=useRef(null);
+  useFrame(()=>{
+    const {x,z}=session.current.onFoot??session.current;
+    const prev=last.current;
+    if(prev?.geometry===geometry&&Math.abs(prev.x-x)<20&&Math.abs(prev.z-z)<20)return;
+    last.current={geometry,x,z};
+    const range=roadRange(batches,x,z);
+    geometry.setDrawRange(range.start,range.count);
+  },-1);
+  return null;
+}
+
+function Surface({ session,finish,road, route, left, right, lift = .014, color, texture, roughness = .97 }) {
   const geometry = useMemo(() => surfaceGeometry(road, route.heightAt, left ?? constant(-road.width), right ?? constant(road.width), lift), [road, route, left, right, lift]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} receiveShadow>
+    {session&&<RoadRange session={session} geometry={geometry}/>}
     <meshStandardMaterial key={finish?'wet':'plain'} {...(finish?{onBeforeCompile:finish.compile}:{})} color={color} map={texture} roughness={roughness} side={THREE.DoubleSide} />
   </mesh>;
 }
@@ -90,7 +120,7 @@ function terrainWindow({x,z}) {
 }
 
 const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, session}) {
-  const [tiles,setTiles] = useState(() => terrainWindow(session.current).tiles);
+  const [tiles,setTiles] = useState(() => terrainWindow(session.current.onFoot??session.current).tiles);
   const target = useRef(null);
   useFrame(() => {
     const car = session.current.onFoot ?? session.current;
@@ -170,10 +200,11 @@ function Terrain({ route, texture, snow, tile }) {
   </mesh>;
 }
 
-const RoadPaint = memo(function RoadPaint({ route, road }) {
+const RoadPaint = memo(function RoadPaint({ route, road, session }) {
   const pavement = route.pavement;
-  const plan = useMemo(() => datPaintPlan(route, pavement, road), [route, pavement, road]);
-  const geometry = useMemo(() => {
+  const {geometry,arrows} = useMemo(() => {
+    const plan=datPaintPlan(route,pavement,road);
+    if(session)plan.lines.sort((u,v)=>u.a-v.a);
     const vertices = [], indices = [], colors = [];
     const color = new THREE.Color();
     for (const line of plan.lines) {
@@ -190,17 +221,19 @@ const RoadPaint = memo(function RoadPaint({ route, road }) {
       }
       indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
     }
-    return new THREE.BufferGeometry()
+    const geometry=new THREE.BufferGeometry()
       .setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
       .setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
       .setIndex(indices);
-  }, [route, plan]);
+    return {geometry,arrows:plan.arrows};
+  }, [route,pavement,road,session]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const paint = <mesh geometry={geometry}><meshBasicMaterial vertexColors side={THREE.DoubleSide} /></mesh>;
   if (road !== route.main) return paint;
   return <>
     {paint}
-    <RoadArrows route={route} arrows={plan.arrows} />
+    {session&&<RoadRange geometry={geometry} session={session}/>}
+    <RoadArrows route={route} arrows={arrows} />
     <BikeLanePaint route={route} pavement={pavement} />
     {route.junctions.flatMap(junction => [-1, 1].map(direction => {
       const at = direction < 0 ? junction.crossingAt : junction.reverseCrossingAt;
@@ -636,7 +669,8 @@ function Terrace({ object, ground }) {
   </group>;
 }
 
-function DatSidewalks({ route }) {
+function DatSidewalks({ route,area }) {
+  const kerbs=useMemo(()=>area?route.kerbs.filter(area.contains):route.kerbs,[area,route]);
   // Bevel the top shoulders while retaining flat end faces between modules.
   const kerbGeometry = useMemo(() => {
     const geometry = new THREE.BoxGeometry(1, 1, 1, 1, 2, 1);
@@ -672,7 +706,7 @@ function DatSidewalks({ route }) {
   useLayoutEffect(() => {
     if (!curbs.current || !sidewalks.current) return;
     const transform = new THREE.Object3D();
-    route.kerbs.forEach((p, index) => {
+    kerbs.forEach((p, index) => {
       const height = p.lowered ? .035 : DAT_KERB_HEIGHT;
       transform.position.set(p.x, getHeight(route, p, height / 2), p.z);
       transform.rotation.y = -p.angle;
@@ -692,13 +726,13 @@ function DatSidewalks({ route }) {
     if (sidewalks.current.instanceColor) sidewalks.current.instanceColor.needsUpdate = true;
     curbs.current.computeBoundingSphere();
     sidewalks.current.computeBoundingSphere();
-  }, [route]);
-  if (!route.kerbs.length) return null;
+  }, [route,kerbs]);
+  if (!kerbs.length) return null;
   return <>
-    <instancedMesh ref={curbs} args={[kerbGeometry, undefined, route.kerbs.length]} receiveShadow>
+    <instancedMesh ref={curbs} args={[kerbGeometry, undefined, kerbs.length]} receiveShadow>
       <meshStandardMaterial color="#c4c3bb" roughness={.94} flatShading />
     </instancedMesh>
-    <instancedMesh ref={sidewalks} args={[undefined, undefined, route.kerbs.length]} receiveShadow>
+    <instancedMesh ref={sidewalks} args={[undefined, undefined, kerbs.length]} receiveShadow>
       <boxGeometry /><meshStandardMaterial map={tiles} roughness={.88} />
     </instancedMesh>
   </>;
@@ -790,8 +824,9 @@ function DatPedestrian({ route, person, session, index }) {
   </group>;
 }
 
-function DatCityLife({ route, session }) {
-  return [...route.junctions, ...route.villageWalking].map((junction, junctionIndex) => <React.Fragment key={`${junction.at}:${junctionIndex}`}>
+function DatCityLife({ route, session, area }) {
+  const groups = useMemo(() => streetGroups(route), [route]);
+  return groups.filter(group=>!area||area.intersects(group)).map(({junction,index:junctionIndex}) => <React.Fragment key={`${junction.at}:${junctionIndex}`}>
     {junction.lights.map(point => <DatTrafficLight key={point.turn} point={point} route={route} junction={junction} session={session} />)}
     {junction.people.map((person, i) => <DatPedestrian key={i} route={route} person={person}
       session={session} index={junctionIndex * 3 + i} />)}
@@ -976,8 +1011,8 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
   });
   return objects.map((object, index) => {
     const { x, z, angle, kind } = object;
+    if (kind === 'traffic'||kind==='park-prop'||kind==='city-prop') return null;
     const y = getHeight(route, object);
-    if (kind === 'traffic') return null;
     if (kind === 'village-pond' || kind === 'village-well') {
       const well = kind === 'village-well';
       return <group key={index} position={[x, y, z]}>
@@ -1118,33 +1153,41 @@ function ServiceStop({ place, route, session }) {
 
 function ExplorationScenery({ route, session }) {
   const [evening,setEvening] = useState(false);
-  const [chunk, setChunk] = useState(() => ({ x: datChunk(session.current.x), z: datChunk(session.current.z) }));
+  const [chunk, setChunk] = useState(() => {
+    const p=session.current.onFoot??session.current;
+    return {x:sceneCell(p.x),z:sceneCell(p.z)};
+  });
   const currentChunk = useRef(chunk);
   useFrame(() => {
     const hour = datHour(session.current);
     const dark = hour < 6 || hour >= 18;
     if (dark !== evening) setEvening(dark);
     const focus = session.current.onFoot ?? session.current;
-    const next = { x: datChunk(focus.x), z: datChunk(focus.z) };
-    if (next.x === currentChunk.current.x && next.z === currentChunk.current.z) return;
-    currentChunk.current = next;
-    setChunk(next);
+    const x=sceneCell(focus.x),z=sceneCell(focus.z);
+    if (x === currentChunk.current.x && z === currentChunk.current.z) return;
+    currentChunk.current = {x,z};
+    setChunk(currentChunk.current);
   });
   const [objectsByChunk, railsByChunk] = useMemo(() => [route.objects, route.branchRails].map(items => {
     const groups = new Map();
     for (const object of items) {
-      const id = datChunkKey(datChunk(object.x), datChunk(object.z));
+      const id = datChunkKey(sceneCell(object.x), sceneCell(object.z));
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id).push(object);
     }
     return groups;
   }), [route]);
-  const neighborhood = Array.from({ length: 25 }, (_, i) =>
-    datChunkKey(chunk.x - 2 + i % 5, chunk.z - 2 + Math.floor(i / 5)));
-  const left = (chunk.x - 2) * DAT_SCENERY_CHUNK;
-  const right = (chunk.x + 3) * DAT_SCENERY_CHUNK;
+  const area=useMemo(()=>sceneWindow(chunk.x,chunk.z),[chunk]);
+  const {left,right}=area;
+  const neighborhood=Array.from(area.ids);
   return <Evening.Provider value={evening}>
-    {route.places?.filter(p => neighborhood.includes(datChunkKey(datChunk(p.x),datChunk(p.z))))
+    <DatSidewalks route={route} area={area}/>
+    <DatCityLife route={route} session={session} area={area}/>
+    {route.cityLots?.filter(area.contains)
+      .map(p=><CityLot key={p.id} lot={p} route={route} evening={evening}/>)}
+    {route.parks?.filter(area.contains)
+      .map(p=><Park key={p.id} park={p} route={route} evening={evening}/>)}
+    {route.places?.filter(area.contains)
       .map(p => <ServiceStop key={p.id} place={p} route={route} session={session} />)}
     {neighborhood.map(id => railsByChunk.has(id) &&
       <BranchGuardrails key={id} route={route} rails={railsByChunk.get(id)} />)}
@@ -1157,7 +1200,10 @@ function ExplorationScenery({ route, session }) {
 
 // Keep rendering local even when the saved corridor is kilometres away.
 function useLocalWorld(source, session) {
-  const [center, setCenter] = useState(() => ({ x: session.current.x, z: session.current.z }));
+  const [center, setCenter] = useState(() => {
+    const {x,z}=session.current.onFoot??session.current;
+    return {x,z};
+  });
   useFrame(() => {
     if (!source.continuous && !source.exploration) return;
     const { x, z } = session.current.onFoot ?? session.current;
@@ -1179,7 +1225,7 @@ function useLocalWorld(source, session) {
 }
 
 // Keep the moving render window independent of the vehicle, terrain and main road.
-const LocalBranches = memo(function LocalBranches({finish,source, session, texture, asphalt, weather}) {
+const LocalBranches = memo(function LocalBranches({finish,source, session, texture, asphalt, roughness}) {
   const local = useLocalWorld(source, session);
   const roadKeys = useMemo(() => new Map(source.sideRoads.map((road, i) => [road, i])), [source]);
   const trailLift = useMemo(() => (x, z) => {
@@ -1205,20 +1251,28 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
       {branch.kind !== 'trail' && <RoadPaint route={source} road={branch}/>}
       <Surface finish={branch.kind==='trail'?null:finish} road={branch} route={source}
       color={branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
-      roughness={weather === 'rain' ? .58 : .97} lift={branch.kind === 'trail' ? trailLift : .024} />
+      roughness={branch.kind==='trail' ? .97:roughness} lift={branch.kind === 'trail' ? trailLift : .024} />
     </React.Fragment>);
 });
 
 export const DatWorld = memo(function DatWorld({ route: source, weather, session,quality='low',lights,inputs }) {
   const finish=useMemo(()=>quality==='low'?null:roadFinish(),[quality==='low']);
   const route = source;
+  const streamed=route.exploration||route.continuous?session:null;
   const texture = useMemo(asphaltTexture, []);
   const grass = useMemo(grassTexture, []);
   useEffect(() => () => { texture.dispose(); grass.dispose(); }, [texture, grass]);
   const left = useMemo(() => at => -datRoadWidth(source, at), [source]);
   const right = useMemo(() => at => datRoadWidth(source, at), [source]);
   const { left: x0, right: x1, top: z0, bottom: z1 } = route.bounds;
-  const asphalt = weather === 'rain' ? '#78878f' : weather === 'snow' ? '#b7c2ce' : '#b2bbbe';
+  // Quantized tint also shows the drying road on devices without the reflection shader.
+  const [damp,setDamp]=useState(weather==='rain'?5:0);
+  useFrame(()=>{
+    const level=Math.round((session.current.roadWet??(weather==='rain'?1:0))*5);
+    if(level!==damp)setDamp(level);
+  });
+  const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
+  const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
     <DatEnvironment quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <mesh position={[(x0 + x1) / 2, -3, (z0 + z1) / 2]} rotation-x={-Math.PI / 2}>
@@ -1231,13 +1285,13 @@ export const DatWorld = memo(function DatWorld({ route: source, weather, session
       ? <StreamingTerrain route={source} texture={grass} snow={weather === 'snow'} session={session}/>
       : <Terrain route={route} texture={grass} snow={weather === 'snow'} />}
     <MountainRidges route={route} />
-    <DatSidewalks route={route} />
+    {!route.exploration&&!route.continuous&&<DatSidewalks route={route} />}
     {!route.exploration && !route.continuous && <BranchGuardrails route={route} rails={route.branchRails} />}
-    <Surface finish={finish} road={route.main} route={source} left={left} right={right} texture={texture}
+    <Surface session={streamed} finish={finish} road={route.main} route={source} left={left} right={right} texture={texture}
       color={asphalt}
-      roughness={weather === 'rain' ? .58 : .97} />
-    <LocalBranches finish={finish} source={source} session={session} texture={texture} asphalt={asphalt} weather={weather}/>
-    <RoadPaint route={route} road={route.main} />
+      roughness={roughness} />
+    <LocalBranches finish={finish} source={source} session={session} texture={texture} asphalt={asphalt} roughness={roughness}/>
+    <RoadPaint session={streamed} route={route} road={route.main} />
     {route.delivery && <DeliveryMarkings route={route} />}
     {route.exploration || route.continuous ? <ExplorationScenery route={source} session={session} /> : <>
       {route.sectors ? route.sectors.map(sector => <group key={sector.at} position={[sector.x, 0, sector.z]}>
@@ -1245,8 +1299,8 @@ export const DatWorld = memo(function DatWorld({ route: source, weather, session
       </group>) : <Scenery route={route} />}
       <RoadsideObjects route={route} />
     </>}
-    {route.exploration && <OutdoorLife route={route} session={session}/>}
-    <DatCityLife route={route} session={session} />
+    {route.exploration && <><OutdoorLife route={route} session={session}/><Neighbors session={session} low={quality==='low'}/></>}
+    {!route.exploration&&!route.continuous&&<DatCityLife route={route} session={session} />}
     {session.current.blockCars?.map(bot => <DatTrafficVehicle key={bot.id} route={route} bot={bot} session={session} />)}
     {session.current.datTraffic.map((bot, index) => <DatTrafficVehicle key={index} route={route} bot={bot} session={session} />)}
     {!route.exploration && !route.continuous && (() => {

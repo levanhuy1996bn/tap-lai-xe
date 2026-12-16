@@ -742,7 +742,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .compact-drive .steer-keys .drive-key { justify-content: center; min-width: 50px; min-height: 49px; background: var(--drive-panel); }
 .compact-pedals { grid-area: pedal; display: grid; grid-template-columns: auto auto; justify-content: end; align-items: end;
   column-gap: 4px; row-gap: 4px; justify-self: end; }
-.compact-drive .compact-parking { grid-area: 1 / 2; justify-self: end; display: flex; align-items: center; gap: 4px; }
+.compact-drive .compact-parking { display: flex; flex-direction: column; gap: 1px; touch-action: none; }
 .compact-drive .drive-pedals { grid-area: 2 / 1 / 3 / 3; justify-content: end; }
 .compact-drive .drive-pedals .foot-pedal {
   grid-template: "label" auto "track" 1fr / 1fr;
@@ -779,6 +779,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .compact-drive { grid-template-columns: 1fr auto 1fr; grid-template-areas: "steer gear pedal"; }
   .compact-steering { justify-self: start; }
   .compact-shift { justify-self: center; }
+  .compact-shift-controls .compact-parking { order: -1; }
   .compact-shift-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; }
   .compact-drive .touch-wheel { width: clamp(86px, 15vw, 116px); }
   .compact-drive .drive-pedals .drive-key { min-width: clamp(45px, 8vw, 70px); min-height: 66px; }
@@ -1280,7 +1281,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .compact-drive .drive-pedals .foot-pedal[data-pedal] {min-height:83px;height:83px;touch-action:none}
 .compact-drive .compact-shift-controls>:is(.compact-key,.engine-control){width:46px;height:46px;min-width:46px;min-height:46px;margin:0;padding:3px;justify-content:center;align-items:center}
 .compact-drive .compact-shift-controls {align-items:center;justify-items:center}
-.compact-drive .compact-parking {justify-content:center;width:100%}
 @media(orientation:portrait) and (max-width:360px){
   .compact-drive {grid-template-columns:46px minmax(0,1fr) 96px;gap:2px}
   .compact-signals .signal-btn {min-width:0;width:clamp(39px,13vw,44px)}

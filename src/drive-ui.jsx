@@ -217,6 +217,10 @@ export function DriveControls({
         {engine}
         {showMobileBelt && <HoldCompatibleButton className="compact-key" aria-pressed={belt} aria-label="Dây an toàn"
           disabled={car.done} onActivate={onBelt}>Dây</HoldCompatibleButton>}
+        <HoldCompatibleButton className="compact-key compact-parking" aria-label={car.handbrake ? 'Hạ phanh tay' : 'Kéo phanh tay'}
+          aria-pressed={car.handbrake} disabled={car.done} onActivate={onHandbrake}>
+          <CircleParking size={15} aria-hidden="true" />{car.handbrake ? 'Hạ' : 'Kéo'}
+        </HoldCompatibleButton>
       </div>
       {gears}
     </div>
@@ -232,10 +236,6 @@ export function DriveControls({
       {wheel}{directionButtons}
     </div>
     <div className="compact-pedals">
-      <HoldCompatibleButton className="compact-key compact-parking" aria-label={car.handbrake ? 'Hạ phanh tay' : 'Kéo phanh tay'}
-        aria-pressed={car.handbrake} disabled={car.done} onActivate={onHandbrake}>
-        <CircleParking size={15} aria-hidden="true" />{car.handbrake ? 'Hạ' : 'Kéo'}
-      </HoldCompatibleButton>
       {clutch}{pedals}
     </div>
   </div>;

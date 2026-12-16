@@ -3,7 +3,7 @@ import React from 'react';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Footprints} from 'lucide-react';
 import {outfits} from './game/on-foot.js';
 
-export default function FootControls({car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
+export default function FootControls({trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
   const drag = React.useRef(null);
   const p = car.onFoot;
   const b=p.bike;
@@ -38,6 +38,8 @@ export default function FootControls({car,focusDriving,choose,update,canBorrow,b
       }}
       onLostPointerCapture={()=>{drag.current=null}}/>
     <div className="foot-info">
+      {trigger}
+      {car.boostUntil>car.datClock&&<span>Tăng sức · {Math.ceil(car.boostUntil-car.datClock)} s</span>}
       {!car.careerCycle && <span><ArrowUp size={16} style={{transform:'rotate('+bearing+'rad)'}}/> Xe · {Math.round(Math.hypot(dx,dz))} m</span>}
       {(!b||b.side!==0)&&<button onClick={()=>openRoom(null)}>Tủ đồ</button>}
       {shop&&<button onClick={()=>openRoom(shop)}>Vào {shop.label}</button>}

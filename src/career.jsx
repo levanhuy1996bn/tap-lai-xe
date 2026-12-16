@@ -165,6 +165,10 @@ function CareerBoard({user,onGuest,garage,resume}) {
         setNotice('Giao dịch đã được ghi nhận. Đã tải hồ sơ mới nhất.');
         return;
       }
+      if(action==='service'&&key==='energy'&&run){
+        run.car.energy=equipment(next).energy;
+        if(run.car.careerCycle)run.car.onFoot.bike.energy=run.car.energy;
+      }
       if(action==='service' && key==='repair' && run)run.car.damage=equipment(next).damage;
       if(run?.car.vehicle.id==='tipper'&&['pickup','deliver','cancel'].includes(action)){
         run.car.vehicle={...run.car.vehicle,carrying:next.active?.status==='picked_up'?next.active.kind:null};

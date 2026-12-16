@@ -1,0 +1,82 @@
+import React,{useState,useRef} from 'react';
+import {canDrive,money,offer} from './game/career.js';
+import {recordWear,serviceCost} from './game/garage.js';
+import {supplies} from './game/supplies.js';
+import {shoot,startActivity} from './game/city-actions.js';
+import './city-menu.css';
+
+const counters={
+  market:['Bánh mì vừa ra lò. Bạn lấy một ổ nhé?', 'bread',['food','farm','bread']],
+  mart:['Bạn cần mua nước hay nhận chuyến giao hàng?', 'water',['parcel','material','paper']],
+  cafe:['Cà phê sữa nhé? Bên trái có ghế dành cho bạn.', 'coffee',[]],
+  walk:['Đi dạo một vòng rồi ghé uống nước nhé!', 'water',[]]
+};
+
+function ThrowMeter({car,site,close}){
+  const meter=useRef();
+  function attempt(){
+    const x=meter.current.getBoundingClientRect();
+    const rail=meter.current.parentElement.getBoundingClientRect();
+    shoot(car,site,(x.left+x.width/2-rail.left)/rail.width);
+    close();
+  }
+  return <>
+    <p>Chạm Ném bóng khi vạch trắng vào vùng xanh. Bóng sẽ được chuyền lại sau mỗi lượt.</p>
+    <div className="throw-rail"><i ref={meter}/></div>
+    <button onClick={attempt}>Ném bóng</button>
+  </>;
+}
+
+export default function CityMenu({action,car,mission,close,refuel}){
+  const {site,kind,seat}=action;
+  const [result,show]=useState('');
+  const phone=mission?.phone,p=phone?.profile;
+  const [line,key,jobs]=counters[kind]??[];
+  const item=supplies[key];
+  const price=p&&kind==='energy'?serviceCost(recordWear(p,car),'energy'):0;
+  const available=mission?.free&&p&&jobs?jobs.filter(k=>canDrive(p,k)):[];
+  async function transact(op,id){
+    const next=await phone.act(op,id);
+    if(!next)return;
+    if(op==='supply')show('Đã cất '+item.label.toLowerCase()+' vào túi.');
+    else{
+      if(op==='consume'){
+        car.boostUntil=car.datClock+90;
+        if(car.onFoot?.bike)car.onFoot.bike.stamina=100;
+      }
+      close();
+    }
+  }
+  return <section className="city-menu">
+    <small>{p?'Ví · '+money(p.balance):'Khám phá'}</small>
+    <h2>{site.label}</h2>
+    {kind==='ball'&&<ThrowMeter car={car} site={site} close={close}/>}
+    {kind==='energy'&&<>
+      <p>{Math.floor(car.energy)}% còn lại · Xe đang dừng tại trạm</p>
+      <button disabled={mission?.busy||p&&price>p.balance} onClick={()=>p?transact('service','energy'):refuel()}>
+        {action.label} · {p?money(price):'Miễn phí'}</button>
+    </>}
+    {item&&(action.open?<><p>{line}</p>
+      {seat&&<button onClick={()=>{startActivity(car,{kind:'rest',seat});close()}}>Ngồi nghỉ</button>}
+      {!p?<p>Vào Sự nghiệp → Lái tự do để mua đồ và nhận việc.</p>:<>
+        <button disabled={mission.busy||p.balance<item.price||p.supplies?.[key]>=9} onClick={()=>transact('supply',key)}>
+          {p.supplies?.[key]>=9?'Túi đầy':p.balance<item.price?'Thiếu tiền':'Mua'} · {item.label} · {money(item.price)}
+        </button>
+        {!car.onFoot?.bike?.vehicle.motor&&Object.entries(supplies).map(([id,s])=>p.supplies?.[id]>0&&
+          <button key={id} disabled={mission.busy||car.boostUntil>car.datClock} onClick={()=>transact('consume',id)}>
+            Dùng {s.label} × {p.supplies[id]}<small>{car.onFoot?.bike&&!car.onFoot.bike.vehicle.motor?'Hồi sức đạp xe':'Chạy bộ nhanh hơn 90 giây'}</small>
+          </button>)}
+        {available?.length>0&&<strong>Nhận việc · Theo GPS tới điểm lấy hàng</strong>}
+        {available?.map(k=>{
+          const j=offer(p,k);
+          return <button key={k} disabled={mission.busy} onClick={()=>transact('accept',k)}>
+            {j.title} · {money(j.reward)}<small>{j.from} → {j.to} · {j.metres} m</small>
+          </button>;
+        })}
+        {jobs.length>0&&mission.free&&!available.length&&<p>Chưa có đơn phù hợp với xe và cấp hiện tại.</p>}
+      </>}
+    </>:<p>Đã đóng cửa · {kind==='market'?'05–19h':kind==='walk'?'15–23h khi trời khô':'06–22h'}</p>)}
+    {(result||mission?.error)&&<p role="status">{mission?.error||result}</p>}
+    <button className="leave" onClick={close}>Quay lại</button>
+  </section>;
+}

@@ -7,7 +7,7 @@ import {newId} from './uuid.js';
 import {diagnostics,newerBuild,recordError} from './game/beta.js';
 import './beta.css';
 
-const build=import.meta.env.DEV?'9.9.1.dev':__BETA_BUILD__;
+const build=__GAME_BUILD__;
 const notices={
   paused:'Tạm ngừng nhận góp ý. Bạn vẫn có thể sao chép nội dung.',
   cooldown:'Vui lòng chờ đủ 60 giây giữa hai lần gửi.',

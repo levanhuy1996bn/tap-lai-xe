@@ -1,3 +1,4 @@
+import {changeSupply} from './supplies.js';
 import {newId} from '../uuid.js';
 import {assigned,businessActions,businessAction} from './business.js';
 import {DAT_CARS} from '../dat-vehicle-types.js';
@@ -223,6 +224,7 @@ function transition(profile,action,key,id,car,goal) {
   car=careerPosition(car);
   const p={...profile, revision:profile.revision+1};
   const {prices,unlockXP,homes,base}=market(p);
+  if(['supply','consume'].includes(action))return changeSupply(p,action,key);
   if(businessActions.includes(action))return businessAction(p,action,key);
   const reservedVehicle=['select','sell'].includes(action)?key:
     ['driveout','yard'].includes(action)?key.split(':')[1]:null;
@@ -251,6 +253,10 @@ function transition(profile,action,key,id,car,goal) {
       return {...p,balance:p.balance-h.price,homes:[...(p.homes??[]),key]};
     if(action==='homepark' && !p.estate?.leases?.[key] && p.homes?.includes(key) && inHomeBay(car,key))
       return {...recordWear(p,car),home:key};
+  }
+  if(action==='service'&&key==='energy'&&car){
+    if(Math.abs(car.speed)>.1)throw Error('Stop before refuelling');
+    return garageAction(recordWear(p,car),action,key);
   }
   if(action==='service' && key==='repair' && car){
     if(Math.abs(car.speed)>.1)throw Error('Stop before repair');
