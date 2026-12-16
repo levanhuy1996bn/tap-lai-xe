@@ -34,12 +34,14 @@ export function roadFinish(){
       vec2 street=roadWorld.xz;
       float rangeFade=1.-smoothstep(9.,40.,distance(cameraPosition,roadWorld));
       float fleck=asphalt(street*32.)-.5;
-      float pool=roadWet*smoothstep(.4,.69,asphalt(street*.47)*.74+.26*asphalt(street*2.6));
+      float basin=asphalt(street*.47)*.74+.26*asphalt(street*2.6);
+      float pool=roadWet*smoothstep(.68-.24*roadWet,.75-.16*roadWet,basin);
+      float lip=4.*pool*(1.-pool)*roadWet*rangeFade;
       // The shoulder follows curves and widening junctions in road coordinates.
       float shoulder=1.-smoothstep(.08,.85,roadEdge+fleck*.19*rangeFade);
       float tracks=abs(roadEdge-1.65);
       float wear=(1.-smoothstep(.08,.33,abs(tracks-.75)))*rangeFade;
-      diffuseColor.rgb*=1.+fleck*.19*rangeFade-pool*.24-wear*.085;
+      diffuseColor.rgb*=1.+fleck*.19*rangeFade-pool*.24-lip*.08-wear*.085;
       diffuseColor.rgb*=mix(vec3(1.),vec3(1.18,1.105,1.015),shoulder);
       roughnessFactor=mix(roughnessFactor,.19,pool);
     `).replace('#include <opaque_fragment>',`
@@ -53,7 +55,7 @@ export function roadFinish(){
         float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool;
         float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6);
         float glint=smoothstep(.56,.60,sheen+fleck*.12)*pool*rangeFade;
-        outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring*roadRain;
+        outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring*roadRain+roadSky*lip*.045;
         // Stretched solar reflection along the view direction on wet asphalt.
         vec3 reflected=reflect(-eye,normalize(vec3(fleck*.038,1.,fleck*.021)));
         float alignment=max(0.,dot(reflected,roadSun));

@@ -87,7 +87,7 @@ function bodySections(profile, vehicle) {
     [modelZ(vehicle, z), width * vehicle.body.halfWidth / SEDAN_VEHICLE.body.halfWidth, bottom, top]);
 }
 
-function Loft({ stripe, sections, color, roof = false, tallRoof = false, topPaint, rearPillar = false }) {
+function Loft({ glazed, stripe, sections, color, roof = false, tallRoof = false, topPaint, rearPillar = false }) {
   const geo = useMemo(() => {
     const positions = [];
     const triangles = [];
@@ -127,7 +127,7 @@ function Loft({ stripe, sections, color, roof = false, tallRoof = false, topPain
   }, [sections, roof, tallRoof, topPaint, rearPillar]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh key={stripe} name={roof ? 'glass-shell' : 'body-shell'} geometry={geo} castShadow receiveShadow>
-    <meshPhysicalMaterial {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .23 : .34}
+    <meshPhysicalMaterial transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .23 : .34}
       clearcoat={.45} clearcoatRoughness={.26} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
       metalness={.29} roughness={.32} clearcoat={.44} />}
@@ -174,14 +174,19 @@ function ContactShadow({ body }) {
 
 function Wheels({ vehicle, frontWheels, spinningWheels }) {
   const { wheelRadius } = vehicle;
-  const spokeCount = vehicle.design === 'glc' ? 15 : 5;
   const tireWidth = vehicle.licence === 'C1' || vehicle.commercial ? .25 : .22;
+  const tread=useMemo(()=>{
+    const profile=[[.58,-.5],[.92,-.5],[.99,-.39],[1,-.33],[1,-.15],[.98,-.13],[1,-.11],
+      [1,.11],[.98,.13],[1,.15],[1,.33],[.99,.39],[.92,.5],[.58,.5]];
+    return new THREE.LatheGeometry(profile.map(([r,x])=>new THREE.Vector2(r*wheelRadius,x*tireWidth)),36);
+  },[wheelRadius,tireWidth]);
+  useEffect(()=>()=>tread.dispose(),[tread]);
+  const spokeCount = vehicle.spokes||(vehicle.design === 'glc' ? 15 : 5);
   return <group>
-    {vehicle.tires.map((tire, i) => <group key={i} position={[tire.x, wheelRadius, tire.z]}
+    {vehicle.tires.map((tire, i) => <group key={i} position={[tire.x, wheelRadius-(vehicle.rideHeight??0), tire.z]}
       ref={tire.front ? node => { frontWheels.current[i] = node; } : undefined}>
       <group ref={node => { spinningWheels.current[i] = node; }}>
-        <mesh rotation-z={Math.PI / 2} castShadow>
-          <cylinderGeometry args={[wheelRadius, wheelRadius, tireWidth, 32]} />
+        <mesh geometry={tread} rotation-z={Math.PI / 2} castShadow>
           <meshStandardMaterial color="#202324" roughness={.95} />
         </mesh>
         <group scale={wheelRadius / .31} position={[Math.sign(tire.x) * (tireWidth / 2 + .004), 0, 0]} rotation-y={Math.sign(tire.x) * Math.PI / 2}>
@@ -224,7 +229,7 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal, p
   const rear = body.rear;
   const front = body.front;
   return <group>
-    <ContactShadow body={body} />
+
     <Box position={[0, .58, -1.36]} size={[1.46, .27, 5.62]} color="#3d4441" />
     <RoundedPart position={[0, 2.00, -.50]} size={[2.05, 1.95, 4.07]} radius={.05} color="#a7aba6" metalness={.23} />
     {vehicle.stripe && vehicle.stripe!=='stock' && [-1,1].map(side=><Box key={side}
@@ -273,32 +278,35 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal, p
 
 export function Exterior(props) {
   const {vehicle}=props;
-  const plate=props.plate === undefined ? '' : props.plate || (vehicle.licence==='C1'||vehicle.commercial?'99C-012.34':'99A-012.34');
+  const plate=props.plate === undefined ? '' : props.plate || 'VDO';
   const {front,rear}=vehicle.body;
   const truck=vehicle.commercial||vehicle.licence==='C1';
   const xforce=vehicle.id==='xforce';
   return <>
+    <ContactShadow body={vehicle.body}/>
+    <group position-y={vehicle.rideHeight??0}>
     <VehicleShell {...props} plate={plate}/>
     {plate && <>
       <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>
       <Plate z={rear+(xforce ? .044 : truck ? .093 : .108)} y={vehicle.transitId ? .5 : xforce ? .508 : truck ? .82 : .44} text={plate} size={[.53,.135]}/>
     </>}
+    </group>
   </>;
 }
 
 function VehicleShell(props) {
   if(props.vehicle.transitId)return <>
-    <ContactShadow body={props.vehicle.body}/>
+
     <TransitBody bulk={props.bulk} vehicle={props.vehicle} wheelRefs={props.spinningWheels} signals={props.signals} frontWheels={props.frontWheels}/>
   </>;
   if (props.vehicle.id === 'xforce') return <group>
-    <ContactShadow body={props.vehicle.body} />
+
     <XforceExterior {...props} />
     {props.decal && <Plate z={props.vehicle.body.rear + .016} y={.78} text={props.decal}
       color="#efce72" size={[.46, .10]} />}
   </group>;
   if (props.vehicle.commercial) return <group>
-    <ContactShadow body={props.vehicle.body} />
+
     <FreightBody {...props} />
     <BrakeLamps signals={props.signals} x={props.vehicle.body.halfWidth * .6} y={.77}
       z={props.vehicle.body.rear + .07} width={.38} height={.069} />
@@ -307,7 +315,7 @@ function VehicleShell(props) {
   return props.vehicle.licence === 'C1' ? <TruckExterior {...props} /> : <CarExterior {...props} />;
 }
 
-const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheels, signals, vehicle, plate, decal = null }) {
+const CarExterior = React.memo(function CarExterior({ glazed, frontWheels, spinningWheels, signals, vehicle, plate, decal = null }) {
   const { paint, roof, body, mirror, wheelRadius } = vehicle;
   const hatch = vehicle.id === 'hatchback';
   const electric = vehicle.motor === 'electric';
@@ -327,9 +335,9 @@ const CarExterior = React.memo(function CarExterior({ frontWheels, spinningWheel
   const nose = z(-3.48);
   const tail = z(1.05);
   return <group>
-    <ContactShadow body={body} />
+
     <Loft stripe={vehicle.stripe} sections={panels} color={paint} />
-    <Loft sections={windows} color={electric ? '#243745' : '#263d48'} roof tallRoof={glc || vf3} rearPillar={glc} topPaint={design ? roof : undefined} />
+    <Loft glazed={glazed} sections={windows} color={electric ? '#243745' : '#263d48'} roof tallRoof={glc || vf3} rearPillar={glc} topPaint={design||glazed ? roof : undefined} />
     {!design && <RoundedPart position={[0, hatch ? 1.565 : electric ? 1.60 : 1.441, z(hatch ? -.78 : -1.22)]}
       size={[1.12 * width, .056, hatch ? 1.36 : electric ? .86 : 1.05]}
       radius={.026} rotation={[.012, 0, 0]} color={roof} metalness={.28} />}
@@ -479,6 +487,14 @@ function TruckCockpit({ wheel, needle, session, automatic=false }) {
 }
 
 export function Cockpit(props) {
+  const {eye,cabinLight}=props.vehicle;
+  return <>
+    <CabinModel {...props}/>
+    {cabinLight&&<pointLight color={cabinLight} position={[eye[0]+.24,eye[1]-.15,eye[2]-.32]} distance={1.65} intensity={1.45}/>}
+  </>;
+}
+
+function CabinModel(props) {
   if(props.vehicle.transitId)return <group position={[0,props.vehicle.eye[1]-2.29,props.vehicle.body.front+4.35]}>
     <TruckCockpit {...props} automatic/>
   </group>;

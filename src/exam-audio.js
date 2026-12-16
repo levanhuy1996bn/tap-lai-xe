@@ -1,7 +1,10 @@
+import {trafficMixer} from './game/spatial.js';
+import {stormAt,windAt} from './game/storm.js';
 import {cabinEvents,roadSound} from './game/engine-sound.js';
 
 // Frequency sweep, duration and peak gain. All cues use the driving mix.
 const sounds={
+  lights:[1150,380,.055,.025],wipe:[440,165,.14,.031],
   start:[48,128,.32,.046],off:[114,38,.20,.03],ready:[530,790,.21,.023],
   reverse:[940,710,.17,.035],gear:[290,95,.065,.041],
   park:[440,125,.12,.04],release:[190,76,.09,.036],
@@ -135,7 +138,8 @@ export function createExamAudio(folder = 'sa-hinh') {
 
   const events=cabinEvents();
   const cues=new Set();
-  function controls(car,belt){
+  let mixTraffic;
+  function controls(car,belt,equipment){
     if(!car||car.onFoot){
       events(null);
       for(const cue of cues)cue.stop();
@@ -143,7 +147,7 @@ export function createExamAudio(folder = 'sa-hinh') {
       return;
     }
     if(context?.state!=='running')return;
-    for(const event of events(car,belt)){
+    for(const event of events(car,belt,equipment)){
       const [from,to,duration,volume]=sounds[event];
       const now=context.currentTime;
       const cue=context.createOscillator(),gain=context.createGain();
@@ -151,15 +155,20 @@ export function createExamAudio(folder = 'sa-hinh') {
       cue.frequency.setValueAtTime(from,now).exponentialRampToValueAtTime(to,now+duration);
       gain.gain.setValueAtTime(0,now).linearRampToValueAtTime(volume,now+.008)
         .exponentialRampToValueAtTime(.0001,now+duration);
-      cue.connect(gain).connect(cabinFilter);
+      const pan=context.createStereoPanner();
+      pan.pan.value=({lights:-.55,wipe:.44,gear:.34,reverse:.34,buckle:-.45,unbuckle:-.45,park:.25,release:.25})[event]??0;
+      cue.connect(gain).connect(pan).connect(cabinFilter);
       cues.add(cue);
-      cue.onended=()=>{cues.delete(cue);cue.disconnect();gain.disconnect()};
+      cue.onended=()=>{cues.delete(cue);cue.disconnect();gain.disconnect();pan.disconnect()};
       cue.start(now);
       cue.stop(now+duration);
     }
   }
-  function driving(car,belt,rain=false,hit=0){
-    controls(car,belt);
+  function driving(car,belt,rain=false,hit=0,equipment){
+    controls(car,belt,equipment);
+    if(context?.state==='running'&&car&&car.trafficQuality!=='off'&&!mixTraffic)
+      mixTraffic=trafficMixer(context,cabinFilter);
+    mixTraffic?.(car?.trafficQuality==='off'?null:car);
     if(!car)return road(0,0);
     const {rolling,wind,tone}=roadSound(car,rain);
     road(car.onFoot?0:car.slip??0,hit,rolling,tone,wind);
@@ -216,6 +225,7 @@ export function createExamAudio(folder = 'sa-hinh') {
     if (context?.state !== 'running') return;
     const now = context.currentTime;
     if (!scene) {
+      environment?.rumble.gain.setTargetAtTime(0,now,.035);
       environment?.gain.gain.setTargetAtTime(0,now,.04);
       environment?.drops.gain.setTargetAtTime(0,now,.03);
       return;
@@ -228,7 +238,8 @@ export function createExamAudio(folder = 'sa-hinh') {
       for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
       wind.loop = true;
       gain.gain.value=0;
-      wind.connect(filter).connect(gain).connect(cabinFilter);
+      const pan=context.createStereoPanner();
+      wind.connect(filter).connect(gain).connect(pan).connect(cabinFilter);
       wind.start();
       // A sparse layer of individual drops over the continuous rain bed.
       const drops=context.createGain(),roof=context.createBiquadFilter();
@@ -247,14 +258,20 @@ export function createExamAudio(folder = 'sa-hinh') {
       patter.loop=true;
       patter.connect(roof).connect(drops).connect(cabinFilter);
       patter.start();
-      environment = { gain, filter, drops, next:now+1 };
+      const low=context.createBiquadFilter(),rumble=context.createGain();
+      low.frequency.value=145;
+      rumble.gain.value=0;
+      wind.connect(low).connect(rumble).connect(cabinFilter);
+      environment = { gain, filter, drops, rumble, pan, next:now+1 };
     }
     const { biome, weather, hour, time } = scene;
     const { gain, filter } = environment;
+    environment.pan.pan.setTargetAtTime(.36*Math.cos(scene.yaw??0)+.12*Math.sin(time*.42),now,.23);
     const city = biome==='city' || biome==='industry';
     const sea = biome==='coast', rain = weather==='rain';
+    environment.rumble.gain.setTargetAtTime(rain?.78*stormAt(time).thunder:0,now,.065);
     environment.drops.gain.setTargetAtTime(rain ? (scene.cabin ? .14 : .075) : 0,now,.12);
-    const level = rain ? .046+.009*Math.sin(time*2.4) : sea ? .047 + .022*Math.sin(time*1.1) : city ? .055 : .024;
+    const level = rain ? .026+.007*windAt(time).speed : sea ? .047 + .022*Math.sin(time*1.1) : city ? .055 : .024;
     filter.frequency.setTargetAtTime(rain ? 3800 : sea ? 1150 : city ? 235 : 550,now,.3);
     gain.gain.setTargetAtTime(level,now,.18);
     if (now>=environment.next && !rain && !city && biome!=='desert' && hour>=6 && hour<18) {

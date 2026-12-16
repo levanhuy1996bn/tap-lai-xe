@@ -11,12 +11,12 @@ export function roadGear(car,throttle,dt){
   }
   const speed=Math.max(0,car.speed);
   let gear=car.driveGear||1;
-  const offset=throttle*1.6;
+  const offset=throttle*1.6+(car.vehicle.shiftOffset??0);
   if(!car.driveGear){
     while(gear<=shifts.length&&speed>=shifts[gear-1]+offset)gear++;
   }else if(!car.shiftTime){
     if(gear<=shifts.length&&speed>=shifts[gear-1]+offset)gear++;
-    else if(gear>1&&speed<shifts[gear-2]-2)gear--;
+    else if(gear>1&&speed<shifts[gear-2]-2+(car.vehicle.shiftOffset??0))gear--;
     if(gear!==car.driveGear)car.shiftTime=.24;
   }
   car.driveGear=gear;

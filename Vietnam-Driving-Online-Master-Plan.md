@@ -276,6 +276,39 @@ Bản ứng viên hiện tại là [11.0.0](docs/phat-hanh-11.md). Xem [kết qu
 | 10.9 | Đoàn xe | Tập kết, trạng thái tài xế, tin nhanh và hướng dẫn xuất phát. |
 | 11.0 | Bản ứng viên | Sổ tay hoạt động và [kiểm tra phát hành](docs/phat-hanh-11.md). Còn thử trên thiết bị thật và dịch vụ trực tuyến. |
 
+<a id="roadmap-11-13"></a>
+### Lộ trình 11.1 đến 13.0 · Dự kiến
+
+Giữ Vercel và Supabase. Các phase con bổ sung năm tính năng ưu tiên, giữ nguyên số của các mốc chính. Các mục chưa ghi trạng thái vẫn là kế hoạch.
+
+| Phase | Trọng tâm | Phạm vi |
+|---|---|---|
+| 11.1 | Hiệu năng · Đã triển khai cục bộ | Đo thời gian tải, FPS và bộ nhớ khi chuyển vùng, rời game. Tối ưu tải cảnh, số lượt vẽ và pin trên điện thoại. |
+| **11.1.1** | **Điện thoại trong game** · Đã triển khai cục bộ | Nâng cấp màn hình ứng dụng, giữ GPS, ngân hàng và lịch sử giao dịch, nhận đơn, mua bán xe, máy ảnh, đặt xe, nhà đất và hồ sơ. Kết nối danh bạ với tin nhắn, bổ sung thời tiết và cứu hộ. Kiểm tra thao tác quay lại, màn dọc và ngang. |
+| 11.2 | Vật lý lái xe · Đã triển khai cục bộ | Trả lái theo tốc độ, ABS, trượt bánh, chuyển tải và độ bám từng mặt đường. Đồng bộ trường lái, sa hình, khám phá và nghề nghiệp. |
+| 11.3 | Đồ họa xe · Đã triển khai cục bộ | Đèn, phản chiếu kính, bánh xe, người lái, bụi và khí thải theo loại xe. |
+| 11.4 | Đời sống đô thị · Đã triển khai cục bộ | Hoạt động theo giờ ở công viên, trường, quán, chợ và bãi đỗ. Bổ sung công trình công cộng và tận dụng đất trống sau nhà. |
+| 11.5 | AI giao thông · Đã triển khai cục bộ | Chuyển làn, nhường đường, xe máy, người đi bộ, xe buýt, xe ưu tiên và giờ cao điểm. |
+| 11.6 | Nhân vật · Đã triển khai cục bộ | Cải thiện ngoại hình, hoạt ảnh lên xuống xe, giao hàng, sử dụng điện thoại và lịch sinh hoạt NPC. |
+| 11.7 | Thời tiết · Đã triển khai cục bộ | Mưa trên kính, gạt mưa, vũng nước, sương mù, ánh sáng, sấm chớp và gió. |
+| **11.7.1** | **Chụp ảnh điện ảnh** · Đã triển khai cục bộ | Mở từ Máy ảnh. Di chuyển camera tự do quanh xe, chỉnh góc nhìn, độ sâu trường ảnh, thời tiết và giờ chụp. Xuất ảnh về máy. Khi thoát, khôi phục góc lái và giữ nguyên giờ, thời tiết chung của đoàn. |
+| 11.8 | Độ xe · Đã triển khai cục bộ | Bảng màu, kiểu mâm, gầm, decal, đèn nội thất, hộp số và hệ thống treo. Lưu nhiều bản phối theo xe, so sánh chi phí và thông số. |
+| **11.8.1** | **Biển số cá nhân** · Đã triển khai cục bộ | Mở rộng trình sửa biển hiện tại thành đăng ký trên Supabase. Chuẩn hóa biển, định giá biển đẹp cao hơn, kiểm tra số dư và ghi nhận quyền sở hữu trong cùng giao dịch. Ràng buộc duy nhất để hai người đăng ký cùng lúc chỉ một người nhận biển. Biển lưu trên máy chỉ là bản xem thử. |
+| 11.9 | Âm thanh 3D · Đã triển khai cục bộ | Định hướng tiếng xe theo khoảng cách, tiếng môi trường và thao tác trong khoang lái. |
+| 12.0 | [Bản ứng viên 12.0.0](docs/phat-hanh-12.md) · Chờ thiết bị thật và dịch vụ online | Kiểm thử hồi quy, hiệu năng thiết bị thật, đồng bộ dữ liệu và phương án quay lui. |
+| 12.1 | Luật giao thông | Cảnh sát giao thông và xử phạt trong game. |
+| 12.2 | Sự cố | Tai nạn, bảo hiểm và cứu hộ qua điện thoại. |
+| **12.2.1** | **Thị trường nhiên liệu** | Giá xăng trong game đổi theo ngày và theo trạm. Hiển thị giá, trạm sạc xe điện và chi phí dự kiến trên bản đồ. Supabase xác nhận đơn giá khi thanh toán. Đối chiếu tiền xăng hoặc sạc với cước để xem lợi nhuận chuyến. |
+| 12.3 | Vận tải | Mở rộng kinh doanh, tuyển và phân công tài xế NPC. |
+| 12.4 | Bất động sản | Mua đất, xây nhà và mở rộng gara. |
+| **12.4.1** | **Gara đi bộ 3D** | Xuống xe, mở cửa gara, đi bộ quanh các xe đã sở hữu và chọn trực tiếp xe để lái. Kiểm tra quyền sở hữu, xe đang chạy ca và chuyến đang làm trước khi đổi xe. Giữ lối chọn nhanh hiện tại. |
+| 12.5 | Xe khách | Tuyến liên tỉnh và bán vé. |
+| 12.6 | Đua xe | Sự kiện trên đường đua riêng. |
+| 12.7 | Nhiệm vụ | Mở rộng nhiệm vụ ngày, tuần và mùa. |
+| 12.8 | Chợ xe | Mở rộng giao dịch giữa người chơi qua ứng dụng Chợ xe. |
+| 12.9 | Multiplayer | Bang hội vận tải và hoạt động nhiều người. |
+| 13.0 | Bản mở rộng | Kiểm thử kinh tế, giao dịch, đồng bộ nhiều người và phát hành. |
+
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa
 

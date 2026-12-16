@@ -28,7 +28,8 @@ const VIEWS = [
 ];
 
 export function GalleryScene({ capture, vehicle, view, previewGear, garage=false, door=false }) {
-  const plate=usePlate(vehicle.id);
+  const registered=usePlate(vehicle.id,!garage);
+  const plate=garage?vehicle.registeredPlate??registered:registered;
   const frontWheels = useRef([]);
   const spinningWheels = useRef([]);
   const signals = useRef({});
@@ -79,8 +80,9 @@ export function GalleryScene({ capture, vehicle, view, previewGear, garage=false
     const centre = (body.front + body.rear) / 2;
     if (cabin) {
       camera.fov = size.width < size.height ? 72 : 64;
-      camera.position.set(...cabinView.eye);
-      camera.lookAt(...cabinView.target);
+      const [x,y,z]=vehicle.eye;
+      camera.position.set(...(cabinView?.eye??[x+.23,y+.12,z+.66]));
+      camera.lookAt(...(cabinView?.target??[x+.25,y-.42,z-.58]));
     } else if(view==='plate'){
       const y=commercial ? .82 : vehicle.id==='xforce' ? .508 : .44;
       camera.fov=35;
@@ -180,7 +182,7 @@ export default function FleetGallery({model,embedded=false}) {
           {!embedded && !vehicle.commercial && <a href={'#lai-tu-do/'+trial}>Lái thử trên sân</a>}
           {!embedded && <a href="#gara">Gara và mua xe</a>}
         </div>
-        <PlateEditor id={vehicle.id}/>
+        <PlateEditor key={vehicle.id} id={vehicle.id}/>
         <div className="fleet-canvas" role="img" aria-label={`${vehicle.label} · ${labels}`}>
           <Canvas dpr={[1, 1.5]} frameloop={view === 'cabin' ? 'always' : 'demand'} camera={{ near: .035, far: 255 }}
             fallback={<p className="render-fallback">Cần WebGL 2 để xem mô hình xe.</p>}>

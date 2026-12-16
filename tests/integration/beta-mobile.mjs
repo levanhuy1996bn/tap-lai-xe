@@ -123,6 +123,54 @@ for(const [width,height] of [[320,640],[568,260]]){
    await button.waitFor();
    const box=await button.boundingBox();
    assert(box.width>=44&&box.height>=44&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify({close,width,box}));
+   if(open==='Điện thoại'){
+     const phone=p.locator('.career-phone[open]');
+     const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
+     assert.equal(await phone.locator('.mobile-grid button').count(),12);
+     assert.ok(await phone.locator('.mobile-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+     if(width===320){
+       await p.waitForTimeout(200);
+       await p.locator('.frame-stats').evaluate(el=>{el.textContent='phone-paused'});
+       await p.waitForTimeout(1150);
+       assert.equal(await p.locator('.frame-stats').textContent(),'phone-paused');
+     }
+     await tap('Thời tiết');
+     await phone.getByText('THỜI TIẾT TRONG GAME').waitFor();
+     await tap('Quay lại');
+     await tap('Tin nhắn');
+     await phone.getByText('Tin nhắn bạn bè').tap();
+     await phone.getByText(/Đăng nhập để thêm bạn/).waitFor();
+     await tap('Quay lại');
+     await phone.getByText('Tin nhắn bạn bè').waitFor();
+     await tap('Quay lại');
+     await tap('Cứu hộ');
+     await tap('Về gara cá nhân');
+     await tap('Hủy');
+     await tap('Quay lại');
+     await tap('Máy ảnh');
+     await phone.locator('img').waitFor();
+     assert.ok(await phone.locator('a[download]').evaluate(a=>a.href.startsWith('data:image/jpeg')));
+     await tap('Chụp ảnh điện ảnh');
+     const studio=p.getByRole('dialog',{name:'Chụp ảnh điện ảnh'});
+     await studio.waitFor();
+     await p.waitForFunction(()=>document.querySelector('.photo-stage canvas')?.width>0);
+     const canvas=studio.locator('canvas');
+     const pixels=()=>canvas.evaluate(c=>c.toDataURL('image/jpeg',.35));
+     const initial=await pixels();
+     assert.ok(initial.length>1800);
+     await studio.locator('select').selectOption('snow');
+     await studio.getByRole('slider',{name:'Xoay'}).press('Home');
+     await p.waitForFunction(value=>document.querySelector('.photo-stage canvas').toDataURL('image/jpeg',.35)!==value,initial);
+     const save=studio.getByText('Lưu ảnh JPG');
+     const rect=await save.boundingBox();
+     assert.ok(rect.height>=44&&rect.y+rect.height<=height+1);
+     const [file]=await Promise.all([p.waitForEvent('download'),save.tap()]);
+     assert.ok(file.suggestedFilename().endsWith('.jpg'));
+     assert.equal(await file.failure(),null);
+     await studio.getByRole('button',{name:'Thoát điện ảnh'}).tap();
+     await phone.locator('img').waitFor();
+     console.log('Phone navigation and camera passed',width,height);
+   }
    await button.tap();
    await button.waitFor({state:'hidden'});
  }

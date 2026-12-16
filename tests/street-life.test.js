@@ -104,3 +104,47 @@ test('the middle bay accepts a stopped car in both directions but not a protrudi
     assert.ok(!parkedInLot({...car,x:car.x+Math.sin(yaw),z:car.z+Math.cos(yaw)},place));
   }
 });
+
+import {priorityNearby,crossingSpeed} from '../src/game/traffic-decisions.js';
+import {newDatTraffic} from '../src/dat-traffic.js';
+import {path} from '../src/exam-layout.js';
+
+test('only exploration dispatches an ambulance and same-direction traffic yields until clear',()=>{
+  const van=DAT_CARS.find(v=>v.id==='dat-van');
+  const road={main:path('dat',null,[[0,0],[300,0]]),wideRoad:true,
+    trafficPlan:[{at:50,direction:1,vehicle:van,speed:12},{at:75,direction:1,vehicle:van,speed:8}]};
+  assert.ok(newDatTraffic(road,0,false).every(b=>!b.vehicle.emergency));
+  const [a,b]=newDatTraffic({...road,exploration:true},0,false);
+  assert.ok(a.vehicle.emergency&&!b.vehicle.emergency);
+  assert.ok(priorityNearby(b,[a]));
+  assert.ok(!priorityNearby({...b,direction:-1},[a]));
+  assert.ok(!priorityNearby(b,[{...a,at:90}]));
+  assert.ok(!priorityNearby(b,[{...a,active:false}]));
+});
+test('approach a busy crosswalk more slowly in rain and at rush hour',()=>{
+  assert.ok(crossingSpeed(9,.8,true)<crossingSpeed(9,1,true));
+  assert.ok(crossingSpeed(9,1,true)<crossingSpeed(9,1,false));
+  assert.equal(crossingSpeed(-1,1,true),Infinity);
+});
+
+test('traffic signals before making way for 115 and stays put beside an occupied lane',()=>{
+  const van=DAT_CARS.find(v=>v.id==='dat-van');
+  for(const blocked of [false,true]){
+    const route={main:path('dat',null,[[0,0],[420,0]]),wideRoad:true,exploration:true,
+      junctions:[],townSections:[],objects:[],trafficPlan:[50,82,...(blocked?[84]:[])].map((at,i)=>({
+        at,direction:1,vehicle:van,speed:10,cruising:10,outerLane:i===2
+      }))};
+    const car={x:0,z:15,yaw:0,speed:0,vehicle:DEFAULT_VEHICLE,datStartedAt:0,datClock:0,
+      datTraffic:newDatTraffic(route,0,false),datWalkers:new Map()};
+    const target=car.datTraffic[1];
+    for(let i=0;i<120;i++){
+      car.datClock=i/120;
+      advanceDatTraffic(route,car,0,1/120);
+      if(i===30){
+        assert.equal(target.outerLane,false);
+        if(!blocked)assert.equal(target.indicator,1);
+      }
+    }
+    assert.equal(target.outerLane,!blocked);
+  }
+});

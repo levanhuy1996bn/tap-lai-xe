@@ -1,8 +1,14 @@
 # Vietnam Driving Online
 
-[Kiểm thử, triển khai và quay lui phiên bản 11.0](docs/phat-hanh-11.md)
+[Kiểm thử, triển khai và quay lui bản ứng viên 12.0.0](docs/phat-hanh-12.md)
 
 Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
+
+## Chụp ảnh điện ảnh
+
+Trong Nghề nghiệp, mở điện thoại (T) → Máy ảnh → Chụp ảnh điện ảnh. Trong Khám phá và Đoàn xe, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Kéo để xoay và nâng góc máy, chỉnh tiêu điểm, độ mờ nền, giờ và thời tiết rồi tải JPG theo độ phân giải khung hình hiện tại. Ảnh không có HUD. Bấm X hoặc Esc để trở về góc lái.
+
+Xe tạm ngừng điều khiển khi chụp. Thời hạn giao hàng vẫn chạy. Giờ và thời tiết chụp chỉ áp dụng cho ảnh của bạn.
 
 ## Sảnh chính
 
@@ -20,11 +26,14 @@ Trong Khám phá hoặc Nghề nghiệp, mở **Cài đặt mô phỏng → Hi�
 - Góc lái và tốc độ đánh lái giảm khi chạy nhanh. Nhả phím để trả lái nếu đang bật tự trả lái. Khi quay đầu chậm vẫn có thể đánh hết lái.
 - Trên trục chính, R.420 và R.421 đánh dấu vào và ra khỏi khu đông dân cư theo từng chiều. Thông số và cách bố trí là mô phỏng trong game.
 
-## Điện thoại trong Nghề nghiệp · Phase 6.4
+## Điện thoại trong Nghề nghiệp · Phase 11.1.1
 
-Vào **Nghề nghiệp → Vào thế giới** hoặc tiếp tục nhiệm vụ. Bấm **T** hoặc biểu tượng điện thoại trên thanh lái. Đóng bằng T, Esc hoặc nút ×. Xe tạm dừng, thời hạn đơn vẫn chạy. Nút Bảng việc trong thế giới mở thẳng ứng dụng Việc làm.
+Vào **Nghề nghiệp → Vào thế giới** hoặc tiếp tục nhiệm vụ. Bấm **T** hoặc biểu tượng điện thoại trên thanh lái. Dùng mũi tên hoặc Esc để quay lại, nhấn × để đóng. Phím T không đóng điện thoại khi đang nhập tin nhắn. Xe tạm dừng, thời hạn đơn vẫn chạy. Nút Bảng việc trong thế giới mở thẳng ứng dụng Việc làm.
 
-- **Việc làm, GPS, Tin nhắn** cho phép chọn đơn hợp với xe, nhận việc, xem vị trí khách, trả lời nhanh theo mẫu và dẫn đường. Tin nhắn mô phỏng trong game, không gửi cho người chơi khác.
+- **Việc làm, GPS, Tin nhắn** cho phép chọn đơn hợp với xe, nhận việc, xem vị trí khách, trả lời nhanh theo mẫu và dẫn đường. Trả lời khách theo mẫu là mô phỏng.
+- **Danh bạ** dùng mã kết bạn và tin nhắn riêng của Cộng đồng khi đăng nhập. Mở từ màn hình chính hoặc Tin nhắn → Tin nhắn bạn bè.
+- **Thời tiết** xem thời gian, khu vực, điều kiện lái trong game.
+- **Cứu hộ** tìm xưởng và trạm năng lượng trên bản đồ. Lên xe, dừng hẳn và xác nhận nếu muốn về gara. Đơn đang làm vẫn giữ thời hạn cũ.
 - **Đặt xe** di chuyển nhanh cùng phương tiện tới một trong 8 trạm. Dừng hẳn xe khi không có nhiệm vụ và xác nhận phí 10.000 ₫. Trạm đến là nơi nhận việc tiếp theo.
 - **Ngân hàng, Hồ sơ** hiển thị số dư, tối đa 20 giao dịch gần đây, cấp, XP, tài sản và lượt nhận quà. Sao kê khách được ghi từ phiên bản này.
 - **Nhà đất** xem giá và chỉ đường đến nhà để mua tại chỗ. **Chợ xe** mua xe gửi về gara hoặc bán xe dự phòng khi không có nhiệm vụ. Giữ nguyên xe đang lái.
@@ -186,6 +195,13 @@ Chỉ cho thuê nhà đã mua khi sân trống và nhà không phải điểm xu
 
 Gara lưu nâng cấp, mâm, tem, màu sơn, năng lượng và hư hỏng theo từng xe. Tình trạng xe được ghi khi đón hoặc nhận hàng, hoàn thành chuyến và chủ động về bảng việc. Bảo dưỡng trong gara dùng tiền ảo. Cứu hộ xe hết năng lượng hoặc hỏng hoàn toàn chỉ khôi phục mức tối thiểu. Nếu bán xe đang chọn, hệ thống chuyển về xe ban đầu. Biển số vẫn lưu riêng trên thiết bị.
 
+Trong **Gara → Phối thử 3D**, chọn ô trống trước khi chỉnh xe rồi bấm **Lưu bản**. Chọn một bản đã lưu để xem lại. Nút **Áp dụng cấu hình** dùng kiểu mâm, gầm, đèn nội thất, chế độ sang số và hệ thống treo cho lần lái Nghề nghiệp tiếp theo, tùy mẫu xe. Dùng các nút lưu riêng cho sơn, màu mâm và tem. Dự toán tính tổng giá các bậc còn thiếu. Chỉ nút mua ở **Nâng cấp hiệu suất** mới mua phụ tùng.
+
+Ba ô phối và cấu hình đang áp dụng lưu trong localStorage theo tài khoản và mẫu xe (`vdo:builds:1:`), không đồng bộ sang máy khác. Trò chơi chỉ đọc các tùy chọn có sẵn khi lái. Tiền, XP, xe sở hữu và bậc nâng cấp online vẫn do Supabase xác nhận.
+
+Để thử âm thanh định hướng, bật âm thanh động cơ và xe lưu thông trong Khám phá, chỉnh âm lượng đường phố rồi xoay góc nhìn khi xe khác đi ngang. Âm thanh xe AI trong bán kính 52 m thay đổi theo hướng nhìn, vận tốc tương đối và khoảng cách. Nhấn L hoặc J để nghe công tắc đèn và gạt mưa.
+
+
 Khi chọn ô tô, giao bưu kiện và giao đồ ăn mở ngay. Taxi mở ở 50 XP, giao nhanh ở 100 XP, cứu hộ kích bình ở 150 XP và khách VIP ở 300 XP. Taxi và VIP yêu cầu xe con, tính từ 5 sao, trừ 1 khi trễ, 1 khi dừng cách đích trên 3 m và 2 khi phát sinh hư hỏng. Giao nhanh đúng giờ thêm 30.000 đồng. Đồng hồ chạy từ lúc nhận đến khi bàn giao xong kể cả thời gian tạm dừng. Hoàn thành 3 chuyến trong ngày thưởng 60.000 đồng, 12 chuyến trong tuần thưởng 250.000 đồng. Tự cộng một lần mỗi kỳ theo giờ Việt Nam, tuần bắt đầu thứ Hai.
 
  Mỗi 100 XP lên một cấp và nhận thêm 50.000 đồng ảo. Nhận việc rồi theo GPS, dừng trong 10 m và bấm nhận. Với đơn không cần xuống xe, dừng ở đích rồi bấm giao. Nếu cách đích tối đa 3 m sẽ được thêm 10 XP. Đúng giờ và không tăng hư hỏng từ lúc nhận thêm 5 XP. Tiếp tục chuyến từ đầu chặng gần nhất hoặc nhận việc mới từ nơi vừa giao. Gara cho mua, bán lại với 60% giá, chọn và đổi màu xe giữa các chuyến. Xe ban đầu không bán được. Các khoản tiền là tiền ảo.
@@ -211,7 +227,14 @@ Xe dự phòng có giá giao dịch bằng 75% giá mới. Người mua phải c
 
 Realtime dùng Broadcast tối đa 5 lần/giây và Presence. Khi kênh lỗi, xe cập nhật chậm qua RPC mỗi 3 giây. PostgreSQL kiểm tra phiên, thời gian, dịch chuyển và trả thưởng. Vị trí vẫn đến từ trình duyệt nên chưa thể loại trừ gian lận. Theo dõi lưu lượng Realtime và tải RPC khi tăng số người chơi.
 
-- Nhập biển giả lập trong Xem xe, gara, cài đặt lái đơn hoặc trước khi vào đoàn. Lưu theo mẫu xe trong localStorage dùng chung trên trình duyệt. Biển số được chốt khi vào phòng, hiển thị cho thành viên trong phiên đó. Chọn Cận biển số và Tải ảnh PNG trong Xem xe. Ảnh tải về máy, không tự đăng.
+### Biển số cá nhân · 11.8.1
+
+1. Sau migration 029, chạy [030](supabase/migrations/202612160030_personal_plates.sql) trên Supabase trước khi phát hành giao diện. Kết quả cần có `version = 030`, `plates_ready = true` và `convoy_verified = true`. Các biển cũ do trình duyệt gửi vào phòng sẽ bị xóa khỏi ghế đang kết nối, phòng vẫn giữ nguyên.
+2. Chạy [kiểm tra 030](docs/sql/check-030.sql). Cả ba cờ phải là `true`, hai bộ đếm phải bằng 0. Không có biến môi trường mới.
+3. Đăng nhập, chọn ô tô sở hữu trong **Gara cá nhân** khi không có đơn đang chạy. Nhập biển, kiểm tra số chuẩn hóa và phí, chọn **Đăng ký biển** rồi xác nhận. Ví dụ `99a12345` thành `99A-123.45`. Trạng thái còn trống chỉ được xác nhận khi ghi giao dịch.
+4. Chọn **Đang dùng** để đổi giữa các biển đã mua cho cùng mẫu xe miễn phí. Biển vẫn thuộc tài khoản khi bán xe, có thể dùng lại khi mua lại mẫu đó. Vào lại đoàn để nhận biển đang dùng. Khách hoặc xe chưa đăng ký hiện VDO. **Lưu bản thử** chỉ lưu trên trình duyệt để xem trong Showroom, không giữ chỗ.
+
+Phí bằng tiền trong game, xét năm chữ số cuối theo mức cao nhất. Ngũ quý 5.000.000 ₫, đuôi tứ quý hoặc năm số tiến liên tiếp 1.500.000 ₫, đuôi tam hoa hoặc số đối xứng 500.000 ₫, còn lại 150.000 ₫. Máy chủ tính phí trong `vdo_career`. Chỉ mục duy nhất trên `vdo_ledger.kind` với hành động `plate` bảo vệ quyền sở hữu. Giữ các giao dịch này khi bảo trì dữ liệu. `vdo_profiles.plates` lưu danh sách từng mẫu xe, biển đang dùng ở đầu danh sách.
 
 ### Thế giới mở · Phase 7.3–7.5
 

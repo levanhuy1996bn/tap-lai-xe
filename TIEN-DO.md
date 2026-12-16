@@ -2,6 +2,75 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 11.7.1 và 12.0 · Bản ứng viên cục bộ
+
+- 11.7.1 đã triển khai camera quanh xe, chỉnh góc nhìn, lấy nét, mờ theo chiều sâu, giờ và thời tiết riêng. Xuất JPG sạch HUD, giữ chụp nhanh và khôi phục góc lái. Khung xem trước ngừng vẽ khi không chỉnh.
+- 12.0 đã nâng lên 12.0.0 và bổ sung kiểm thử camera dọc/ngang cùng [quy trình phát hành và quay lui](docs/phat-hanh-12.md).
+- Đã chạy release:check trên Chrome (354 bài Node, SQL PGlite, build, trang, mobile, Đoàn xe), git diff --check và thử sáu lượt mở/đóng camera. Đã kiểm tra xuất JPG hoàng hôn và trở về chuyến trời mưa.
+- Chưa phát hành. Còn thử iPhone, Android, hai tài khoản Supabase, xác nhận SQL 030 và kiểm tra Vercel Preview.
+
+## 16/12/2026 · Phase 11.8.1 · Đã triển khai cục bộ
+
+- Gara cho đăng ký biển cá nhân, xem giá, xác nhận phí và đổi miễn phí giữa các biển đã mua theo mẫu xe. Giữ biển theo tài khoản khi bán xe. Bản thử chỉ hiện ở Showroom. Lịch sử ngân hàng hiển thị biển đã mua.
+- SQL 030 sau 029 chuẩn hóa và tính phí trong giao dịch nghề nghiệp, dùng khóa hồ sơ, mã yêu cầu, phiên bản, RLS và chỉ mục duy nhất trong sổ giao dịch. Supabase tự lấy biển khi vào đoàn. Xóa biển chưa xác minh trên các ghế cũ, giữ phòng.
+- `npm run release:check` đạt 351 bài test, build, Chrome dọc/ngang và đoàn xe. Build lại sau khi chỉnh nút xác nhận và `git diff --check` đạt. Kiểm thử SQL PGlite gồm chạy migration hai lần, phí, trùng biển giữa hai tài khoản, ràng buộc duy nhất, thiếu tiền, gửi lại giao dịch, đổi xe, phân quyền, biển giả trong đoàn và kiểm tra khôi phục. Chrome dùng hồ sơ giả lập để thử hủy, mua, báo trùng và đổi miễn phí. Hai nút xác nhận và hủy có kích thước bằng nhau tại 320, 390 và 844 px.
+- Còn chạy [SQL 030](supabase/migrations/202612160030_personal_plates.sql) và [kiểm tra](docs/sql/check-030.sql) trên Supabase thật, phát hành Vercel rồi thử bằng hai tài khoản thật. Không cần biến môi trường mới.
+
+## 16/12/2026 · Phase 11.8 và 11.9 · Đã triển khai cục bộ
+
+- 11.8 · Bảng màu tự chọn, màu mâm và tem hiện có, mâm 6/10 chấu, gầm ±3 cm, đèn khoang lái, thời điểm sang số và độ cứng treo theo loại xe. Ba bản phối trên thiết bị theo tài khoản và xe, so sánh thông số và giá nâng cấp còn thiếu. Chỉ áp dụng tùy chọn hợp lệ trong Nghề nghiệp. Gầm thay đổi hiển thị, giữ nguyên vùng va chạm. Các bậc dự toán không cấp quyền nâng cấp.
+- 11.9 · Định vị tiếng xe trên đường chính và nhánh theo camera, khoảng cách, loại động cơ và vận tốc tương đối. Giới hạn 4 nguồn xe gần nhất, 2 ở chất lượng thấp. Thêm hướng cho âm nền và thao tác trong cabin, tiếng bật đèn và gạt mưa.
+- `npm run release:check` đạt 350 bài test, SQL, build, Chrome dọc/ngang và đoàn xe. `git diff --check` đạt. Chrome hồ sơ khách thử đủ ba ô, tải lại, chuyển Xforce sang VF 3, số dư giữ nguyên. Đã kiểm tra chiều rộng 320, 390 và 844 px. Đo hai kênh bằng Web Audio khi xoay 180° và ghi nhận hai nguồn xe trong Đô thị mã spring.
+- Còn nghe thử trên thiết bị thật và kiểm tra đồng bộ sơn, mâm, tem với tài khoản thật. Không cần migration hay biến môi trường mới. Chưa deploy.
+
+## 16/12/2026 · Phase 11.6 và 11.7 · Đã triển khai cục bộ
+
+- 11.6 · Thêm cổ áo, chi tiết mặt NPC, sách và điện thoại. Nhân vật bước qua cửa trong 0,52 giây, đưa tay theo kiện hàng khi bàn giao và nâng điện thoại khi đi bộ rảnh tay. Giữ nguyên vị trí kiểm tra giao hàng và va chạm. Thư viện giảm khách buổi trưa, người đợi xe thỉnh thoảng xem điện thoại.
+- 11.7 · Giọt nước mờ dần sau mỗi lượt quét đúng vùng lưỡi gạt. Vũng nước lan theo độ ướt, gió làm nghiêng hạt mưa và lay cây, màn sương thay đổi theo vị trí. Chớp sáng trên trời và ánh sáng môi trường, tiếng sấm trễ 1,6–3,36 giây qua bộ trộn âm thanh đường phố. Giảm chuyển động sẽ tắt chớp và dừng hoạt ảnh gạt kính.
+- `npm run release:check` đạt 344 bài test, SQL, build và kiểm thử Chrome dọc, ngang, đoàn xe. `git diff --check` đạt. Đã đo tín hiệu kênh sấm trong Chrome. Chrome với Xforce tại Đô thị, mã spring, thời tiết Mưa, Ghế lái, đồ họa cao. Đã thử 118 giọt, chuyển động cần gạt, phím J và Enter hai chiều.
+- Hoạt ảnh bước qua cửa chưa mô phỏng bản lề cửa. Còn kiểm tra trên điện thoại thật. Không cần migration hay biến môi trường mới. Chưa deploy.
+
+## 16/12/2026 · Phase 11.4 và 11.5 · Đã triển khai cục bộ
+
+- 11.4 · Thêm Thư viện Ánh Dương vào nhóm địa điểm đô thị trên bản đồ. Tìm thêm đất trống sau nhà tới 28 m từ mép đường, kiểm tra độ phẳng, lối vào và lan can. Bổ sung người chờ ở cổng trường, khách thư viện và tài xế cạnh ô đỗ. Chợ và quán giảm khách buổi trưa, công viên giữ lịch thể thao theo thời tiết.
+- 11.5 · Dùng một xe van trong luồng khám phá làm xe cấp cứu 115 có đèn báo. Xe cùng chiều nhường làn khi đủ khoảng cách, xe máy hạn chế vượt và đi chậm khi nép lề. Xe buýt báo rời trạm, xe AI giảm tốc sớm gần người sang đường theo tầm nhìn và giờ cao điểm. Giữ kiểm tra đèn tín hiệu và va chạm.
+- `npm run release:check` đạt 340 bài test, SQL, build và kiểm thử Chrome gồm màn hình dọc, ngang và đoàn xe. `git diff --check` đạt. Thử 8 mã thế giới đô thị với lối vào, vị trí người chờ ở trường, thư viện và bãi đỗ lúc 17h. Mô phỏng nhường xe khi làn bên trống và khi bị chiếm.
+- Thư viện có ngoại thất và điểm dẫn đường, chưa có nội thất. Xe 115 dùng tín hiệu đèn, chưa có âm thanh riêng. Còn thử trên điện thoại thật. Không cần migration hay biến môi trường mới. Chưa deploy.
+
+## 16/12/2026 · Phase 11.2 và 11.3 · Đã triển khai cục bộ
+
+- 11.2 · Đồng bộ độ bám và ABS giữa trường lái, sa hình, khám phá và nghề nghiệp. Cập nhật trả lái theo tốc độ, trượt khi phanh, chuyển tải và góc lái, quãng lăn riêng từng bánh. Giữ cách căn lái tốc độ thấp và luật chấm điểm.
+- 11.3 · Thêm người lái trên xe con, chỉnh kính, rãnh lốp, quầng đèn phanh và xi nhan. Bụi hoặc nước bắn theo điều kiện đường, xe điện không có khói xả. Tắt hiệu ứng hạt khi giảm chuyển động, tiết kiệm pin hoặc giảm chi tiết.
+- `npm run release:check` đạt cả 336 bài test, SQL, build và kiểm thử trình duyệt dọc, ngang. Đã xem camera trước, sau trên Chrome với Xforce, BMW 330i, VF 3 và Volvo FH.
+- Còn thử độ mượt trên Android và iPhone thật trong phiên dài. Không cần migration hay biến môi trường mới. Chưa deploy.
+
+## 16/12/2026 · Phase 11.1 và 11.1.1 · Đã triển khai cục bộ
+
+### 11.1 · Hiệu năng
+- Giữ 20–23 ô địa hình thay vì 25, ưu tiên ô gần và tái sử dụng ô còn trong vùng nhìn. Kiểm tra biên ô, tọa độ âm và bán kính 220 m. Dừng khung hình 3D phía sau điện thoại, bản đồ, nội thất và showroom khi chơi đơn. Máy ảnh yêu cầu khung hình mới khi chụp.
+- Chrome mô phỏng cùng cảnh 360 × 800 ở chất lượng thấp và tiết kiệm pin. Trong 1,2 giây khi mở điện thoại, số lệnh vẽ WebGL giảm từ 27.731 xuống 0. Đóng lại ghi nhận 28.481 lệnh trong 1,2 giây. Đây là số đo riêng cho cảnh thử.
+- Thử tải cảnh đô thị trong khoảng 2 giây. Ba lượt mô phỏng dịch chuyển 32 bước mỗi lượt, mỗi bước 30 m. Bộ nhớ JS sau thu gom rác lần lượt khoảng 124, 127 và 127 MiB. Sau khi rời ba lượt sân tập còn 21, 21 và 22 MiB. Chưa đo pin hoặc nhiệt độ trên máy thật.
+
+### 11.1.1 · Điện thoại Nghề nghiệp
+- 12 ứng dụng, bổ sung Danh bạ, Thời tiết và Cứu hộ. Dùng chung danh bạ, lời mời và tin nhắn riêng với Cộng đồng. Xem thời tiết trong game, tìm xưởng hoặc trạm năng lượng, xác nhận về gara. Thêm điều hướng quay lại theo từng màn và giữ phím T khi gõ tin.
+- Đã cập nhật README và Sổ tay. Chrome mô phỏng kiểm tra nhắn tin với dữ liệu giả, về gara giữ đơn, ảnh JPG và điều hướng ở 320 × 640, 568 × 260. Đã kiểm tra ảnh chụp màn hình sau khi đổi bố cục ngang thấp thành hai hàng sáu nút.
+- npm run release:check đạt 332/332 kiểm thử, SQL PGlite, build, các trang, mobile hai chế độ pin và đoàn xe mô phỏng. Build lại sau chỉnh CSS và git diff --check đạt.
+- Còn thử tin nhắn hai tài khoản thật, hiệu năng Android và iPhone trong phiên dài. Không cần migration hay biến môi trường mới. Chưa deploy.
+
+## 16/12/2026 · Kế hoạch 11.1–13.0
+
+Đã cập nhật [lộ trình chi tiết](Vietnam-Driving-Online-Master-Plan.md#roadmap-11-13). Đã triển khai 11.1.1 cục bộ, bốn phase bổ sung còn lại đang ở trạng thái dự kiến.
+
+| Phase | Tính năng |
+|---|---|
+| 11.1.1 | Nâng cấp điện thoại trong game, bổ sung danh bạ, thời tiết và cứu hộ. |
+| 11.7.1 | Máy ảnh điện ảnh, chỉnh cảnh và xuất ảnh. |
+| 11.8.1 | Đăng ký biển số cá nhân duy nhất trên Supabase. |
+| 12.2.1 | Giá xăng theo ngày và trạm, sạc điện và lợi nhuận chuyến. |
+| 12.4.1 | Đi bộ vào gara 3D và chọn xe để lái. |
+
+Đã đối chiếu các ứng dụng điện thoại hiện có, kiểm tra thứ tự và tính duy nhất của các mốc, liên kết nội bộ và khoảng trắng bằng git diff --check. Bước lập kế hoạch chỉ cập nhật tài liệu.
+
 ## 16/12/2026 · Phase 10.9 và bản ứng viên 11.0.0
 
 - **10.9** — Trưởng đoàn có thể đặt điểm tập kết ở xe đang dừng. Bảng đoàn hiển thị khoảng cách, số tài xế sẵn sàng, điều kiện khởi hành và dự tính thưởng giao nhóm theo migration 023. Loại hành khách khỏi số tài xế, không tính người mất mạng vào số đã đến. Thêm ba tin nhắn nhanh và chuyển GPS về điểm hẹn khi đoàn đặt đích mới.

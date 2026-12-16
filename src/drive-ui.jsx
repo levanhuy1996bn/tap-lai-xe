@@ -102,7 +102,7 @@ export function DriveHud({ car, autoGear, rpm, signal, hazards, onSignal, onHaza
     <HoldCompatibleButton className="signal-btn" aria-label="Xi nhan trái" aria-keyshortcuts="1"
       aria-pressed={signal?.direction === 'left'} title="Xi nhan trái (1)" onActivate={() => onSignal('left')}><ArrowLeft size={17} /></HoldCompatibleButton>
     <span className="hud-gear">{car.gear === 'D' && autoGear ? 'D' + autoGear : car.gear}</span>
-    <span className="hud-speed">{Math.round(Math.abs(car.speed) * 3.6)} <small>km/h</small></span>
+    <span className="hud-speed">{Math.round(Math.abs(car.speed) * 3.6)} {car.absActive?<small style={{color:'#ffda73'}} title="Chống bó cứng phanh">ABS</small>:<small>km/h</small>}</span>
     {rpm != null && <span className="hud-rpm">{rpm} <small>v/ph</small></span>}
     <HoldCompatibleButton className="signal-btn" aria-label="Xi nhan phải" aria-keyshortcuts="2"
       aria-pressed={signal?.direction === 'right'} title="Xi nhan phải (2)" onActivate={() => onSignal('right')}><ArrowRight size={17} /></HoldCompatibleButton>

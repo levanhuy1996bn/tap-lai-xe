@@ -1070,20 +1070,8 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .road-switches button { touch-action:none; user-select:none; }
 .road-switches button:disabled { opacity:.55; }
 .road-glass { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:hidden; }
-.road-blade { animation:road-wipe 1.65s ease-in-out infinite; }
-@keyframes road-wipe {
-  0%, 92%, 100% { transform:rotate(-84deg); }
-  46% { transform:rotate(24deg); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .road-blade { animation:none; transform:rotate(-84deg); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .road-drop { animation: road-drops 1.65s linear infinite; }
-  @keyframes road-drops {
-    0%, 95% { opacity:0; }
-    65% { opacity:.5; transform:translateY(9px); }
-  }
+  .road-drop { opacity:.18; }
 }
 
 .discovery-book { margin:10px 0; color:#ffdc82; font-size:14px; }
@@ -1222,7 +1210,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .vehicle-care label {font-size:13px}
 .vehicle-care meter {display:block;width:100%;height:14px}
 .vehicle-care button:disabled {opacity:.56}
-.world-status .abs-active {color:#ffda73;font-weight:800;letter-spacing:.06em}
 
 .world-directory{background:#183d35;color:#fff7e9;border-radius:18px;margin-bottom:16px;padding:20px 24px}
 .world-directory header,.world-directory>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -1287,7 +1274,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .plate-editor {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:stretch}
   .plate-editor :is(label,output,small){grid-column:1/-1}
   .plate-editor output {justify-self:start}
-  .plate-editor .plate-actions {grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+  .plate-editor .plate-actions {grid-column:1/-1}
   .plate-editor .button {min-width:0;padding-inline:5px}
 }
 .sim:not(.compact-sim) .frame-stats {top:60px;bottom:auto}
@@ -1323,7 +1310,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   }
   .compact-sim.dat-sim .world-status {inset:calc(var(--drive-top) + 50px) auto auto var(--drive-left);display:grid;grid-template-columns:auto 1fr;gap:1px 4px;padding:3px 4px;height:44px;width:108px;font-size:10px}
   .compact-sim.dat-sim .world-status b {grid-row:1/3;padding:3px;text-align:center}
-  .compact-sim.dat-sim .world-status .abs-active {position:absolute;left:0;bottom:0;font-size:9px;background:#133332;border-radius:3px}
   .compact-sim.dat-sim .dat-clock {display:none}
   .compact-sim.dat-sim:not(:has(.foot-pad)) .dat-map {top:calc(var(--drive-top) + 78px)}
   .compact-sim.dat-sim .first-drive {top:calc(var(--drive-top) + 100px);left:var(--drive-left);right:calc(var(--drive-right) + 104px);width:auto;transform:none;max-width:none;min-height:48px}
@@ -1392,7 +1378,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
     display:grid;grid-template-columns:auto 1fr;gap:1px 4px;padding:3px 4px;height:44px;width:108px;font-size:10px
   }
   .compact-sim.dat-sim .world-status b {grid-row:1/3;padding:3px}
-  .compact-sim.dat-sim .world-status .abs-active {position:absolute;bottom:0;left:0;background:#133332}
   .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .frame-stats {
     left:auto;right:var(--drive-right);top:calc(var(--drive-top) + 50px)
   }
@@ -1476,3 +1461,34 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .guide-activities button[aria-pressed=true]{background:#194037;color:white}
 .guide-activities p{line-height:1.6;max-width:80ch}
 .guide-activities a{background:#ffda7a;width:fit-content;text-decoration:none;padding-inline:16px}
+
+.build-editor {margin:0 0 16px;padding:0;border:0;min-width:0;display:grid;gap:12px}
+.build-editor legend {font-size:16px;font-weight:750;margin-bottom:10px}
+.build-editor .garage-finish {grid-template-columns:repeat(2,minmax(0,1fr))}
+.build-editor :is(select,input) {width:100%;height:42px;margin-top:6px;min-width:0}
+.build-editor input {background:white;border:1px solid #ccd8ce;border-radius:8px;padding:4px}
+.build-editor summary {cursor:pointer;font-weight:650;padding:9px 0}
+.paint-palette,.build-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.build-actions button,.paint-palette button {border:1px solid #d7dfd7;background:#f6f8f3;border-radius:9px;min-height:42px;cursor:pointer;padding:5px;color:#20362e;font:inherit;font-size:13px;font-weight:650}
+.build-actions button[aria-pressed=true] {background:#214b3d;color:white}
+.paint-palette button[aria-pressed=true] {outline:2px solid #244738;outline-offset:1px}
+.build-editor .apply-build {grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));grid-auto-flow:row}
+.build-editor .apply-build:empty {display:none}
+.apply-build button {background:#ffda78}
+.build-prices {background:#edf3eb;border-radius:12px;padding:0 12px}
+.build-prices>div {display:grid;grid-template-columns:1fr auto;padding:9px 0;gap:4px;font-size:13px}
+.build-prices>div+div {border-top:1px solid #cfdbcf}
+.build-prices span:nth-child(n+3) {grid-column:1/-1;font-size:12px}
+.build-prices i {display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid #2334}
+.build-editor small {line-height:1.5;letter-spacing:normal}
+.garage-model>div:last-child {width:min(96%,410px);display:grid;grid-template-columns:repeat(4,1fr)}
+.garage-model button {padding:6px 2px;white-space:normal;min-height:40px}
+@media(min-width:821px){
+  .garage-show {overflow:clip;align-items:start}
+  .garage-model {position:sticky;top:0;height:min(680px,80dvh)}
+}
+@media(max-width:420px){.paint-palette{grid-template-columns:repeat(4,1fr);grid-auto-flow:row}}
+.plate-editor select {max-width:100%;padding:10px;border-radius:8px;border:1px solid #abbcb0;background:white;color:#16342c}
+.plate-editor .plate-actions {width:100%;display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+.plate-editor .plate-actions button {min-height:44px;white-space:normal;height:auto}
+.garage-workshop .plate-editor small {letter-spacing:normal;line-height:1.5}

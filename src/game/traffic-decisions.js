@@ -96,3 +96,17 @@ export function blockPriority(bot,other,forward,approaching){
   const since=bot.queuedAt??Infinity,otherSince=other.queuedAt??Infinity;
   return since===otherSince?bot.id<other.id:since<otherSince;
 }
+
+// Reserve the inner lane until the ambulance has cleared the rear bumper.
+export function priorityNearby(bot,responders){
+  return !bot.vehicle.emergency && responders.some(o=>{
+    if(o.direction!==bot.direction||!o.active||o.crash||o.suspended)return false;
+    const behind=(bot.at-o.at)*bot.direction;
+    return behind>=-9&&behind<Math.max(38,4*o.speed);
+  });
+}
+
+export function crossingSpeed(distance,visibility,rush){
+  if(distance<0||distance>45)return Infinity;
+  return Math.sqrt(((rush?5:6.5)*visibility)**2+4*visibility*Math.max(0,distance-6));
+}

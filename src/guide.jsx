@@ -4,6 +4,8 @@ import {ArrowRight,BookOpen,Keyboard,Smartphone} from 'lucide-react';
 import {lessons} from './game/first-drive.js';
 
 const activities=[
+  ['Điện thoại','nghe-nghiep','Trong Nghề nghiệp, nhấn T hoặc chạm biểu tượng điện thoại. Chọn Danh bạ để nhắn bạn bè, Thời tiết để xem điều kiện lái hoặc Cứu hộ để tìm xưởng và về gara. Mũi tên quay lại màn trước. Thời hạn giao hàng vẫn chạy khi mở điện thoại.'],
+  ['Chụp ảnh điện ảnh','kham-pha','Trong Khám phá hoặc Đoàn xe, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Trong Nghề nghiệp, mở điện thoại → Máy ảnh. Kéo ảnh để xoay, chỉnh độ cao, khoảng cách và xóa phông. Giờ và thời tiết chỉ đổi trong ảnh. Bấm Lưu ảnh JPG để tải về máy.'],
   ['Đi theo đoàn','doan-xe','Cùng vào phòng, mở bảng đoàn và dừng xe trong 120 m quanh trưởng đoàn. Ít nhất hai tài xế, gồm trưởng đoàn, chọn Sẵn sàng. Trưởng đoàn chọn phượt hoặc giao nhóm. Mỗi chặng, mọi tài xế tham gia phải cùng dừng cách đích dưới 12 m.'],
   ['Chơi thể thao','kham-pha','Chọn Đô thị khi tạo chuyến. Mở bản đồ bằng M hoặc chạm bản đồ nhỏ, tìm mục Thể thao. Dừng xe, xuống xe và đi bộ vào sân. Nhấn F hoặc chạm nút chơi khi đến gần. Canh vạch trắng vào vùng xanh trong 5 lượt.'],
   ['Đổi trang phục','kham-pha','Khi đi bộ, mở Tủ đồ. Chọn ô trống, phối đồ và lưu bộ trên máy. Chọn Mặc thử để xem lại, rồi Mặc và lưu trên máy để sử dụng.'],

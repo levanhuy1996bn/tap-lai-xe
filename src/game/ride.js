@@ -40,3 +40,26 @@ export function nearbyFeature(car){
   }
   return null;
 }
+
+// Project the bicycle-model steering angle onto the two front contact patches.
+export function axleAngle(steer,wheelbase,x){
+  const tangent=Math.tan(steer);
+  return Math.atan2(wheelbase*tangent,wheelbase-x*tangent);
+}
+
+// The axle centre is the travel reference. Inside wheels cover less ground.
+// A mechanical parking brake locks the rear axle independently of ABS.
+export function rollingDistance(delta,curvature,tire,brakingSlip,locked){
+  if(locked&&!tire.front)return 0;
+  const path=Math.hypot(1-curvature*tire.x,curvature*tire.z);
+  return delta*path*(1-brakingSlip);
+}
+
+export function emission(car,weather){
+  if(car.onFoot||car.careerCycle||car.done)return null;
+  const speed=Math.abs(car.speed);
+  if(speed>4&&(weather==='rain'||car.roadWet>.45||weather==='snow'))return 'spray';
+  if(speed>3&&['grass','trail'].includes(car.roadSurface))return 'dust';
+  if(car.engineOn&&car.vehicle.motor!=='electric'&&speed<2)return 'exhaust';
+  return null;
+}

@@ -1,0 +1,23 @@
+dialog.photo-mode[open] {
+  position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;
+  box-sizing:border-box;border:0;background:#101c1b;color:#f5f8f5;display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(214px,28vw,315px);grid-template-rows:minmax(0,1fr);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.photo-stage {position:relative;min-height:0;background:#081211}
+.photo-stage canvas {width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab;display:block}
+.photo-stage small {position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;font-size:12px;background:#081211b8;padding:5px 10px;border-radius:12px;pointer-events:none}
+.photo-mode section {display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:10px;min-height:0}
+.photo-mode header,.photo-mode label {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.photo-mode strong {margin-right:auto}
+.photo-mode button {display:flex;justify-content:center;align-items:center;gap:7px;min-width:44px;min-height:44px;border:0;border-radius:10px;background:#2d4340;color:white;cursor:pointer;font-weight:700}
+.photo-mode .photo-save {background:#ffda77;color:#142b27}
+.photo-options {overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;align-content:start;padding:6px}
+.photo-options label {color:#e9f1ee;font-size:14px;margin:0}
+.photo-options output {margin-left:auto;color:#ffda77}
+.photo-options select,.photo-options input {width:100%;margin:0;accent-color:#ffd775;min-height:32px}
+.photo-options select {padding:7px;background:#29433e;color:white;border:0;border-radius:7px;font-size:16px}
+@media(orientation:portrait){
+  dialog.photo-mode[open]{grid-template-columns:100%;grid-template-rows:48% minmax(0,1fr)}
+  .photo-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}

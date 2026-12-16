@@ -66,13 +66,17 @@ export function roadSound(car,rain=false){
 // Only report completed operations, never a rejected shift or a held key.
 export function cabinEvents(){
   let previous;
-  return (car,belt)=>{
+  return (car,belt,equipment)=>{
     if(!car||car.onFoot){previous=null;return []}
-    const state={car,gear:car.gear,brake:car.handbrake,belt,engine:car.engineOn};
+    const state={car,equipment,gear:car.gear,brake:car.handbrake,belt,engine:car.engineOn};
     const last=previous;
     previous=state;
     if(last?.car!==car)return [];
     const cues=[];
+    if(last.equipment&&equipment){
+      if(last.equipment.lit!==equipment.lit)cues.push('lights');
+      if(last.equipment.wiping!==equipment.wiping)cues.push('wipe');
+    }
     if(state.engine!==last.engine) cues.push(!state.engine?'off':car.vehicle.motor==='electric'?'ready':'start');
     if(state.gear!==last.gear)cues.push(state.gear==='R'?'reverse':'gear');
     if(state.brake!==last.brake)cues.push(state.brake?'park':'release');

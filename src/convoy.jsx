@@ -1,8 +1,7 @@
 import {rally,rallyDistance} from './game/rally.js';
 import {pollVisible,pollMs} from './game/poll.js';
 import {DAT_REGIONS,frontierName} from './dat-frontier.js';
-import PlateEditor from './plate-editor.jsx';
-import {readPlate} from './game/plate.js';
+import {ConvoyPlate} from './plate-editor.jsx';
 import React,{useRef,useState,useEffect} from 'react';
 import {createConvoy,convoyError} from './game/realtime-convoy.js';
 import {Users,Link2,CarFront,Flag} from 'lucide-react';
@@ -65,7 +64,7 @@ export default function Convoy(){
       status:setStatus,exit:leave,forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
     live.current=net;
     try{
-      await net.join(mode,roomId,{club,plate:readPlate(vehicle),vehicle,name,invite,region});
+      await net.join(mode,roomId,{club,vehicle,name,invite,region});
     }catch(error){
       if(live.current===net)leave(convoyError(error));
     }
@@ -89,7 +88,7 @@ export default function Convoy(){
         <label className="dat-picker">Tên hiển thị<input value={name} placeholder="Tài xế" disabled={busy} maxLength={22} onChange={e=>setName(e.target.value)}/></label>
         <label className="dat-picker">Xe tự động<select value={vehicle} disabled={busy} onChange={e=>setVehicle(e.target.value)}>
           {models.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label>
-        {!busy && <PlateEditor id={vehicle}/>}
+        {!busy && <ConvoyPlate id={vehicle}/>}
       </div>
       <div className="trip-pane">
         <h2><Flag/> Tham gia đoàn</h2>

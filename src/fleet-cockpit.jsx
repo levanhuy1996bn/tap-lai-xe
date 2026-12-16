@@ -336,7 +336,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
       <Box position={[.458, y + .092, z + lip + .06]} size={[.71, .012, .022]} rotation-z={.065}
         color="#8296aa" metalness={.39} />
       <BMWVent position={[.171, y + .035, z + lip + .109]} />
-    </> : <Box position={[0, y + .082, z + lip + .062]} size={[width * 1.81, .009, .011]} color={glc ? '#885adc' : glow} />}
+    </> : <Box position={[0, y + .082, z + lip + .062]} size={[width * 1.81, .009, .011]} color={vehicle.cabinLight??(glc ? '#885adc' : glow)} />}
     <RoundedPart position={[0, y - .72, z + .64]} size={[width * 1.88, .23, 1.88]}
       radius={.05} color="#242a2e" roughness={.91} />
     <RoundedPart position={[0, y - .20, z + .04]} size={[width * 1.88, .40, .44]}

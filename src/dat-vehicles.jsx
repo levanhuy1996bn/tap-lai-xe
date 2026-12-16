@@ -51,6 +51,18 @@ export function RoadTrafficBody({ vehicle, wheelRefs, signals, frontWheels }) {
   const bulkMid = (bulkStart + bulkEnd) / 2;
   const lowerHeight = floor + .24;
   return <>
+    {vehicle.emergency&&<>
+      <Box position={[0,roof+.06,-1.85]} size={[1.25,.12,.32]} color="#314757"/>
+      {[-1,1].map(side=><group key={side}>
+        <mesh ref={node=>{signals.current[side<0?'beaconA':'beaconB']=node}} position={[side*.31,roof+.2,-1.85]}>
+          <boxGeometry args={[.59,.16,.3]}/><meshBasicMaterial color={side<0?'#ff3828':'#328cff'} toneMapped={false}/>
+        </mesh>
+        <Box position={[side*(halfWidth+.01),.85,bulkMid]} size={[.035,.16,bulkDepth]} color="#df332d"/>
+        <Box position={[side*(halfWidth+.02),1.48,.08]} size={[.04,.62,.19]} color="#df332d"/>
+        <Box position={[side*(halfWidth+.02),1.48,.08]} size={[.04,.19,.62]} color="#df332d"/>
+      </group>)}
+      <Sign text="115" post={false} position={[0,1.45,rear+.02]} width={1} height={.53} color="#cf3029" ink="#ffffff"/>
+    </>}
     {vehicle.id === 'dat-mpv' && <group position={[0,roof+.12,bulkMid]}>
       <Box position={[0,0,0]} size={[.65,.24,.25]} color="#ffd146"/>
       {[0,Math.PI].map(turn=><Sign key={turn} text="TAXI" post={false} rotation={turn}
@@ -81,6 +93,9 @@ export function RoadTrafficBody({ vehicle, wheelRefs, signals, frontWheels }) {
         return <RoundedPart key={i} position={[side * (halfWidth - .037), roof - cabin * .37, bulkStart + .13 + (i + .5) * usable / windows]}
           size={[.026, cabin * .37, usable / windows - .075]} radius={.011} color={GLASS} />;
       })}
+      {signals&&<group visible={false} ref={node=>{signals.current[side<0?'left':'right']=node}}>
+        {[front-.045,rear+.045].map(z=><Light key={z} position={[side*(halfWidth-.09),floor+.23,z]} size={[.14,.09,.06]} color="#ffae28"/>)}
+      </group>}
       <Light position={[side * (halfWidth - .22), floor + .12, front - .016]} size={[.31, .125, .038]} color="#fff4ce" />
       <Light position={[side * (halfWidth - .18), floor + .10, rear + .012]} size={[.23, .13, .038]} color="#d93f42" />
       {[0, -wheelbase].map((z, i) =>

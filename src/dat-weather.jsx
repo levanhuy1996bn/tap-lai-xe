@@ -1,3 +1,4 @@
+import {stormAt,windAt} from './game/storm.js';
 import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
@@ -76,9 +77,11 @@ function DatPrecipitation({ weather, session, route,count }) {
     mesh.current.position.set(actor.x, route.heightAt(actor.x,actor.z),actor.z);
     const speed=car.onFoot?.bike?.speed??car.speed;
     const t = car.datClock;
+    const wind=windAt(t);
+    const dx=actor.x-wind.drift,dz=actor.z+t*.85;
     drops.forEach((drop, index) => {
       const i = index * (snow ? 3 : 6);
-      const dx=actor.x-t*2.8,dz=actor.z+t*.85;
+
       const x = (snow?drop.x:drop.x-Math.floor((drop.x-dx+30)/60)*60-dx) + (snow ? Math.sin(t * .67 + drop.phase) * 1.45 : 0);
       const y = ((drop.y - t * drop.speed) % 18 + 18) % 18;
       const z = snow?drop.z:drop.z-Math.floor((drop.z-dz+30)/60)*60-dz;
@@ -86,7 +89,7 @@ function DatPrecipitation({ weather, session, route,count }) {
       buffer[i + 1] = y;
       buffer[i + 2] = z;
       if (!snow) {
-        buffer[i + 3] = x - .09 + Math.sin(actor.yaw)*speed*.02;
+        buffer[i + 3] = x - wind.speed*.023 + Math.sin(actor.yaw)*speed*.02;
         buffer[i + 4] = y + .023*drop.speed;
         buffer[i + 5] = z + .03 + Math.cos(actor.yaw)*speed*.02;
       }
@@ -191,7 +194,10 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
   const lampSlots = useRef([]);
   useFrame((_,dt)=>{
     const atmosphere = sky.current.uniforms;
-    atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
+    if(session.current.photo||sky.current.userData.photo){
+      atmosphere.clarity.value=1-DAT_WEATHER[weather].mist;
+      sky.current.userData.photo=!!session.current.photo;
+    }else atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
   });
   const lamps = useMemo(() => route.objects.filter(object => ['pole', 'traffic'].includes(object.kind)), [route]);
   useFrame(() => {
@@ -206,7 +212,8 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const t = (hour - a.hour) / (b.hour - a.hour);
     const atmosphere = sky.current.uniforms;
     const mist = 1 - atmosphere.clarity.value;
-    gust.value=reduced?0:(.84+.16*Math.sin(car.datClock*.65))*(1+.9*mist);
+    const flash=weather==='rain'&&!reduced?stormAt(car.datClock).flash:0;
+    gust.value=reduced?0:(.54+.11*windAt(car.datClock).speed)*(1+.9*mist);
     const angle = (hour-6)*Math.PI/12;
     atmosphere.film.value=finish?1:0;
     atmosphere.sunAngle.value = angle;
@@ -215,13 +222,18 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const shade = weather === 'snow' ? BLIZZARD : CLOUD;
     atmosphere.zenith.value.copy(a.sky).lerp(b.sky,t).lerp(shade,mist*.75).lerp(NIGHT_PRECIPITATION,mist*darkness*.75);
     fog.current.color.copy(a.fog).lerp(b.fog, t).lerp(shade,mist*.72).lerp(NIGHT_PRECIPITATION,mist*darkness*.72);
+    const bank=weather==='fog'&&!reduced ? .045*Math.sin(car.datClock*.34+actor.x*.016+actor.z*.011):0;
+    if(flash>.001){
+      atmosphere.zenith.value.addScalar(flash*.26);
+      fog.current.color.addScalar(flash*.19);
+    }
     atmosphere.horizon.value.copy(fog.current.color);
     atmosphere.drift.value = reduced?0:car.datClock * .012;
     atmosphere.lightLevel.value = THREE.MathUtils.smoothstep(hour, 5.5, 8) *
       (1 - THREE.MathUtils.smoothstep(hour, 17, 19)) * (1 - mist);
-    fog.current.near = 74 - 65 * mist;
-    fog.current.far = 180 - 132 * mist;
-    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28);
+    fog.current.near = 74 - 65 * (mist+bank);
+    fog.current.far = 180 - 132 * (mist+bank);
+    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67;
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
     // Keep the shadow frustum local even thousands of metres from the origin.

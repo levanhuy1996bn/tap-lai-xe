@@ -9,6 +9,7 @@ export const citySites={
   market:['Chợ Hoa Nắng','C','#b84930'],
   hospital:['Bệnh viện Hòa An','+','#197f88'],
   walk:['Phố đi bộ Ánh Trăng','★','#794993'],
+  library:['Thư viện Ánh Dương','T','#255879'],
   mart:['Siêu thị Mầm Xanh','S','#368245']
 };
 const kinds=Object.keys(citySites);
@@ -89,7 +90,7 @@ export function* addCityLots(world){
       yield;
       for(let d=16;d<street.length-12;d+=9){
         if(count>=kinds.length)break;
-        for(const side of [-10,10,-17,17,-24,24]){
+        for(const side of [-10,10,-17,17,-24,24,-28,28]){
           const point=datPoint(street,d,Math.sign(side)*street.width+side);
           if(side>0)point.angle+=Math.PI;
           const type=kinds[((key*3+count)%kinds.length+kinds.length)%kinds.length];

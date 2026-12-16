@@ -28,8 +28,8 @@ reflections.magFilter = THREE.LinearFilter;
 reflections.minFilter = THREE.LinearFilter;
 reflections.needsUpdate = true;
 
-function Finish({ color, stripe, glass = false }) {
-  return <meshPhysicalMaterial {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? .80 : 1.1}
+function Finish({ color, stripe, glass = false, opacity=1, attach }) {
+  return <meshPhysicalMaterial attach={attach} transparent={opacity<1} opacity={opacity} depthWrite={opacity===1} {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? .80 : 1.1}
     metalness={glass ? .21 : .37} roughness={glass ? .17 : .29} clearcoat={.87} clearcoatRoughness={.20}
     side={THREE.DoubleSide} />;
 }
@@ -99,16 +99,30 @@ function buildBody(vehicle) {
   return skinGeometry(rings);
 }
 
-function buildCabin() {
-  return skinGeometry(CABIN_PROFILE.map(([z, w, sill, top]) => {
+function buildCabin(glazed) {
+  const geometry=skinGeometry(CABIN_PROFILE.map(([z, w, sill, top]) => {
     const rise = top - sill;
     const half = [[w * .97, sill], [w, sill + rise * .10], [w * .925, sill + rise * .55],
       [w * .855, top - rise * .045], [w * .74, top]];
     return [...half, ...half.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y, z]);
   }));
+  if(glazed){
+    // Keep crown and sill opaque, tint the faces beneath the glass panels.
+    const indices=geometry.index.array,solid=[],glass=[];
+    for(let k=0;k<indices.length;k+=6){
+      const section=Math.floor(k/60),edge=(k/6)%10;
+      const roof=section>=4&&section<=7&&edge>=3&&edge<=5;
+      const opaque=roof||edge===9||section>=CABIN_PROFILE.length-1;
+      (opaque?solid:glass).push(...indices.subarray(k,k+6));
+    }
+    geometry.setIndex([...solid,...glass]);
+    geometry.addGroup(0,solid.length,0);
+    geometry.addGroup(solid.length,glass.length,1);
+  }
+  return geometry;
 }
 
-function Panel({ points, axis = 'front', color, light = false, gloss = false }) {
+function Panel({ points, axis = 'front', color, light = false, gloss = false, glazed=false }) {
   const key = points.flat().join(',');
   const geometry = useMemo(() => {
     const projected = points.map(([x, y, z]) => axis === 'side' ? new THREE.Vector2(z, y) : new THREE.Vector2(x, y));
@@ -121,7 +135,7 @@ function Panel({ points, axis = 'front', color, light = false, gloss = false }) 
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry}>
     {light ? <meshBasicMaterial color={color} side={THREE.DoubleSide} toneMapped={false} />
-      : gloss ? <Finish color={color} glass />
+      : gloss ? <Finish color={color} glass opacity={glazed ? .46:1} />
         : <meshStandardMaterial color={color} roughness={.49} metalness={.28} side={THREE.DoubleSide} />}
   </mesh>;
 }
@@ -225,7 +239,7 @@ function sideGlassPoint(side, z, y) {
   return [side * (width * ratio + .012), y, z];
 }
 
-function SlopedGlass({ from, to, nearWidth, farWidth }) {
+function SlopedGlass({ glazed, from, to, nearWidth, farWidth }) {
   const geometry = useMemo(() => {
     const lengths = [from, ...CABIN_PROFILE.map(([z]) => z).filter(z => z > from && z < to), to];
     const positions = [];
@@ -252,15 +266,15 @@ function SlopedGlass({ from, to, nearWidth, farWidth }) {
     return geo;
   }, [farWidth, from, nearWidth, to]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry}><Finish color={GLASS} glass /></mesh>;
+  return <mesh geometry={geometry}><Finish color={GLASS} glass opacity={glazed ? .46:1} /></mesh>;
 }
 
-function Windows() {
+function Windows({glazed}) {
   return <>
-    <SlopedGlass from={-2.225} to={-1.364} nearWidth={.89} farWidth={.80} />
-    <SlopedGlass from={.551} to={.811} nearWidth={.78} farWidth={.88} />
+    <SlopedGlass glazed={glazed} from={-2.225} to={-1.364} nearWidth={.89} farWidth={.80} />
+    <SlopedGlass glazed={glazed} from={.551} to={.811} nearWidth={.78} farWidth={.88} />
     {[-1, 1].map(side => SIDE_WINDOWS.map((window, i) =>
-      <Panel key={side + ':' + i} color={GLASS} gloss axis="side"
+      <Panel key={side + ':' + i} color={GLASS} glazed={glazed} gloss axis="side"
         points={window.map(([z, y]) => sideGlassPoint(side, z, y))} />))}
   </>;
 }
@@ -314,13 +328,13 @@ function XforceWheels({ vehicle, frontWheels, spinningWheels }) {
   useEffect(() => () => { tire.dispose(); spoke.dispose(); }, [tire, spoke]);
   return vehicle.tires.map((wheel, index) => {
     const side = Math.sign(wheel.x);
-    return <group key={index} position={[wheel.x,r,wheel.z]} ref={wheel.front ? node => { frontWheels.current[index] = node; } : undefined}>
+    return <group key={index} position={[wheel.x,r-(vehicle.rideHeight??0),wheel.z]} ref={wheel.front ? node => { frontWheels.current[index] = node; } : undefined}>
       <group ref={node => { spinningWheels.current[index] = node; }}>
         <mesh geometry={tire} rotation-z={Math.PI/2} castShadow><meshStandardMaterial color="#191b1e" roughness={.96} /></mesh>
         <group rotation-y={side*Math.PI/2} position={[side*.119,0,0]}>
           <mesh><circleGeometry args={[.231,36]} /><meshStandardMaterial color="#242a30" roughness={.59} /></mesh>
           <mesh position-z={.006}><ringGeometry args={[.215,.229,36]} /><meshStandardMaterial color={vehicle.rim??'#86919b'} metalness={.60} roughness={.28} /></mesh>
-          {[0,1,2,3,4].map(index => <mesh key={index} geometry={spoke} position-z={.005} rotation-z={index*Math.PI*.4}>
+          {Array.from({length:vehicle.spokes||5},(_,index) => <mesh key={index} geometry={spoke} scale-x={vehicle.spokes===10?.58:1} position-z={.005} rotation-z={index*2*Math.PI/(vehicle.spokes||5)}>
             <meshStandardMaterial color={vehicle.rim??'#c3cdd4'} metalness={.60} roughness={.31} envMap={reflections} />
           </mesh>)}
           <mesh position-z={.020}><circleGeometry args={[.046,20]} /><meshStandardMaterial color="#555e66" metalness={.55} /></mesh>
@@ -331,16 +345,19 @@ function XforceWheels({ vehicle, frontWheels, spinningWheels }) {
   });
 }
 
-export const XforceExterior = memo(function XforceExterior({ vehicle, frontWheels, spinningWheels, signals }) {
+export const XforceExterior = memo(function XforceExterior({ glazed, vehicle, frontWheels, spinningWheels, signals }) {
   const { body, paint, roof } = vehicle;
   const nose = body.front, tail = body.rear;
   const shell = useMemo(() => buildBody(vehicle), [vehicle]);
-  const windows = useMemo(buildCabin, []);
+  const windows = useMemo(()=>buildCabin(glazed), [glazed]);
   useEffect(() => () => { shell.dispose(); windows.dispose(); }, [shell, windows]);
   return <group>
     <mesh name="body-shell" geometry={shell} castShadow><Finish key={vehicle.stripe} stripe={vehicle.stripe} color={paint} /></mesh>
-    <mesh geometry={windows} castShadow><Finish color={roof} /></mesh>
-    <Windows />
+    <mesh geometry={windows} castShadow>
+      <Finish color={roof} attach={glazed?'material-0':'material'} />
+      {glazed&&<Finish color="#132331" glass opacity={.22} attach="material-1"/>}
+    </mesh>
+    <Windows glazed={glazed}/>
     <RoundedPart position={[0,1.553,.559]} size={[1.264,.059,.422]} radius={.027}
       rotation-x={.10} color={roof} metalness={.27} />
     <RoundedPart position={[0,1.527,.787]} size={[.341,.020,.027]} radius={.008} color="#aa3740" />

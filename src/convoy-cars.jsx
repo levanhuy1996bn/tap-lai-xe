@@ -59,6 +59,6 @@ export function ConvoyCar({route,net,member}){
     if(signals.current.brake)signals.current.brake.visible=s.brake;
   });
   return <><Companion route={route} net={net} member={member}/><group ref={body} visible={false}>
-    <Exterior plate={member.plate} vehicle={model} signals={signals} frontWheels={front} spinningWheels={wheels} decal={null}/>
+    <Exterior plate={member.plate||'VDO'} vehicle={model} signals={signals} frontWheels={front} spinningWheels={wheels} decal={null}/>
   </group></>;
 }

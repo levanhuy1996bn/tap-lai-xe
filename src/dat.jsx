@@ -6,6 +6,8 @@ import {useVehicleSounds} from './vehicle-sounds.jsx';
 import {lessons,firstStep} from './game/first-drive.js';
 import {personal} from './game/cloud.js';
 import './trip.css';
+import PhotoMode from './photo-mode.jsx';
+import {photoDefaults} from './game/photo.js';
 import CareerPhone from './career-phone.jsx';
 import {twoWheelers,bikeControl,borrowBike,changeBikeMode,startBike} from './game/bicycle.js';
 import {Smartphone,Bike,CarFront,MapPinned,Compass,CloudSun,Route,Building2,Trees,Wheat,Mountain,Waves,Factory,Sun,Layers,History} from 'lucide-react';
@@ -87,6 +89,25 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   useLayoutEffect(()=>{if(car.onFoot)car.onFoot.look=look;if(car.onFoot?.bike)car.onFoot.bike.appearance=look},[car,car.onFoot,car.onFoot?.bike,look]);
   const bike=car.onFoot?.bike;
   const phoneDialog=useRef(),capture=useRef();
+  const [boarding,setBoarding]=useState(null);
+  const [raising,setRaising]=useState(false);
+  useEffect(()=>{
+    if(!boarding)return;
+    const id=setTimeout(()=>setBoarding(null),550);
+    return ()=>clearTimeout(id);
+  },[boarding]);
+  useEffect(()=>{
+    if(!raising)return;
+    const id=setTimeout(()=>setRaising(false),360);
+    return ()=>clearTimeout(id);
+  },[raising]);
+  const [photoMode,setPhotoMode]=useState(null);
+  const photoCanvas=useRef();
+  function startPhoto(){
+    clear();
+    setPhotoMode(photoDefaults(car,weather));
+  }
+  const [takingPhoto,setTakingPhoto]=useState(false);
   const [phonePage,setPhonePage]=useState(null);
   const frozen=!!(mission?.busy||mission?.complete);
   const target = mission?.target ?? convoy?.goal;
@@ -248,6 +269,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     } else if (toggleOnFoot(run,outfit,mission?.recipient?mission.kind:null)) {
       clear();
       setBelt(false);
+      setBoarding(car.doorStep.person);
       if (car.onFoot) honk(false);
     }
     render(v=>v+1);
@@ -259,10 +281,13 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     if(!phoneEnabled || mapDialog.current?.open || settingsDialog.current?.open || showroom.current?.open)return;
     clear();
     honk(false);
+    setRaising(!!car.onFoot&&!car.onFoot.bike&&!car.onFoot.carrying);
     setPhonePage(page);
-  },[phoneEnabled,clear,honk]);
+  },[phoneEnabled,clear,honk,car]);
   const closePhone=useCallback(()=>{
     phoneDialog.current?.close();
+    setTakingPhoto(false);
+    setRaising(false);
     setPhonePage(null);
     focusDriving();
   },[focusDriving]);
@@ -276,7 +301,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
 
   useLayoutEffect(() => {
     function keydown(event) {
+      if(photoCanvas.current)return;
       if (event.ctrlKey || event.metaKey || event.altKey || car.done || visit.current?.open || showroom.current?.open || settingsDialog.current?.open) return;
+      if(phoneDialog.current?.open&&event.target.closest?.('input,textarea,select,[contenteditable]'))return;
       if(event.code==='KeyT' && phoneEnabled && !event.repeat){
         event.preventDefault();
         if(phoneDialog.current?.open)closePhone();
@@ -415,7 +442,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     return ()=>clearInterval(timer);
   },[net,car,hazards,signal]);
   const step = useCallback((input, dt) => {
-    if (visit.current?.open || frozen || phoneDialog.current?.open || showroom.current?.open || mapDialog.current?.open || settingsDialog.current?.open) return;
+    if (photoCanvas.current||visit.current?.open || frozen || phoneDialog.current?.open || showroom.current?.open || mapDialog.current?.open || settingsDialog.current?.open) return;
     if(net){
       if(!net.connected||net.riding)return;
       net.input=input;
@@ -566,7 +593,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>
       </div>
       <div ref={drivingViewport} tabIndex={-1} className="viewport dat-viewport">
-        <Simulator gps={roadGps} turn={turn} events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={walking ? 'walk' : view} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
+        <Simulator photo={photoMode} photoCanvas={photoCanvas} boarding={boarding} usingPhone={!!phonePage&&!photoMode} paused={!photoMode&&!net&&!!(mapOpen||visiting||inside||(phonePage&&!takingPhoto&&!raising))} gps={roadGps} turn={turn} events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={walking ? 'walk' : view} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
           vehicle={visibleModel} onFrame={report} mirrorRefs={mirrorRefs} settings={settings} handbrake={car.handbrake}
           lit={equipment.lit} reverse={car.gear === 'R' && car.engineOn} damage={car.damage ?? 0}
           mission={mission} convoy={convoy} datRoute={route} stepExam={step} />
@@ -599,7 +626,6 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>}
         <div className="world-status">
           <b className={Math.abs(car.speed)*3.6>(car.roadLimit??50)+.5?'over-limit':''} title="Giới hạn tốc độ trên đường">{car.roadLimit ?? 50}</b>
-          {car.absActive&&<span className="abs-active" title="Chống bó cứng phanh">ABS</span>}
           <span className={car.energy<15 ? 'critical' : ''}>{electric ? 'Pin' : 'Xăng'} {Math.ceil(car.energy)}%</span>
           <span className={car.damage>65 ? 'critical' : ''}>Độ bền {Math.floor(100-car.damage)}%</span>
         </div>
@@ -719,7 +745,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         <RoadShowroom embedded model={car.vehicle.id==='electric'?'vf5':car.vehicle.id}/>
       </React.Suspense>}
     </dialog>
-    {phonePage && mission?.phone && <CareerPhone dialog={phoneDialog} initial={phonePage} mission={mission} run={run}
+    {phonePage && mission?.phone && <CareerPhone startPhoto={startPhoto} dialog={phoneDialog} initial={phonePage} setTakingPhoto={setTakingPhoto} weather={weather} rescue={rescue} mission={mission} run={run}
       close={closePhone} openMap={openMap} navigate={setWaypoint} capture={capture} area={region}/>}
     <dialog ref={visit} aria-label={inside?.label??"Tủ đồ"} className="visit-room" onClose={()=>{setInside(null);focusDriving()}}>
       {inside?.cityAction?<CityMenu action={inside} car={car} mission={mission} close={()=>visit.current.close()}
@@ -744,7 +770,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         else setWaypoint(dest);
       }}
       route={route} car={walking ? {...car,x:focus.x,z:focus.z,yaw:focus.yaw} : car} trail={trail.current} region={region} />
-    <DrivingSettingsPanel online={!!net} dialog={settingsDialog} onClose={focusDriving} settings={preferences} vehicle={car.vehicle}
+    {photoMode&&<PhotoMode photo={photoMode} setPhoto={setPhotoMode} preview={photoCanvas}
+      reset={startPhoto} close={()=>setPhotoMode(null)}/>}
+    <DrivingSettingsPanel startPhoto={route.exploration&&!frozen?startPhoto:null} online={!!net} dialog={settingsDialog} onClose={focusDriving} settings={preferences} vehicle={car.vehicle}
       update={(key, value) => setPreferences(current => ({ ...current, [key]: value }))}
       dataSources={route.ratedOffset ? <p>Tuyến Bùi Xá – Cầu Gáy. <a href="https://www.openstreetmap.org/copyright"
         target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p> : null}

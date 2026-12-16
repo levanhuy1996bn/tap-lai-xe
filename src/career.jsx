@@ -8,6 +8,7 @@ import Interior from './home-interior.jsx';
 import {saveLobby} from './game/lobby.js';
 import {PairedJobs} from './paired-jobs.jsx';
 import {market,careerBike,careerPosition,syncBikeLoad} from './game/career.js';
+import {readBuilds,configure} from './game/builds.js';
 import Garage from './career-garage.jsx';
 import {startCare,saveCondition} from './game/maintenance.js';
 import {equipment,recordWear,serviceCost} from './game/garage.js';
@@ -65,6 +66,12 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const carePrefix='vdo:care:1:'+(user?.id??'guest')+':';
   const driveRun=(p,...args)=>{
     const drive=careerRun(p,...args);
+    const car=drive.car;
+    car.vehicle={...car.vehicle,registeredPlate:user?p.plates?.[p.vehicle]?.[0]??'':''};
+    if(!car.careerCycle&&!car.vehicle.serviceBus){
+      const builds=readBuilds(carePrefix+p.vehicle,car.vehicle,p);
+      car.vehicle=configure(car.vehicle,builds.active);
+    }
     if(!user)return startCare(drive,carePrefix+p.vehicle);
     if(!drive.car.careerCycle&&!drive.car.vehicle.serviceBus)
       drive.car.condition={dirt:0,tyres:0,pads:0,...p.care?.[p.vehicle]};
@@ -179,6 +186,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
       }
       if(run && cycle?.motor)syncBikeLoad(run.car,next.active);
       setProfile(next);
+      if(user&&['plate','equip_plate','buy','sell'].includes(action))
+        window.dispatchEvent(new Event('registrationchange'));
       if(action==='enter')setRun(null);
       if(action==='park'){
         setReceipt(null);
@@ -200,7 +209,16 @@ function CareerBoard({user,onGuest,garage,resume}) {
         setReceipt({...next.history[0],level,up:level>levelInfo(profile.xp).level,kind:active.kind,name:current.customer});
       }
       return next;
-    }catch{
+    }catch(error){
+      if(action==='plate'||action==='equip_plate'){
+        const reason=error?.message??'';
+        const text=error?.code==='23505'||reason.includes('Plate taken')?'Biển này đã có người đăng ký.':
+          reason.includes('Insufficient funds')?'Số dư không đủ để đăng ký.':
+          reason.includes('Stale')?'Hồ sơ đã thay đổi. Tải lại gara để kiểm tra biển.':
+          'Chưa xác nhận được biển. Kiểm tra kết nối và tải lại gara trước khi thử lại.';
+        setError(text);
+        return {plateError:text};
+      }
       setError('Chưa xác nhận được thao tác. Thử lại hoặc về bảng việc để tải lại hồ sơ.');
     }finally{if(run?.car.onFoot)delete run.car.onFoot.givingAt;setExchange(null);lock.current=false;setBusy(false)}
   }

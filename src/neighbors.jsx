@@ -58,6 +58,8 @@ function painter(){
     shape(true,skin,0,shoulder+.09,0,.14,.18,.14);
     shape(true,skin,0,shoulder+.24,-.022,.238,.283,.246);
     shape(true,hair[s%3],0,shoulder+.324,.006,.247,.183,.228);
+    shape(true,skin,0,shoulder+.215,-.145,.034,.043,.032);
+    shape(false,'#823d37',0,shoulder+.173,-.131,.053,.009,.014);
     if(seller){
       shape(true,white,0,shoulder+.37,0,.29,.14,.31);
       shape(false,white,0,hip+.18,-.147,.26,.41,.03);
@@ -84,6 +86,15 @@ function painter(){
         const gesture=.5+.5*Math.sin(phase*2);
         handY=shoulder-.48+.31*gesture;
         handZ=-.13-.26*gesture;
+      }
+      if(role==='reader'){
+        handX=side*.118;handZ=-.315;handY=shoulder-.18+.025*Math.sin(phase);
+        shape(false,'#19747b',side*.071,handY+.054,handZ,.14,.18,.028);
+        shape(false,white,side*.071,handY+.06,handZ+.018,.129,.158,.012);
+      }
+      if((role==='waiting'||role==='driver')&&side===1&&phase%14<6){
+        handX=.14;handY=shoulder-.055;handZ=-.32;
+        shape(false,black,handX,handY+.05,handZ,.085,.16,.025);
       }
       if(role==='coffee'&&side>0){
         const sip=Math.max(0,Math.sin(phase*1.1));
@@ -143,7 +154,7 @@ export default function Neighbors({session,low}){
       <mesh position-y={-.07}><sphereGeometry args={[.04,8,6]}/><meshStandardMaterial color="#e9ac27"/></mesh>
     </group>
     <mesh ref={ball} visible={false}><sphereGeometry args={[.123,12,8]}/><meshStandardMaterial color="#e56620"/></mesh>
-    <instancedMesh ref={boxes} args={[null,null,capacity*10]} frustumCulled={false}>
+    <instancedMesh ref={boxes} args={[null,null,capacity*14]} frustumCulled={false}>
       <primitive object={rounded} attach="geometry"/>
       <meshStandardMaterial/>
     </instancedMesh>

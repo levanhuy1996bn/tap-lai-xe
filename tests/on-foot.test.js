@@ -95,3 +95,19 @@ test('convoy walking is local to the parked vehicle and allows return',()=>{
   assert.ok(p.x>before);
   assert.equal(run.car.travel,0);
 });
+
+import {doorPose} from '../src/game/on-foot.js';
+test('door step reverses without moving the person used for delivery checks',()=>{
+  const run=scene(),car=run.car;
+  assert.ok(toggleOnFoot(run,0,'tea'));
+  const p=car.onFoot,exit=car.doorStep,x=p.x;
+  const start=doorPose(exit,p,exit.at),end=doorPose(exit,p,exit.at+521);
+  assert.equal(start.x,exit.edge.x);
+  assert.equal(end.x,x);
+  assert.ok(toggleOnFoot(run,0,'tea'));
+  const enter=car.doorStep;
+  assert.equal(doorPose(enter,p,enter.at).x,x);
+  assert.equal(doorPose(enter,p,enter.at+521).x,start.x);
+  assert.equal(p.x,x);
+  assert.equal(p.carrying,'tea');
+});

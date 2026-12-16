@@ -702,6 +702,61 @@ const releaseRow=(await db.query(releaseCheck)).rows[0];
 for(const key of ['supplies_ready','career_access','feedback_access','feedback_enabled'])assert.equal(releaseRow[key],true,key);
 assert.equal(Number(releaseRow.invalid_bags),0);
 assert.equal(Number((await db.query('select count(*) n from vdo_private.discrepancies where owner=$1',[shopper])).rows[0].n),0);
+const plateMigration=fs.readFileSync('supabase/migrations/202612160030_personal_plates.sql','utf8');
+await db.exec(plateMigration);
+await db.exec(plateMigration);
+const plateUsers=[crypto.randomUUID(),crypto.randomUUID()];
+for(const owner of plateUsers){
+  await db.query('insert into auth.users values($1)',[owner]);
+  await db.query("insert into public.vdo_profiles(owner,balance,vehicle,owned) values($1,8000000,'xforce',array['xforce','vf3'])",[owner]);
+}
+await login(plateUsers[0]);
+await assert.rejects(db.query("update public.vdo_profiles set plates='{}'"),/permission denied/);
+await assert.rejects(call('plate','99A-123456',crypto.randomUUID(),0),/Invalid plate/);
+await assert.rejects(call('equip_plate','99A-123.45',crypto.randomUUID(),0),/not owned/);
+const requestPlate=crypto.randomUUID();
+const numberBuy=()=>call('plate',' 99 ab-123.45 ',requestPlate,0);
+const firstPlate=await numberBuy();
+assert.equal(firstPlate.balance,6500000);
+assert.deepEqual(firstPlate.plates.xforce,['99AB-123.45']);
+assert.equal((await numberBuy()).replayed,true);
+await age();
+await assert.rejects(call('plate','99AB12345',crypto.randomUUID(),1),/Plate taken/);
+for(const [num,fee] of [['30a12347',150000],['30a12321',500000],['30a18888',1500000],['30a11111',5000000]]){
+  const before=await call();
+  await age();
+  if(before.balance<fee){
+    await assert.rejects(call('plate',num,crypto.randomUUID(),before.revision),/Insufficient funds/);
+    assert.deepEqual(await call(),before);
+  }else{
+    const after=await call('plate',num,crypto.randomUUID(),before.revision);
+    assert.equal(before.balance-after.balance,fee);
+  }
+}
+const lastPlate=await call();
+await age();
+const equipped=await call('equip_plate','99ab12345',crypto.randomUUID(),lastPlate.revision);
+assert.equal(equipped.balance,lastPlate.balance);
+assert.equal(equipped.plates.xforce[0],'99AB-123.45');
+await age();
+const switchedCar=await call('select','vf3',crypto.randomUUID(),equipped.revision);
+await age();
+await assert.rejects(call('equip_plate','99ab12345',crypto.randomUUID(),switchedCar.revision),/not owned/);
+const ownerRoom=await rpc('private',null,crypto.randomUUID(),{...opts,plate:'88B-999.99'});
+assert.equal(ownerRoom.team.members[0].plate,'99AB-123.45');
+await login(plateUsers[1]);
+await assert.rejects(call('plate','99AB12345',crypto.randomUUID(),0),/Plate taken/);
+assert.equal((await call()).balance,8000000);
+const otherRoom=await rpc('private',null,crypto.randomUUID(),{...opts,plate:'99AB-123.45'});
+assert.equal(otherRoom.team.members[0].plate,'');
+assert.equal((await call('plate','30A11111',crypto.randomUUID(),0)).balance,3000000);
+await db.exec('reset role');
+await assert.rejects(db.query("insert into public.vdo_ledger(owner,revision,request_id,action,kind,amount) values($1,20,gen_random_uuid(),'plate','99AB-123.45',-1)",[plateUsers[1]]),/unique/);
+const plateCheck=(await db.query(fs.readFileSync('docs/sql/check-030.sql','utf8'))).rows[0];
+assert.equal(Number(plateCheck.ownership_mismatches),0);
+assert.equal(Number(plateCheck.duplicates),0);
+assert.ok(plateCheck.unique_plates&&plateCheck.registration_ready&&plateCheck.convoy_verified);
+await db.query('delete from auth.users where id=any($1)',[plateUsers]);
 // Audit the final schema, including column-only grants after a restore.
 const inventory=fs.readFileSync('docs/sql/restore-028.sql','utf8');
 const snapshot=async conn=>(await conn.query(inventory)).rows;
@@ -743,5 +798,7 @@ for(let i=0;i<5;i++)guests69.push(await rpc('public',null,crypto.randomUUID(),op
 assert.equal(guests69[0].room,guests69[3].room);
 assert.notEqual(guests69[0].room,guests69[4].room);
 assert.equal(guests69[0].ranking,null);
+const anonymousPlate=await rpc('private',null,crypto.randomUUID(),{...opts,plate:'99AB-123.45'});
+assert.equal(anonymousPlate.team.members[0].plate,'');
 console.log('SQL passed');
 await db.close();

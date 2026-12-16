@@ -15,12 +15,12 @@ function Message({body}){
     ?<a href={'#doan-xe/'+path}>Vào đoàn được mời →</a>:body;
 }
 const labels={friend:'Bạn bè',sent:'Đã mời',received:'Lời mời đến'};
-export default function Friends(){
+export default function Friends({compact=false}){
   const {user}=useProgress();
-  return user?<Contacts key={user.id}/>:<section className="friends"><h2><Users/> Bạn bè</h2>
+  return user?<Contacts key={user.id} compact={compact}/>:<section className="friends"><h2><Users/> Bạn bè</h2>
     <p>Đăng nhập để nhận mã kết bạn, nhắn tin riêng, thăm nhà và giao dịch xe. Khách vẫn có thể vào Đoàn xe bằng link mời.</p></section>;
 }
-function Contacts(){
+function Contacts({compact}){
   const [data,setData]=useState(null),[busy,setBusy]=useState(false);
   const [status,setStatus]=useState(''),[tab,setTab]=useState('Tin nhắn');
   const [offline,setOffline]=useState(false),[draft,setDraft]=useState('');
@@ -85,9 +85,9 @@ function Contacts(){
           <button disabled={busy||offline} onClick={()=>{if(friend.state!=='friend'||confirm('Hủy kết bạn và xóa cuộc trò chuyện của cả hai?'))send('remove')}}>
             {friend.state==='received'?'Từ chối':friend.state==='sent'?'Thu hồi':'Hủy kết bạn'}</button></header>
         {friend.state==='friend'&&!offline&&<>
-          <nav>{['Tin nhắn','Thăm nhà','Mua bán xe'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+          {!compact&&<nav>{['Tin nhắn','Thăm nhà','Mua bán xe'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</nav>}
           {tab==='Tin nhắn'&&<>
-            <div ref={log} className="friend-chat">{data.notes.length?data.notes.map(n=><p key={n.id} className={n.mine?'mine':''}><Message body={n.body}/>
+            <div ref={log} className="friend-chat">{data.notes.length?data.notes.map(n=><p key={n.id} className={n.mine?'mine':''}>{compact?n.body:<Message body={n.body}/>}
               <small>{new Date(n.sent).toLocaleString('vi-VN')}</small></p>):'Chưa có tin nhắn.'}</div>
             <form onSubmit={e=>{e.preventDefault();if(draft.trim())send('message',peer,draft.trim())}}>
               <input aria-label="Tin nhắn riêng" placeholder="Nhắn riêng…" value={draft} disabled={busy} onChange={e=>setDraft(e.target.value)} maxLength={300}/>

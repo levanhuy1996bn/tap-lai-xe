@@ -75,14 +75,14 @@ export function DatHead({ position, index, helmet, look, eyes }) {
   </group>;
 }
 
-export function WalkerModel({ color, index, state, look }) {
+export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
   const hips = useRef(null);
   const thighs = useRef([]);
   const shins = useRef([]);
   const shoes = useRef([]);
   const arms = useRef([]);
   const elbows=useRef([]),eyes=useRef([]),head=useRef();
-  const gait=useRef(0);
+  const gait=useRef(0),phone=useRef(),raise=useRef(0);
   const pose = useLimbPose();
   const skin = SKIN[look?.skin ?? index % SKIN.length];
   const trousers = TROUSERS[look?.pants ?? index % TROUSERS.length];
@@ -96,10 +96,14 @@ export function WalkerModel({ color, index, state, look }) {
     const sitting=!!current?.activity?.seat;
     const stretch=current?.activity?.exercise;
     const throwing=performance.now()<current?.throwUntil;
-    const crouch = sitting ? .21:Math.min(.24, lean * .2);
+    const reach=visual?.current.reach??0;
+    const step=visual?.current.step??0;
+    const crouch = sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
     const angle = current?.stride ?? distance * 9.6;
     const time=clock.elapsedTime+index*.79;
     const carrying=!!current?.carrying;
+    raise.current=THREE.MathUtils.damp(raise.current,usingPhone&&!carrying&&!current?.bike?1:0,14,dt);
+    if(phone.current)phone.current.visible=raise.current>.12;
     const running=current?.running&&!carrying;
     const waving=!carrying&&(current?.waving||performance.now()<current?.waveUntil);
     gait.current=THREE.MathUtils.damp(gait.current,walking?1:0,18,dt);
@@ -110,13 +114,13 @@ export function WalkerModel({ color, index, state, look }) {
     hips.current.position.y = gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
       (breathing?Math.sin(time*2.4)*.007:0);
     head.current.rotation.y=-twist*.8+(breathing ? .105*Math.sin(time*.85):0);
-    head.current.rotation.x=waving ? .06*Math.sin(time*6):carrying?-.11:0;
+    head.current.rotation.x=raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0;
     const blink=look&&time%4.6<.115 ? .08:1;
     for(const eye of eyes.current)if(eye)eye.scale.y=blink;
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
-      const swing = gaitWeight*Math.sin(angle)*side*(running?1.38:1);
-      const lift = gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
+      const swing = step*side*.64+gaitWeight*Math.sin(angle)*side*(running?1.38:1);
+      const lift = (i===1?step*.13:0)+gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
       const x = side * .105;
       const kick=i===1&&current?.kickUntil>performance.now()?Math.sin(Math.PI*(current.kickUntil-performance.now())/480):0;
       const foot = [x, .085 + lift + kick*.32, sitting?-.405:swing * .24-kick*.59];
@@ -128,10 +132,11 @@ export function WalkerModel({ color, index, state, look }) {
         const wave=waving&&i===1;
         const guiding = current?.bike?.side === -side;
         shoes.current[i].rotation.x=-lift*1.55;
-        const bend=guiding?0:carrying ? .45:wave ? .32:running?1.15:.14+.12*Math.abs(swing);
-        elbows.current[i].rotation.x=bend;
-        arms.current[i].rotation.x=throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86:swing*.56-bend*.39;
-        arms.current[i].rotation.z=guiding ? side*.3 : wave?2.36+.36*Math.sin(performance.now()/150):side * (current?.reaction?.brace ?? 0);
+        const raised=i===1?raise.current:0;
+        const bend=guiding?0:carrying ? .45-.26*reach:wave ? .32:running?1.15:.14+.12*Math.abs(swing);
+        elbows.current[i].rotation.x=bend+(1.38-bend)*raised;
+        arms.current[i].rotation.x=raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
+        arms.current[i].rotation.z=raised>.01?-.31*raised:guiding ? side*.3 : wave?2.36+.36*Math.sin(performance.now()/150):side * (current?.reaction?.brace ?? 0);
       }
     }
   });
@@ -141,6 +146,8 @@ export function WalkerModel({ color, index, state, look }) {
       <RoundedPart position={[0, 1.17, -.012]} size={[.36, .45, .242]} radius={.08} color={color} />
       {look&&<>
         <RoundedPart position={[0,1.356,-.124]} size={[.15,.032,.031]} radius={.01} color="#f6edd4"/>
+        {[-1,1].map(side=><RoundedPart key={side} position={[side*.048,1.364,-.115]} rotation={[0,0,side*.48]}
+          size={[.083,.07,.034]} radius={.012} color="#f3e7c9"/>)}
         <RoundedPart position={[-.095,1.236,-.14]} size={[.073,.066,.015]} radius={.007} color="#f6edd4"/>
         <RoundedPart position={[0,.985,0]} size={[.332,.055,.26]} radius={.021} color="#3e3535"/>
       </>}
@@ -161,6 +168,10 @@ export function WalkerModel({ color, index, state, look }) {
         <group ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
           <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={skin}/>
           <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
+          {visual&&i===1&&<group ref={phone} visible={false} position={[0,-.23,-.064]} rotation-x={-1.96}>
+            <RoundedPart size={[.082,.164,.015]} radius={.006} position={[0,0,0]} color="#18252e"/>
+            <RoundedPart size={[.071,.141,.004]} radius={.002} position={[0,0,.009]} color="#84d9e3"/>
+          </group>}
           {look&&i===0&&<RoundedPart position={[0,-.16,-.01]} size={[.087,.033,.085]} radius={.015} color="#243332"/>}
         </group>
       </group>)}

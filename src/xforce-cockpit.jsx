@@ -383,7 +383,9 @@ export function XforceCockpit({ wheel, vehicle, ...displayProps }) {
       color="#5b5c5f" metalness={.34} />
     <RoundedPart position={[.023, 1.075, -1.997]} size={[1.707, .149, .118]} radius={.027}
       color="#c0b2a7" roughness={.94} map={textures.clothColor} bumpMap={textures.cloth} bumpScale={.023} />
-    <Box position={[.021, 1.003, -1.934]} size={[1.61, .009, .015]} color="#7f766d" metalness={.35} />
+    {vehicle.cabinLight?<mesh position={[.021,1.003,-1.931]}>
+      <boxGeometry args={[1.61,.011,.016]}/><meshBasicMaterial color={vehicle.cabinLight} toneMapped={false}/>
+    </mesh>:<Box position={[.021, 1.003, -1.934]} size={[1.61, .009, .015]} color="#7f766d" metalness={.35} />}
     <RoundedPart position={[.625, .976, -1.925]} size={[.348, .040, .099]} radius={.018} color="#181d23" />
     <mesh position={[.633, .987, -1.876]}><planeGeometry args={[.270, .004]} /><meshBasicMaterial color="#428dd2" toneMapped={false} /></mesh>
     <XforceDisplays {...displayProps} />

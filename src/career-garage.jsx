@@ -1,3 +1,4 @@
+import {buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
 import {purchasePlan,jobList} from './game/work-plan.js';
 import {assigned} from './game/business.js';
 import React,{useMemo,useRef,useState} from 'react';
@@ -46,16 +47,32 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
   const [local,set]=useState(()=>online?null:condition(careKey));
   const state=online?{dirt:0,tyres:0,pads:0,...profile.care?.[profile.vehicle]}:local;
   const [preview,tryFinish]=useState(null);
+  const [book,setBook]=useState(()=>readBuilds(careKey,model,profile));
+  const [slot,selectSlot]=useState(0);
+  const [message,say]=useState('');
+  const active=buildFor(model,profile,book.active);
+  const draft=buildFor(model,profile,preview??active);
+  const estimate=quote(profile,draft);
+  function store(next,text){
+    try{saveBuilds(careKey,next);setBook(next);say(text)}
+    catch{say('Không thể lưu trên trình duyệt này.')}
+  }
+  function change(key,value){
+    tryFinish({...draft,[key]:value});
+    say('');
+    setView(key==='light'?'cabin':'side');
+  }
   const changes=finishChanges(model,profile,preview);
   const car=useMemo(()=>{
     const value=tuned(model,profile);
+    value.registeredPlate=online?profile.plates?.[model.id]?.[0]??'':'';
     if(preview){
       value.paint=preview.paint;
       if(!model.transitId)Object.assign(value,{rim:rims[preview.rim],stripe:preview.stripe});
     }
     if(state.dirt&&value.paint)value.paint='#'+new Color(value.paint).lerp(new Color('#987758'),state.dirt*.0046).getHexString();
-    return value;
-  },[model,profile,state.dirt,preview]);
+    return configure(value,preview??book.active);
+  },[model,profile,state.dirt,preview,book.active]);
   const kit=equipment(profile);
   const locked=busy||!!profile.active;
   const electric=model.motor==='electric';
@@ -82,38 +99,66 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
           fallback={<p>Cần WebGL 2 để xem xe.</p>}>
           <GalleryScene garage capture={capture} vehicle={car} view={view} previewGear="P"/>
         </Canvas>
-        <div>{Object.entries({front:'Đầu xe',side:'Thân xe',rear:'Đuôi xe'}).map(([id,name])=>
+        <div>{Object.entries({front:'Đầu xe',side:'Thân xe',rear:'Đuôi xe',cabin:'Nội thất'}).map(([id,name])=>
           <button key={id} aria-pressed={view===id} onClick={()=>setView(id)}>{name}</button>)}</div>
       </div>
       <div className="garage-workshop">
         <small>XE ĐANG LÁI</small>
         <h3>{model.label}</h3>
-        <div className="garage-finish">
-          <label>Phối thử 3D<select value={preview?.label??''} disabled={locked}
-            onChange={e=>{tryFinish(liveries.find(v=>v.label===e.target.value)??null);setView('side')}}>
-            <option value="">Xe hiện tại</option>
-            {liveries.map(v=><option key={v.label}>{v.label}</option>)}
-          </select></label>
-        </div>
-        {preview?<div className="finish-preview">
-          <span style={{background:preview.paint}}/>
-          <strong>{colors[preview.paint]}{!model.transitId&&' · Mâm '+finishes.rim[preview.rim]+' · '+finishes.stripe[preview.stripe]}</strong>
-          <small role="status">{changes.length?'Chọn từng phần để lưu vào xe':'Đã khớp bản phối'}</small>
-          <div>{changes.map(k=><button className="button exam-primary" key={k} disabled={locked}
-            onClick={()=>act(k,preview[k])}>Lưu {{paint:'sơn',rim:'mâm',stripe:'tem'}[k]}</button>)}
-          <button className="button button-light" onClick={()=>tryFinish(null)}>Xem xe hiện tại</button></div>
-        </div>:<div className="garage-finish">
-          <label>Sơn xe<select disabled={locked} value={profile.paints?.[model.id]??model.paint}
-            onChange={e=>act('paint',e.target.value)}>
-            {Object.entries({[model.paint]:'Nguyên bản',...colors}).map(([key,label])=>
-              <option key={key} value={key}>{key===model.paint?'Nguyên bản':label}</option>)}
-          </select></label>
-          {!model.transitId&&Object.entries(finishes).map(([part,values])=><label key={part}>{part==='rim'?'Mâm xe':'Tem xe'}
-            <select disabled={locked} value={kit[part]} onChange={e=>act(part,e.target.value)}>
-              {Object.entries(values).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-            </select></label>)}
-        </div>}
-        <PlateEditor id={profile.vehicle}/>
+        <fieldset className="build-editor" disabled={locked}>
+          <legend>Phối thử 3D</legend>
+          <div className="garage-finish">
+            <label>Mẫu có sẵn<select aria-label="Phối thử 3D" value={preview?.label??''}
+              onChange={e=>{const item=liveries.find(v=>v.label===e.target.value);tryFinish(item?{...active,...item}:null);say('');setView('side')}}>
+              <option value="">{preview?'Tùy chỉnh':'Xe hiện tại'}</option>
+              {liveries.map(v=><option key={v.label}>{v.label}</option>)}
+            </select></label>
+            <label>Sơn xe<input type="color" value={draft.paint} onChange={e=>change('paint',e.target.value)}/></label>
+          </div>
+          <div className="paint-palette">{Object.entries({[model.paint]:'Nguyên bản',...colors,'#236451':'Xanh ngọc','#755287':'Tím khói'}).map(([key,label])=>
+            <button key={key} title={label} aria-label={label} aria-pressed={draft.paint===key} style={{background:key}} onClick={()=>change('paint',key)}/>)}</div>
+          <div className="garage-finish">
+            {!model.transitId&&Object.entries(finishes).map(([part,values])=><label key={part}>{part==='rim'?'Màu mâm':'Tem xe'}
+              <select value={draft[part]} onChange={e=>change(part,e.target.value)}>
+                {Object.entries(values).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+              </select></label>)}
+            {Object.entries(options).filter(([k])=>supports(model,k)).map(([k,[label,values]])=><label key={k}>{label}
+              <select value={draft[k]} onChange={e=>change(k,Number(e.target.value))}>
+                {values.map((v,i)=><option value={i} key={v}>{v}</option>)}
+              </select></label>)}
+          </div>
+          <details><summary>Dự toán nâng cấp · {money(estimate.price)}</summary>
+            <div className="garage-finish">{Object.entries(parts).map(([k,part])=><label key={k}>{part.label}
+              <select value={draft[k]} onChange={e=>change(k,Number(e.target.value))}>
+                {[0,1,2,3].map(n=><option key={n} disabled={n<(kit[k]??0)} value={n}>Bậc {n}</option>)}
+              </select></label>)}</div>
+            <p>Chỉ tính phần còn thiếu. Mua từng bậc ở mục Nâng cấp hiệu suất bên dưới.</p>
+          </details>
+          <div className="build-prices">
+            {[['Hiện tại',active],['Đang thử',draft],...book.slots.map((v,i)=>['Bản '+(i+1),v])].map(([label,v])=>{
+              if(!v)return null;
+              const plan=buildFor(model,profile,v);
+              const q=quote(profile,plan);
+              return <div key={label}><b><i style={{background:v.paint}}/>{label}</b><span>{money(q.price)}</span>
+                <span>{[supports(model,'shift')&&options.shift[1][plan.shift], 'Treo '+options.suspension[1][plan.suspension].toLowerCase(),supports(model,'stance')&&'Gầm '+options.stance[1][plan.stance].toLowerCase()].filter(Boolean).join(' · ')}</span>
+                <span>Ga +{q.accel}% · Bám +{q.grip}% · Phanh +{q.brake}% · Lắc −{q.sway}%</span></div>
+            })}
+          </div>
+          <div className="build-actions">
+            {book.slots.map((v,i)=><button key={i} aria-pressed={slot===i} onClick={()=>{selectSlot(i);say('');tryFinish(v?buildFor(model,profile,v):null);setView('side')}}>
+              Bản {i+1}{v?'':' · Trống'}</button>)}
+          </div>
+          <div className="build-actions">
+            <button onClick={()=>store({...book,slots:book.slots.map((v,i)=>i===slot?draft:v)},'Đã lưu bản '+(slot+1))}>{book.slots[slot]?'Ghi đè':'Lưu'} bản {slot+1}</button>
+            <button onClick={()=>{tryFinish(null);say('')}}>Xe hiện tại</button>
+          </div>
+          <div className="build-actions apply-build">
+            {changes.map(k=><button key={k} onClick={()=>act(k,draft[k])}>Lưu {{paint:'sơn',rim:'mâm',stripe:'tem'}[k]}</button>)}
+            {Object.keys(options).some(k=>draft[k]!==active[k])&&<button onClick={()=>store({...book,active:settingsFor(model,draft)},'Đã áp dụng cấu hình lái và kiểu mâm trên máy này.')}>Áp dụng cấu hình</button>}
+          </div>
+          <small role="status">{message||'Bản phối và cấu hình lưu trên máy theo từng xe. Lưu sơn, màu mâm và tem riêng vào hồ sơ. Phối thử miễn phí.'}</small>
+        </fieldset>
+        <PlateEditor id={profile.vehicle} profile={profile} online={online} act={act} locked={locked}/>
         <Workshop online={online} act={act} state={state} set={set} careKey={careKey} busy={busy}/>
         {['energy','repair'].map(key=>{
           const price=serviceCost(profile,key);

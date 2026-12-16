@@ -295,39 +295,39 @@ function moveVehicle(car, input, dt) {
     ?? (input.throttle && driveDirection > 0 ? car.vehicle.acceleration : 2.65);
   const gearDirection = driveDirection || Number(Boolean(manual) && car.gear !== 'N');
   const curvature = Math.tan(car.steer) / wheelbase;
-  const grip = input.datGrip && input.datGrip.friction * 9.81;
+  const contact=input.datGrip??input.yardGrip;
+  const grip=contact&&contact.friction*9.81;
   if (grip) {
     const lateralDemand = car.speed ** 2 * Math.abs(curvature);
-    const demand = input.handbrake ? 9 : brakeDemand(car,input.pedalPressure?.brake??0,input.datGrip.truck);
+    const demand = input.handbrake ? 9 : brakeDemand(car,input.pedalPressure?.brake??Number(!!input.brake),contact.truck);
     car.slip = Math.min(1, Math.abs(car.speed) / 4)
       * Math.max(0, Math.min(1, (Math.hypot(lateralDemand, demand) / grip - .95) * 2));
     // Leave some grip for a driver who presses the brake while already in a bend.
     const lateralLoad = Math.min(grip * .86, lateralDemand);
-    input = { ...input, longitudinalGrip: input.openRoad
-      ? roadBrakes(car,demand,grip,lateralLoad,dt,input.handbrake)
-      : Math.sqrt(grip ** 2 - lateralLoad ** 2) };
+    const longitudinalGrip=roadBrakes(car,demand,grip,lateralLoad,dt,input.handbrake);
+    input={...input,longitudinalGrip};
+    const slipTarget=car.absActive?Math.min(.18,.08+.16*(1-car.absPressure)):0;
+    car.brakingSlip=slipTarget+((car.brakingSlip??0)-slipTarget)*Math.exp(-dt*24);
   }
   const speedBefore = car.speed;
   car.speed = input.pedalPressure
     ? speedWithPedalPressure(car, input, dt, grade, gearDirection, manual)
-    : moveTowards(car.speed, targetSpeed, dt * acceleration);
+    : moveTowards(car.speed, targetSpeed, dt * Math.min(acceleration,input.longitudinalGrip??Infinity));
 
-  if(input.yardGrip&&!input.datGrip){
-    car.lateralAcceleration=car.speed**2*curvature;
-    updateDatBody(car,input.yardGrip,speedBefore,dt);
-  }
   const previousForce = car.lateralAcceleration ?? 0;
   if (grip) car.lateralAcceleration = 0;
   const distance = car.speed * dt;
   if (!distance) {
+    if(input.yardGrip&&!input.datGrip)updateDatBody(car,contact,speedBefore,dt);
     if (car.examBounds && car.started) scoreContacts(car);
     return;
   }
   const longitudinal = grip ? Math.min(grip, Math.abs(car.speed - speedBefore) / dt) : 0;
-  const tyreLoad=input.openRoad&&car.absActive?Math.min(input.longitudinalGrip,longitudinal):longitudinal;
+  const tyreLoad=grip&&car.absActive?Math.min(input.longitudinalGrip,longitudinal):longitudinal;
   const lateralLimit = grip ? Math.sqrt(Math.max(0,grip ** 2 - tyreLoad ** 2)) : Infinity;
   if (grip) car.lateralAcceleration = cornerForce(previousForce, car.speed ** 2 * curvature,
-    lateralLimit, car.speed, input.datGrip, dt);
+    lateralLimit, car.speed, contact, dt);
+  if(input.yardGrip&&!input.datGrip)updateDatBody(car,contact,speedBefore,dt);
   const curved = grip ? car.lateralAcceleration / car.speed ** 2 : curvature;
   const turn = -distance * curved;
   const next = {

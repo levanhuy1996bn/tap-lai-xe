@@ -78,6 +78,8 @@ export function toggleOnFoot(run, outfit, carrying=null) {
     car.notice = car.onFoot ? 'Đến gần cửa xe và chọn bên không bị chắn.' : 'Hai bên xe đều bị chắn. Hãy đỗ ở chỗ khác.';
     return false;
   }
+  // Keep the visual step separate from the collision and mission coordinates.
+  car.doorStep={edge:door.edge,at:performance.now(),entering:!!car.onFoot,person:car.onFoot};
   if (car.onFoot) {
     car.onFoot = null;
     car.notice = 'Đã lên xe. Nhả phanh tay khi sẵn sàng.';
@@ -91,6 +93,14 @@ export function toggleOnFoot(run, outfit, carrying=null) {
   }
   run.pedalPressure.throttle = run.pedalPressure.brake = 0;
   return true;
+}
+
+export function doorPose(step,p,now){
+  const t=Math.max(0,Math.min(1,(now-step.at)/520));
+  const u=t*t*(3-2*t);
+  const toward=step.entering?u:1-u;
+  return {x:p.x+(step.edge.x-p.x)*toward,z:p.z+(step.edge.z-p.z)*toward,
+    bend:toward*.22,stride:Math.sin(t*Math.PI),done:t===1};
 }
 
 export function walk(route,car,input,dt) {

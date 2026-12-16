@@ -10,6 +10,24 @@ export function activities(site,hour,weather){
   const wet=weather==='rain'||weather==='snow';
   const roles=[];
   const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
+  if(site.kind==='lot'){
+    // Keep the playable centre bay clear.
+    if(!wet && hour>=6 && hour<21){
+      add('driver',-2.5,2.86,-half);
+      if(hour<9||hour>=16)add('driver',2.5,2.86,-half);
+    }
+    return roles;
+  }
+  if(site.type==='school' && ((hour>=6.5&&hour<8)||(hour>=11&&hour<12)||(hour>=16&&hour<17.5))){
+    for(const side of [-1,1]){
+      add('waiting',side*2.5,3.35,-half);
+      if(!wet)add('waiting',side*3.6,4.65,-half);
+    }
+  }
+  if(site.type==='library'&&hour>=8&&hour<20){
+    add('reader',-1.8,3.3,0);
+    if(hour<12||hour>=14)add('reader',-.7,3.3,Math.PI);
+  }
   if(!site.type && !wet && hour>=5 && hour<21){
     add('jog',.12,0,half);
     add('rest',-6,4,-half);
@@ -19,7 +37,7 @@ export function activities(site,hour,weather){
   if(site.type==='market'&&hour>=5&&hour<19){
     for(const side of [-1,1]){
       add('seller',side*3.25,-2,side>0?Math.PI:0);
-      add('shopper',side*2.35,-1.65,side>0?0:Math.PI);
+      if(hour<12||hour>=15)add('shopper',side*2.35,-1.65,side>0?0:Math.PI);
       add('seller',side*3.25,2,side>0?Math.PI:0);
     }
   }
@@ -33,7 +51,7 @@ export function activities(site,hour,weather){
   if(site.type==='cafe'&&hour>=6&&hour<22){
     for(const [x,z] of tables){
       add('coffee',x-1,z,0);
-      if(x>0)add('coffee',x+1,z,Math.PI); // Leave the inside stool for the player.
+      if(x>0&&(hour<11||hour>=15))add('coffee',x+1,z,Math.PI); // Leave the inside stool for the player.
     }
   }
   return roles;
@@ -60,7 +78,7 @@ function refresh(route,car,limit){
   const next=[];
   const radius=limit<=8?48:76;
   const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
-  const sites=[...(route.parks??[]),...(route.cityLots??[])].filter(p=>distance(p)<radius**2)
+  const sites=[...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot')].filter(p=>distance(p)<radius**2)
     .sort((a,b)=>distance(a)-distance(b));
   for(const site of sites){
     const jobs=activities(site,hour,car.drivingWeather);
@@ -92,7 +110,7 @@ function occupied(car,pose){
 
 export function advanceNeighbors(route,car,dt,online){
   const limit=online?0:crowdLimit[car.trafficQuality]??16;
-  if(!limit||!route.parks?.length&&!route.cityLots?.length){
+  if(!limit||!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
     if(car.neighbors?.length)car.neighbors=[];
     car.nextNeighbors=0;
     return;

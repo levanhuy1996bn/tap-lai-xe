@@ -1,3 +1,4 @@
+import {PlateRegistry} from './plate-editor.jsx';
 import {BetaBoundary} from './beta.jsx';
 import {recordError} from './game/beta.js';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
@@ -98,9 +99,11 @@ function App(){
       </div>
     </header>}
     {user&&<CloudStatus key={'cloud:'+user.id} id={user.id} page={page}/>}
+    <PlateRegistry key={user?.id??'guest'} owner={user?.id}>
     <BetaBoundary key={'screen:'+route+':'+(user?.id??'guest')}>
       <Suspense fallback={<p className="shell loading-state" role="status">Đang tải giao diện… <progress aria-label="Đang tải giao diện"/></p>}>{screen()}</Suspense>
     </BetaBoundary>
+    </PlateRegistry>
   </>;
 }
 window.addEventListener('error',event=>recordError(event.error,event.lineno));

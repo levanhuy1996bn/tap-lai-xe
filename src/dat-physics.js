@@ -41,7 +41,13 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
   const shake = (car.vehicle.swayFactor ?? 1) * Math.min(1, Math.abs(car.speed) / 5) * grip.roughness;
   const profile=rideProfile(car.vehicle);
   const sway = (car.vehicle.swayFactor ?? 1)*profile.sway;
-  const rate = profile.rate/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
+  const rate = profile.rate*(car.vehicle.springRate??1)/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
+  // Approximate load transfer from centre-of-mass height and axle spacing.
+  const height=grip.truck?1.12:car.vehicle.motor==='electric' ? .48 : profile.sway>.95 ? .69:.55;
+  const transfer=height/(9.81*car.vehicle.wheelbase);
+  body.frontLoad=Math.max(.18,Math.min(.86,.54-longitudinal*transfer));
+  const track=2*(car.vehicle.tireOffset||.8);
+  body.leftLoad=Math.max(.1,Math.min(.9,.5+lateral*height/(9.81*track)));
   // Each side follows its own strip of rough road. Rear tyres encounter
   // the same disturbance one wheelbase after the fronts.
   const bump = (x,side) => shake * (.7*Math.sin(x*1.7+side*.55)+.3*Math.sin(x*4.4+side*1.1));
@@ -59,9 +65,9 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
   }
   const rear=(rl+rr)/2,front=(fl+fr)/2;
   const crossSlope=(fr+rr-fl-rl)/(4*(car.vehicle.tireOffset||.8));
-  spring(body, 'pitch', sway * longitudinal * (grip.truck ? .009 : .0065)
+  spring(body, 'pitch', sway * (.54-body.frontLoad) * (grip.truck ? .29 : .265)
     + (front - rear) / car.vehicle.wheelbase, rate, dt);
-  spring(body, 'roll', sway * lateral * (grip.truck ? .010 : .0075)
+  spring(body, 'roll', sway * (body.leftLoad-.5) * (grip.truck ? .17 : .19)
     + crossSlope, rate, dt);
   spring(body, 'heave', (front + rear) / 2, rate * 1.5, dt);
 }
@@ -95,7 +101,9 @@ export function roadSteering(car,grip,input){
   const ease=input.analogSteering||input.touchSteering||centering?1:
     1-.22*blend*Math.max(0,1-Math.abs(car.steer)/(steerLimit*angle*.45));
   const precision=input.analogSteering||input.touchSteering ? 1-.52*blend*(1-axis*axis):1;
-  const weight=centering?1:1+blend*(rideProfile(car.vehicle).steering-1);
+  // Caster brings the wheel back faster at cruise, with weaker alignment on snow.
+  const alignment=Math.min(1,v/20)*Math.sqrt(Math.min(1,grip.friction));
+  const weight=centering?1+.32*alignment:1+blend*(rideProfile(car.vehicle).steering-1);
   return {steeringResponse:.72*rate*ease*weight,steeringAngleScale:reversing?0:angle*precision};
 }
 

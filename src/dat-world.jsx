@@ -1,3 +1,4 @@
+import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
 import CityLot from './city-lot.jsx';
 import Park from './park.jsx';
@@ -108,40 +109,32 @@ const terrainTints = {
   city: new THREE.Color('#b2c7a9'),
 };
 
-// Two outer rings keep tile changes beyond the 180 m fog horizon.
-const TILE = 120;
-function terrainWindow({x,z}) {
-  const col = Math.floor(x/TILE), row = Math.floor(z/TILE);
-  const tiles = Array.from({length:25}, (_,i) => {
-    const left = (col + i%5 - 2)*TILE, top = (row + Math.floor(i/5) - 2)*TILE;
-    return {left, top, right:left+TILE, bottom:top+TILE, key:left+','+top};
-  });
-  return {col,row,tiles};
-}
-
 const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, session}) {
   const [tiles,setTiles] = useState(() => terrainWindow(session.current.onFoot??session.current).tiles);
   const target = useRef(null);
   useFrame(() => {
     const car = session.current.onFoot ?? session.current;
-    if (target.current?.col !== Math.floor(car.x/TILE) || target.current.row !== Math.floor(car.z/TILE)) {
+    if (target.current?.col !== Math.floor(car.x/STEP) || target.current.row !== Math.floor(car.z/STEP)) {
       target.current = terrainWindow(car);
     }
     const view = target.current;
     if (view.ready) return;
-    const missing = view.tiles.filter(t => !tiles.some(old => old.key === t.key));
-    if (!missing.length) { view.ready = true; return; }
-    // A teleport needs a complete window immediately. Normal driving adds one tile per frame.
-    if (missing.length > 9) setTiles(view.tiles);
-    else {
-      const kept = tiles.filter(t => view.tiles.some(next => t.key === next.key));
-      setTiles([...kept,missing[0]]);
+    const loaded=new Set(tiles.map(t=>t.key));
+    const missing=view.tiles.filter(t=>!loaded.has(t.key));
+    const kept=tiles.filter(t=>view.keys.has(t.key));
+    if(!missing.length){
+      view.ready=true;
+      if(kept.length!==tiles.length)setTiles(kept);
+      return;
     }
+    // Teleports need the near ground immediately. Spread the rest over frames.
+    const count=Math.max(1,missing.filter(t=>t.distance<200).length);
+    setTiles(kept.concat(missing.slice(0,count)));
   });
   return tiles.map(tile => <Terrain key={tile.key} tile={tile} route={route} texture={texture} snow={snow}/>);
 });
 
-function Terrain({ route, texture, snow, tile }) {
+const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
   const { left, right, top, bottom } = tile ?? route.bounds;
   const geometry = useMemo(() => {
     const cell = Math.max(3, (right - left) / 600, (bottom - top) / 250);
@@ -198,7 +191,7 @@ function Terrain({ route, texture, snow, tile }) {
       color={snow ? '#d9e2e1' : route.sectors ? '#ffffff' : route.scenery === 'highlands' ? '#b7c9ae' : '#c1cfac'}
       map={snow ? null : texture} roughness={1} />
   </mesh>;
-}
+});
 
 const RoadPaint = memo(function RoadPaint({ route, road, session }) {
   const pavement = route.pavement;
@@ -879,6 +872,11 @@ function DatTrafficVehicle({ bot, route, session }) {
       lights.current.visible = hour < 6 || hour >=18 || ['rain','fog','snow'].includes(car.drivingWeather);
     }
     const flash = car.datClock % .8 < .4;
+    if(signals.current.beaconA&&signals.current.beaconB){
+      const phase=car.datClock%.8<.4;
+      signals.current.beaconA.material.color.set(phase?'#ff3828':'#691f22');
+      signals.current.beaconB.material.color.set(phase?'#19386b':'#328cff');
+    }
     if (signals.current.brake) signals.current.brake.visible = !!bot.braking;
     if (signals.current.left) signals.current.left.visible = flash && (bot.indicator ?? bot.laneShift) < 0;
     if (signals.current.right) signals.current.right.visible = flash && (bot.indicator ?? bot.laneShift) > 0;

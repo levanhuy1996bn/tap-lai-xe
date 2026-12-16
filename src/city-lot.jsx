@@ -70,7 +70,7 @@ function model(type){
     box(gold,0,5.1,5.5,9.1,.16,1.1);
   }else{
     const width=cafe?12:17;
-    const floors=flats?8:hospital?4:school?2:0;
+    const floors=flats?8:hospital?4:school?2:type==='library'?1:0;
     const top=4.4+floors*3.15;
     box(school?'#f5c96a':cafe?'#ab623e':ivory,0,top/2,-2,width,top,8);
     box(accent,0,top,-2,width+.67,.45,8.6);
@@ -125,6 +125,17 @@ function model(type){
     }else{
       planter(-7,4.5);planter(7,4.5);
       box(accent,0,3.08,3,10,.22,2.64);
+      if(type==='library'){
+        // Open book above the entrance and two banks of coloured book spines.
+        for(const side of [-1,1]){
+          box(wood,side*.95,top+.68,1.5,2,.24,1,0,side*.28);
+          box(ivory,side*.95,top+.88,1.5,1.94,.26,.91,0,side*.28);
+          for(let i=0;i<9;i++){
+            const h=1.5+(i*7%5)*.22;
+            box([red,green,gold,blue][i%4],side*(4+i*.39),.32+h/2,2.18,.35,h,.34);
+          }
+        }
+      }
       if(hospital){
         box('#e7f3eb',0,top+.95,0,3.2,2.6,.36);
         glow.box('#17ae81',0,top+1, .24,.54,2,.16);

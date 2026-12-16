@@ -19,7 +19,7 @@ export function EnvironmentOptions({ settings, update }) {
   </>;
 }
 
-export default function DrivingSettingsPanel({ online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
+export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
   const [section, setSection] = useState('controls');
   const check = (key, label) => <label className="setting-check">
     <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
@@ -74,6 +74,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
         <button type="button" className="button button-light" onClick={() => {
           for (const key of ['seatHeight', 'seatDepth', 'mirrorLeft', 'mirrorRight']) update(key, DEFAULT_SETTINGS[key]);
         }}>Đặt lại ghế và gương</button>
+        {startPhoto&&<button type="button" className="button exam-primary" onClick={startPhoto}>Chụp ảnh điện ảnh</button>}
         <button type="button" className="button button-light" onClick={() => { dialog.current.close(); toggleExpanded(); }}>
           {expanded ? 'Thu nhỏ sân' : 'Mở rộng sân'}
         </button>

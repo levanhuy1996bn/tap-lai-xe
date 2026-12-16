@@ -68,3 +68,17 @@ test('standing residents clear scenery in generated city',()=>{
     }
   }
 });
+
+test('school, library, parking and lunch schedules leave the playable bay free',()=>{
+  const count=(type,hour)=>activities({type},hour,'clear').length;
+  assert.equal(count('school',7),4);
+  assert.equal(count('school',10),0);
+  assert.equal(count('library',10),2);
+  assert.equal(count('library',20),0);
+  for(const type of ['market','cafe'])assert.ok(count(type,9)>count(type,13));
+  const lot={kind:'lot',id:'lot',x:0,z:0,angle:0};
+  const car=driver();
+  advanceNeighbors({...route,parks:[],places:[lot]},car,dt,false);
+  assert.ok(car.neighbors.length);
+  for(const n of car.neighbors)assert.ok(Math.abs(n.pose.x)>1.6);
+});
