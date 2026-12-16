@@ -2,6 +2,13 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 13.1 · URL trực tiếp và sitemap · Hoàn thành cục bộ
+
+- Sitemap liệt kê trang chủ, 10 màn chơi và 5 bài sổ tay. Tạo HTML, tiêu đề, mô tả, canonical và Open Graph riêng cho các màn chơi. Giữ thẻ xác minh Google và cập nhật llms.txt cùng liên kết sổ tay.
+- Điều hướng bằng History API, hỗ trợ dấu trang cũ và tải lại qua Vercel rewrites. Mã mời Đoàn xe vẫn ở sau dấu #. Tên miền chính chuyển sang src/game/routes.js.
+- Đạt 376 kiểm thử Node, kiểm thử SQL cục bộ, build, phân tích XML và kiểm tra HTTP của 16 trang. Chrome đạt beta-pages, beta-mobile ở hai chế độ và beta-convoy, gồm quay lại, tiến tới và tải lại. git diff --check đạt.
+- Đã xác minh quyền sở hữu theo ảnh Search Console. Còn triển khai Vercel, kiểm tra URL trực tiếp trên production và gửi hoặc kiểm tra lại sitemap.xml.
+
 ## 16/12/2026 · Sau 13.0 · Google Search Console
 
 - Thêm thẻ xác minh quyền sở hữu vào phần head của trang chủ. Build thành công và kiểm tra mã khớp, xuất hiện đúng một lần trong dist/index.html.

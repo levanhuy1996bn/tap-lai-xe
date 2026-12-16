@@ -37,7 +37,7 @@ export function ConvoyPlate({id}){
   const number=usePlate(id);
   return <div className="plate-editor"><strong>Biển số trong đoàn</strong>
     <output>{number||'VDO'}</output>
-    <small>Chỉ dùng biển được máy chủ xác nhận khi vào phòng. <a href="#gara">Mở gara</a></small>
+    <small>Chỉ dùng biển được máy chủ xác nhận khi vào phòng. <a href="/gara">Mở gara</a></small>
   </div>;
 }
 const money=n=>n.toLocaleString('vi-VN')+' ₫';

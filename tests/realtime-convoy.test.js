@@ -15,7 +15,7 @@ test('pose validation and idle heartbeat',()=>{
 
 test('online retries with the original seat after failed sync',async t=>{
   globalThis.window=new EventTarget();
-  globalThis.location={href:'https://example.test/'};
+  globalThis.location=new URL('https://example.test/doan-xe');
   const sessions=new Set();
   const result={room:crypto.randomUUID(),me:'a',topic:'private',slot:0,start:Date.now(),
     team:{members:[{id:'a',vehicle:'xforce'}]}};
@@ -30,6 +30,7 @@ test('online retries with the original seat after failed sync',async t=>{
   const net=createConvoy(client,{run:noop,team:noop,ranking:noop,chat:noop,status:noop});
   t.after(()=>{net.close();delete globalThis.window;delete globalThis.location});
   await net.join('public');
+  assert.equal(net.link,'https://example.test/doan-xe#room/'+result.room);
   await wait(500);
   assert.equal(net.connected,false);
   offline=false;

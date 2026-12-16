@@ -29,7 +29,7 @@ export default function WorkPlan({profile,selection,sort,order,ready,filter}){
         <small>Giá {money(price)}{trips>0?' · Khoảng '+trips+' chuyến theo cước trung bình, chưa trừ chi phí.':''}</small>
         {temporary&&<small>Không lưu được mục tiêu trên máy.</small>}
       </div>
-      <a href="#gara">Vào gara →</a>
+      <a href="/gara">Vào gara →</a>
     </div>}
     {plan.count>0&&<p>{plan.count} chuyến gần nhất · Tổng cước <b>{money(plan.total)}</b> · Trung bình <b>{money(plan.average)}</b>/chuyến</p>}
     <div className="work-filters">

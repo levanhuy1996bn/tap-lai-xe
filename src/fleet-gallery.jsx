@@ -178,9 +178,9 @@ export default function FleetGallery({model,embedded=false}) {
           {!vehicle.commercial && vehicle.licence!=='C1' && <button className="button button-light" onClick={()=>{setView('side');setDoor(!door)}}>{door?'Đóng cửa':'Mở cửa'}</button>}
           <label>Thử màu <input type="color" value={paint||vehicle.paint} onChange={e=>setPaint(e.target.value)}/></label>
           {paint && <button className="button button-light" onClick={()=>setPaint('')}>Màu gốc</button>}
-          {!embedded && vehicle.design==='volvo' && <a href="#kham-pha/volvo-fh-container">Thử trong Khám phá</a>}
-          {!embedded && !vehicle.commercial && <a href={'#lai-tu-do/'+trial}>Lái thử trên sân</a>}
-          {!embedded && <a href="#gara">Gara và mua xe</a>}
+          {!embedded && vehicle.design==='volvo' && <a href="/kham-pha/volvo-fh-container">Thử trong Khám phá</a>}
+          {!embedded && !vehicle.commercial && <a href={'/lai-tu-do/'+trial}>Lái thử trên sân</a>}
+          {!embedded && <a href="/gara">Gara và mua xe</a>}
         </div>
         <PlateEditor key={vehicle.id} id={vehicle.id}/>
         <div className="fleet-canvas" role="img" aria-label={`${vehicle.label} · ${labels}`}>

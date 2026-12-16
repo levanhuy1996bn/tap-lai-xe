@@ -1,3 +1,4 @@
+import {navigateToPage} from './game/routes.js';
 import {shotNotice,cityAction,startActivity,boardPassengers} from './game/city-actions.js';
 import CityMenu from './city-menu.jsx';
 import {drivingMs} from './game/poll.js';
@@ -634,10 +635,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         {!walking && !mission?.exchange && <DriveMirrors view={view} settings={settings} xforce={car.vehicle.id === 'xforce'}
           truck={car.vehicle.commercial || car.vehicle.licence === 'C1'} mirrorRefs={mirrorRefs} />}
         {run.tutorial&&!walking&&<aside className="first-drive" role="status">
-          {finished||stage===6?<><strong>Đã hoàn thành chuyến tập!</strong><a href="#kham-pha">Khám phá →</a></>:<>
+          {finished||stage===6?<><strong>Đã hoàn thành chuyến tập!</strong><a href="/kham-pha">Khám phá →</a></>:<>
             <strong>{stage+1}/6 · {lessons[stage][0]}</strong>
             <span>{lessons[stage][touchLayout?2:1]}</span></>}
-          <a href="#huong-dan" aria-label="Thoát chuyến tập">×</a>
+          <a href="/huong-dan" aria-label="Thoát chuyến tập">×</a>
         </aside>}
         {!walking && <DriveHud car={car} autoGear={car.engineOn?car.driveGear:0} signal={signal} hazards={hazards} onSignal={toggleSignal} onHazards={toggleHazards} />}
         {!run.completed && <DatMiniMap events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />}
@@ -887,7 +888,7 @@ export default function Explore({model, resume: autoResume, skills}) {
   if(racing&&!skills)return <Circuit exit={()=>setRacing(false)}/>;
   if (run) return <DatDrive key={generation} run={run} rescue={() => openExploration(null, run.route.seed)}
     onExit={() => {
-      if(tutorial){location.hash='huong-dan';return}
+      if(tutorial){navigateToPage('huong-dan');return}
       saveWorld(run, weather);
       setSaved(readWorld());
       setRun(null);
@@ -901,7 +902,7 @@ export default function Explore({model, resume: autoResume, skills}) {
     </header>
     {!skills&&<section className="trip-save"><Compass/><div><strong>Thế giới trực tuyến</strong>
       <span>Gặp tài xế khác theo vùng, đi chung xe hoặc cùng giao hàng.</span></div>
-      <a className="button exam-primary" href={'#doan-xe/the-gioi/'+(regions[0]??'city')}>Tìm người chơi</a></section>}
+      <a className="button exam-primary" href={'/doan-xe/the-gioi/'+(regions[0]??'city')}>Tìm người chơi</a></section>}
     {!skills&&<section className="trip-save"><Compass/><div><strong>Đường đua Hải Vân</strong>
       <span>BMW 330i · Thử thách tính giờ trên đường đua riêng</span></div>
       <button onClick={()=>setRacing(true)}>Vào đường đua</button></section>}
@@ -926,7 +927,7 @@ export default function Explore({model, resume: autoResume, skills}) {
           <label className="dat-picker">Mẫu xe<select value={vehicle.id} onChange={e=>setVehicle(DAT_EXPLORATION_VEHICLES.find(v=>v.id===e.target.value))}>
             {DAT_EXPLORATION_VEHICLES.map(v=><option key={v.id} value={v.id}>{v.label} · {isManual(v)?'Số sàn':'Tự động'}</option>)}
           </select></label>
-          <a href={'#xem-xe/'+(vehicle.id==='electric'?'vf5':vehicle.id)}>Xem xe 3D</a>
+          <a href={'/xem-xe/'+(vehicle.id==='electric'?'vf5':vehicle.id)}>Xem xe 3D</a>
         </div>}
         {skills && <label className="dat-picker">Bài tập<select value={exercise} onChange={e=>setExercise(e.target.value)}>
           {Object.entries(DAT_COACH_EXERCISES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}

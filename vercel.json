@@ -101,5 +101,67 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/nghe-nghiep",
+      "destination": "/nghe-nghiep.html"
+    },
+    {
+      "source": "/kham-pha",
+      "destination": "/kham-pha.html"
+    },
+    {
+      "source": "/doan-xe",
+      "destination": "/doan-xe.html"
+    },
+    {
+      "source": "/truong-lai",
+      "destination": "/truong-lai.html"
+    },
+    {
+      "source": "/ly-thuyet",
+      "destination": "/ly-thuyet.html"
+    },
+    {
+      "source": "/lai-tu-do",
+      "destination": "/lai-tu-do.html"
+    },
+    {
+      "source": "/gara",
+      "destination": "/gara.html"
+    },
+    {
+      "source": "/xem-xe",
+      "destination": "/xem-xe.html"
+    },
+    {
+      "source": "/cong-dong",
+      "destination": "/cong-dong.html"
+    },
+    {
+      "source": "/huong-dan",
+      "destination": "/huong-dan.html"
+    },
+    {
+      "source": "/nghe-nghiep/:path*",
+      "destination": "/nghe-nghiep.html"
+    },
+    {
+      "source": "/kham-pha/:path*",
+      "destination": "/kham-pha.html"
+    },
+    {
+      "source": "/lai-tu-do/:path*",
+      "destination": "/lai-tu-do.html"
+    },
+    {
+      "source": "/xem-xe/:path*",
+      "destination": "/xem-xe.html"
+    },
+    {
+      "source": "/doan-xe/:path*",
+      "destination": "/doan-xe.html"
+    }
   ]
 }

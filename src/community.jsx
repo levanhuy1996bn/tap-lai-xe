@@ -27,16 +27,16 @@ export default function Community(){
       <div><small>TRƯỜNG LÁI ẢO　/　BẢN THỬ NGHIỆM</small>
         <h1>Hẹn nhau trên đường</h1>
         <p>Kết bạn bằng mã, gửi link phòng qua tin nhắn riêng rồi cùng đi phượt hoặc giao hàng nhóm.</p>
-        <div className="convoy-buttons"><a className="button exam-primary" href="#doan-xe">Chơi cùng bạn</a><a className="button button-light" href="#kham-pha">Tự khám phá</a></div>
+        <div className="convoy-buttons"><a className="button exam-primary" href="/doan-xe">Chơi cùng bạn</a><a className="button button-light" href="/kham-pha">Tự khám phá</a></div>
       </div>
     </header>
     <Friends/>
     <h2>Hoạt động cộng đồng</h2>
     <div className="job-grid">
       <article><Flag/><h3>{board?.weekend?'Thử thách cuối tuần':'Thử thách mỗi ngày'}</h3>
-        <p>{board?'Chạy '+distance(board.goal)+' trong Đoàn xe để nhận huy hiệu hôm nay.':'Ngày thường chạy 1 km, cuối tuần chạy 3 km.'} Làm mới lúc 07:00 giờ Việt Nam.</p><a href="#doan-xe">Vào đoàn xe →</a></article>
-      <article><Mountain/><h3>Chọn đội của bạn</h3><p>Đăng nhập và chọn Nắng, Biển hoặc Rừng trước khi vào phòng. Đội được giữ đến khi bạn xóa hồ sơ xếp hạng.</p><a href="#nghe-nghiep">Mở gara nghề nghiệp →</a></article>
-      <article><CarFront/><h3>Góc khoe xe</h3><p>Tự nhập biển số giả lập, chọn góc máy và tải ảnh xe về để chia sẻ với bạn bè.</p><a href="#xem-xe">Tạo ảnh xe →</a></article>
+        <p>{board?'Chạy '+distance(board.goal)+' trong Đoàn xe để nhận huy hiệu hôm nay.':'Ngày thường chạy 1 km, cuối tuần chạy 3 km.'} Làm mới lúc 07:00 giờ Việt Nam.</p><a href="/doan-xe">Vào đoàn xe →</a></article>
+      <article><Mountain/><h3>Chọn đội của bạn</h3><p>Đăng nhập và chọn Nắng, Biển hoặc Rừng trước khi vào phòng. Đội được giữ đến khi bạn xóa hồ sơ xếp hạng.</p><a href="/nghe-nghiep">Mở gara nghề nghiệp →</a></article>
+      <article><CarFront/><h3>Góc khoe xe</h3><p>Tự nhập biển số giả lập, chọn góc máy và tải ảnh xe về để chia sẻ với bạn bè.</p><a href="/xem-xe">Tạo ảnh xe →</a></article>
     </div>
     <h2>Bảng xếp hạng {board && '· '+board.season.split('-').reverse().join('/')}</h2>
     {failed?<p role="alert">Chưa kết nối được bảng xếp hạng. <button className="button button-light" onClick={()=>retry(n=>n+1)}>Thử lại</button></p>

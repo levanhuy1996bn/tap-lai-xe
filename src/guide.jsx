@@ -12,7 +12,7 @@ function ActivityGuide(){
     <h2>Sổ tay hoạt động <small>v{__GAME_VERSION__}</small></h2>
     <div>{activities.map(([name],i)=><button key={name} aria-pressed={i===index} onClick={()=>choose(i)}>{name}</button>)}</div>
     <p aria-live="polite">{text}</p>
-    <a href={'#'+path}>Mở {{'doan-xe':'Đoàn xe','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
+    <a href={'/'+path}>Mở {{'doan-xe':'Đoàn xe','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
     <p><a href={'/so-tay/'+path+'.html'}>Đọc sổ tay theo chủ đề</a></p>
   </section>;
 }
@@ -24,7 +24,7 @@ export default function Guide({links}){
       <span><BookOpen size={18}/> HƯỚNG DẪN LÁI XE</span>
       <h1>Chuyến đi đầu tiên</h1>
       <p>Tập khởi hành và dừng xe số tự động. Bạn có thể thử lại bất cứ lúc nào mà vẫn giữ nguyên vị trí Khám phá đã lưu.</p>
-      <a href="#kham-pha/huong-dan">Bắt đầu tập lái <ArrowRight size={19}/></a>
+      <a href="/kham-pha/huong-dan">Bắt đầu tập lái <ArrowRight size={19}/></a>
     </section>
     <section className="guide-steps">
       <h2>Sáu bước lên đường</h2>
@@ -44,7 +44,7 @@ export default function Guide({links}){
     </section>
     <BetaButton/>
     <section className="guide-links"><h2>Chơi tiếp ở đâu?</h2>
-      {links.map(([url,name,Icon],i)=><a key={url} href={'#'+url}><Icon/><strong>{name}</strong><span>{tips[i]}</span></a>)}
+      {links.map(([url,name,Icon],i)=><a key={url} href={'/'+url}><Icon/><strong>{name}</strong><span>{tips[i]}</span></a>)}
     </section>
   </main>
 }

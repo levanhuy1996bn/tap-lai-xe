@@ -67,7 +67,7 @@ export default function ManualQualification({ renderExam }) {
       {!alreadyManual && !enrolled && !profile.automatic_passed &&
         <a className="button button-light" href={AUTOMATIC_QUALIFICATION_HOME}>Vào kỳ sát hạch B số tự động</a>}
       {alreadyManual && <a className="button button-light" href={QUALIFICATION_HOME}>Về kỳ sát hạch hạng B</a>}
-      <a className="button button-light" href="#chay-dat">{alreadyManual ? 'Về Chạy DAT' : 'Chạy DAT'}</a>
+      <a className="button button-light" href="/kham-pha">{alreadyManual ? 'Về Chạy DAT' : 'Chạy DAT'}</a>
       {!examOpen && !alreadyManual && <button className="button button-light" type="button" disabled={busy} onClick={() => load()}>
         Làm mới hồ sơ
       </button>}

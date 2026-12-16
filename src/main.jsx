@@ -1,3 +1,4 @@
+import {currentRoute,metadata,follow} from './game/routes.js';
 import {PlateRegistry} from './plate-editor.jsx';
 import {BetaBoundary} from './beta.jsx';
 import {recordError} from './game/beta.js';
@@ -29,19 +30,13 @@ const links = [
   ['doan-xe','Đoàn xe',Users],['truong-lai','Trường lái',GraduationCap],
   ['gara','Gara',CarFront],['cong-dong','Cộng đồng',MessagesSquare],
 ];
-const titles = {'huong-dan':'Hướng dẫn',...Object.fromEntries(links), 'ly-thuyet':'Ôn lý thuyết hạng B','lai-tu-do':'Sân tập sa hình','xem-xe':'Showroom'};
-function currentRoute() {
-  const [name,...parts]=window.location.hash.slice(1).split('/');
-  const page = {'sa-hinh':'lai-tu-do','khao-sat-san':'lai-tu-do','duong-truong':'kham-pha','chay-dat':'kham-pha'}[name] ?? name;
-  return Object.hasOwn(titles,page) ? [page,...parts].join('/') : '';
-}
 function School(){
   return <main className="shell school">
     <h1>Trường lái</h1>
     <div>{[['ly-thuyet',BookOpen,'Ôn lý thuyết','Ôn câu hỏi và làm đề thi thử hạng B.'],
       ['lai-tu-do',CarFront,'Sân tập sa hình','Chọn xe và lái tự do trên sân B và C1.'],
       ['kham-pha/ky-nang',MapPinned,'Bài tập kỹ năng','Chọn tuyến khám phá và luyện theo hướng dẫn trong xe.']].map(([url,Icon,label,detail])=>
-      <a key={url} href={'#'+url}><Icon size={34}/><h2>{label}</h2><p>{detail}</p><ArrowUpRight/></a>)}</div>
+      <a key={url} href={'/'+url}><Icon size={34}/><h2>{label}</h2><p>{detail}</p><ArrowUpRight/></a>)}</div>
   </main>;
 }
 const routeModules=new Map([
@@ -50,8 +45,8 @@ const routeModules=new Map([
 ]);
 function warmRoute(event){
   if(navigator.connection?.saveData)return;
-  const hash=event.target.closest?.('a[href^="#"]')?.hash;
-  const load=hash&&routeModules.get(hash.slice(1).split('/')[0]);
+  const path=event.target.closest?.('a[href^="/"]')?.pathname;
+  const load=path&&routeModules.get(path.slice(1).split('/')[0]);
   if(load)load().catch(()=>{}); // Navigation retries through React.lazy.
 }
 function App(){
@@ -62,16 +57,25 @@ function App(){
   const active=['ly-thuyet','lai-tu-do'].includes(page)?'truong-lai':page==='xem-xe'?'gara':page;
   useEffect(()=>{
     function onNavigate(){ setRoute(currentRoute()); window.scrollTo(0,0); }
-    window.addEventListener('hashchange',onNavigate);
+    for(const type of ['hashchange','popstate','vdo-navigation'])window.addEventListener(type,onNavigate);
+    document.addEventListener('click',follow);
     document.addEventListener('pointerdown',warmRoute);
     document.addEventListener('focusin',warmRoute);
     return ()=>{
-      window.removeEventListener('hashchange',onNavigate);
+      for(const type of ['hashchange','popstate','vdo-navigation'])window.removeEventListener(type,onNavigate);
+      document.removeEventListener('click',follow);
       document.removeEventListener('pointerdown',warmRoute);
       document.removeEventListener('focusin',warmRoute);
     };
   },[]);
-  useEffect(()=>{ document.title=(titles[page]?titles[page]+' · ':'')+'Vietnam Driving Online'; },[page]);
+  useEffect(()=>{
+    const {title,description,url}=metadata(page);
+    document.title=title;
+    document.querySelector('link[rel="canonical"]').href=url;
+    document.querySelector('meta[name="description"]').content=description;
+    for(const [key,value] of Object.entries({title,description,url}))
+      document.querySelector('meta[property="og:'+key+'"]').content=value;
+  },[page]);
   function screen(){
     if (!page) return <Lobby links={links} user={user} ready={authReady} key={user?.id??'guest'}/>;
     if (page==='huong-dan') return <Guide links={links}/>;
@@ -82,18 +86,18 @@ function App(){
     if (page==='kham-pha') return <Explore model={arg} resume={arg==='tiep-tuc'} skills={arg==='ky-nang'}/>;
     if (page==='cong-dong') return <Community/>;
     if (!authReady) return <p className="shell">Đang tải tài khoản…</p>;
-    if (page==='doan-xe') return <Convoy key={route+(user?.id??'guest')}/>;
+    if (page==='doan-xe') return <Convoy route={route} key={route+(user?.id??'guest')}/>;
     return <Career key={user?.id??'guest'} user={user} garage={page==='gara'} resume={arg==='tiep-tuc'}/>;
   }
   return <>
     {page && <header className="site-header">
       <div className="header-inner">
-        <a className="brand" href="#sanh" aria-label="Vietnam Driving Online · Sảnh chính">
+        <a className="brand" href="/" aria-label="Vietnam Driving Online · Sảnh chính">
           <span className="brand-mark"><CarFront size={22}/></span><span>Vietnam Driving Online</span>
         </a>
         <nav className="site-nav" aria-label="Khu vực trò chơi">
-          {links.map(([id,name,Icon])=><a key={id} href={'#'+id} aria-current={active===id?'page':undefined}><Icon size={16}/>{name}</a>)}
-          <a href="#huong-dan" aria-current={page==='huong-dan'?'page':undefined}><BookOpen size={16}/>Hướng dẫn</a>
+          {links.map(([id,name,Icon])=><a key={id} href={'/'+id} aria-current={active===id?'page':undefined}><Icon size={16}/>{name}</a>)}
+          <a href="/huong-dan" aria-current={page==='huong-dan'?'page':undefined}><BookOpen size={16}/>Hướng dẫn</a>
           <AccountButton/>
         </nav>
       </div>

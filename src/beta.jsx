@@ -61,7 +61,7 @@ export function BetaButton({lobby=false}){
   },[lobby]);
   function open(){
     setUpdate(available);
-    setInfo(diagnostics(location.hash,innerWidth,innerHeight,navigator.maxTouchPoints>0));
+    setInfo(diagnostics(location.pathname,innerWidth,innerHeight,navigator.maxTouchPoints>0));
     show('');
     setOpened(true);setNow(Date.now());
     dialog.current.showModal();

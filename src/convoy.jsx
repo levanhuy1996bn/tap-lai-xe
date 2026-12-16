@@ -10,11 +10,11 @@ import {supabase,useProgress} from './account.jsx';
 import {DatDrive} from './dat.jsx';
 import {models} from './game/convoy.js';
 
-export default function Convoy(){
+export default function Convoy({route}){
   const {user}=useProgress();
   const [club,setClub]=useState('');
   const [ranking,setRanking]=useState(null);
-  const [,slug,invite]=location.hash.split('/');
+  const [,slug,invite]=route.split('/');
   const roomId=slug==='the-gioi'?null:slug;
   const [region,choose]=useState(DAT_REGIONS.includes(invite)?invite:'city');
   const [run,setRun]=useState(null);

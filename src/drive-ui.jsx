@@ -1,3 +1,4 @@
+import {navigateToPage} from './game/routes.js';
 import React, { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, House, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
 import { isManual } from './manual-driving.js';
@@ -62,7 +63,7 @@ export function MobileHome({onLeave,disabled=false}) {
     if(pending.current)return;
     pending.current=true;
     try{
-      if(await onLeave())location.hash='sanh';
+      if(await onLeave())navigateToPage('');
     }finally{pending.current=false}
   }
   return <button type="button" ref={ref} className="drive-home" aria-label="Về sảnh" title="Về sảnh"

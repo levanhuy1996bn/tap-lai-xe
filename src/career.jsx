@@ -1,3 +1,4 @@
+import {navigateToPage} from './game/routes.js';
 import CarMarket from './car-market.jsx';
 import WorkPlan,{useGoal} from './work-plan.jsx';
 import {jobList} from './game/work-plan.js';
@@ -206,7 +207,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
           run.car.notice='Xe cứu hộ đang tới · Về gara';
           setProfile(next);
           await new Promise(done=>{timer.current=setTimeout(done,4400)});
-          setRun(null);location.hash='gara';
+          setRun(null);navigateToPage('gara');
         }
       }
       if(run?.car.vehicle.id==='tipper'&&['pickup','deliver','cancel'].includes(action)){
@@ -268,7 +269,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     return true;
   }
   async function returnToGarage(){
-    if(await exit())location.hash='gara';
+    if(await exit())navigateToPage('gara');
   }
   const roadside={phone:{profile,act,online:!!user},repairCost:car=>serviceCost(recordWear(profile,car),'repair'),
     balance:profile.balance,repair:()=>act('service','repair')};
@@ -351,9 +352,9 @@ function CareerBoard({user,onGuest,garage,resume}) {
     {notice && <p role="status">{notice}</p>}
     {stranded && <p role="alert">Xe chưa thể chạy. Hãy bảo dưỡng hoặc chọn cứu hộ trong gara.</p>}
     <div className="hub-links">
-      <a href={garage?'#nghe-nghiep':'#gara'}>{garage?'Bảng việc':'Gara cá nhân'}</a>
+      <a href={garage?'/nghe-nghiep':'/gara'}>{garage?'Bảng việc':'Gara cá nhân'}</a>
       <button className="button exam-primary" disabled={!!active||busy} onClick={()=>openBusiness(true)}>Kinh doanh</button>
-      <a href="#xem-xe">Showroom 3D</a>
+      <a href="/xem-xe">Showroom 3D</a>
       {!active && <button className="button exam-primary"  disabled={busy||stranded}
         onClick={()=>setRun(driveRun(profile))}>Vào thế giới · Lái tự do</button>}
     </div>

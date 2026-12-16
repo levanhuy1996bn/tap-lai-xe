@@ -162,12 +162,12 @@ export default function Lobby({links,user,ready}){
     <section className="lobby-hero">
       <h1>VIETNAM<br/><span>DRIVING</span> ONLINE</h1>
       <p><CarFront size={19}/>{profile?vehicle.label:'Xe trưng bày'}</p>
-      {ready && (profile||failed) ? <a href={repair?'#gara':'#'+href}>{repair?'Bảo dưỡng xe':label}<ArrowRight/></a> : <span>Đang mở sảnh…</span>}
-      <a className="guide-entry" href="#huong-dan">Hướng dẫn cho người mới <ChevronRight size={16}/></a>
+      {ready && (profile||failed) ? <a href={repair?'/gara':'/'+href}>{repair?'Bảo dưỡng xe':label}<ArrowRight/></a> : <span>Đang mở sảnh…</span>}
+      <a className="guide-entry" href="/huong-dan">Hướng dẫn cho người mới <ChevronRight size={16}/></a>
     </section>
     <div className="lobby-bottom">
       <nav aria-label="Chế độ chơi">{links.map(([key,text,Icon])=>
-        <a key={key} href={'#'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
+        <a key={key} href={'/'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
       <footer>{[['news',Newspaper],['daily',CalendarCheck],['badges',Medal]].map(([tab,Icon])=>
         <button key={tab} disabled={!ready} onClick={()=>show(tab)}><Icon size={17}/>{tabs[tab]}{tab==='daily' && checked && <Check size={15}/>}</button>)}<BetaButton lobby/></footer>
     </div>
@@ -175,7 +175,7 @@ export default function Lobby({links,user,ready}){
       <header><h2 id="panel-title">{tabs[panel]}</h2><button aria-label="Đóng" onClick={()=>dialog.current.close()}><X/></button></header>
       {panel==='profile'&&<>
         {profile?<><h3>{name} · Cấp {level.level}</h3><p>{profile.xp} XP · Còn {level.left} XP để lên cấp</p>
-          <p>{money(profile.balance)} · {profile.owned.length} xe</p><a href="#gara">{vehicle.label} · Mở gara →</a></>:<p>{failed?'Chưa thể tải hồ sơ. Hãy mở Nghề nghiệp để thử lại.':'Đang tải…'}</p>}
+          <p>{money(profile.balance)} · {profile.owned.length} xe</p><a href="/gara">{vehicle.label} · Mở gara →</a></>:<p>{failed?'Chưa thể tải hồ sơ. Hãy mở Nghề nghiệp để thử lại.':'Đang tải…'}</p>}
         <h3>Ngoại hình trên thiết bị</h3>
         <div className="swatches">{outfits.map(([title,color],i)=><button key={title} style={{background:color}} aria-label={title} aria-pressed={i===outfit}
           onClick={()=>{selectOutfit(i);try{localStorage.setItem(personal('vdo:outfit'),String(i))}catch{setError('Chưa lưu được ngoại hình.')}}}>{i===outfit&&<Check/>}</button>)}</div>
@@ -189,10 +189,10 @@ export default function Lobby({links,user,ready}){
       {panel==='badges'&&awards.map(([title,detail,earned])=><div key={title} className="panel-row">
         {earned?<Medal color="#b8790b"/>:<Lock/>}<span>{title}<small>{detail}</small></span>{earned&&<Check/>}</div>)}
       {panel==='news'&&<><h3>15.12.2026 · Sảnh mới</h3><p>Trường lái tập hợp lý thuyết, sân sa hình và bài tập kỹ năng. Vào Gara để xem Showroom hoặc lái thử xe.</p>
-        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p><a href="#truong-lai">Mở Trường lái →</a></>}
+        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p><a href="/truong-lai">Mở Trường lái →</a></>}
       {panel==='alerts'&&(!notices.length?<p>Bạn đã xem hết thông báo.</p>:notices.map(([text,url])=>url==='daily'?
         <button key={url} className="panel-row" disabled={!ready} onClick={()=>show('daily')}>{text}<ChevronRight/></button>:
-        <a key={url} className="panel-row" href={'#'+url}>{text}<ChevronRight/></a>))}
+        <a key={url} className="panel-row" href={'/'+url}>{text}<ChevronRight/></a>))}
       {error&&<p role="alert">{error}</p>}
     </dialog>
   </main>;

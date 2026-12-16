@@ -9,10 +9,10 @@ import {Room} from './home-interior.jsx';
 import './friends.css';
 
 function Message({body}){
-  const prefix=location.href.split('#')[0]+'#doan-xe/';
-  const path=body.startsWith(prefix)&&body.slice(prefix.length);
+  const prefix=['/doan-xe#room/','/#doan-xe/'].map(path=>location.origin+path).find(url=>body.startsWith(url));
+  const path=prefix&&body.slice(prefix.length);
   return path&&/^[a-zA-Z0-9_-]+(?:\/[a-f0-9-]{36})?$/.test(path)
-    ?<a href={'#doan-xe/'+path}>Vào đoàn được mời →</a>:body;
+    ?<a href={'/doan-xe#room/'+path}>Vào đoàn được mời →</a>:body;
 }
 const labels={friend:'Bạn bè',sent:'Đã mời',received:'Lời mời đến'};
 export default function Friends({compact=false}){

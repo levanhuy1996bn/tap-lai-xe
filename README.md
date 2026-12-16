@@ -72,7 +72,7 @@ Chọn **Khám phá → Xe hai bánh** để mượn xe cũ hoặc xe thể thao
 
 ## Khám phá · Phase 1
 
-Mở `#kham-pha` trên máy chạy Vite. Cùng mã thế giới, cùng thứ tự vùng và phiên bản bộ sinh sẽ dựng lại cùng mạng đường. Để trống mã nếu muốn tạo ngẫu nhiên. Chuyến mới thay thế vị trí cũ. Lái tiếp khôi phục xe dừng tại vị trí đã lưu. Mỗi trình duyệt có một ô lưu `vdo:explore` trong localStorage, ghi mỗi 5 giây và lúc rời chuyến. Chỉ lưu mã, phiên bản, vùng, gốc cửa sổ đường, tọa độ, hướng xe, mẫu xe và thời tiết. Khi bộ nhớ bị chặn hoặc phiên bản không khớp, vẫn có thể mở chuyến mới.
+Mở `/kham-pha` trên máy chạy Vite. Cùng mã thế giới, cùng thứ tự vùng và phiên bản bộ sinh sẽ dựng lại cùng mạng đường. Để trống mã nếu muốn tạo ngẫu nhiên. Chuyến mới thay thế vị trí cũ. Lái tiếp khôi phục xe dừng tại vị trí đã lưu. Mỗi trình duyệt có một ô lưu `vdo:explore` trong localStorage, ghi mỗi 5 giây và lúc rời chuyến. Chỉ lưu mã, phiên bản, vùng, gốc cửa sổ đường, tọa độ, hướng xe, mẫu xe và thời tiết. Khi bộ nhớ bị chặn hoặc phiên bản không khớp, vẫn có thể mở chuyến mới.
 
 Nhấn M để tạm dừng. Kéo bản đồ để di chuyển, bấm gần đường để chọn đích, nhấn M để lái tiếp. Nét cam là GPS, xanh ngọc là đường đã đi. Nút Về điểm xuất phát tạo lại xe ở đầu cùng thế giới và đặt lại quãng đường phiên. GPS chia các đường đồng mức tại giao điểm bằng lưới 32 m, tìm đường A* trên vùng đã tải và tính lại khi đổi ô 4 m. Đích ngoài vùng hoặc cách đường hơn 35 m có thể chưa định tuyến được.
 
@@ -80,7 +80,7 @@ Kiểm tra bằng `node --test tests/explore.test.js` và `npm run build`. Tri�
 
 ## Khám phá · Phase 2
 
-Chạy `npm run dev`, mở `#kham-pha`, nhập mã `bien`, chọn Ven biển rồi Khu công nghiệp để thử hai cảnh mới. Chọn các vùng này trực tiếp để dùng chúng ngay. Tất cả dùng bảy vùng cho chuyến mới. Lái tiếp và cứu hộ giữ cách sinh năm vùng ban đầu nếu bản lưu cũ không chỉ định vùng.
+Chạy `npm run dev`, mở `/kham-pha`, nhập mã `bien`, chọn Ven biển rồi Khu công nghiệp để thử hai cảnh mới. Chọn các vùng này trực tiếp để dùng chúng ngay. Tất cả dùng bảy vùng cho chuyến mới. Lái tiếp và cứu hộ giữ cách sinh năm vùng ban đầu nếu bản lưu cũ không chỉ định vùng.
 
 - Nhấn M rồi chọn địa điểm trong danh sách hoặc bấm biểu tượng trên đường. Danh sách xếp theo khoảng cách thẳng, GPS tính đường đi thực tế trong vùng đã tải. Chỉ dẫn rẽ ước lượng theo độ cong tuyến trong 150 m tiếp theo.
 - Dừng gần trạm ⚡ để đổ nhiên liệu hoặc sạc, gần G để sửa xe. Các điểm này miễn phí. Các biểu tượng khác là mốc định tuyến. Khi xe hết năng lượng hoặc hỏng hoàn toàn, dùng cứu hộ để trở về đầu bản đồ. Cứu hộ đặt lại tình trạng xe và quãng đường chuyến.
@@ -187,7 +187,7 @@ Chọn Sau xe để xem nước hoặc tuyết bắn sau bánh. Tùy chọn gi�
 
 ### Nghề nghiệp · Phase 5.6
 
-Mở `#nghe-nghiep`. Khách dùng localStorage riêng `vdo:career:guest:1`. Tài khoản dùng RPC Supabase sau khi áp dụng lần lượt `202612150009_vdo_career.sql`, `202612150010_career_stops.sql`, `202612150011_career_garage.sql`, `202612150012_career_jobs.sql`, `202612150013_career_branches.sql`, `202612150014_career_start.sql`, `202612150015_powered_bikes.sql`, `202612150016_career_phone.sql`, `202612150017_career_routes.sql`, `202612150018_career_estate.sql`, `202612150019_career_business.sql` và `202612150020_career_social.sql`. Không nhập tiền, XP hoặc xe khách vào tài khoản. Khám phá và sân tự do vẫn độc lập.
+Mở `/nghe-nghiep`. Khách dùng localStorage riêng `vdo:career:guest:1`. Tài khoản dùng RPC Supabase sau khi áp dụng lần lượt `202612150009_vdo_career.sql`, `202612150010_career_stops.sql`, `202612150011_career_garage.sql`, `202612150012_career_jobs.sql`, `202612150013_career_branches.sql`, `202612150014_career_start.sql`, `202612150015_powered_bikes.sql`, `202612150016_career_phone.sql`, `202612150017_career_routes.sql`, `202612150018_career_estate.sql`, `202612150019_career_business.sql` và `202612150020_career_social.sql`. Không nhập tiền, XP hoặc xe khách vào tài khoản. Khám phá và sân tự do vẫn độc lập.
 
 Mở **Nghề nghiệp → Kinh doanh** hoặc **Gara → Kinh doanh** khi không có chuyến. Mỗi cơ sở cần vốn và XP. Quán ăn, cửa hàng, gara sửa xe và trạm xăng có thể tự vận hành. Công ty giao hàng cần tài xế và xe dự phòng. Chọn xe đúng sở trường của tài xế để tăng doanh thu. Xe ban đầu, xe đang lái, xe hết năng lượng, hỏng hoàn toàn hoặc đã phân công không thể nhận ca.
 
@@ -232,8 +232,8 @@ Xe dự phòng có giá giao dịch bằng 75% giá mới. Người mua phải c
 
 1. Khi cơ sở dữ liệu đã ở 020, chạy một lần toàn bộ [migration 021](supabase/migrations/202612150021_convoy_realtime.sql) trong Supabase SQL Editor. Kiểm tra kết quả có phiên bản 021 và ba cột còn lại đều có giá trị.
 2. Trên Vercel, đặt `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` của cùng dự án rồi triển khai lại. Chỉ bật `VITE_SUPABASE_GOOGLE_ENABLED` khi đã cấu hình Google. Không đưa service role vào frontend. Không cần VPS hay chạy `npm run convoy`.
-3. Mở `#doan-xe` trên hai trình duyệt với hai tài khoản khác nhau hoặc khách. Tạo phòng riêng, chọn **Mời bạn**, mở liên kết ở trình duyệt kia. Thử di chuyển, đi chung xe và ngắt mạng ngắn rồi nối lại trong cùng tab. Phòng công khai tự ghép tối đa 4 người.
-4. Kiểm tra `#cong-dong` sau khi đăng nhập và chọn đội. Top 10 theo tháng tính từ dữ liệu PostgreSQL mới. Không tự nhập lịch sử SQLite cũ. Ngày đổi lúc 07:00 Việt Nam, mục tiêu 1 km ngày thường và 3 km cuối tuần.
+3. Mở `/doan-xe` trên hai trình duyệt với hai tài khoản khác nhau hoặc khách. Tạo phòng riêng, chọn **Mời bạn**, mở liên kết ở trình duyệt kia. Thử di chuyển, đi chung xe và ngắt mạng ngắn rồi nối lại trong cùng tab. Phòng công khai tự ghép tối đa 4 người.
+4. Kiểm tra `/cong-dong` sau khi đăng nhập và chọn đội. Top 10 theo tháng tính từ dữ liệu PostgreSQL mới. Không tự nhập lịch sử SQLite cũ. Ngày đổi lúc 07:00 Việt Nam, mục tiêu 1 km ngày thường và 3 km cuối tuần.
 
 Realtime dùng Broadcast tối đa 5 lần/giây và Presence. Khi kênh lỗi, xe cập nhật chậm qua RPC mỗi 3 giây. PostgreSQL kiểm tra phiên, thời gian, dịch chuyển và trả thưởng. Vị trí vẫn đến từ trình duyệt nên chưa thể loại trừ gian lận. Theo dõi lưu lượng Realtime và tải RPC khi tăng số người chơi.
 
@@ -321,4 +321,6 @@ Bản 12.8.1 và 12.9.1 thêm địa điểm đô thị, tùy chỉnh nhân vậ
 
 ## Sitemap và tài liệu cho AI
 
-Vite tự tạo `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/index.md` và các bản HTML, Markdown trong `/so-tay/`. Dữ liệu dùng chung với [Hướng dẫn](src/game/guide-data.js) và [bài tập đầu tiên](src/game/first-drive.js). Cập nhật tên miền chính trong [tools/discovery.mjs](tools/discovery.mjs) khi đổi domain. Không sửa trực tiếp tệp trong dist. Chạy `node --test tests/discovery.test.js` để đối chiếu liên kết.
+Vite tự tạo `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/index.md` và các bản HTML, Markdown trong `/so-tay/`. Dữ liệu dùng chung với [Hướng dẫn](src/game/guide-data.js) và [bài tập đầu tiên](src/game/first-drive.js). Cập nhật tên miền chính trong [src/game/routes.js](src/game/routes.js) khi đổi domain. Không sửa trực tiếp tệp trong dist. Chạy `node --test tests/discovery.test.js` để đối chiếu liên kết.
+
+Sitemap gồm 16 URL chính thức (trang chủ, 10 màn chơi và 5 bài sổ tay). Khi thêm màn chơi công khai, cập nhật danh sách trong `src/game/routes.js`, giao diện trong `src/main.jsx`, quy tắc tải lại trong `vercel.json` và kiểm thử discovery. Các link cũ như `/#gara` vẫn mở được. Mã mời riêng nằm trong phần sau dấu # và không xuất hiện trong sitemap.

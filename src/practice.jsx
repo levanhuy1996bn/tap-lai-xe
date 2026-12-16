@@ -856,7 +856,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
               <div className="exam-setup-actions">
                 {exam && <label className="traffic-choice"><input type="checkbox" checked={withBots}
                   onChange={event => setWithBots(event.target.checked)} /> Thi cùng {botVehicles(result.profile).length} {truck ? 'xe tải bot' : 'xe bot'}</label>}
-                {exam && <a className="button" href="#lai-tu-do"><CarFront size={16} aria-hidden="true" /> Lái tự do</a>}
+                {exam && <a className="button" href="/lai-tu-do"><CarFront size={16} aria-hidden="true" /> Lái tự do</a>}
                 <button className="button" type="button" onClick={() => historyDialog.current.showModal()}><History size={16} aria-hidden="true" /> Lịch sử thi</button>
               </div>
             </div>
@@ -894,7 +894,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
                   parkingBay={result.parkingBay} profile={result.profile} />}
               </div>
             </div>}
-            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="#truong-lai">Thoát lái tự do</a>}
+            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="/truong-lai">Thoát lái tự do</a>}
             {car.notice && !finished && <div className="notice" role="status"><CircleAlert size={16} />{car.notice}</div>}
             {road && result.status === 'running' && <div className="road-cue" role="status" aria-label="Hiệu lệnh sát hạch viên">
               <small>Sát hạch viên</small><strong>{result.cue.message}</strong>{examNote && <span>{examNote}</span>}

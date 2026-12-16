@@ -1,10 +1,11 @@
 import {activities} from '../src/game/guide-data.js';
 import {lessons} from '../src/game/first-drive.js';
 
-// A fixed public origin keeps preview URLs and private room fragments out of search results.
-export const origin='https://tap-lai-xe.vercel.app';
-const name='Vietnam Driving Online';
-const summary='Trò chơi lái xe 3D trên trình duyệt. Tập lái, khám phá đường phố, nhận việc và đi cùng bạn bè trên máy tính hoặc điện thoại.';
+import {origin,name,pages,metadata} from '../src/game/routes.js';
+export {origin};
+const summary=pages[''][1];
+const slugs=Object.keys(pages);
+const gameLinks=slugs.slice(1).map(key=>`- [${pages[key][0]}](${origin}/${key}): ${pages[key][1]}`).join('\n');
 const topics=[
   ['truong-lai','Trường lái','Ôn lý thuyết hạng B, luyện sa hình B và C1, tập điều khiển xe số tự động trong game.'],
   ['kham-pha','Khám phá','Chọn vùng, đi bộ trong thành phố, chụp ảnh và thử đua tính giờ.'],
@@ -37,6 +38,10 @@ Nội dung mô tả các tính năng mô phỏng trong game. Khi trích dẫn, �
 - [Trang chủ](${origin}/): Mở game trên trình duyệt.
 - [Tổng quan](${origin}/index.md): Các chế độ và cách bắt đầu.
 
+## Màn chơi và tính năng
+
+${gameLinks}
+
 ## Sổ tay người chơi
 
 ${pageLinks}
@@ -45,9 +50,9 @@ ${pageLinks}
 
 - [Sơ đồ website](${origin}/sitemap.xml): Danh sách trang HTML công khai.
 `);
-  files.set('index.md',`# ${name}\n\n> ${summary}\n\n[Chơi ngay](${origin}/)\n\n## Hướng dẫn\n\n${pageLinks}\n`);
+  files.set('index.md',`# ${name}\n\n> ${summary}\n\n[Chơi ngay](${origin}/)\n\n${gameLinks}\n\n## Hướng dẫn\n\n${pageLinks}\n`);
   files.set('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`);
-  const locations=[origin+'/',...topics.map(([slug])=>url(slug))];
+  const locations=[...slugs.map(key=>origin+'/'+key),...topics.map(([slug])=>url(slug))];
   files.set('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${locations.map(loc=>'  <url><loc>'+escape(loc)+'</loc></url>').join('\n')}
@@ -62,41 +67,64 @@ ${locations.map(loc=>'  <url><loc>'+escape(loc)+'</loc></url>').join('\n')}
 
 > ${desc}
 
-[Trang HTML](${url(slug)}) · [Mở ${title}](${origin}/#${slug})
+[Trang HTML](${url(slug)}) · [Mở ${title}](${origin}/${slug})
 
 ${sections.map(([h,text])=>'## '+h+'\n\n'+text).join('\n\n')}
 `);
     files.set(file+'.html',`<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} · ${name}</title><meta name="description" content="${escape(desc)}">
+<title>Sổ tay ${title} · ${name}</title><meta name="description" content="${escape(desc)}">
 <link rel="canonical" href="${url(slug)}">
 <link rel="alternate" type="text/markdown" href="/${file}.md">
 <link rel="describedby" href="/llms.txt">
 <link rel="icon" href="/favicon.svg"><style>${css}</style></head>
 <body><main><a href="/"><strong>${name}</strong></a><nav aria-label="Sổ tay">${nav}</nav>
-<h1>${title}</h1><p>${escape(desc)}</p><a class="play" href="/#${slug}">Mở ${title} →</a>
+<h1>${title}</h1><p>${escape(desc)}</p><a class="play" href="/${slug}">Mở ${title} →</a>
 ${sections.map(([h,text])=>'<section><h2>'+escape(h)+'</h2><p>'+escape(text)+'</p></section>').join('\n')}
-<a href="/#huong-dan">Hướng dẫn trong game</a></main></body></html>
+<a href="/huong-dan">Hướng dẫn trong game</a></main></body></html>
 `);
   }
   return files;
 }
+function gamePage(html,key){
+  const {title,description,url}=metadata(key);
+  const links=slugs.map(id=>`<a href="/${id}">${pages[id][0]}</a>`).join(' · ');
+  return html.replace(/<title>.*?<\/title>/,`<title>${escape(title)}</title>`)
+    .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,'$1'+escape(description))
+    .replace(/(<meta property="og:title" content=")[^"]*/,'$1'+escape(title))
+    .replace(/(<meta property="og:url" content=")[^"]*/,'$1'+url)
+    .replace(/(<link rel="canonical" href=")[^"]*/,'$1'+url)
+    .replace(/<div id="root">[\s\S]*?<\/div>/,`<div id="root"><main class="shell"><h1>${pages[key][0]}</h1>
+    <p>${escape(description)}</p><nav>${links}</nav><h2>Sổ tay người chơi</h2><nav>${nav}</nav>
+    <noscript>Bật JavaScript để chơi.</noscript></main></div>`);
+}
+function pageKey(path){
+  const key=path.split('/')[1].replace(/\.html$/,'');
+  return Object.hasOwn(pages,key)?key:'';
+}
 export const discovery={
   name:'public-guides',
-  transformIndexHtml(html){
-    return html.replace('</head>',`<link rel="canonical" href="${origin}/">
+  enforce:'post',
+  transformIndexHtml(html,ctx){
+    const key=pageKey((ctx?.originalUrl||ctx?.path||'/').split('?')[0]);
+    return gamePage(html.replace('</head>',`<link rel="canonical" href="${origin}/">
+    <meta property="og:url" content="${origin}/">
     <link rel="alternate" type="text/markdown" href="/index.md">
     <link rel="describedby" href="/llms.txt">
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
-  </head>`).replace('<div id="root"></div>',`<div id="root"><noscript><h1>${name}</h1><p>${summary}</p><nav>${nav}</nav></noscript></div>`);
+  </head>`),key);
   },
-  generateBundle(){
+  generateBundle:{order:'post',handler(options,bundle){
     for(const [fileName,source] of documents())this.emitFile({type:'asset',fileName,source});
-  },
+    for(const key of slugs.slice(1))this.emitFile({
+      type:'asset',fileName:key+'.html',source:gamePage(bundle['index.html'].source,key)
+    });
+  }},
   configurePreviewServer(server){
     server.middlewares.use((req,res,next)=>{
       const path=req.url.split('?')[0];
+      if(pageKey(path))req.url='/'+pageKey(path)+'.html'+req.url.slice(path.length);
       if(path==='/llms.txt')res.setHeader('Content-Type','text/markdown; charset=utf-8');
       if(path==='/sitemap.xml')res.setHeader('Content-Type','application/xml; charset=utf-8');
       next();

@@ -212,7 +212,7 @@ for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]])
 }
 async function goHome(){
  await p.locator('.drive-home').tap();
- await p.waitForURL('**/#sanh');
+ await p.waitForURL(u=>u.pathname==='/'&&!u.hash);
  await p.locator('.compact-sim').waitFor({state:'detached'});
 }
 await goHome();

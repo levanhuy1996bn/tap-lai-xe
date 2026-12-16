@@ -92,7 +92,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
       <button className="button exam-primary" disabled={busy||!refill||refill>profile.balance} onClick={()=>act('service','energy')}>
         {refill?(electric?'Sạc đầy':'Đổ đầy')+' · '+money(refill):'Đã đầy'}</button>
       {stranded&&<button className="button button-light" disabled={busy} onClick={()=>act('rescue')}>Cứu hộ miễn phí · 10%</button>}</>:<p>{model.id===base?'Giao báo hoặc bánh mì để tích tiền đổi xe.':'Mở đơn giao theo lô. Cước tăng theo quãng đường từ điểm nhận đến nơi giao.'}</p>}</div>
-      <a href="#nghe-nghiep">Bảng việc →</a>
+      <a href="/nghe-nghiep">Bảng việc →</a>
     </div>:<><div className="garage-show">
       <div className="garage-model">
         <Canvas dpr={[1,1.5]} frameloop="demand" camera={{near:.035,far:255}}

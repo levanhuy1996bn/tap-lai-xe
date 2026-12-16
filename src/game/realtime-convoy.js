@@ -187,7 +187,7 @@ export function createConvoy(client,events){
     net.room={roomId:result.room,sessionId:result.me};
     if(closed){await rpc('leave');return}
     net.privateRoom=!!result.invite;
-    net.link=location.href.split('#')[0]+'#doan-xe/'+result.room+(result.invite?'/'+result.invite:'');
+    net.link=location.origin+'/doan-xe#room/'+result.room+(result.invite?'/'+result.invite:'');
     update(result);
     timer=setInterval(sync,heartbeat);
     window.addEventListener('online',refresh);
