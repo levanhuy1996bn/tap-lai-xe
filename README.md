@@ -1,6 +1,6 @@
 # Vietnam Driving Online
 
-[Kiểm thử, triển khai và quay lui phiên bản 10.0](docs/phat-hanh-10.md)
+[Kiểm thử, triển khai và quay lui phiên bản 11.0](docs/phat-hanh-11.md)
 
 Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
 

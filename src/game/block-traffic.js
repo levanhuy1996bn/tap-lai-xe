@@ -1,3 +1,4 @@
+import {blockPriority} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
 import { DAT_CARS } from '../dat-vehicle-types.js';
 import { carFootprint, rectangleFootprint, overlapsFootprint, moveTowards, blockingFootprintContact } from '../driving.js';
@@ -78,6 +79,7 @@ export function advanceBlockCars(route,car,dt,quiet) {
       bot.visible=false;
       bot.footprint=null;
       bot.bump=bot.recoil=null;
+      bot.queuedAt=null;
       continue;
     }
     if (bot.bump && (bot.bump.remaining-=dt)<=0) bot.bump=null;
@@ -88,6 +90,8 @@ export function advanceBlockCars(route,car,dt,quiet) {
       }
       continue;
     }
+    if(bot.speed>.5)bot.queuedAt=null;
+    else if(bot.visible&&bot.speed<.08)bot.queuedAt??=car.datClock;
     const {road,at}=bot;
     const here=pathPoint(road,at);
     const ahead=pathPoint(road,(at+11)%road.length);
@@ -107,7 +111,24 @@ export function advanceBlockCars(route,car,dt,quiet) {
       if(forward<=0)continue;
       const same=Math.cos(other.yaw+here.angle+Math.PI/2)>.7;
       const approaching=dx*Math.sin(other.yaw)+dz*Math.cos(other.yaw);
-      if(!same && other.road && (approaching>forward || (approaching===forward && bot.id<other.id)))continue;
+      // At perpendicular crossings reserve the exit before both noses reach
+      // the collision box. Cars on the main road always have priority.
+      const side=-dx*Math.sin(here.angle)+dz*Math.cos(here.angle);
+      const heading=other.yaw+here.angle+Math.PI/2;
+      const across=-Math.sin(heading);
+      if(Math.abs(across)>.85){
+        const theirs=-side/across;
+        const ours=forward+theirs*Math.cos(heading);
+        if(theirs>0&&ours>0&&theirs<18&&ours<18){
+          if(other.road&&blockPriority(bot,other,ours,theirs))continue;
+          const eta=ours/Math.max(2,bot.speed);
+          const otherEta=theirs/Math.max(2,other.speed);
+          if(Math.abs(eta-otherEta)<2.2){
+            const room=ours+bot.vehicle.body.front-other.vehicle.body.halfWidth-1.4;
+            limit=Math.min(limit,Math.sqrt((slow?5.6:8)*Math.max(0,room)));
+          }
+        }
+      }else if(!same && other.road && blockPriority(bot,other,forward,approaching))continue;
       limit=Math.min(limit,followingLimit(bot,other,slow));
     }
     for(const person of walkers){

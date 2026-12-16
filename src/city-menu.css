@@ -12,3 +12,14 @@
 @keyframes throw-timing{to{left:calc(100% - 5px)}}
 .city-menu button:not(.leave){min-height:60px}
 @media (pointer:coarse){.dat-sim .city-action{min-width:116px}}
+.sport-score{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sport-score span{padding:6px;text-align:center;border-radius:8px;background:#e7eee8;color:#456056;font-weight:700}
+.sport-score [data-hit=true]{background:#19654c;color:white}
+.sport-score [data-hit=false]{background:#fbe4db;color:#973f27}
+@media(max-height:480px) and (orientation:landscape){
+  .visit-room:has(.sport-score){width:min(560px,95vw)}
+  .city-menu:has(.sport-score){grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:6px;padding:0}
+  .city-menu:has(.sport-score) :is(small,h2){display:none}
+  .city-menu:has(.sport-score) :is(strong,p){font-size:13px}
+  .city-menu:has(.sport-score) button{min-height:44px}
+}

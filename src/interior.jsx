@@ -3,7 +3,7 @@ import React,{useRef,useState} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
-import {choices,readLook} from './game/appearance.js';
+import {choices,readLook,loadOutfits} from './game/appearance.js';
 import './interior.css';
 
 function Block({at,size,tint}){
@@ -100,6 +100,17 @@ function Shelf({book}){
 }
 export function Visit({site,look,outfit,close,apply}){
   const wardrobe=site==='wardrobe';
+  const [slots,updateSlots]=useState(loadOutfits);
+  const [slot,selectSlot]=useState(0);
+  function storeOutfit(){
+    const next=slots.slice();
+    next[slot]={...style,shirt};
+    try{
+      localStorage.setItem(personal('vdo:outfit-slots'),JSON.stringify(next));
+      updateSlots(next);
+      notice('Đã lưu bộ '+(slot+1)+' trên máy.');
+    }catch{notice('Không thể lưu bộ đồ trên máy này.')}
+  }
   const [style,set]=useState(look),[shirt,dress]=useState(outfit);
   const [action,pose]=useState('idle'),[turn,rotate]=useState(0);
   const [book,collect]=useState(readBook);
@@ -114,13 +125,23 @@ export function Visit({site,look,outfit,close,apply}){
     {wardrobe?<div className="wardrobe">
       <Room close><Avatar look={style} shirt={shirt} spin={turn} action={action}/></Room>
       <div className="visit-controls">
+        <label>Bộ đồ<select value={slot} onChange={e=>{selectSlot(+e.target.value);notice('')}}>
+          {slots.map((v,i)=><option key={i} value={i}>{i+1} · {v?outfits[v.shirt][0]:'Ô trống'}</option>)}
+        </select></label>
+        <div className="outfit-actions">
+          <button disabled={!slots[slot]} onClick={()=>{
+            const {shirt,...rest}=slots[slot];set(rest);dress(shirt);notice('Đang thử bộ '+(slot+1));
+          }}>Mặc thử</button>
+          <button onClick={storeOutfit}>{slots[slot]?'Ghi đè bộ':'Lưu bộ'} {slot+1}</button>
+        </div>
+        {error&&<small role="status">{error}</small>}
         <label>Áo<select value={shirt} onChange={e=>dress(+e.target.value)}>{outfits.map(([label],i)=><option key={i} value={i}>{label}</option>)}</select></label>
         {Object.entries(choices).map(([k,list])=><label key={k}>{{skin:'Màu da',hair:'Màu tóc',pants:'Quần',accessory:'Phụ kiện'}[k]}
           <select value={style[k]} onChange={e=>set({...style,[k]:+e.target.value})}>{list.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
         </label>)}
         <div className="visit-actions"><button onClick={()=>rotate(turn+Math.PI/2)}>Xoay</button>
           <button onClick={()=>pose(action==='walk'?'idle':'walk')}>{action==='walk'?'Dừng':'Đi thử'}</button></div>
-        <button className="visit-save" onClick={()=>{apply(style,shirt);close()}}>Lưu trên máy</button>
+        <button className="visit-save" onClick={()=>{apply(style,shirt);close()}}>Mặc và lưu trên máy</button>
       </div>
     </div>:<>
       <Room><Plant x={-3} z={1.9}/>

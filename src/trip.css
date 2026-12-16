@@ -126,3 +126,9 @@
 }
 .region-alert{position:absolute;left:50%;transform:translateX(-50%);top:54px;max-width:94%;width:max-content;padding:6px 12px;background:#ffdc88;color:#382a13;font-weight:700;font-size:13px;border-radius:12px;pointer-events:none}
 @media(max-width:760px){.region-alert{top:115px;font-size:11px}}
+.convoy-panel .rally-board{display:grid;gap:6px;padding:10px;border-radius:10px;background:#ffffff12;line-height:1.4}
+.rally-board progress{width:100%;height:8px;accent-color:#ffda7a}
+.convoy-panel .crew-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.convoy-panel .crew-actions button,.convoy-panel .rally-board>button{justify-content:center;min-height:44px;margin:0;line-height:1.2}
+.convoy-panel button:disabled{opacity:.6;cursor:default}
+.convoy-panel:has(.convoy-toggle[aria-expanded=true]){overscroll-behavior:contain;touch-action:pan-y}

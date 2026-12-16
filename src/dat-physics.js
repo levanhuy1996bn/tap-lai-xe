@@ -1,3 +1,4 @@
+import {rideProfile,nearbyFeature,roadOffset} from './game/ride.js';
 const SURFACES = {
   paved: { clear: .96, rain: .66, snow: .34, roughness: .008 },
   trail: { clear: .68, rain: .48, snow: .31, roughness: .032 },
@@ -6,9 +7,13 @@ const SURFACES = {
 
 export function datGrip(surface, weather, vehicle, car, dt = 0) {
   const ground = SURFACES[surface];
-  const truck = Boolean(vehicle.commercial || vehicle.licence === 'C1');
+  const truck = Boolean(vehicle.commercial || vehicle.serviceBus || vehicle.licence === 'C1');
   // Surface changes take effect immediately. Wetness develops over several seconds.
   let factor = weather === 'fog' ? .88 : (ground[weather] ?? ground.clear) / ground.clear;
+  // Use the same drying curve as the renderer after a shower.
+  if(car?.roadWet>0 && weather!=='rain' && weather!=='snow'){
+    factor=Math.min(factor,1-car.roadWet*(1-ground.rain/ground.clear));
+  }
   if (car) {
     factor += ((car.weatherGrip ?? factor) - factor) * Math.exp(-dt / 1.6);
     car.weatherGrip = factor;
@@ -34,14 +39,24 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
   const longitudinal = Math.min(7, Math.max(-7, (car.speed - previousSpeed) / dt));
   const lateral = car.lateralAcceleration ?? 0;
   const shake = (car.vehicle.swayFactor ?? 1) * Math.min(1, Math.abs(car.speed) / 5) * grip.roughness;
-  const sway = car.vehicle.swayFactor ?? 1;
-  const rate = (grip.truck ? 10 : 14)/Math.sqrt(Math.max(.5,sway));
+  const profile=rideProfile(car.vehicle);
+  const sway = (car.vehicle.swayFactor ?? 1)*profile.sway;
+  const rate = profile.rate/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
   // Each side follows its own strip of rough road. Rear tyres encounter
   // the same disturbance one wheelbase after the fronts.
   const bump = (x,side) => shake * (.7*Math.sin(x*1.7+side*.55)+.3*Math.sin(x*4.4+side*1.1));
   const frontAt=car.travel+car.vehicle.wheelbase;
-  const fl=bump(frontAt,-1),fr=bump(frontAt,1);
-  const rl=bump(car.travel,-1),rr=bump(car.travel,1);
+  let fl=bump(frontAt,-1),fr=bump(frontAt,1);
+  let rl=bump(car.travel,-1),rr=bump(car.travel,1);
+  const feature=nearbyFeature(car);
+  if(feature){
+    const c=Math.cos(car.yaw),s=Math.sin(car.yaw),track=car.vehicle.tireOffset||.8;
+    const sample=(side,axle)=>roadOffset(feature,car.x+c*side-s*axle,car.z-s*side-c*axle);
+    fl+=sample(-track,car.vehicle.wheelbase);
+    fr+=sample(track,car.vehicle.wheelbase);
+    rl+=sample(-track,0);
+    rr+=sample(track,0);
+  }
   const rear=(rl+rr)/2,front=(fl+fr)/2;
   const crossSlope=(fr+rr-fl-rl)/(4*(car.vehicle.tireOffset||.8));
   spring(body, 'pitch', sway * longitudinal * (grip.truck ? .009 : .0065)
@@ -80,7 +95,8 @@ export function roadSteering(car,grip,input){
   const ease=input.analogSteering||input.touchSteering||centering?1:
     1-.22*blend*Math.max(0,1-Math.abs(car.steer)/(steerLimit*angle*.45));
   const precision=input.analogSteering||input.touchSteering ? 1-.52*blend*(1-axis*axis):1;
-  return {steeringResponse:.72*rate*ease,steeringAngleScale:reversing?0:angle*precision};
+  const weight=centering?1:1+blend*(rideProfile(car.vehicle).steering-1);
+  return {steeringResponse:.72*rate*ease*weight,steeringAngleScale:reversing?0:angle*precision};
 }
 
 export function cornerForce(previous, demand, limit, speed, grip, dt) {
@@ -123,7 +139,8 @@ export function wheelTravel(wheel,tire,car,heightAt,ground,pitch,dt){
     wheel.terrain=heightAt;
     wheel.height=heightAt(x,z);
   }
-  const h=wheel.height;
+  const feature=nearbyFeature(car);
+  const h=wheel.height+(feature?roadOffset(feature,x,z):0);
   const {heave,pitch:dive,roll}=car.datBody;
   const offset=h-ground-heave+tire.z*Math.sin(pitch+dive)-tire.x*Math.sin(roll);
   const target=Math.max(-.13,Math.min(.13,offset));

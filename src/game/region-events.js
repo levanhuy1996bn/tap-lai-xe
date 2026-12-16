@@ -1,3 +1,4 @@
+import {roadFeature} from './ride.js';
 import {datPoint} from '../dat-geometry.js';
 import {rectangleFootprint} from '../driving.js';
 import {frontierName} from '../dat-frontier.js';
@@ -68,6 +69,7 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
     if(stop)events.push({...pos,stop,region,kind:activity,name:names[activity],
       footprint:rectangleFootprint(pos.x,pos.z,pos.angle,7,2.4)});
   }
+  for(const e of events)e.feature=roadFeature(e);
   return events;
 }
 

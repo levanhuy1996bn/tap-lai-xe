@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {careerRun,guestAction} from '../src/game/career.js';
 import {parkPoint} from '../src/game/parks.js';
-import {cityAction,boardPassengers,startActivity,shoot,ballAt} from '../src/game/city-actions.js';
+import {nearestCourts,shotNotice,cityAction,boardPassengers,startActivity,shoot,ballAt} from '../src/game/city-actions.js';
 import {rectangleFootprint,overlapsFootprint} from '../src/driving.js';
 import {walk} from '../src/game/on-foot.js';
 
@@ -80,4 +80,47 @@ test('rotated café reserves a free stool, movement ends rest and sports use the
   assert.deepEqual(ballAt(shot,1),{...hoop,y:3.08});
   assert.equal(ballAt(shot,2),null);
   assert.equal(shoot(car,site,.9).scored,false);
+});
+
+test('sports select the closest playable park per discipline, even when shared',()=>{
+  const car=driver();
+  const far={x:100,z:2,court:true,feature:'badminton'};
+  const near={x:2,z:2,court:true,feature:'football'};
+  assert.deepEqual(nearestCourts([far,near],car).map(c=>c.site),[near,near,far]);
+  assert.deepEqual(nearestCourts([],car),[]);
+});
+
+test('park sports require walking, respect rotation and block repeat shots during flight',()=>{
+  for(const feature of ['football','badminton']){
+    const site={x:13,z:52,angle:1.25,feature};
+    const car=driver(),route={parks:[site]};
+    car.onFoot=parkPoint(site,-3.3,0);
+    assert.equal(cityAction(route,car).kind,feature);
+    car.onFoot.bike={side:true,speed:0};
+    assert.equal(cityAction(route,car),undefined);
+    delete car.onFoot.bike;
+    const shot=shoot(car,site,.5,feature);
+    assert.equal(cityAction(route,car),undefined);
+    assert.ok(ballAt(shot,.5).y>(feature==='football'?.6:1.6));
+    assert.deepEqual(shot.target,parkPoint(site,feature==='football'?-10:-8.6,0));
+    assert.equal(ballAt(shot,2),null);
+    car.datClock=2;
+    assert.equal(cityAction(route,car).kind,feature);
+  }
+});
+
+test('five attempts per sport, inclusive green edges, new round without wallet changes',()=>{
+  const car=driver(),site={x:0,z:0,angle:0};
+  car.onFoot={x:-3,z:0};
+  for(const accuracy of [.35,.65,.5,.2,.8]){
+    shoot(car,site,accuracy,'football');
+    car.datClock+=2;
+  }
+  assert.match(shotNotice(car),/Kết quả · 3\/5/);
+  shoot(car,site,.5,'badminton');
+  assert.equal(car.sportRounds.football.length,5);
+  shoot(car,site,.1,'football');
+  assert.deepEqual(car.sportRounds.football,[false]);
+  assert.deepEqual(car.sportRounds.badminton,[true]);
+  assert.equal(car.balance,undefined);
 });

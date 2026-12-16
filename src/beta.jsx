@@ -42,20 +42,22 @@ export function BetaButton({lobby=false}){
     if(!lobby||!import.meta.env.PROD)return;
     let live=true;
     async function check(){
-      if(document.hidden||available||Date.now()-checked<600000)return;
+      if(document.hidden||!navigator.onLine||available||Date.now()-checked<600000)return;
       checked=Date.now();
       try{
         const res=await fetch(import.meta.env.BASE_URL+'version.json',{cache:'no-store'});
-        if(res.ok&&newerBuild(build,(await res.json()).build)){
+        if(!res.ok){checked=0;return}
+        if(newerBuild(build,(await res.json()).build)){
           available=true;
           if(live)setUpdate(true);
         }
-      }catch{/* offline players can keep playing */}
+      }catch{checked=0}
     }
     check();
     const timer=setInterval(check,600000);
+    window.addEventListener('online',check);
     document.addEventListener('visibilitychange',check);
-    return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',check)};
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener('online',check);document.removeEventListener('visibilitychange',check)};
   },[lobby]);
   function open(){
     setUpdate(available);

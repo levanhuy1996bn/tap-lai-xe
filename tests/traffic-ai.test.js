@@ -1,11 +1,12 @@
+import {streetLightLevel} from '../src/dat-clock.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DAT_ROUTES,newDatRun } from '../src/dat.js';
 import { path } from '../src/exam-layout.js';
-import { advanceDatTraffic } from '../src/dat-traffic.js';
+import { advanceDatTraffic,trafficDensity } from '../src/dat-traffic.js';
 import { DAT_CARS,DAT_BICYCLES,DAT_MOTORCYCLES } from '../src/dat-vehicle-types.js';
 import { overlapsFootprint } from '../src/driving.js';
-import { mergeClear,followingSpeed } from '../src/game/traffic-decisions.js';
+import { mergeClear,followingSpeed,approachingCrosswalk,blockPriority,motorcycleOffset } from '../src/game/traffic-decisions.js';
 
 const spec=(vehicle,at,speed,cruising=speed,outerLane=true)=>({vehicle,at,speed,cruising,direction:1,outerLane});
 function scene(trafficPlan,options={}){
@@ -112,4 +113,77 @@ test('a rain queue drains across successive green lights without overlapping',()
     }
   }
   assert.equal(cleared.size,5);
+});
+
+
+test('crosswalk checks the approach in either direction and accounts for rain',()=>{
+  const a={x:80,z:-5},b={x:80,z:5};
+  const v={x:58,z:2,yaw:-Math.PI/2,speed:10};
+  assert.equal(approachingCrosswalk(v,a,b,false),false);
+  assert.equal(approachingCrosswalk(v,a,b,true),true);
+  assert.equal(approachingCrosswalk({...v,speed:-10},a,b,true),false);
+  assert.equal(approachingCrosswalk({...v,x:89,speed:-10},b,a,false),true);
+  assert.equal(approachingCrosswalk({...v,z:15},a,b,true),false);
+});
+test('pedestrian waits for fast approach even during the all-red phase',()=>{
+  const person={cross:true,delay:0,path:path('walk',null,[[80,-6],[80,6]])};
+  const {car,step}=scene([],{junctions:[{at:80,phaseOffset:0,people:[person]}]});
+  Object.assign(car,{datClock:14,x:68,z:1,yaw:-Math.PI/2,speed:10});
+  step();
+  assert.equal(car.datWalkers.get(person).crossing,null);
+  car.speed=0;
+  step();
+  assert.ok(car.datWalkers.get(person).crossing>0);
+});
+test('lane change warns first and cancels if rear gap closes',()=>{
+  const {step,bots}=scene([spec(DAT_CARS[1],110,6),spec(DAT_CARS[0],85,10,14),spec(DAT_CARS[2],42,10,12,false)],{wideRoad:true,exploration:true});
+  const [,fast,rear]=bots;
+  step();
+  assert.equal(fast.indicator,-1);
+  assert.equal(fast.outerLane,true);
+  rear.at=73;
+  step();
+  assert.equal(fast.indicator,0);
+  assert.equal(fast.outerLane,true);
+});
+test('near ties favour the earlier queue and never give both cars priority',()=>{
+  const a={id:'a',queuedAt:6},b={id:'b',queuedAt:4};
+  assert.equal(blockPriority(a,b,8,9),false);
+  assert.equal(blockPriority(b,a,9,8),true);
+  assert.equal(blockPriority(a,b,3,8),true);
+  assert.equal(blockPriority(b,a,8,3),false);
+});
+test('motorcycles respect shoulder room and stay centred in rain',()=>{
+  const bot={speed:2,densityRank:.9};
+  assert.ok(motorcycleOffset(bot,.15,false)>0&&motorcycleOffset(bot,.15,false)<=.15);
+  assert.equal(motorcycleOffset(bot,.5,true),0);
+  assert.equal(motorcycleOffset({...bot,speed:8},.5,false),0);
+});
+test('street lights fade at twilight and peak density survives high graphics settings',()=>{
+  assert.equal(streetLightLevel(12),0);
+  assert.equal(streetLightLevel(0),1);
+  assert.ok(streetLightLevel(18)>0&&streetLightLevel(18)<1);
+  assert.ok(streetLightLevel(12,.85)>streetLightLevel(12));
+  for(const q of ['low','normal','high','ultra'])assert.ok(trafficDensity('city',8,q)>trafficDensity('city',12,q));
+});
+
+test('simultaneous side street arrivals both clear without contact',async()=>{
+  const {advanceBlockCars}=await import('../src/game/block-traffic.js');
+  for(const reverse of [false,true]){
+    const {car}=scene([]);
+    const cars=['east','south'].map((id,i)=>({
+      ...spec(DAT_CARS[0],36,7,8),id,travel:0,visible:true,
+      road:path(id,null,i?[[50,-50],[50,150]]:[[0,0],[200,0]])
+    }));
+    car.blockCars=reverse?cars.reverse():cars;
+    let yielded=false;
+    for(let i=0;i<600;i++){
+      car.datClock+=1/60;
+      advanceBlockCars({},car,1/60,false);
+      yielded ||= cars.some(bot=>bot.braking);
+      assert.ok(!overlapsFootprint(cars[0].footprint,cars[1].footprint));
+    }
+    assert.ok(yielded);
+    assert.ok(cars.every(bot=>bot.at>58),JSON.stringify(cars.map(b=>b.at)));
+  }
 });

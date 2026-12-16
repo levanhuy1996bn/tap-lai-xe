@@ -34,9 +34,9 @@ export function GalleryScene({ capture, vehicle, view, previewGear, garage=false
   const signals = useRef({});
   const wheel = useRef(null);
   const needle = useRef(null);
-  const previewSession = useRef({ gear: previewGear, engineOn: true, speed: 0, yaw: 0, travel: 0 });
+  const previewSession = useRef({ vehicle, gear: previewGear, engineOn: true, speed: 0, yaw: 0, travel: 0 });
   const previewInputs = useRef({ throttle: false, brake: false });
-  useLayoutEffect(() => { previewSession.current.gear = previewGear; }, [previewGear]);
+  useLayoutEffect(() => { Object.assign(previewSession.current,{vehicle,gear:previewGear}); }, [vehicle,previewGear]);
   const camera = useThree(state => state.camera);
   const size = useThree(state => state.size);
   const gl = useThree(state => state.gl);

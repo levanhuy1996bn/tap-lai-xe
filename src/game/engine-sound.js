@@ -24,6 +24,15 @@ const voices={
   'dat-scooter':voice(1,[1,.56,.27,.19,.12],480,.05,.08)
 };
 
+export function engineRpm(car,input,examRpm){
+  if(!car.engineOn)return 0;
+  const load=Number(!!input.throttle&&!input.brake&&!car.handbrake);
+  if(car.vehicle.motor==='electric')return Math.abs(car.speed)*250;
+  if(isManual(car.vehicle))return examRpm||manualRpm(car,input);
+  if(car.gear==='D'&&car.driveGear)return roadRpm(car,load);
+  return automaticSoundRpm(car.speed,car.gear,load,false);
+}
+
 export function engineFrame(car,input,examRpm){
   const bike=car.onFoot?.bike;
   const vehicle=bike?.vehicle??car.vehicle;
@@ -39,10 +48,35 @@ export function engineFrame(car,input,examRpm){
   }else if(bike){
     const gearLimit=vehicle.ratios?.[bike.gear-1]??vehicle.limit;
     rpm=1450+4800*Math.min(1,speed/gearLimit)+load*1050;
-  }else if(isManual(vehicle))rpm=examRpm||manualRpm(car,input);
-  else if(car.gear==='D'&&car.driveGear)rpm=roadRpm(car,load);
-  else rpm=automaticSoundRpm(speed,car.gear,load,false);
+  }else rpm=engineRpm(car,input,examRpm);
   const hz=Math.max(26,Math.min(voice.electric?1450:320,rpm*voice.order/60));
   const level=voice.level*(voice.electric?Math.min(1,speed/4):1)*(1+.38*load);
   return {voice,hz,level,cutoff:voice.cutoff+load*220+hz*.6,blend:voice.electric ? .08 : .12+load*.23};
+}
+
+export function roadSound(car,rain=false){
+  const speed=Math.abs(car.onFoot?car.onFoot.bike?.speed??0:car.speed);
+  const rough=car.roadSurface==='grass'||car.roadSurface==='trail';
+  const wet=rain?1:Math.min(1,car.roadWet??0);
+  const rolling=Math.min(1,speed/20)*(rough ? .095 : .035+.04*wet);
+  const wind=.055*Math.min(1,speed/32)**2;
+  return {rolling,wind,tone:rough?340:800+1400*wet};
+}
+
+// Only report completed operations, never a rejected shift or a held key.
+export function cabinEvents(){
+  let previous;
+  return (car,belt)=>{
+    if(!car||car.onFoot){previous=null;return []}
+    const state={car,gear:car.gear,brake:car.handbrake,belt,engine:car.engineOn};
+    const last=previous;
+    previous=state;
+    if(last?.car!==car)return [];
+    const cues=[];
+    if(state.engine!==last.engine) cues.push(!state.engine?'off':car.vehicle.motor==='electric'?'ready':'start');
+    if(state.gear!==last.gear)cues.push(state.gear==='R'?'reverse':'gear');
+    if(state.brake!==last.brake)cues.push(state.brake?'park':'release');
+    if(state.belt!==last.belt&&typeof belt==='boolean')cues.push(belt?'buckle':'unbuckle');
+    return cues;
+  };
 }

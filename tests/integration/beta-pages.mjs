@@ -18,6 +18,13 @@ try{
       await page.goto(base.href+'#'+name);
       await page.waitForFunction(()=>!document.querySelector('.loading-state')&&document.querySelector('#root')?.innerText.length>25,null,{timeout:15000});
       await page.waitForTimeout(450);
+      if(name==='huong-dan'){
+        const guide=page.locator('.guide-activities');
+        assert.ok(build.startsWith((await guide.locator('small').innerText()).slice(1)+'.'));
+        await guide.getByRole('button',{name:'Chơi thể thao'}).click();
+        assert.equal(await guide.locator('a').getAttribute('href'),'#kham-pha');
+        assert.match(await guide.locator('p').innerText(),/5 lượt/);
+      }
       if(name==='sanh'){
         await page.locator('.beta-open:visible').first().click({timeout:6000});
         const form=page.locator('.beta-form[open]');

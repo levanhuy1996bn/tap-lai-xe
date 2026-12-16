@@ -1,3 +1,5 @@
+import {dashboard,drawNavigation} from './game/instruments.js';
+import {engineRpm} from './game/engine-sound.js';
 import React, { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -22,7 +24,7 @@ const CABIN = {
     trim: '#96a6a5', shell: '#2e393f', seat: '#46545a', glow: '#7ddbe0', name: 'VOLVO' },
 };
 
-function PanelScreen({ size, position, accent, session, mode, name, integrated = false }) {
+function PanelScreen({ gps,turn,signal,hazards,belt,size, position, accent, session, mode, name, integrated = false }) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -35,10 +37,16 @@ function PanelScreen({ size, position, accent, session, mode, name, integrated =
   useFrame(() => {
     const car = session?.current;
     const speed = Math.round(Math.abs(car?.speed ?? 0) * 3.6);
-    const gear = car?.gear ?? 'P';
+    const gear = car.gear==='D'&&car.driveGear?'D'+car.driveGear:car.gear;
+    const info=dashboard(car,gps,turn);
+    const since=hazards??signal?.since;
+    const flash=since!=null&&(performance.now()-since)%760<380;
+    const left=flash&&(hazards!=null||signal?.direction==='left');
+    const right=flash&&(hazards!=null||signal?.direction==='right');
     const active = mode !== 'gauge' || car?.engineOn !== false;
-    const state = [speed, gear, active, car?.handbrake, mode, accent, name].join('|');
-    if (state === display.last) return;
+    const state = [speed, gear, active, car?.handbrake, mode,accent,name,info.status,info.route,info.heading,left,right,belt].join('|');
+    if (state === display.last&&gps===display.gps) return;
+    display.gps=gps;
     display.last = state;
     const { ctx, texture } = display;
     const { width: w, height: h } = ctx.canvas;
@@ -51,8 +59,11 @@ function PanelScreen({ size, position, accent, session, mode, name, integrated =
     ctx.fillStyle = active ? '#edf6ff' : '#aebbc8';
     ctx.textAlign = 'center';
     ctx.font = `700 ${Math.min(39, h * .16)}px system-ui`;
-    ctx.fillText(mode === 'gauge' ? name : 'HÀNH TRÌNH', w / 2, h * .18);
+    ctx.fillText(mode === 'gauge' ? name : info.route||'HÀNH TRÌNH', w / 2, h * .18);
     if (mode === 'gauge') {
+      ctx.fillStyle='#6cf5aa';
+      if(left)ctx.fillText('◀',w*.14,h*.18);
+      if(right)ctx.fillText('▶',w*.86,h*.18);
       const radius = Math.min(h * .26, w * .11);
       for (const side of SIDES) {
         ctx.strokeStyle = accent;
@@ -89,18 +100,18 @@ function PanelScreen({ size, position, accent, session, mode, name, integrated =
         ctx.beginPath(); ctx.moveTo(w * i / 6, h * .30); ctx.lineTo(w * i / 6, h * .86); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(w * .12, h * (.28 + i * .11)); ctx.lineTo(w * .88, h * (.28 + i * .11)); ctx.stroke();
       }
-      ctx.strokeStyle = accent; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(w * .39, h * .82); ctx.lineTo(w * .39, h * .62);
-      ctx.lineTo(w * .66, h * .52); ctx.lineTo(w * .66, h * .36); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w * .39, h * .82, 12, 0, Math.PI * 2); ctx.fill();
-      if (integrated) {
-        ctx.fillStyle = '#25435b';
-        ctx.fillRect(w * .70, h * .29, w * .24, h * .53);
-        ctx.fillStyle = '#f0f7fc'; ctx.font = `600 ${h * .13}px system-ui`;
-        ctx.fillText(`${speed} km/h`, w * .82, h * .51);
-        ctx.fillStyle = '#9ccded'; ctx.fillText(gear, w * .82, h * .71);
+      if(info.route)drawNavigation(ctx,car,gps,{x:w*.1,y:h*.25,w:w*.8,h:h*.54},accent);
+      else{
+        ctx.fillStyle=accent;
+        ctx.font='750 '+Math.min(h*.24,w*.15)+'px system-ui';
+        ctx.fillText(speed+' km/h',w*.5,h*.55);
+        ctx.font='650 '+Math.min(h*.11,w*.07)+'px system-ui';
+        ctx.fillText(gear+'   ·   '+info.heading+'°',w*.5,h*.73);
       }
     }
+    ctx.fillStyle=info.warning?'#ffae71':'#acd4e6';
+    ctx.font='650 '+Math.min(h*.098,w*.056)+'px system-ui';
+    ctx.fillText(info.status||(belt===false?'CÀI DÂY AN TOÀN':''),w*.5,h*.926,w*.86);
     texture.needsUpdate = true;
   });
   return <group position={position} rotation-x={-.10}>
@@ -293,7 +304,7 @@ function Console({ design, x, y, z, trim, shell, session }) {
   </group>;
 }
 
-export function FleetCockpit({ wheel, session, vehicle, needle, Dial, Pillar }) {
+export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, session, vehicle, needle, Dial, Pillar }) {
   const { design, commercial, body } = vehicle;
   const { dashY: y, dashZ: z, wheelY, wheelZ, shell, trim, glow, name, seat } = CABIN[design];
   const [eyeX] = vehicle.eye ?? [-.47];
@@ -301,6 +312,13 @@ export function FleetCockpit({ wheel, session, vehicle, needle, Dial, Pillar }) 
   const bmw = design === 'bmw';
   const glc = design === 'glc';
   const isuzu = design === 'isuzu';
+  const tach=React.useRef(null);
+  useFrame(()=>{
+    if(tach.current){
+      const rev=engineRpm(session.current,inputs.current,rpm);
+      tach.current.rotation.z=-THREE.MathUtils.degToRad(150+240*Math.min(1,rev/3600));
+    }
+  });
   const vf3 = design === 'vf3';
   const vf5 = design === 'vf5';
   const portraitScreen = glc;
@@ -347,15 +365,15 @@ export function FleetCockpit({ wheel, session, vehicle, needle, Dial, Pillar }) 
     {isuzu ? <>
       <RoundedPart position={[eyeX, y + .12, z + .21]} size={[.55, .255, .14]} radius={.048} color="#212927" />
       <Dial position={[eyeX - .119, y + .12, z + .297]} accent={glow} needle={needle} />
-      <Dial position={[eyeX + .119, y + .12, z + .297]} accent="#84988f" unit="×100 rpm" increment={3} />
+      <Dial needle={tach} position={[eyeX + .119, y + .12, z + .297]} accent="#84988f" unit="×100 rpm" increment={3} />
     </> : <>
       {bmw && <RoundedPart position={[-.131, y + .222, z + .282]} size={[1.091, .248, .062]} radius={.022}
         rotation={[-.10, -.025, 0]} color="#101721" metalness={.21} roughness={.32} />}
-      <PanelScreen name={name} session={session} integrated={bmw}
+      <PanelScreen gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
         size={[vf3 ? .48 : commercial ? .55 : vf5 ? .329 : bmw ? .45 : .44, vf5 ? .148 : bmw ? .205 : .191]}
         position={[vf3 ? .095 : eyeX, y + (bmw ? .223 : vf5 ? .139 : .19), z + (bmw ? .313 : .282)]} accent={glow} mode="gauge" />
     </>}
-    {!vf3 && <PanelScreen name={name} session={session} integrated={bmw}
+    {!vf3 && <PanelScreen gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
       size={portraitScreen ? [.354, .392] : [bmw ? .543 : vf5 ? .335 : .41, isuzu ? .108 : bmw ? .205 : vf5 ? .155 : .188]}
       position={[portraitScreen ? .17 : bmw ? .14 : .25, y + (portraitScreen ? -.137 : isuzu ? -.090 : bmw ? .223 : vf5 ? .132 : .19), z + (portraitScreen ? .455 : bmw ? .315 : .282)]}
       accent={glow} mode="route" />}

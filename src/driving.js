@@ -1,5 +1,5 @@
 import {brakeDemand,manualTop,roadBrakes,roadGear} from './game/drivetrain.js';
-import {cornerForce, roadDrag, roadSteering} from './dat-physics.js';
+import {cornerForce, roadDrag, roadSteering, updateDatBody} from './dat-physics.js';
 import { courseForVehicle, DEFAULT_COURSE, LINE_WIDTH, roadHeight } from './courses.js';
 import { parkingVolumesFor } from './course-sensors.js';
 import { assessStop, newStopAssessment } from './stop-assessment.js';
@@ -312,6 +312,10 @@ function moveVehicle(car, input, dt) {
     ? speedWithPedalPressure(car, input, dt, grade, gearDirection, manual)
     : moveTowards(car.speed, targetSpeed, dt * acceleration);
 
+  if(input.yardGrip&&!input.datGrip){
+    car.lateralAcceleration=car.speed**2*curvature;
+    updateDatBody(car,input.yardGrip,speedBefore,dt);
+  }
   const previousForce = car.lateralAcceleration ?? 0;
   if (grip) car.lateralAcceleration = 0;
   const distance = car.speed * dt;

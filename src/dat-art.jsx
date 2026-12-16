@@ -45,13 +45,16 @@ function canopy(variant){
   return mergeGeometries(shapes);
 }
 const groves=new Map();
-export const breeze={value:0};
+export const breeze={value:0},gust={value:1};
 function sway(shader){
   shader.uniforms.breeze=breeze;
-  shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.gust=gust;
+  shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     float phase = breeze + dot(modelMatrix[3].xz,vec2(.37,.21));
-    transformed.x += smoothstep(1.5,6.,position.y)*(.105*sin(phase)+.038*sin(phase*2.37));
+    float flex=gust*smoothstep(1.5,6.,position.y);
+    transformed.x += flex*(.105*sin(phase)+.038*sin(phase*2.37));
+    transformed.z += flex*.035*cos(phase*.79);
   `);
 }
 export function StreetTree({seed=0,scale=1}){

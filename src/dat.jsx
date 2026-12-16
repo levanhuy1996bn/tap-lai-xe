@@ -1,4 +1,4 @@
-import {cityAction,startActivity,boardPassengers} from './game/city-actions.js';
+import {shotNotice,cityAction,startActivity,boardPassengers} from './game/city-actions.js';
 import CityMenu from './city-menu.jsx';
 import {drivingMs} from './game/poll.js';
 import {newId} from './uuid.js';
@@ -171,7 +171,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const session = useRef(car);
   const inputs = useRef({ ...DEFAULT_INPUT });
   const {honk,hornButton,enableSignal}=useVehicleSounds(car.vehicle,settings,hazards??signal?.since,frozen||walking||!!net?.riding||car.done);
-  const equipment = useRoadEquipment(car, weather, settings.engineSound, frozen, inputs, biome, view, settings.roadVolume,hornButton);
+  const equipment = useRoadEquipment(car, weather, settings.engineSound, frozen, inputs, biome, view, settings.roadVolume,hornButton,belt);
   const mirrorRefs = useRef([]);
   const held = useRef(new Map());
   const compact = touchLayout && expanded;
@@ -427,7 +427,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     advanceDat(run, controls, dt);
     if(car.shot&&car.datClock>=car.shot.start+1&&!car.shot.reported){
       car.shot.reported=true;
-      car.notice=car.shot.scored?'Vào rổ!':'Trượt rồi · Thử lại nhé';
+      car.notice=shotNotice(car);
     }
     if (run.car.onFoot) return;
     if (coach.current) advanceDatCoach(coach.current, run.car, controls, dt, run.surface, Boolean(run.blockedBy));
@@ -566,7 +566,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>
       </div>
       <div ref={drivingViewport} tabIndex={-1} className="viewport dat-viewport">
-        <Simulator events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={walking ? 'walk' : view} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
+        <Simulator gps={roadGps} turn={turn} events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={walking ? 'walk' : view} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
           vehicle={visibleModel} onFrame={report} mirrorRefs={mirrorRefs} settings={settings} handbrake={car.handbrake}
           lit={equipment.lit} reverse={car.gear === 'R' && car.engineOn} damage={car.damage ?? 0}
           mission={mission} convoy={convoy} datRoute={route} stepExam={step} />

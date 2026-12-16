@@ -1,3 +1,13 @@
+import {cabinEvents,roadSound} from './game/engine-sound.js';
+
+// Frequency sweep, duration and peak gain. All cues use the driving mix.
+const sounds={
+  start:[48,128,.32,.046],off:[114,38,.20,.03],ready:[530,790,.21,.023],
+  reverse:[940,710,.17,.035],gear:[290,95,.065,.041],
+  park:[440,125,.12,.04],release:[190,76,.09,.036],
+  buckle:[1650,550,.052,.033],unbuckle:[800,280,.069,.028]
+};
+
 export function createExamAudio(folder = 'sa-hinh') {
   let master, cabinFilter, lastVolume, lastCabin;
   function mix(volume,cabin){
@@ -123,8 +133,40 @@ export function createExamAudio(folder = 'sa-hinh') {
     motor.gain.gain.setTargetAtTime(level,now,.06);
   }
 
+  const events=cabinEvents();
+  const cues=new Set();
+  function controls(car,belt){
+    if(!car||car.onFoot){
+      events(null);
+      for(const cue of cues)cue.stop();
+      cues.clear();
+      return;
+    }
+    if(context?.state!=='running')return;
+    for(const event of events(car,belt)){
+      const [from,to,duration,volume]=sounds[event];
+      const now=context.currentTime;
+      const cue=context.createOscillator(),gain=context.createGain();
+      cue.type='triangle';
+      cue.frequency.setValueAtTime(from,now).exponentialRampToValueAtTime(to,now+duration);
+      gain.gain.setValueAtTime(0,now).linearRampToValueAtTime(volume,now+.008)
+        .exponentialRampToValueAtTime(.0001,now+duration);
+      cue.connect(gain).connect(cabinFilter);
+      cues.add(cue);
+      cue.onended=()=>{cues.delete(cue);cue.disconnect();gain.disconnect()};
+      cue.start(now);
+      cue.stop(now+duration);
+    }
+  }
+  function driving(car,belt,rain=false,hit=0){
+    controls(car,belt);
+    if(!car)return road(0,0);
+    const {rolling,wind,tone}=roadSound(car,rain);
+    road(car.onFoot?0:car.slip??0,hit,rolling,tone,wind);
+  }
+
   let effects;
-  function road(slip, hit, rolling = 0, toneHz = 800) {
+  function road(slip, hit, rolling = 0, toneHz = 800, windLevel = 0) {
     if (context?.state !== 'running') return;
     if (!effects && !(slip || hit || rolling)) return;
     if (!effects) {
@@ -153,10 +195,15 @@ export function createExamAudio(folder = 'sa-hinh') {
       const roadNoise = bus(), tone = context.createBiquadFilter();
       tone.type = 'bandpass';
       source.connect(tone).connect(roadNoise);
+      const wind=bus(),air=context.createBiquadFilter();
+      air.type='lowpass';
+      air.frequency.value=1150;
+      source.connect(air).connect(wind);
       source.start();
-      effects = { tyres, crash, clatter, roadNoise, tone };
+      effects = { tyres, crash, clatter, roadNoise, tone,wind };
     }
     const now = context.currentTime;
+    effects.wind.gain.setTargetAtTime(windLevel,now,.16);
     effects.roadNoise.gain.setTargetAtTime(rolling, now, .09);
     effects.tone.frequency.setTargetAtTime(toneHz, now, .12);
     effects.tyres.gain.setTargetAtTime(slip * .18, now, .05);
@@ -225,6 +272,7 @@ export function createExamAudio(folder = 'sa-hinh') {
 
   return {
     ambient,
+    driving,
     mix,
     road,
     enable,
@@ -235,6 +283,7 @@ export function createExamAudio(folder = 'sa-hinh') {
     engine,
     stop,
     close() {
+      controls(null);
       stop();
       motor?.oscillator.stop();
       motor?.overtone.stop();

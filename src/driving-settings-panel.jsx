@@ -93,7 +93,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
         </select>
       </label>
       {check('batterySaver','Tiết kiệm pin · mục tiêu 30 FPS, tối đa 1×')}
-      {check('adaptive','Tự giảm độ phân giải khi FPS thấp')}
+      {check('adaptive','Tự điều chỉnh độ phân giải và chi tiết cảnh theo FPS')}
       {check('showFps','Hiện FPS và tỉ lệ điểm ảnh')}
       {!dat && <>
         <label className="setting-check"><input type="checkbox" checked={!muted} onChange={toggleSound} /> Âm báo sa hình</label>
@@ -101,7 +101,7 @@ export default function DrivingSettingsPanel({ online, dialog, onClose, settings
       {check('hornEnabled','Còi xe (K)')}
       {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
       {(settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
-      {check('engineSound', dat ? 'Âm thanh xe, lốp và môi trường' : 'Tiếng động cơ trong lúc lái')}
+      {check('engineSound', dat ? 'Âm thanh xe, lốp và môi trường' : 'Âm thanh xe, lốp và thao tác lái')}
       {!online && <PlateEditor id={vehicle.id}/>}
     </div>}
     {section === 'sources' && dataSources && <div className="setting-options">{dataSources}</div>}

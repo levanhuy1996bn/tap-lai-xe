@@ -1,3 +1,5 @@
+import {dashboard} from './game/instruments.js';
+import {engineRpm} from './game/engine-sound.js';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -20,7 +22,7 @@ function displayTexture(width, height) {
   return { context: canvas.getContext('2d'), texture };
 }
 
-function XforceDisplays({ session, inputs, rpm, autoGear, signal, hazards, handbrake, belt, exam, danger }) {
+function XforceDisplays({ gps,turn,session, inputs, rpm, autoGear, signal, hazards, handbrake, belt, exam, danger }) {
   const cluster = useMemo(() => displayTexture(...CLUSTER_SIZE), []);
   const center = useMemo(() => displayTexture(...CENTER_SIZE), []);
   const trip = useMemo(() => ({ car: null, travel: 0, distance: 0, clusterKey: '', centerKey: '' }), []);
@@ -35,12 +37,11 @@ function XforceDisplays({ session, inputs, rpm, autoGear, signal, hazards, handb
     trip.travel = car.travel;
     const speed = Math.round(Math.abs(car.speed) * 3.6);
     const { engineOn, gear } = car;
-    const neutralRev = inputs.current.throttle && !inputs.current.brake && (gear === 'P' || gear === 'N');
-    const runningRpm = rpm ?? (neutralRev ? 4800 : 800 + Math.min(speed * 110, 2800));
+    const runningRpm=engineRpm(car,inputs.current,rpm);
     const blinkStart = hazards ?? signal?.since;
     const lit = blinkStart != null && (performance.now() - blinkStart) % 760 < 380;
     const data = {
-      speed, gear, engineOn, autoGear: autoGear ?? car.autoGear,
+      speed, gear, engineOn, autoGear: car.driveGear ?? autoGear ?? car.autoGear,
       rpm: engineOn ? Math.round(runningRpm / 50) * 50 : 0,
       left: lit && (hazards != null || signal?.direction === 'left'),
       right: lit && (hazards != null || signal?.direction === 'right'),
@@ -54,11 +55,12 @@ function XforceDisplays({ session, inputs, rpm, autoGear, signal, hazards, handb
       drawXforceCluster(cluster.context, data);
       cluster.texture.needsUpdate = true;
     }
-    const heading = (360 + Math.round(-THREE.MathUtils.radToDeg(car.yaw))) % 360;
-    const centerKey = [heading, speed, data.distance, engineOn, data.handbrake, data.belt, exam, danger, data.hazards].join('/');
-    if (centerKey !== trip.centerKey) {
+    const info=dashboard(car,gps,turn);
+    const centerKey = [info.heading,info.status,info.route,speed,data.distance,engineOn,data.handbrake,data.belt,exam,danger,data.hazards].join('/');
+    if (centerKey !== trip.centerKey||trip.gps!==gps) {
       trip.centerKey = centerKey;
-      drawXforceCenterScreen(center.context, { ...data, heading });
+      trip.gps=gps;
+      drawXforceCenterScreen(center.context, { ...data,...info,gps,car });
       center.texture.needsUpdate = true;
     }
   });

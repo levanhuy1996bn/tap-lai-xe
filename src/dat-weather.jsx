@@ -1,11 +1,12 @@
-import {breeze} from './dat-art.jsx';
+import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { DAT_WEATHER, datHour, quietDatTraffic } from './dat-clock.js';
+import { DAT_WEATHER, datHour, streetLightLevel } from './dat-clock.js';
 import { datRandom } from './dat-geometry.js';
 
+const coolSky=new THREE.Color('#aebffc'),coolGround=new THREE.Color('#76698f');
 const dusk=new THREE.Color('#ffb387');
 const LIGHT = [
   [0, '#16204a', '#29375a', '#b2c5fa', .66, .15],
@@ -133,9 +134,17 @@ const skyFragment = `
       color+=night*clarity*smoothstep(.01,.17,d.y)*(vec3(.7,.8,1.)*star+
         vec3(.24,.36,.67)*pow(moonDot,95.)+vec3(.95,.97,1.)*smoothstep(.9985,.9988,moonDot));
     }
+    float transmission=1.;
     if(d.y>.015) {
       vec2 uv=1.65*d.xz/(d.y+.09)+vec2(drift,0.);
       float n=.65*noise2d(uv)+.25*noise2d(uv*2.7)+.1*noise2d(uv*6.);
+      if(film>.5){
+        vec2 curl=uv*1.9+vec2(-drift*.6,drift*.35);
+        n+=.12*(noise2d(curl)-.5)+.055*(noise2d(uv*10.+drift)-.5);
+      }
+      n+=.11*(1.-clarity);
+      float cover=smoothstep(.48,.63,n)*smoothstep(.015,.11,d.y);
+      transmission=1.-.86*cover;
       float sunset=1.-smoothstep(.05,.5,abs(sin(sunAngle)));
       vec3 underside=mix(horizon*vec3(.68,.79,.96),vec3(.58,.32,.46),sunset);
       vec3 sunlight=mix(vec3(1.,.98,.93),vec3(1.,.57,.32),sunset);
@@ -143,12 +152,13 @@ const skyFragment = `
       cloud=mix(cloud,sunlight*1.16,smoothstep(.68,.695,n));
       float rim=smoothstep(.515,.545,n)*(1.-smoothstep(.545,.56,n));
       color+=sunlight*rim*.25*lightLevel*smoothstep(.02,.13,d.y);
-      color=mix(color,cloud,smoothstep(.54,.56,n)*smoothstep(.015,.12,d.y)*lightLevel);
+      color=mix(color,cloud,cover*lightLevel);
     }
+    color=mix(color,horizon*vec3(.55,.63,.83),night*(1.-transmission)*.58);
     vec3 sunDir = normalize(vec3(cos(sunAngle),sin(sunAngle),-.27));
     float facing = max(0., dot(d,sunDir));
     float dusk = 1.-smoothstep(.05,.55,abs(sunDir.y));
-    float glow = clarity * smoothstep(-.18,.04,sunDir.y);
+    float glow = transmission * clarity * smoothstep(-.18,.04,sunDir.y);
     color += vec3(1.,.34,.1)*glow*dusk*pow(facing,6.)*.52;
     color = mix(color, vec3(1.,.86,.54),glow*smoothstep(.9986,.999,facing));
     if(film>.5){
@@ -196,13 +206,15 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const t = (hour - a.hour) / (b.hour - a.hour);
     const atmosphere = sky.current.uniforms;
     const mist = 1 - atmosphere.clarity.value;
+    gust.value=reduced?0:(.84+.16*Math.sin(car.datClock*.65))*(1+.9*mist);
     const angle = (hour-6)*Math.PI/12;
     atmosphere.film.value=finish?1:0;
     atmosphere.sunAngle.value = angle;
-    const night = quietDatTraffic(hour);
-    const shade = night ? NIGHT_PRECIPITATION : weather === 'snow' ? BLIZZARD : CLOUD;
-    atmosphere.zenith.value.copy(a.sky).lerp(b.sky, t).lerp(shade, mist * .75);
-    fog.current.color.copy(a.fog).lerp(b.fog, t).lerp(shade, mist * .72);
+    const darkness=streetLightLevel(hour,mist);
+    const night=darkness>.01;
+    const shade = weather === 'snow' ? BLIZZARD : CLOUD;
+    atmosphere.zenith.value.copy(a.sky).lerp(b.sky,t).lerp(shade,mist*.75).lerp(NIGHT_PRECIPITATION,mist*darkness*.75);
+    fog.current.color.copy(a.fog).lerp(b.fog, t).lerp(shade,mist*.72).lerp(NIGHT_PRECIPITATION,mist*darkness*.72);
     atmosphere.horizon.value.copy(fog.current.color);
     atmosphere.drift.value = reduced?0:car.datClock * .012;
     atmosphere.lightLevel.value = THREE.MathUtils.smoothstep(hour, 5.5, 8) *
@@ -228,12 +240,12 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     sunFocus.updateMatrixWorld();
     sun.current.position.copy(sunFocus.position).add(lightAxis);
     const twilight=1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(angle)),0,.4);
-    ambient.current.color.set(night?'#aebffc':'#e3f1ff').lerp(dusk,twilight*.49*(1-mist));
-    ambient.current.groundColor.set(night?'#76698f':'#947d79');
+    ambient.current.color.set('#e3f1ff').lerp(coolSky,darkness).lerp(dusk,twilight*.49*(1-mist));
+    ambient.current.groundColor.set('#947d79').lerp(coolGround,darkness);
 
     const ground = route.heightAt(car.x, car.z);
     const x = -Math.sin(car.yaw), z = -Math.cos(car.yaw);
-    beam.current.intensity = night && car.engineOn ? 470 : 0;
+    beam.current.intensity = lights && car.engineOn ? 470*(.18+.82*darkness) : 0;
     beam.current.position.set(car.x + x * 3.25, ground + .77, car.z + z * 3.25);
     target.position.set(car.x + x * 24, route.heightAt(car.x + x * 24, car.z + z * 24), car.z + z * 24);
     target.updateMatrixWorld();
@@ -249,7 +261,10 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       const half=b?model.wheelbase/2:0;
       u.roadSky.value.copy(atmosphere.horizon.value);
       u.roadClock.value=reduced?0:car.datClock;
-      u.roadNight.value=1-THREE.MathUtils.smoothstep(Math.sin(angle),-.22,.28);
+      u.roadNight.value=darkness;
+      u.roadRain.value=weather==='rain'?1:0;
+      u.roadSun.value.copy(lightAxis).normalize();
+      u.roadGlow.value.copy(sun.current.color).multiplyScalar(sun.current.intensity*(1-mist)*Math.max(0,Math.min(1,Math.sin(angle)*8)));
       u.roadWet.value=car.roadWet??(weather==='rain'?1:0);
       u.roadHead.value=(b?b.lights:lights)?1:0;
       const pos=b?actor:car;
@@ -258,7 +273,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
         (b?b.braking:inputs.current.brake)?1:u.roadHead.value*.34);
       const sources=u.roadLamps.value;
       sources[2].z=sources[3].z=0;
-      if(night && weather==='rain'){
+      if(night && u.roadWet.value>.01){
         let a=32**2,best=32**2;
         for(const shop of fronts){
           const dist=(shop.x-actor.x)**2+(shop.z-actor.z)**2;
@@ -269,7 +284,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     }
     lampSlots.current.forEach((light, i) => {
       const lamp = i===0?first:second;
-      light.intensity = lamp ? 110 * (1-(i===0?near:far)/37**2) : 0;
+      light.intensity = lamp ? 110 * darkness * (1-(i===0?near:far)/37**2) : 0;
       if(finish)finish.u.roadLamps.value[i].set(lamp?.x??0,lamp?.z??0,light.intensity/110);
       if (lamp) light.position.set(lamp.x, route.heightAt(lamp.x, lamp.z) + 4.3, lamp.z);
     });
@@ -284,7 +299,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     <hemisphereLight ref={ambient} args={['#f2f5f1', '#81729b', 1.8]} />
     <primitive object={sunFocus}/>
     <directionalLight ref={sun} position={[-42,72,-33]} target={sunFocus} intensity={1.5}
-      key={shadow} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
+      key={shadow} shadow-radius={quality==='ultra'?2.4:1.6} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
       shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
       shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={.045} shadow-bias={-.00035}/>
     <primitive object={target} />

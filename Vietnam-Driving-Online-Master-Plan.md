@@ -228,7 +228,7 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 ### Lộ trình 7.1–10.0 · Duyệt ngày 15/12/2026
 
-Đã thử cục bộ đến bản ứng viên 10.0.0. Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước khi mở 10.0. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận migration 029 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
+Bản ứng viên hiện tại là [11.0.0](docs/phat-hanh-11.md). Xem [kết quả và giới hạn thử nghiệm Phase 9](TIEN-DO.md). Đã thử chuyến hướng dẫn, bố cục di động và bốn mức đồ họa trên Chrome. Còn đo phiên dài trên điện thoại thật trước khi phát hành 11.0. Còn thử vùng nhiều cây, âm thanh và cảm giác lái trên thiết bị thật. Đã thử nội thất 7.7, đồng bộ nhân vật qua Realtime mô phỏng và kinh doanh 7.8 trên PostgreSQL cục bộ. Đã thử ghép vùng với Realtime mô phỏng và đồng bộ khi mất mạng. Cần xác nhận migration 029 và thử online trên hai thiết bị. Triển khai lần lượt theo bảng. Mỗi đợt ghi kết quả thử vào TIEN-DO.md. Giữ Vercel và Supabase làm nền tảng. Các bước cần thử trên thiết bị thật hoặc môi trường triển khai vẫn phải theo dõi riêng.
 
 | Phase | Phạm vi | Kiểm tra trước khi chốt |
 |---|---|---|
@@ -271,6 +271,10 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 | 9.9.8 | Tương tác gần người chơi | Đã có ngồi nghỉ, tập thể dục, bóng rổ, mua và dùng đồ, nhận việc, nạp nhiên liệu và đón trả khách. Chờ chạy [029](supabase/migrations/202612160029_city_supplies.sql) trên Supabase thật |
 | 9.9.9 | Hiệu năng | Đã tối ưu sinh bản đồ và phạm vi vẽ cảnh 3D. Đã đo trên Chrome mô phỏng màn hình điện thoại, còn đo FPS và RAM khi lái lâu trên thiết bị thật |
 | 10.0 | Phát hành | Bản ứng viên 10.0.0 đạt kiểm thử cục bộ. Còn xác nhận 029, thiết bị thật, hai tài khoản online và theo dõi sau triển khai theo [quy trình phát hành](docs/phat-hanh-10.md) |
+| 10.1–10.4 | Môi trường và điều khiển | Tối ưu mobile, cảm giác lái, ánh sáng và giao thông. |
+| 10.5–10.8 | Hoạt động trong thế giới mở | Nâng cấp khoang lái và âm thanh, thể thao, tủ đồ, phối xe và kế hoạch mua xe. |
+| 10.9 | Đoàn xe | Tập kết, trạng thái tài xế, tin nhanh và hướng dẫn xuất phát. |
+| 11.0 | Bản ứng viên | Sổ tay hoạt động và [kiểm tra phát hành](docs/phat-hanh-11.md). Còn thử trên thiết bị thật và dịch vụ trực tuyến. |
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

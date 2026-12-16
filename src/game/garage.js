@@ -59,3 +59,17 @@ export function garageAction(p,action,key){
   if(cost>p.balance)throw Error('Insufficient funds');
   return {...p,balance:p.balance-cost,garage:{...p.garage,[p.vehicle]:kit}};
 }
+
+export const liveries=[
+  {label:'Hoàng hôn',paint:'#ad353f',rim:'bronze',stripe:'gold'},
+  {label:'Băng lam',paint:'#246b84',rim:'silver',stripe:'ice'},
+  {label:'Đêm phố',paint:'#171b22',rim:'black',stripe:'stock'}
+];
+
+// Each change goes through the existing single-part transaction and revision check.
+export function finishChanges(model,profile,preview){
+  if(!preview)return [];
+  const kit=equipment(profile,model.id);
+  const current={paint:profile.paints?.[model.id]??model.paint,rim:kit.rim,stripe:kit.stripe};
+  return Object.keys(current).filter(k=>(k==='paint'||!model.transitId)&&current[k]!==preview[k]);
+}

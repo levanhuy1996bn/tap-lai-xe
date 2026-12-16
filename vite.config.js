@@ -2,7 +2,7 @@ import pkg from './package.json';
 // Cache the renderer independently of game assets and vehicle adjustments.
 const build=pkg.version+'.'+Date.now().toString(36);
 export default {
-  define:{__GAME_BUILD__:JSON.stringify(build)},
+  define:{__GAME_VERSION__:JSON.stringify(pkg.version),__GAME_BUILD__:JSON.stringify(build)},
   plugins:[{
     name:'game-version',
     generateBundle(){

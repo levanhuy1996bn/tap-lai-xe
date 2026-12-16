@@ -2,7 +2,7 @@ import React,{useState,useRef} from 'react';
 import {canDrive,money,offer} from './game/career.js';
 import {recordWear,serviceCost} from './game/garage.js';
 import {supplies} from './game/supplies.js';
-import {shoot,startActivity} from './game/city-actions.js';
+import {sports,shoot,startActivity} from './game/city-actions.js';
 import './city-menu.css';
 
 const counters={
@@ -12,18 +12,22 @@ const counters={
   walk:['Đi dạo một vòng rồi ghé uống nước nhé!', 'water',[]]
 };
 
-function ThrowMeter({car,site,close}){
+function ThrowMeter({car,site,kind,close}){
+  const results=car.sportRounds?.[kind]??[];
+  const label=sports[kind].label;
   const meter=useRef();
   function attempt(){
     const x=meter.current.getBoundingClientRect();
     const rail=meter.current.parentElement.getBoundingClientRect();
-    shoot(car,site,(x.left+x.width/2-rail.left)/rail.width);
+    shoot(car,site,(x.left+x.width/2-rail.left)/rail.width,kind);
     close();
   }
   return <>
-    <p>Chạm Ném bóng khi vạch trắng vào vùng xanh. Bóng sẽ được chuyền lại sau mỗi lượt.</p>
+    <strong>{sports[kind].name} · {results.length===5?'Kết quả':'Lượt '+(results.length+1)+'/5'} · {results.filter(Boolean).length} điểm</strong>
+    <div className="sport-score">{Array.from({length:5},(_,i)=><span key={i} data-hit={results[i]}>{i>=results.length?i+1:results[i]?'✓':'×'}</span>)}</div>
+    <p>{results.length===5?'Bắt đầu vòng mới. ':''}Chọn “{label}” khi vạch trắng vào vùng xanh.</p>
     <div className="throw-rail"><i ref={meter}/></div>
-    <button onClick={attempt}>Ném bóng</button>
+    <button onClick={attempt}>{label}</button>
   </>;
 }
 
@@ -50,7 +54,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
   return <section className="city-menu">
     <small>{p?'Ví · '+money(p.balance):'Khám phá'}</small>
     <h2>{site.label}</h2>
-    {kind==='ball'&&<ThrowMeter car={car} site={site} close={close}/>}
+    {sports[kind]&&<ThrowMeter kind={kind} car={car} site={site} close={close}/>}
     {kind==='energy'&&<>
       <p>{Math.floor(car.energy)}% còn lại · Xe đang dừng tại trạm</p>
       <button disabled={mission?.busy||p&&price>p.balance} onClick={()=>p?transact('service','energy'):refuel()}>

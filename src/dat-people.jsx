@@ -118,8 +118,9 @@ export function WalkerModel({ color, index, state, look }) {
       const swing = gaitWeight*Math.sin(angle)*side*(running?1.38:1);
       const lift = gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
       const x = side * .105;
-      const foot = [x, .085 + lift, sitting?-.405:swing * .24];
-      const knee = sitting?[x,.58,-.39]:[x, .45 + lift * .4 - crouch/2, swing * .13 - .075 - crouch];
+      const kick=i===1&&current?.kickUntil>performance.now()?Math.sin(Math.PI*(current.kickUntil-performance.now())/480):0;
+      const foot = [x, .085 + lift + kick*.32, sitting?-.405:swing * .24-kick*.59];
+      const knee = sitting?[x,.58,-.39]:[x, .45 + lift * .4 - crouch/2, swing * .13 - .075 - crouch-kick*.2];
       pose(thighs.current[i], [x, .80 - crouch, 0], knee);
       pose(shins.current[i], knee, foot);
       if (shoes.current[i]) shoes.current[i].position.set(x, foot[1] - .035, foot[2] - .04);

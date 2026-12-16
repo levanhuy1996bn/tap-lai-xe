@@ -6,6 +6,24 @@ import {carts} from './city-lots.js';
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const vehicleCanBoard=v=>v.serviceBus||['minibus','coach','dat-bus'].includes(v.id);
 
+export const sports={
+  ball:{name:'Bóng rổ',label:'Ném bóng',hit:'Vào rổ!'},
+  football:{name:'Bóng đá',label:'Sút bóng',hit:'Vào gôn!'},
+  badminton:{name:'Cầu lông',label:'Giao cầu',hit:'Cầu trong sân!'}
+};
+
+export function nearestCourts(parks,p){
+  return Object.entries(sports).flatMap(([kind,sport])=>{
+    let site,metres=Infinity;
+    for(const park of parks){
+      if(kind==='ball'?!park.court:park.feature!==kind)continue;
+      const d=distance(park,p);
+      if(d<metres){site=park;metres=d}
+    }
+    return site?[{site,name:sport.name,metres:Math.round(metres)}]:[];
+  });
+}
+
 export function cityAction(route,car){
   const p=car.onFoot,hour=datHour(car);
   if(!p){
@@ -41,7 +59,10 @@ export function cityAction(route,car){
         add(site,'rest','Ngồi nghỉ',seat,1.8,{seat:{...seat,facing:-site.angle+(z<0?Math.PI:0)}});
     }
     add(site,'exercise','Tập thể dục',parkPoint(site,-3,-5),2.6);
-    if(site.court&&!(car.shot?.start+2>car.datClock))add(site,'ball','Ném bóng rổ',parkPoint(site,4,0),3.4);
+    if(car.shot?.start+2>car.datClock)continue;
+    if(site.feature==='football'||site.feature==='badminton')
+      add(site,site.feature,sports[site.feature].label,parkPoint(site,-3.3,0),2.35);
+    if(site.court)add(site,'ball','Ném bóng rổ',parkPoint(site,4,0),3.4);
   }
   for(const site of route.cityLots??[]){
     if(distance(site,p)>13)continue;
@@ -91,23 +112,44 @@ export function startActivity(car,action){
   }
 }
 
-export function shoot(car,site,accuracy){
+export function shoot(car,site,accuracy,kind='ball'){
   const p=car.onFoot;
-  const hoop=parkPoint(site,7.66,0);
-  p.yaw=p.facing=Math.atan2(p.x-hoop.x,p.z-hoop.z);
-  const scored=Math.abs(accuracy-.5)<=.15;
-  const target=parkPoint(site,7.66,scored?0:Math.sign(accuracy-.5)*.97);
-  const mate=car.neighbors?.find(n=>n.site===site&&n.job.role==='basketball');
-  const shot={ground:mate?.ground??site.ground??0,start:car.datClock,from:{x:p.x,z:p.z},target,scored,mate:mate?.pose};
+  const scored=Math.abs(accuracy-.5)<=.15+Number.EPSILON;
+  const side=Math.sign(accuracy-.5);
+  const target=kind==='football'?parkPoint(site,-10,scored?(accuracy-.5)*5:side*1.85):
+    kind==='badminton'?parkPoint(site,-8.6,scored?(accuracy-.5)*12:side*3.25):
+    parkPoint(site,7.66,scored?0:side*.97);
+  p.yaw=p.facing=Math.atan2(p.x-target.x,p.z-target.z);
+  const mate=kind==='ball'?car.neighbors?.find(n=>n.site===site&&n.job.role==='basketball'):null;
+  const shot={kind,ground:mate?.ground??site.ground??0,start:car.datClock,from:{x:p.x,z:p.z},target,scored,mate:mate?.pose};
   if(mate)mate.passUntil=car.datClock+2;
   car.shot=shot;
-  p.throwUntil=performance.now()+650;
+  const rounds=car.sportRounds??={};
+  const previous=rounds[kind]??[];
+  rounds[kind]=[...(previous.length===5?[]:previous),scored];
+  if(kind==='football')p.kickUntil=performance.now()+480;
+  else p.throwUntil=performance.now()+650;
   return shot;
+}
+
+export function shotNotice(car){
+  const {kind,scored}=car.shot;
+  const results=car.sportRounds[kind];
+  const hits=results.filter(Boolean).length;
+  const status=results.length===5?'Kết quả':('Lượt '+results.length);
+  return (scored?sports[kind].hit:'Trượt rồi')+' · '+status+' · '+hits+'/5 điểm';
 }
 
 export function ballAt(shot,time){
   const t=time-shot.start;
   if(t<0||t>=2)return null;
+  if(shot.kind==='football'||shot.kind==='badminton'){
+    const shuttle=shot.kind==='badminton';
+    const f=Math.min(1,t);
+    const y=shuttle ? .14+1.55*(1-f)+6*f*(1-f):
+      t<1 ? .21+.52*f+1.55*f*(1-f):.21+.52*Math.max(0,1-10*(t-1)**2);
+    return {x:shot.from.x+(shot.target.x-shot.from.x)*f,z:shot.from.z+(shot.target.z-shot.from.z)*f,y};
+  }
   const end=shot.mate??shot.from;
   const [a,b,f]=t<1?[shot.from,shot.target,t]:[shot.target,end,t-1];
   // Gravity on the shot, then a bounce pass to the partner.

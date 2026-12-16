@@ -50,3 +50,49 @@ export function queueSpeed(bot,target,gap,clock){
   }
   return clock<(bot.restartAt??0)?0:target;
 }
+
+// Project the vehicle onto the pedestrian's route before the first step.
+// Include reversing vehicles and a longer stopping margin on wet roads.
+export function approachingCrosswalk(vehicle,start,end,wet){
+  const speed=vehicle.speed;
+  if(!Number.isFinite(speed)||Math.abs(speed)<.5||!Number.isFinite(vehicle.yaw))return false;
+  const dx=end.x-start.x,dz=end.z-start.z;
+  const length=Math.hypot(dx,dz);
+  if(!length)return false;
+  const x=vehicle.x-start.x,z=vehicle.z-start.z;
+  const vx=-Math.sin(vehicle.yaw)*speed,vz=-Math.cos(vehicle.yaw)*speed;
+  const closing=vx*dz-vz*dx;
+  if(Math.abs(closing)<length*.5)return false;
+  const t=(z*dx-x*dz)/closing;
+  const body=vehicle.vehicle?.body;
+  const nose=speed>0?-(body?.front??-2):body?.rear??1;
+  if(t<0||t>(wet?2.25:1.65)+nose/Math.abs(speed))return false;
+  const along=((x+vx*t)*dx+(z+vz*t)*dz)/length;
+  const margin=(body?.halfWidth??1)+.5;
+  return along>=-margin&&along<=length+margin;
+}
+
+// Only signal while a manoeuvre is still feasible. A new hazard resets the wait.
+export function signalReady(bot,direction,clock){
+  if(!direction){bot.intent=null;return false}
+  if(bot.intent!==direction){
+    bot.intent=direction;
+    bot.signalSince=clock;
+  }
+  return clock-bot.signalSince>=.65;
+}
+
+// Spread a slow queue across the lane without crossing its outer edge.
+export function motorcycleOffset(bot,room,wet){
+  if(wet||bot.speed>=6||!Number.isFinite(bot.densityRank))return 0;
+  return Math.min(room,.38)*(.35+.65*bot.densityRank)*Math.min(1,(6-bot.speed)/3);
+}
+
+// Resolve nearly simultaneous arrivals consistently on both side streets.
+// The closer vehicle keeps priority once committed to the junction.
+export function blockPriority(bot,other,forward,approaching){
+  if(approaching<=0)return false;
+  if(Math.abs(forward-approaching)>1.5)return forward<approaching;
+  const since=bot.queuedAt??Infinity,otherSince=other.queuedAt??Infinity;
+  return since===otherSince?bot.id<other.id:since<otherSince;
+}

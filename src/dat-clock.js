@@ -33,3 +33,10 @@ export function setWorldHour(car,hour) {
   local.setUTCHours(hour,0,0,0);
   car.datStartedAt = local.getTime() - VIETNAM_OFFSET - car.datClock*SIMULATION_RATE*1000;
 }
+
+// Ramp street lighting independently of the traffic timetable.
+export function streetLightLevel(hour,mist=0){
+  const t=Math.min(1,Math.max(0,(Math.abs(hour-12)-5.45)/1.3));
+  const dusk=t*t*(3-2*t);
+  return dusk+(1-dusk)*Math.max(0,mist-.35)*.65;
+}

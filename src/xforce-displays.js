@@ -1,3 +1,4 @@
+import {drawNavigation} from './game/instruments.js';
 const INK = '#f4f9ff';
 const MUTED = '#a5bed1';
 const BLUE = '#77cbff';
@@ -137,7 +138,7 @@ export function drawXforceCenterScreen(context, data) {
 
   const panels = [
     { x: 30, width: 284, title: 'Hành trình' },
-    { x: 331, width: 298, title: 'Hướng xe' },
+    { x: 331, width: 298, title: data.route?'Dẫn đường':'Hướng xe' },
     { x: 646, width: 284, title: 'Thông tin xe' },
   ];
   for (const { x, width, title } of panels) {
@@ -149,6 +150,10 @@ export function drawXforceCenterScreen(context, data) {
   label(context, 'QUÃNG ĐƯỜNG', 172, 231, 17, MUTED, 700);
   label(context, `${data.speed} km/h`, 172, 311, 29);
 
+  if(data.route){
+    drawNavigation(context,data.car,data.gps,{x:343,y:121,w:274,h:178},BLUE);
+    label(context,data.route,480,335,26,INK,750);
+  }else{
   const cx = 480, cy = 222;
   for (const [radius, color, width] of [[70, '#5581a0', 2], [53, '#325b7f', 2]]) {
     context.beginPath();
@@ -165,6 +170,7 @@ export function drawXforceCenterScreen(context, data) {
   context.restore();
   label(context, `${data.heading}°`, cx, 335, 36, INK, 750);
 
+  }
   label(context, data.engineOn ? 'Động cơ đang chạy' : 'Động cơ đã tắt', 670, 155, 23,
     data.engineOn ? GREEN : MUTED, 750, 'left');
   label(context, data.handbrake ? 'Phanh tay đang kéo' : 'Phanh tay đã hạ', 670, 219, 21,
@@ -172,5 +178,5 @@ export function drawXforceCenterScreen(context, data) {
   label(context, data.belt ? 'Đã cài dây an toàn' : 'Chưa cài dây an toàn', 670, 276, 21,
     data.belt ? INK : AMBER, 650, 'left');
   if (data.danger || data.hazards) label(context, 'ĐÈN CẢNH BÁO', 670, 328, 19, AMBER, 750, 'left');
-  label(context, 'LÁI XE   ·   HÀNH TRÌNH   ·   TRẠNG THÁI', 480, 411, 19, MUTED, 740);
+  label(context, data.status||'LÁI XE   ·   HÀNH TRÌNH   ·   TRẠNG THÁI', 480, 411, 22, data.warning?AMBER:MUTED, 740);
 }

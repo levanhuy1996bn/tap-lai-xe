@@ -1,3 +1,4 @@
+import {rally,rallyDistance} from './game/rally.js';
 import {pollVisible,pollMs} from './game/poll.js';
 import {DAT_REGIONS,frontierName} from './dat-frontier.js';
 import PlateEditor from './plate-editor.jsx';
@@ -43,6 +44,7 @@ export default function Convoy(){
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [team,setTeam]=useState(null);
+  useEffect(()=>{track(null)},[team?.goal?.x,team?.goal?.z,team?.trip?.id]);
   const [chat,setChat]=useState([]);
   const [blocked,setBlocked]=useState([]);
   const [muted,setMuted]=useState([]);
@@ -119,33 +121,51 @@ export default function Convoy(){
   const self=team.members.find(m=>m.id===me);
   const seat=team.members.find(m=>m.id===self?.riding);
   const rider=team.members.find(m=>m.riding===me);
-  const trip=team.trip,crew=team.members.filter(m=>trip?.ids.includes(m.id));
-  const eligible=!!user&&team.rewards&&team.members.filter(m=>m.ready).every(m=>m.account);
+  const trip=team.trip;
+  const group=rally(team);
+  const stopped=Math.abs(run.car.speed)<.1&&!run.car.onFoot&&!seat;
+  const canStart=stopped&&!group.hint&&net.connected;
   const panel=<aside className="convoy-panel">
     <button className="convoy-toggle" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Users size={14}/> {team.members.length}/4 · {host?'Trưởng đoàn':'Đoàn xe'} {expanded?'−':'+'}</button>
     {team.region&&<div>{frontierName(team.region)} · {guide&&!team.trip?'GPS tới '+guide.name:'Mở M để xem đoàn'}</div>}
     {seat&&<div>Đi cùng {seat.name} · Chế độ hành khách</div>}
     {trip&&<div>{trip.type==='tour'?'Đoàn phượt':'Giao hàng nhóm'} · {trip.stage==='driving'?
-      'Chặng '+(trip.index+1)+'/'+trip.total+' · Đã tới '+crew.filter(m=>m.arrived).length+'/'+trip.ids.length:
+      'Chặng '+(trip.index+1)+'/'+trip.total+' · Đã tới '+group.arrived+'/'+trip.ids.length:
       trip.stage==='paying'?'Đang chia thưởng…':trip.stage==='failed'?'Chưa xác nhận thanh toán':
       trip.share?'Đã cộng '+trip.share.toLocaleString('vi-VN')+' ₫/người':'Hoàn thành!'}</div>}
-    {team.goal && !trip && <div>{team.members.every(m=>m.arrived)?'Cả đoàn đã tới!':'Đã tới '+team.members.filter(m=>m.arrived).length+'/'+team.members.length}</div>}
+    {team.goal && !trip && <div>{group.arrived===group.count?'Cả đoàn đã tới!':'Đã tới '+group.arrived+'/'+group.count}</div>}
     {status && <div role="status">{status}</div>}
     {expanded && <>
       <div className="crew-actions"><button onClick={async()=>{try{await navigator.clipboard.writeText(net.link);setStatus('Đã sao chép link mời.')}catch{prompt('Link mời',net.link)}}}><Link2 size={14}/> Mời bạn</button>
-      <button disabled={!!seat||trip?.stage==='driving'} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
+      <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
       {(seat||rider)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả khách'} · Dừng trước</button>}
-      {!trip&&<p>Hai tài xế trở lên dừng trong 120 m, cùng bấm Sẵn sàng. {eligible?'Mỗi người nhận 277.200 ₫ (2 xe), 240.000 ₫ (3 xe) hoặc 220.000 ₫ (4 xe). Mỗi 10 phút một lần.':'Giao thử không thưởng · Tất cả tài xế cần đăng nhập để nhận thưởng.'}</p>}
-      {host&&!trip&&<div className="crew-actions">
-        <button onClick={()=>send('tour')}>Phượt 3 chặng</button>
-        <button onClick={()=>send('freight')}>Giao hàng nhóm</button></div>}
+      {!trip&&<section className="rally-board">
+        <strong>{group.ready}/{group.count} tài xế sẵn sàng</strong>
+        <progress value={group.ready} max={group.count||1} aria-label="Tài xế sẵn sàng"/>
+        <span>{group.hint||'Cùng dừng xe trong 120 m quanh trưởng đoàn để xuất phát.'}</span>
+        {host&&!stopped&&<span>Trưởng đoàn cần lên xe và dừng hẳn.</span>}
+        <span>{group.share?'Giao nhóm · Dự kiến '+group.share.toLocaleString('vi-VN')+' ₫/người · Cách nhau 10 phút':
+          'Cần ít nhất 2 tài xế sẵn sàng và tất cả cùng đăng nhập để nhận thưởng.'}</span>
+        {host&&<>
+          <button disabled={!stopped||!net.connected} onClick={()=>{track(null);send('goal',{x:run.car.x,z:run.car.z})}}>Tập kết tại xe tôi</button>
+          <div className="crew-actions">
+            <button disabled={!canStart} onClick={()=>send('tour')}>Phượt 3 chặng</button>
+            <button disabled={!canStart} onClick={()=>send('freight')}>Giao hàng nhóm</button>
+          </div>
+        </>}
+      </section>}
+      <div className="crew-actions" aria-label="Tin nhắn nhanh">
+        {['Đợi tôi','Đi trước nhé','Dừng nghỉ'].map(text=><button key={text} disabled={!net.connected}
+          onClick={()=>send('chat',{text})}>{text}</button>)}
+      </div>
       {trip?.stage==='driving'&&<p>Các tài xế cùng dừng trong 12 m tại điểm hẹn. {trip.type==='freight'&&!trip.share?'Chuyến thử không thưởng.':''}</p>}
       {host&&['done','driving'].includes(trip?.stage)&&<button onClick={()=>{if(trip.stage==='done'||confirm('Hủy chuyến nhóm?'))send('endTrip')}}>{trip.stage==='done'?'Đóng kết quả':'Hủy chuyến nhóm'}</button>}
       {ranking&&<p>{ranking.alias} · {ranking.today} / {ranking.goal} m {ranking.today>=ranking.goal?'🏅':''}<br/>Tháng này · {ranking.metres} m</p>}
       {user&&<button onClick={()=>{if(confirm('Xóa toàn bộ điểm và biệt danh xếp hạng?'))send('forget')}}>Xóa hồ sơ xếp hạng</button>}
 
       {team.members.map(m=><div key={m.id} className="convoy-member">
-        <strong>{m.id===team.host?'★ ':''}{m.name}{m.id===me?' (bạn)':''} · {m.away?'Mất mạng':m.arrived?'Đã tới':m.ready?'Sẵn sàng':'Chờ'}</strong>
+        <strong>{m.id===team.host?'★ ':''}{m.name}{m.id===me?' (bạn)':''} · {m.away?'Mất mạng':m.riding?'Hành khách':m.arrived?'Đã tới':m.ready?'Sẵn sàng':'Chờ'}</strong>
+        {!hidden.includes(m.id)&&<div>{rallyDistance(m,team)}</div>}
         <div>{m.riding?'Đi cùng '+team.members.find(v=>v.id===m.riding)?.name:models.find(v=>v.id===m.vehicle)?.label+' '+(m.plate??'')}</div>
         {m.id!==me&&<>
           {!m.away&&!m.riding&&!seat&&!rider&&!hidden.includes(m.id)&&<>
@@ -153,7 +173,7 @@ export default function Convoy(){
             self?.request===m.id?<button onClick={()=>send('cancelRide')}>Hủy xin đi cùng</button>:
             !trip?.ids.includes(me)&&<button onClick={()=>send('askRide',{id:m.id})}>Xin đi cùng</button>}
           </>}
-          {!m.away&&!hidden.includes(m.id)&&!trip&&<>
+          {!m.away&&!m.riding&&!hidden.includes(m.id)&&!trip&&<>
             <button aria-pressed={follow===m.id} onClick={()=>track(follow===m.id?null:m.id)}>
               {follow===m.id?'Ngừng dẫn':'GPS tới xe'} · {Math.round(Math.hypot(m.x-run.car.x,m.z-run.car.z))} m
             </button>

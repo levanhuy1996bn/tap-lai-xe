@@ -4,6 +4,7 @@ import * as THREE from 'three';
 // road when the view changes. Shared by all paved meshes in one driving scene.
 export function roadFinish(){
   const u={
+    roadRain:{value:0},roadSun:{value:new THREE.Vector3()},roadGlow:{value:new THREE.Color()},
     roadHead:{value:0},roadClock:{value:0},roadWet:{value:0},roadNight:{value:0},
     roadSky:{value:new THREE.Color()},vehiclePose:{value:new THREE.Vector4()},
     axle:{value:new THREE.Vector4()},roadLamps:{value:Array.from({length:4},()=>new THREE.Vector3())}
@@ -15,8 +16,8 @@ export function roadFinish(){
     shader.fragmentShader=`
       varying float roadEdge;
       varying vec3 roadWorld;
-      uniform float roadHead,roadClock,roadWet,roadNight;
-      uniform vec3 roadSky,roadLamps[4];
+      uniform float roadRain,roadHead,roadClock,roadWet,roadNight;
+      uniform vec3 roadSun,roadGlow,roadSky,roadLamps[4];
       uniform vec4 vehiclePose,axle;
       float grit(vec2 p){
         vec3 v=fract(p.xyx*vec3(.1437,.1691,.1831));
@@ -52,7 +53,11 @@ export function roadFinish(){
         float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool;
         float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6);
         float glint=smoothstep(.56,.60,sheen+fleck*.12)*pool*rangeFade;
-        outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring;
+        outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring*roadRain;
+        // Stretched solar reflection along the view direction on wet asphalt.
+        vec3 reflected=reflect(-eye,normalize(vec3(fleck*.038,1.,fleck*.021)));
+        float alignment=max(0.,dot(reflected,roadSun));
+        outgoingLight+=roadGlow*wet*sheen*(.18*pow(alignment,24.)+.65*pow(alignment,130.));
         vec2 sight=eye.xz/max(.001,length(eye.xz));
         for(int i=0;i<4;i++){
           vec2 d=street-roadLamps[i].xy;

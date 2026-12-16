@@ -11,13 +11,17 @@ import './lobby.css';
 
 const Guide=lazy(()=>import('./guide.jsx'));
 const Lobby = lazy(()=>import('./lobby.jsx'));
-const Practice = lazy(() => import('./practice.jsx'));
+const loadPractice=()=>import('./practice.jsx');
+const Practice=lazy(loadPractice);
 const Theory = lazy(() => import('./theory/theory.jsx'));
 const Community = lazy(() => import('./community.jsx'));
 const Convoy = lazy(() => import('./convoy.jsx'));
-const Career = lazy(() => import('./career.jsx'));
-const Explore = lazy(() => import('./dat.jsx'));
-const FleetGallery = lazy(() => import('./fleet-gallery.jsx'));
+const loadCareer=()=>import('./career.jsx');
+const Career=lazy(loadCareer);
+const loadExplore=()=>import('./dat.jsx');
+const Explore=lazy(loadExplore);
+const loadFleetGallery=()=>import('./fleet-gallery.jsx');
+const FleetGallery=lazy(loadFleetGallery);
 
 const links = [
   ['nghe-nghiep','Nghề nghiệp',BriefcaseBusiness],['kham-pha','Khám phá',MapPinned],
@@ -39,6 +43,16 @@ function School(){
       <a key={url} href={'#'+url}><Icon size={34}/><h2>{label}</h2><p>{detail}</p><ArrowUpRight/></a>)}</div>
   </main>;
 }
+const routeModules=new Map([
+  ['lai-tu-do',loadPractice],['kham-pha',loadExplore],['nghe-nghiep',loadCareer],
+  ['gara',loadCareer],['xem-xe',loadFleetGallery]
+]);
+function warmRoute(event){
+  if(navigator.connection?.saveData)return;
+  const hash=event.target.closest?.('a[href^="#"]')?.hash;
+  const load=hash&&routeModules.get(hash.slice(1).split('/')[0]);
+  if(load)load().catch(()=>{}); // Navigation retries through React.lazy.
+}
 function App(){
   const { user,authReady }=useProgress();
   scopeAccount(user?.id);
@@ -48,7 +62,13 @@ function App(){
   useEffect(()=>{
     function onNavigate(){ setRoute(currentRoute()); window.scrollTo(0,0); }
     window.addEventListener('hashchange',onNavigate);
-    return ()=>window.removeEventListener('hashchange',onNavigate);
+    document.addEventListener('pointerdown',warmRoute);
+    document.addEventListener('focusin',warmRoute);
+    return ()=>{
+      window.removeEventListener('hashchange',onNavigate);
+      document.removeEventListener('pointerdown',warmRoute);
+      document.removeEventListener('focusin',warmRoute);
+    };
   },[]);
   useEffect(()=>{ document.title=(titles[page]?titles[page]+' · ':'')+'Vietnam Driving Online'; },[page]);
   function screen(){
@@ -79,7 +99,7 @@ function App(){
     </header>}
     {user&&<CloudStatus key={'cloud:'+user.id} id={user.id} page={page}/>}
     <BetaBoundary key={'screen:'+route+':'+(user?.id??'guest')}>
-      <Suspense fallback={<p className="shell loading-state" role="status">Đang tải…</p>}>{screen()}</Suspense>
+      <Suspense fallback={<p className="shell loading-state" role="status">Đang tải giao diện… <progress aria-label="Đang tải giao diện"/></p>}>{screen()}</Suspense>
     </BetaBoundary>
   </>;
 }

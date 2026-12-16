@@ -1,3 +1,5 @@
+import WorkPlan,{useGoal} from './work-plan.jsx';
+import {jobList} from './game/work-plan.js';
 import {newId} from './uuid.js';
 import {useJourney} from './use-journey.js';
 import {datTimestamp} from './dat-clock.js';
@@ -5,7 +7,7 @@ import Business from './business.jsx';
 import Interior from './home-interior.jsx';
 import {saveLobby} from './game/lobby.js';
 import {PairedJobs} from './paired-jobs.jsx';
-import {market,careerBike,careerPosition,compatibleJob,syncBikeLoad} from './game/career.js';
+import {market,careerBike,careerPosition,syncBikeLoad} from './game/career.js';
 import Garage from './career-garage.jsx';
 import {startCare,saveCondition} from './game/maintenance.js';
 import {equipment,recordWear,serviceCost} from './game/garage.js';
@@ -52,11 +54,14 @@ export default function Career({user,garage,resume}) {
   const [offline,setOffline]=useState(false);
   return <>
     {offline && <div className="shell"><button className="button button-light" onClick={()=>setOffline(false)}>Quay lại hồ sơ online</button></div>}
-    <CareerBoard garage={garage} resume={resume} key={offline?'local':'default'} user={offline?null:user} onGuest={()=>setOffline(true)} />
+    <CareerBoard garage={garage} resume={resume} key={offline?'local':user?.id??'guest'} user={offline?null:user} onGuest={()=>setOffline(true)} />
   </>;
 }
 
 function CareerBoard({user,onGuest,garage,resume}) {
+  const selection=useGoal(user?.id??'guest');
+  const [sort,order]=useState('');
+  const [ready,filter]=useState(false);
   const carePrefix='vdo:care:1:'+(user?.id??'guest')+':';
   const driveRun=(p,...args)=>{
     const drive=careerRun(p,...args);
@@ -110,8 +115,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const retryButton=<button className="button button-light" onClick={()=>reload(n=>n+1)}>Tải lại hồ sơ</button>;
   if(!profile) return <main className="shell">{error ? <p role="alert">{error} {retryButton} {user && <button className="button button-light" onClick={onGuest}>Chơi thử trên máy</button>}</p> : 'Đang mở hồ sơ…'}</main>;
 
-  const {homes,fleet,prices,unlockXP}=market(profile);
-  const upcoming=fleet.find(v=>!profile.owned.includes(v.id));
+  const {homes,fleet}=market(profile);
   const cycle=careerBike(profile);
   async function act(action,key=null) {
     if(lock.current)return;
@@ -286,18 +290,18 @@ function CareerBoard({user,onGuest,garage,resume}) {
       {!active && <button className="button exam-primary"  disabled={busy||stranded}
         onClick={()=>setRun(driveRun(profile))}>Vào thế giới · Lái tự do</button>}
     </div>
-    {garage ? <Garage key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
+    {garage ? <Garage selection={selection} key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
     {cycle && <section className="career-start">
       <div><small>{profile.home==='room'?'Phòng trọ · Nhà mái ngói':homes[profile.home]?.label} / {cycle.label}</small>
       <h2>{active?'Đơn đang giao':profile.xp?'Chọn đơn giao tiếp theo':'Nhận đơn đầu tiên'}</h2>
       <p>{active?'Tiếp tục từ điểm nhận hàng.':'Theo GPS đến điểm hẹn. Dừng trong 10 m để nhận và hoàn thành chuyến.'}</p></div>
-      <a href="#gara">{upcoming?upcoming.label+' · Cấp '+(unlockXP[upcoming.id]/100+1)+' · '+money(prices[upcoming.id]):'Gara'} →</a>
+
     </section>}
     <h2>{active?'Chuyến đang làm':'Bảng việc'}</h2>
+    {!active&&<WorkPlan selection={selection} profile={profile} sort={sort} order={order} ready={ready} filter={filter}/>}
     {!active&&<PairedJobs profile={profile} disabled={busy||stranded} accept={key=>act('accept',key)}/>}
-    <div className="job-grid career-offers">{Object.keys(jobs).filter(k=>compatibleJob(profile,k)).map(kind=>{
-      const j=offer(profile,kind);
-      if(active && kind!==active.kind)return null;
+    <div className="job-grid career-offers">{jobList(profile,sort,ready).map(j=>{
+      const kind=j.kind;
       const Icon=icons[kind];
       return <article key={kind}><Icon/><h3>{j.title}</h3>
         {!!j.handoffPay&&<small>Đỗ bên phải, xuống xe bê hàng · Đã gồm {money(j.handoffPay)} giao tận tay</small>}
@@ -305,6 +309,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         {active?.next&&<p>Đơn 2 · {jobs[active.next.kind].title} → {offer({...profile,active:active.next},active.next.kind).to}</p>}
         <p>{j.customer} · {j.item}</p><p>{j.from} → {j.to} · {j.metres} m</p>
         <strong>{money(j.reward)} · +{j.xp} XP</strong>
+        {!active&&j.metres>0&&<small>{money(Math.round(j.reward*1000/j.metres))}/km từ điểm nhận đến đích</small>}
         <p>Thưởng +5 XP nếu đi trong {j.seconds} giây từ lúc nhận và không thêm hư hỏng.</p>{j.passenger&&<small>5 sao · Trừ 1 nếu trễ, 1 nếu dừng cách đích trên 3 m và 2 nếu xe thêm hư hỏng.</small>}
         {kind==='express'&&<small>Đúng giờ thưởng thêm 30.000 ₫</small>}
         <p>{j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?'· Chưa nhận':'· Đã nhận')}</p>

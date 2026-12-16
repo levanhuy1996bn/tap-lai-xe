@@ -25,3 +25,17 @@ export function validFoot(p,car){
     &&[p.x,p.z,p.facing,p.stride].every(Number.isFinite)&&Math.hypot(p.x-car.x,p.z-car.z)<=41
     &&[p.moving,p.running,p.waving].every(v=>typeof v==='boolean');
 }
+
+// Local outfit slots only contain cosmetic indices. Never load profile fields from them.
+export function outfitSlots(data){
+  return Array.from({length:3},(_,i)=>{
+    const item=data?.[i];
+    if(!validLook(item)||!Number.isInteger(item.shirt)||item.shirt<0||item.shirt>=4)return null;
+    const {shirt,skin,hair,pants,accessory}=item;
+    return {shirt,skin,hair,pants,accessory};
+  });
+}
+export function loadOutfits(){
+  try{return outfitSlots(JSON.parse(localStorage.getItem(personal('vdo:outfit-slots'))))}
+  catch{return outfitSlots(null)}
+}

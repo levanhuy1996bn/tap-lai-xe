@@ -21,6 +21,20 @@ const hud=p.locator('.job-hud');
 await hud.waitFor();
 await p.waitForTimeout(1600);
 console.log(await hud.innerText());
+// A backgrounded tab must not keep producing frame reports.
+await p.evaluate(()=>{
+ Object.defineProperty(document,'hidden',{value:true,configurable:true});
+ document.dispatchEvent(new Event('visibilitychange'));
+});
+await p.waitForTimeout(150);
+await p.locator('.frame-stats').evaluate(el=>{el.textContent='paused'});
+await p.waitForTimeout(1150);
+assert.equal(await p.locator('.frame-stats').textContent(),'paused');
+await p.evaluate(()=>{
+ delete document.hidden;
+ document.dispatchEvent(new Event('visibilitychange'));
+});
+await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
 
 // Exercise the real touch handlers with one finger still pressing the brake.
 async function checkBrakes(){
@@ -101,6 +115,18 @@ async function checkBrakes(){
   await touch.detach();
 }
 await checkBrakes();
+for(const [width,height] of [[320,640],[568,260]]){
+ await p.setViewportSize({width,height});
+ for(const [open,close] of [['Cài đặt mô phỏng','Đóng cài đặt'],['Điện thoại','Đóng điện thoại'],['Mở bản đồ khám phá','Đóng bản đồ']]){
+   await p.getByRole('button',{name:open,exact:true}).tap();
+   const button=p.getByRole('button',{name:close,exact:true});
+   await button.waitFor();
+   const box=await button.boundingBox();
+   assert(box.width>=44&&box.height>=44&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify({close,width,box}));
+   await button.tap();
+   await button.waitFor({state:'hidden'});
+ }
+}
 await p.locator('.seat-button').tap();
 await p.locator('.foot-pad').waitFor();
 for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]]){
@@ -136,6 +162,20 @@ if(process.env.SAVER!=='0'){
  await p.locator('.compact-parking').waitFor();
  await checkBrakes();
  await goHome();
+ const cdp=await p.context().newCDPSession(p);
+ for(const model of ['xforce','manual','xforce']){
+   await p.goto(new URL('/#lai-tu-do/'+model,base).href);
+   await p.locator('.compact-drive').waitFor();
+   await p.locator('.drive-loading').waitFor({state:'hidden'});
+   await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
+   await goHome();
+   await p.goto(new URL('/#truong-lai',base).href);
+   await p.waitForTimeout(650);
+   assert.equal(await p.locator('canvas').count(),0);
+   await cdp.send('HeapProfiler.collectGarbage');
+   console.log('After leaving',model,Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize/1048576),'MiB');
+ }
+ await cdp.detach();
 }
 assert.deepEqual(errors,[]);
 }finally{await b.close()}

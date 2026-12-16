@@ -25,3 +25,16 @@ export function frameDue(next,now){
   if(now+.5<next)return next;
   return now-next>=period?now+period:next+period;
 }
+
+// Drop secondary detail only after sustained pressure. Restore it more slowly
+// than resolution so a single shader compile cannot toggle scenery repeatedly.
+export function detailBudget(saver=false){
+  let slow=0,fast=0,reduced=false;
+  return fps=>{
+    slow=fps<(saver?24:32)?slow+1:0;
+    fast=fps>=(saver?29:53)?fast+1:0;
+    if(slow>=3)reduced=true;
+    if(fast>=8)reduced=false;
+    return reduced;
+  };
+}

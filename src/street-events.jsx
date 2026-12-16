@@ -86,9 +86,19 @@ function EventSite({e,route,session}){
     if(near&&distance>230)setNear(false);
   });
   if(!near)return null;
-  return <group position={[e.x,route.heightAt(e.x,e.z)+.04,e.z]} rotation-y={-e.angle}>
+  const f=e.feature;
+  return <>
+    {f&&<group position={[f.x,route.heightAt(f.x,f.z)+.025,f.z]} rotation-y={-f.angle}>
+      {f.height>0 ? <group>
+        <Box position={[0,.015,0]} size={[f.length*2,.045,f.width*2]} color="#333837"/>
+        {[-2.8,-1.4,0,1.4,2.8].map(z=><Box key={z} position={[0,.044,z]} size={[1.26,.02,.66]} color="#ffd452"/>)}
+      </group> : <mesh rotation-x={-Math.PI/2} scale={[f.length,f.width,1]}>
+        <circleGeometry args={[1,12]}/><meshStandardMaterial color="#25292b"/>
+      </mesh>}
+    </group>}
+    <group position={[e.x,route.heightAt(e.x,e.z)+.04,e.z]} rotation-y={-e.angle}>
     {e.hazard?<Incident kind={e.kind}/>:<StreetLife kind={e.kind}/>}
     {[-1,1].map(d=><Sign key={d} text={e.name.toUpperCase()} width={3.3} position={[d*(e.hazard?12:4),1.8,e.hazard?2.65:.1]}
       rotation={d*Math.PI/2} color={e.hazard?'#ffca57':'#186348'} ink={e.hazard?'#3f2118':'white'}/>)}
-  </group>;
+  </group></>;
 }

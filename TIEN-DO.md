@@ -2,6 +2,90 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 10.9 và bản ứng viên 11.0.0
+
+- **10.9** — Trưởng đoàn có thể đặt điểm tập kết ở xe đang dừng. Bảng đoàn hiển thị khoảng cách, số tài xế sẵn sàng, điều kiện khởi hành và dự tính thưởng giao nhóm theo migration 023. Loại hành khách khỏi số tài xế, không tính người mất mạng vào số đã đến. Thêm ba tin nhắn nhanh và chuyển GPS về điểm hẹn khi đoàn đặt đích mới.
+- **11.0** — Thêm Sổ tay hoạt động trong Hướng dẫn với năm chủ đề và liên kết vào game. Sảnh thử kiểm tra cập nhật lại khi có mạng sau lỗi kết nối. Đồng bộ phiên bản 11.0.0, README, kế hoạch và [quy trình kiểm tra phát hành](docs/phat-hanh-11.md).
+- **Kiểm tra** — Bản dựng cục bộ 11.0.0.mxpml5iv đạt npm run release:check gồm 330/330 kiểm thử, SQL PGlite, build, 12 trang ở 360 và 1366 px, mobile bật và tắt tiết kiệm pin, hai phiên Chrome với Realtime mô phỏng. Đã thử tập kết, nhắn nhanh, cùng sẵn sàng, mở chặng đầu và hủy chuyến phượt. Git diff --check đạt.
+- **Còn lại** — Chưa push hay deploy. Cần thử trên Android và iPhone thật, hai tài khoản Supabase trực tuyến, đi đủ ba chặng, đối chiếu giao dịch và kiểm tra Turnstile trên tên miền triển khai. Không thêm migration hay biến môi trường sau 029.
+
+## 16/12/2026 · Phase 10.7 và 10.8 · Đã triển khai cục bộ
+
+### 10.7 · Tủ đồ và gara
+- Tủ đồ có 3 ô lưu ngoại hình gồm áo, quần, màu da, tóc và phụ kiện. Chọn ô để mặc thử, ghi đè hoặc mặc và lưu.
+- Gara cho xem thử Hoàng hôn, Băng lam và Đêm phố trên xe 3D. Lưu riêng từng phần sơn, mâm, tem qua giao dịch hiện có. Với xe chỉ hỗ trợ sơn, bản phối chỉ thay sơn.
+
+### 10.8 · Bảng việc và kế hoạch mua xe
+- Lọc đơn lẻ theo điều kiện xe và XP, sắp theo cước, cước/km, quãng giao hoặc XP. Luôn giữ chuyến đang làm.
+- Chọn mục tiêu ở gara hoặc bảng việc. Hiện số tiền và XP còn thiếu, tổng cước và trung bình tối đa 10 chuyến gần nhất. Bảng việc ước tính theo lịch sử, gara theo đơn lẻ có cước cao nhất đủ điều kiện. Chưa trừ chi phí.
+- Ô trang phục và mã xe mục tiêu lưu theo hồ sơ trên trình duyệt. Không thay đổi giá, tiền thưởng, quyền sở hữu hay cách Supabase xác nhận giao dịch.
+
+### Kiểm tra
+- 327/327 kiểm thử, SQL, build và git diff --check đạt. Đã chạy lại test:browser thành công sau khi Vite tải lại trang giữa lượt đầu, gồm các trang, mobile hai chế độ pin và đoàn xe.
+- Chrome với hồ sơ khách thử nghiệm đã kiểm tra lưu và mặc lại bộ đồ, lưu từng phần bản phối, lọc đơn, tải lại mục tiêu và chọn xe từ gara sang bảng việc.
+- Chưa thử trên thiết bị thật hoặc tài khoản production, chưa deploy. Không cần migration hay biến môi trường mới.
+
+## 16/12/2026 · Phase 10.6 · Thể thao trong công viên · Đã triển khai cục bộ
+
+- Thêm sút cầu môn và giao cầu lông, mở rộng ném bóng rổ thành thử thách 5 lượt. Mỗi môn có quỹ đạo riêng, bảng điểm riêng trong chuyến chơi và kết quả sau lượt cuối. Chơi lần thứ sáu bắt đầu vòng mới. Không cộng tiền hay XP.
+- Trong Khám phá hoặc Lái tự do nghề nghiệp khi chơi một mình, mở bản đồ → Thể thao để tìm sân gần nhất trong vùng đã tải. Dừng xe, nhấn Enter, đi bộ vào sân rồi nhấn F hoặc chạm nút hoạt động. Canh vạch trắng vào vùng xanh. Bảng điểm dùng hai cột khi xoay ngang màn hình thấp.
+- Đã đạt 323/323 kiểm thử, SQL, build và git diff --check. Chạy riêng test:browser thành công sau khi sandbox chặn cổng 4173. Kiểm tra Chrome cục bộ với nhân vật được đặt tại từng sân sau khi xuống xe, cả ba môn đều nhận thao tác và báo điểm. Kiểm tra riêng hộp thoại 568×260 và 320×640.
+- Còn kiểm tra cảm giác canh thời điểm trên điện thoại thật. Chưa deploy, không cần SQL hay biến môi trường mới.
+
+## 16/12/2026 · Phase 10.5 · Nội thất và âm thanh xe · Đã triển khai cục bộ
+
+- Màn hình hỗ trợ dẫn đường vẽ tuyến GPS của chuyến đi theo hướng xe. Bổ sung trạng thái xăng hoặc pin, giới hạn tốc độ và cảnh báo theo mẫu xe. Chỉnh thang đồng hồ cơ lên 180 km/h, đồng bộ vòng tua và tiếng máy, chỉnh góc nhìn VF 3 và khoảng cách giữa GPS với gương.
+- Sân tập và thế giới mở dùng chung âm thanh tổng hợp cho thao tác khởi động, chuyển số, phanh tay và dây an toàn. Tiếng lốp thay đổi theo mặt đường, tiếng gió theo tốc độ. Xe điện có âm báo sẵn sàng.
+- Kiểm tra release:check đạt 320/320 kiểm thử, SQL, build, giao diện mobile mô phỏng và đoàn xe. Sau chỉnh góc nhìn đã build lại và kiểm tra Chrome với Xforce, BMW 330i, VF 3, Volvo FH và showroom Isuzu. Đã kiểm tra tín hiệu Web Audio khi khởi động và vào số lùi trong Khám phá. Git diff --check đạt.
+- Còn nghe thử và cân bằng âm lượng trên điện thoại thật. Chưa triển khai Vercel. Không cần migration hoặc biến môi trường mới.
+
+## 16/12/2026 · Phase 10.3 và 10.4 · Đã triển khai cục bộ
+
+### 10.3 · Ánh sáng và môi trường
+
+- Mây che nắng theo mật độ, bầu trời chuyển màu lúc bình minh và hoàng hôn. Đèn đường sáng dần, cửa sổ nhà phố sáng theo nhóm, đèn pha theo công tắc xe. Tán cây dao động theo gió và thời tiết, hỗ trợ giảm chuyển động.
+- Mặt đường ướt phản chiếu nắng và ánh sáng cửa hàng tới khi khô. Vòng nước dừng khi tạnh mưa. Giữ hiệu ứng phản chiếu nâng cao cho các mức đồ họa từ Trung bình trong thế giới mở.
+- Kiểm tra Chrome cục bộ ở mức Cao tại Đô thị với mã spring, góc lái và sau xe, giả lập 06:30, 12:00, 17:48 và 21:00 có mưa.
+
+### 10.4 · AI giao thông
+
+- Trên đường có dải phân cách, xe chọn xe phía trước gần nhất, báo rẽ ít nhất 0,65 giây trước khi đổi làn và hủy ý định khi khoảng trống bị thu hẹp. Xe máy xếp lệch trong phạm vi làn khi đi chậm trên đường khô. Điều chỉnh mật độ và tốc độ đô thị theo giờ cao điểm.
+- Người đi bộ kiểm tra hướng và tốc độ xe tiến hoặc lùi trước khi bước xuống vạch qua đường, tăng khoảng chờ nếu mặt đường ướt. Xe đường nhánh dự đoán thời điểm tới giao lộ và xét thứ tự chờ khi hai xe đến gần như cùng lúc.
+- Bộ release:check đạt với 314 kiểm thử Node, SQL PGlite, build, Chrome kiểm tra trang, mobile và đoàn xe. Sau tinh chỉnh cuối, build và 315/315 kiểm thử Node đạt, gồm hai xe cắt ngang theo cả hai thứ tự xử lý. Đã kiểm tra lại góc sau xe trong Chrome. git diff --check đạt.
+- Chưa thử trên điện thoại thật hoặc đo tải GPU trong phiên dài. Chưa push hay triển khai Vercel. Không cần đổi SQL hoặc biến môi trường. Tiếp theo là 10.5 về nội thất và âm thanh xe.
+
+## 16/12/2026 · Phase 10.1 và 10.2 · Đã triển khai cục bộ
+
+### 10.1 · Hiệu năng và giao diện
+
+- 10.1.1 · Chỉ tạo bộ đệm cho gương đang dùng, giải phóng khi đổi cấu hình hoặc rời cảnh. Kiểm tra luân phiên Xforce, số sàn và Xforce sau khi rời bản đồ giao hàng. Sau mỗi lần về Trường lái, không còn canvas và heap JS sau thu gom khoảng 21 MiB trên Chrome cục bộ.
+- 10.1.2 · Giảm chi tiết trang trí nhà, giới hạn tần suất cập nhật cây, giảm vùng cây cỏ khi tiết kiệm pin hoặc thiếu FPS. Ở chất lượng thấp chỉ dựng xe AI trong 125 m, tiếp tục mô phỏng giao thông.
+- 10.1.3 · Ngoài điều chỉnh độ phân giải, tự giảm chi tiết sau 3 khoảng đo FPS thấp và phục hồi sau 8 khoảng đo ổn định ở mức cao. Giảm tần suất vẽ gương, giải phóng bộ đệm hiệu ứng hình ảnh khi hạ chi tiết.
+- 10.1.4 · Dừng vòng dựng cảnh lái khi tab ẩn, tiếp tục khi hiện. Tiết kiệm pin dùng gương nhỏ và giới hạn 30 FPS. Không thay đổi hạn giao hàng hay thời gian chấm thi.
+- 10.1.5 · Tải trước mô-đun khi nhấn hoặc đặt tiêu điểm vào liên kết, bỏ qua khi trình duyệt bật tiết kiệm dữ liệu. Tiến độ dựa trên giao diện, khởi tạo WebGL và khung hình đầu tiên.
+- 10.1.6 · Tăng vùng bấm và giới hạn hộp thoại cài đặt, bản đồ, điện thoại theo vùng an toàn. Tách chỉ dẫn xuất phát, xi nhan và bản đồ thi. Trên màn hình thi cảm ứng, chỉnh âm báo trong cài đặt, ẩn FPS để dành chỗ cho điểm và thời gian.
+
+### 10.2 · Cảm giác lái
+
+- Phân biệt sedan, SUV, xe điện, xe tải và xe khách qua phản hồi vô lăng ở tốc độ cao, độ nghiêng thân và tốc độ hồi giảm xóc. Giữ góc đánh lái khi đỗ xe. Giảm xóc và camera sau xe dùng chung ở sân tập, đường trường, Khám phá và Nghề nghiệp. Tôn trọng tùy chọn giảm chuyển động.
+- Bổ sung gờ tại sự kiện tan học và ổ gà trước công trường. Hình vẽ và độ lệch theo bánh dùng chung tọa độ. Độ bám đường nhựa, đất và cỏ phục hồi theo quá trình khô sau mưa. Sân tập giữ mặt đường khô, quỹ đạo và quy tắc chấm điểm hiện có.
+- Đạt 308/308 kiểm thử Node, SQL PGlite, build và kiểm tra Chrome các trang, mobile bật/tắt tiết kiệm pin, chuyển tab mô phỏng, đổi xe, thoát chuyến và đoàn xe.
+- Kiểm tra riêng giao diện thi qua máy chủ Vite cục bộ dùng dữ liệu lượt thi giả ở 320 × 640, 568 × 260 và 812 × 375. Đường dẫn sân tập công khai vẫn mở lái tự do.
+- Chưa đo pin, nhiệt độ máy, RAM toàn ứng dụng hay GPU trên điện thoại thật. Chưa triển khai Vercel. Không đổi SQL hoặc biến môi trường.
+
+## 16/12/2026 · Lộ trình 10.x
+
+- 10.1 · Hiệu năng và giao diện. Kiểm tra bộ nhớ, giảm tải cảnh 3D, tự điều chỉnh chất lượng, tiết kiệm pin, tiến độ tải, kiểm tra mobile.
+- 10.2 · Cảm giác lái. Phản hồi vô lăng, giảm xóc, chuyển tải, độ bám, camera, phân biệt dòng xe và đồng bộ các chế độ.
+- 10.3 · Đồ họa môi trường và ánh sáng.
+- 10.4 · AI giao thông và người đi bộ.
+- 10.5 · Nội thất và âm thanh xe. Đã triển khai cục bộ.
+- 10.6 · Hoạt động trong thành phố. Đã triển khai cục bộ.
+- 10.7 · Cá nhân hóa nhân vật và độ xe. Đã triển khai cục bộ.
+- 10.8 · Nghề nghiệp và kinh tế. Đã triển khai cục bộ.
+- 10.9 · Multiplayer và hoạt động nhóm. Đã triển khai cục bộ.
+- 11.0 · Hoàn thiện trải nghiệm và phát hành. Bản ứng viên đạt kiểm tra cục bộ, chưa phát hành production.
+
 ## 16/12/2026 · Phase 10.0 · Điện thoại xoay ngang
 
 - Tách nút giao hàng khỏi xi nhan và vô lăng, chuyển FPS sang phía bản đồ, căn giữa bảng chọn số. Khi màn hình ngang cao tối đa 550 px, thu gọn chi tiết đơn và ẩn đồng hồ trong game. Lúc đi bộ trên màn hình ngang cao tối đa 300 px, đặt thao tác đơn giữa hai cụm điều khiển dưới.

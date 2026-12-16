@@ -1,11 +1,12 @@
+import {purchasePlan,jobList} from './game/work-plan.js';
 import {assigned} from './game/business.js';
 import React,{useMemo,useRef,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {Gauge,Disc3,Settings2,CircleStop} from 'lucide-react';
 import {GalleryScene} from './fleet-gallery.jsx';
 import PlateEditor from './plate-editor.jsx';
-import {market,careerBike,canDrive,jobs,offer,money,levelInfo} from './game/career.js';
-import {equipment,tuned,parts,upgradeOffer,serviceCost} from './game/garage.js';
+import {market,careerBike,jobs,money,levelInfo} from './game/career.js';
+import {liveries,finishChanges,rims,equipment,tuned,parts,upgradeOffer,serviceCost} from './game/garage.js';
 
 const icons={engine:Gauge,brakes:CircleStop,tyres:Disc3,springs:Settings2};
 const colors={'#ad353f':'Đỏ rượu','#246b84':'Xanh biển','#f2eee7':'Trắng ngà','#171b22':'Đen','#ed9137':'Cam nắng'};
@@ -37,25 +38,31 @@ function Workshop({careKey,busy,state,set,online,act}){
     <small role="status">{note||'Lốp mòn giảm độ bám. Má phanh mòn tăng quãng đường phanh.'}</small>
   </section>;
 }
-export default function Garage({profile,busy,act,careKey,online}){
+export default function Garage({selection,profile,busy,act,careKey,online}){
   const [view,setView]=useState('front');
   const capture=useRef();
   const {fleet,prices,unlockXP,base}=market(profile);
   const model=fleet.find(v=>v.id===profile.vehicle);
   const [local,set]=useState(()=>online?null:condition(careKey));
   const state=online?{dirt:0,tyres:0,pads:0,...profile.care?.[profile.vehicle]}:local;
+  const [preview,tryFinish]=useState(null);
+  const changes=finishChanges(model,profile,preview);
   const car=useMemo(()=>{
     const value=tuned(model,profile);
+    if(preview){
+      value.paint=preview.paint;
+      if(!model.transitId)Object.assign(value,{rim:rims[preview.rim],stripe:preview.stripe});
+    }
     if(state.dirt&&value.paint)value.paint='#'+new Color(value.paint).lerp(new Color('#987758'),state.dirt*.0046).getHexString();
     return value;
-  },[model,profile,state.dirt]);
+  },[model,profile,state.dirt,preview]);
   const kit=equipment(profile);
   const locked=busy||!!profile.active;
   const electric=model.motor==='electric';
   const refill=serviceCost(profile,'energy');
   const level=levelInfo(profile.xp).level;
-  const maxFare=Math.max(...Object.keys(jobs).filter(k=>canDrive(profile,k)).map(k=>offer(profile,k).reward));
-  const nextModel=fleet.find(v=>!profile.owned.includes(v.id));
+  const plan=purchasePlan(profile,selection.goal);
+  const best=!profile.active&&jobList(profile,'fare',true)[0];
   const stranded=kit.energy<=0||kit.damage>=100;
   return <section className="career-garage">
     <h2>Gara cá nhân <small>{profile.owned.length}/{fleet.length} xe</small>
@@ -82,6 +89,20 @@ export default function Garage({profile,busy,act,careKey,online}){
         <small>XE ĐANG LÁI</small>
         <h3>{model.label}</h3>
         <div className="garage-finish">
+          <label>Phối thử 3D<select value={preview?.label??''} disabled={locked}
+            onChange={e=>{tryFinish(liveries.find(v=>v.label===e.target.value)??null);setView('side')}}>
+            <option value="">Xe hiện tại</option>
+            {liveries.map(v=><option key={v.label}>{v.label}</option>)}
+          </select></label>
+        </div>
+        {preview?<div className="finish-preview">
+          <span style={{background:preview.paint}}/>
+          <strong>{colors[preview.paint]}{!model.transitId&&' · Mâm '+finishes.rim[preview.rim]+' · '+finishes.stripe[preview.stripe]}</strong>
+          <small role="status">{changes.length?'Chọn từng phần để lưu vào xe':'Đã khớp bản phối'}</small>
+          <div>{changes.map(k=><button className="button exam-primary" key={k} disabled={locked}
+            onClick={()=>act(k,preview[k])}>Lưu {{paint:'sơn',rim:'mâm',stripe:'tem'}[k]}</button>)}
+          <button className="button button-light" onClick={()=>tryFinish(null)}>Xem xe hiện tại</button></div>
+        </div>:<div className="garage-finish">
           <label>Sơn xe<select disabled={locked} value={profile.paints?.[model.id]??model.paint}
             onChange={e=>act('paint',e.target.value)}>
             {Object.entries({[model.paint]:'Nguyên bản',...colors}).map(([key,label])=>
@@ -91,7 +112,7 @@ export default function Garage({profile,busy,act,careKey,online}){
             <select disabled={locked} value={kit[part]} onChange={e=>act(part,e.target.value)}>
               {Object.entries(values).map(([key,label])=><option key={key} value={key}>{label}</option>)}
             </select></label>)}
-        </div>
+        </div>}
         <PlateEditor id={profile.vehicle}/>
         <Workshop online={online} act={act} state={state} set={set} careKey={careKey} busy={busy}/>
         {['energy','repair'].map(key=>{
@@ -130,13 +151,15 @@ export default function Garage({profile,busy,act,careKey,online}){
       const working=assigned(profile,id);
       const own=profile.owned.includes(id), selected=profile.vehicle===id;
       const xp=unlockXP[id], waiting=profile.xp<xp;
-      const trips=Math.ceil((prices[id]-profile.balance)/maxFare);
-      return <article key={id}><h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
+      const goal=id===plan.target?.id;
+      return <article key={id} className={goal?'goal-vehicle':''}>{goal&&<small>MỤC TIÊU MUA XE</small>}<h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
         {Object.values(jobs).some(j=>j.vehicle===id)&&<p>Tự động · {Object.values(jobs).filter(j=>j.vehicle===id).map(j=>j.title).join(' · ')}</p>}
-        {id===nextModel?.id && trips>0 && Number.isFinite(trips) && <small>Còn khoảng {trips} chuyến ở mức {money(maxFare)}/chuyến, chưa tính thưởng.</small>}
+        {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.reward)} chuyến nếu giữ mức cước {money(best.reward)}, chưa trừ chi phí.</p>}
+        {goal&&selection.temporary&&<small>Chỉ giữ mục tiêu trong phiên này.</small>}
         <div><button className="button button-light" disabled={locked||working||selected||(!own && (waiting||prices[id]>profile.balance))}
           onClick={()=>act(own?'select':'buy',id)}>{working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
             xp<100?'Mở ở '+xp+' XP':'Mở ở cấp '+(1+xp/100):prices[id]>profile.balance?'Thiếu '+money(prices[id]-profile.balance):'Mua xe'}</button>
+        {!own&&!goal&&<button className="button button-light" onClick={()=>selection.choose(id)}>Đặt mục tiêu</button>}
         {own && prices[id]>0 && <button className="button button-light" disabled={locked||working}
           onClick={()=>{if(confirm('Bán '+label+' với giá '+money(prices[id]*.6)+'? Các nâng cấp và tùy chỉnh sẽ mất.'+(selected?' Bạn sẽ chuyển sang '+fleet[0].label+'.':'')))act('sell',id)}}>Bán · {money(prices[id]*.6)}</button>}</div>
       </article>;

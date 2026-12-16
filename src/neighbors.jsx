@@ -118,7 +118,7 @@ function painter(){
 }
 
 export default function Neighbors({session,low}){
-  const boxes=useRef(),round=useRef(),ball=useRef();
+  const boxes=useRef(),round=useRef(),ball=useRef(),shuttle=useRef();
   const draw=useMemo(painter,[]);
   const capacity=low?crowdLimit.low:max;
   const rounded=useMemo(()=>new RoundedBoxGeometry(1,1,1,1,.16),[]);
@@ -126,11 +126,22 @@ export default function Neighbors({session,low}){
   useFrame(()=>{
     const car=session.current;
     const point=car.shot&&ballAt(car.shot,car.datClock);
-    ball.current.visible=!!point;
-    if(point)ball.current.position.set(point.x,car.shot.ground+point.y,point.z);
+    const serving=car.shot?.kind==='badminton';
+    ball.current.visible=!!point&&!serving;
+    shuttle.current.visible=!!point&&serving;
+    if(point){
+      const object=serving?shuttle.current:ball.current;
+      object.position.set(point.x,car.shot.ground+point.y,point.z);
+      if(serving)object.rotation.z=Math.max(0,1-(car.datClock-car.shot.start))*Math.PI;
+      else object.material.color.set(car.shot.kind==='football'?'#fffbe3':'#e56620');
+    }
     if(boxes.current&&round.current)draw(boxes.current,round.current,car.neighbors??[],car.datClock,capacity);
   });
   return <>
+    <group ref={shuttle} visible={false}>
+      <mesh><cylinderGeometry args={[.092,.032,.135,10]}/><meshStandardMaterial color="#fffde9"/></mesh>
+      <mesh position-y={-.07}><sphereGeometry args={[.04,8,6]}/><meshStandardMaterial color="#e9ac27"/></mesh>
+    </group>
     <mesh ref={ball} visible={false}><sphereGeometry args={[.123,12,8]}/><meshStandardMaterial color="#e56620"/></mesh>
     <instancedMesh ref={boxes} args={[null,null,capacity*10]} frustumCulled={false}>
       <primitive object={rounded} attach="geometry"/>

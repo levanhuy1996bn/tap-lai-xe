@@ -15,7 +15,7 @@ import {
   datPoint, datRoadWidth, datTrunkAt,
 } from './dat.js';
 import { landscapeAt } from './dat-landscape.js';
-import { datHour } from './dat-clock.js';
+import { datHour,streetLightLevel } from './dat-clock.js';
 import { DatFlora } from './dat-flora.jsx';
 import { frontierBiome } from './dat-frontier.js';
 import { datJunctionClear, datPaintPlan } from './dat-paint.js';
@@ -446,6 +446,8 @@ function cityFacade(index, floors, evening) {
 }
 
 const Evening = React.createContext(false);
+const WindowLevel=React.createContext(0);
+const LightScenery = React.createContext(false);
 function Factory({ height, index }) {
   const paint = ['#3374a0','#ba5745','#327d7a'][index%3];
   return <>
@@ -471,7 +473,8 @@ for(let i=0;i<8;i++)uv.setY(i,.24+.76*uv.getY(i));
 for(let i=8;i<16;i++)uv.setXY(i,.04,.975);
 
 function Building({ height, index, city }) {
-  const evening = React.useContext(Evening);
+  const reduced=React.useContext(LightScenery);
+  const evening=React.useContext(WindowLevel)>index%4;
   const floors = Math.max(1, Math.round((height - 2.8) / 2.5));
   const facade = useMemo(() => city ? cityFacade(index, floors, evening) : null, [city, floors, index, evening]);
   useEffect(() => () => { facade?.texture.dispose(); facade?.glow?.dispose(); }, [facade]);
@@ -483,7 +486,7 @@ function Building({ height, index, city }) {
         : <meshToonMaterial color={wall}/>}
     </mesh>
     <Box position={[0, height + .15, 0]} size={[DAT_BUILDING_WIDTH + .4, .3, DAT_BUILDING_DEPTH + .4]} color={accent} />
-    {city ? <>
+    {city ? !reduced && <>
       <Box position={[0, height + .41, 0]} size={[DAT_BUILDING_WIDTH * (index % 2 ? .86 : .57), .24, DAT_BUILDING_DEPTH * .79]} color={trim} />
       {[-1, 1].map(side => <Box key={side} position={[0, height * .22, side * (DAT_BUILDING_DEPTH / 2 + .16)]}
         size={[DAT_BUILDING_WIDTH * .82, .16, .42]} color={accent} />)}
@@ -845,7 +848,8 @@ function DatTrafficVehicle({ bot, route, session }) {
     if (!root.current || !body.current) return;
     const car = session.current;
     const focus = car.onFoot ?? car;
-    root.current.visible = bot.visible && Math.hypot(bot.x - focus.x, bot.z - focus.z) < 160;
+    const radius=car.trafficQuality==='low'?125:160;
+    root.current.visible = bot.visible && (bot.x-focus.x)**2+(bot.z-focus.z)**2 < radius*radius;
     if (!root.current.visible) return;
     const ground = route.heightAt(bot.x, bot.z);
     const wheelbase = bot.vehicle.wheelbase;
@@ -1002,8 +1006,11 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
   const evening=React.useContext(Evening);
   const grove = useRef([]);
   const reduced = useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);
+  const nextWind=useRef(0);
   useFrame(({clock,camera})=>{
     if (reduced || !route.exploration) return;
+    if(clock.elapsedTime<nextWind.current&&nextWind.current-clock.elapsedTime<.05)return;
+    nextWind.current=clock.elapsedTime+1/24;
     grove.current.forEach((node,i)=>{
       if (!node || Math.abs(camera.position.x-node.position.x)>65 || Math.abs(camera.position.z-node.position.z)>65) return;
       node.rotation.z=.018*Math.sin(clock.elapsedTime*1.6+i*.85);
@@ -1151,8 +1158,9 @@ function ServiceStop({ place, route, session }) {
   </group>;
 }
 
-function ExplorationScenery({ route, session }) {
-  const [evening,setEvening] = useState(false);
+function ExplorationScenery({ route, session, reduced }) {
+  const [level,setLevel]=useState(()=>Math.round(streetLightLevel(datHour(session.current))*4));
+  const evening=level>=2;
   const [chunk, setChunk] = useState(() => {
     const p=session.current.onFoot??session.current;
     return {x:sceneCell(p.x),z:sceneCell(p.z)};
@@ -1160,8 +1168,8 @@ function ExplorationScenery({ route, session }) {
   const currentChunk = useRef(chunk);
   useFrame(() => {
     const hour = datHour(session.current);
-    const dark = hour < 6 || hour >= 18;
-    if (dark !== evening) setEvening(dark);
+    const next=Math.round(streetLightLevel(hour)*4);
+    if(next!==level)setLevel(next);
     const focus = session.current.onFoot ?? session.current;
     const x=sceneCell(focus.x),z=sceneCell(focus.z);
     if (x === currentChunk.current.x && z === currentChunk.current.z) return;
@@ -1180,7 +1188,7 @@ function ExplorationScenery({ route, session }) {
   const area=useMemo(()=>sceneWindow(chunk.x,chunk.z),[chunk]);
   const {left,right}=area;
   const neighborhood=Array.from(area.ids);
-  return <Evening.Provider value={evening}>
+  return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
     <DatSidewalks route={route} area={area}/>
     <DatCityLife route={route} session={session} area={area}/>
     {route.cityLots?.filter(area.contains)
@@ -1195,7 +1203,7 @@ function ExplorationScenery({ route, session }) {
       <RoadsideObjects key={id} route={route} objects={objectsByChunk.get(id)} />)}
     {route.sectors.map(sector => sector.x + sector.route.bounds.right >= left && sector.x + sector.route.bounds.left <= right &&
       <group key={sector.at} position={[sector.x, 0, sector.z]}><Scenery route={sector.route} /></group>)}
-  </Evening.Provider>;
+  </Evening.Provider></LightScenery.Provider></WindowLevel.Provider>;
 }
 
 // Keep rendering local even when the saved corridor is kilometres away.
@@ -1255,7 +1263,7 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
     </React.Fragment>);
 });
 
-export const DatWorld = memo(function DatWorld({ route: source, weather, session,quality='low',lights,inputs }) {
+export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
   const finish=useMemo(()=>quality==='low'?null:roadFinish(),[quality==='low']);
   const route = source;
   const streamed=route.exploration||route.continuous?session:null;
@@ -1279,7 +1287,7 @@ export const DatWorld = memo(function DatWorld({ route: source, weather, session
       <planeGeometry args={[x1 - x0 + 150, z1 - z0 + 120]} />
       <meshStandardMaterial color={weather === 'snow' ? '#d9e2e1' : '#7f975b'} roughness={1} />
     </mesh>
-    {(source.continuous || source.exploration) && <DatFlora route={source} session={session} />}
+    {(source.continuous || source.exploration) && <DatFlora reduced={reducedDetail} route={source} session={session} />}
     {route.inBay && <Harbor route={route} />}
     {source.exploration || source.continuous
       ? <StreamingTerrain route={source} texture={grass} snow={weather === 'snow'} session={session}/>
@@ -1293,7 +1301,7 @@ export const DatWorld = memo(function DatWorld({ route: source, weather, session
     <LocalBranches finish={finish} source={source} session={session} texture={texture} asphalt={asphalt} roughness={roughness}/>
     <RoadPaint session={streamed} route={route} road={route.main} />
     {route.delivery && <DeliveryMarkings route={route} />}
-    {route.exploration || route.continuous ? <ExplorationScenery route={source} session={session} /> : <>
+    {route.exploration || route.continuous ? <ExplorationScenery reduced={reducedDetail||quality==='low'} route={source} session={session} /> : <>
       {route.sectors ? route.sectors.map(sector => <group key={sector.at} position={[sector.x, 0, sector.z]}>
         <Scenery route={sector.route} />
       </group>) : <Scenery route={route} />}

@@ -1,5 +1,5 @@
 import {recordFps} from './game/beta.js';
-import {frameBudget,frameDue} from './game/frame-budget.js';
+import {frameBudget,frameDue,detailBudget} from './game/frame-budget.js';
 import {wheelTravel,datGrip} from './dat-physics.js';
 import StreetEvents from './street-events.jsx';
 import {createDriveFilm,cameraResponse,vehicleFinish} from './drive-film.js';
@@ -54,17 +54,20 @@ function mirrorRenderer(low) {
   quad.add(new THREE.Mesh(plane, material));
   const screenCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   screenCamera.position.z = 1;
-  const targets = Array.from({ length: 6 }, (_, index) => {
+  const targets = [];
+  function targetAt(index){
+    if(targets[index])return targets[index];
     const target = new THREE.WebGLRenderTarget(low?200:320, low?85:136, { depthBuffer: true });
     if (index < 3) {
       target.texture.repeat.x = -1;
       target.texture.offset.x = 1;
     }
+    targets[index]=target;
     return target;
-  });
+  }
   const cameras = Array.from({ length: 6 }, (_, index) =>
     new THREE.PerspectiveCamera(index === 1 ? 31 : index < 3 ? 39 : 52, 2.4, 0.09, 110));
-  return { plane, material, quad, screenCamera, cameras, targets };
+  return { plane, material, quad, screenCamera, cameras, targets, targetAt };
 }
 
 const TrafficCar = memo(function TrafficCar({ vehicle, index, traffic }) {
@@ -244,7 +247,7 @@ function PlayerOnFoot({session, route, outfit, mission}) {
   </group>;
 }
 
-function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
+function DriveScene({ gps,turn,reducedDetail,hidden,onReady,events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
   settings, handbrake, belt, exam, tour, road, datRoute, result, traffic, showBots, stepExam, tickExam }) {
   const body = useRef(null);
   const localPlate=usePlate(vehicle.id);
@@ -271,7 +274,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
   const [visitedCabin,setVisitedCabin]=React.useState(interiorView);
   const showCockpit=interiorView||visitedCabin;
   useLayoutEffect(()=>{if(interiorView)setVisitedCabin(true)},[interiorView]);
-  const low=settings.quality==='low';
+  const low=settings.quality==='low'||settings.batterySaver;
   const mirror = useMemo(()=>mirrorRenderer(low), [low]);
   const lastMirror=useRef(new WeakMap());
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
@@ -290,6 +293,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
   }, [mirror]);
 
   useFrame(({ gl, scene, camera, size }, delta) => {
+    if(hidden||document.hidden)return;
     const car = session.current;
     const dt = 1 / 120;
     if (exam) tickExam();
@@ -313,16 +317,16 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     const axle = worldPoint(car, 0, -vehicle.wheelbase);
     const pitch = Math.atan2(heightAt(axle.x, axle.z) - ground, vehicle.wheelbase);
     body.current.visible = !car.careerCycle && !(exam && profile.id === 'C1' && showBots && result?.status === 'passed');
-    const suspension = datRoute && !reducedMotion ? car.datBody : null;
+    const suspension = !reducedMotion ? car.datBody : null;
     body.current.position.set(car.x, ground + (suspension?.heave ?? 0), car.z);
     body.current.rotation.set(pitch + (suspension?.pitch ?? 0), car.yaw, suspension?.roll ?? 0, 'YXZ');
     if(steeringWheel.current)steeringWheel.current.rotation.z = -car.steer / vehicle.steerLimit * THREE.MathUtils.degToRad(steeringWheelRange(vehicle, settings) / 2);
-    if (speedNeedle.current) speedNeedle.current.rotation.z = -THREE.MathUtils.degToRad(150 + Math.min(60, Math.abs(car.speed * 3.6)) * 4);
+    if (speedNeedle.current) speedNeedle.current.rotation.z = -THREE.MathUtils.degToRad(150 + Math.min(180, Math.abs(car.speed * 3.6)) * (240/180));
     frontWheels.current.forEach(wheel => { if (wheel) wheel.rotation.y = -car.steer; });
     spinningWheels.current.forEach((wheel,i)=>{
       if(!wheel)return;
       wheel.rotation.x=-car.travel/vehicle.wheelRadius;
-      if(!cinematic||!exterior.current.visible||vehicle.serviceBus||!vehicle.tires?.[i]||!suspension)return;
+      if(!exterior.current.visible||vehicle.serviceBus||!vehicle.tires?.[i]||!suspension)return;
       wheel.position.y=wheelTravel(wheel.userData,vehicle.tires[i],car,heightAt,ground,pitch,delta);
     });
     const period = hazards ?? signal?.since;
@@ -344,7 +348,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       camera.position.set(eye.x,Math.max(groundY,heightAt(eye.x,eye.z))+2.48,eye.z);
       const shot=car.shot;
       if(shot&&car.datClock-shot.start<2&&!p.moving){
-        camera.lookAt((p.x+shot.target.x)/2,groundY+2.02,(p.z+shot.target.z)/2);
+        camera.lookAt((p.x+shot.target.x)/2,groundY+(shot.kind==='football' ? .85:2.02),(p.z+shot.target.z)/2);
       }else camera.lookAt(p.x,groundY+1.12,p.z);
     } else if (driver || cabin) {
       const [eyeX, eyeY, eyeZ] = vehicle.eye;
@@ -362,6 +366,8 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       const eyeHeight = heightAt(eye.x, eye.z);
       camera.position.set(eye.x, (cabin ? cabinEye[1] : eyeY) + eyeHeight + datSeatLift + settings.seatHeight / 100, eye.z);
       camera.lookAt(focus.x, eyeHeight + (cabin ? cabinTarget[1] : (xforce ? -.36 : .43) + datSeatLift * 1.4 + 6 * Math.sin(pitch)), focus.z);
+      // The short dash sits below the driver's sightline in compact EVs.
+      if(driver&&vehicle.design==='vf3'&&datRoute)camera.rotateX(-.135);
     } else if (view === 'front') {
       const eye = worldPoint(car, .66, vehicle.body.front - 5.6);
       const target = worldPoint(car, 0, (vehicle.body.front + vehicle.body.rear) / 2);
@@ -415,6 +421,11 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       camera.translateZ(motion.current.pull);
       camera.rotateZ(motion.current.roll);
     }
+    if(suspension&&!car.onFoot&&!bike&&!mission?.exchange&&view==='chase'){
+      camera.translateY(suspension.heave*.42);
+      camera.rotateX(THREE.MathUtils.clamp(suspension.pitch*.23,-.016,.016));
+      camera.rotateZ(THREE.MathUtils.clamp(suspension.roll*.12,-.012,.012));
+    }
     const shake = cameraImpact.current;
     if (shake.car !== car) Object.assign(shake, { car, event: null, time: 1 });
     if (car.impact && shake.event !== car.impact) Object.assign(shake, { event: car.impact, time: 0 });
@@ -439,7 +450,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       for (const [i, rect] of mirrorRects.entries()) {
         if (!rect?.width || !rect.height) continue;
         const mirrorCamera = mirror.cameras[i];
-        if(low){
+        if(low||reducedDetail){
           const now=performance.now();
           if(now-lastMirror.current.get(mirrorCamera)<50)continue;
           lastMirror.current.set(mirrorCamera,now);
@@ -464,7 +475,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
           mirrorCamera.position.set(car.x, ground + 22, car.z);
           mirrorCamera.lookAt(car.x, ground, car.z);
         }
-        gl.setRenderTarget(mirror.targets[i]);
+        gl.setRenderTarget(mirror.targetAt(i));
         gl.render(scene, mirrorCamera);
       }
       gl.shadowMap.autoUpdate = autoShadows;
@@ -474,7 +485,11 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     exterior.current.visible = !!mission?.exchange || (!driver && !cabin);
     gl.setRenderTarget(null);
     gl.setViewport(0, 0, size.width, size.height);
-    if(quality!=='low' && film.current==null)film.current=createDriveFilm(gl,quality)??false;
+    if(!reducedDetail && quality!=='low' && film.current==null)film.current=createDriveFilm(gl,quality)??false;
+    if(reducedDetail&&film.current){
+      film.current.dispose();
+      film.current=null;
+    }
     if(film.current)film.current.draw(scene,camera,night);
     else gl.render(scene,camera);
 
@@ -487,7 +502,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
         const viewport = [rect.left - canvas.left, canvas.bottom - rect.bottom, rect.width, rect.height];
         gl.setViewport(...viewport);
         gl.setScissor(...viewport);
-        mirror.material.map = mirror.targets[i].texture;
+        mirror.material.map = mirror.targetAt(i).texture;
         gl.render(mirror.quad, mirror.screenCamera);
       }
       gl.setScissorTest(false);
@@ -495,6 +510,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
       gl.autoClear = formerAutoClear;
     }
 
+    onReady();
     if(capture?.current){
       const take=capture.current;
       capture.current=null;
@@ -515,7 +531,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     {mission?.target && <JobScene mission={mission} route={datRoute} car={session.current}/>}
     {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
       <ConvoyCar key={member.id} member={member} net={convoy.net} route={datRoute}/>)}
-    {datRoute ? <DatWorld quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={settings.weather} session={session} />
+    {datRoute ? <DatWorld reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={settings.weather} session={session} />
       : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} layout={result?.roadLayout} />
       : <Yard course={course} guides={guides} fullYard={exam || tour} lights={result?.intersectionLights}
         weather={settings.weather} scenery={settings.scenery} profile={examProfile(vehicle)} />}
@@ -524,7 +540,7 @@ function DriveScene({ events,capture, bike, avatar, lit, reverse, damage, missio
     {exam && showBots && botVehicles(examProfile(vehicle)).map((model, index) =>
       <TrafficCar key={model.id} index={index} vehicle={model} traffic={traffic} />)}
     <group ref={body}>
-      <group ref={cockpit}>{showCockpit&&<Cockpit wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
+      <group ref={cockpit}>{showCockpit&&<Cockpit gps={gps} turn={turn} wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
         inputs={inputs} rpm={result?.rpm} autoGear={result?.autoGear} signal={signal} hazards={hazards}
         handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} />}</group>
       {datRoute && <VehicleLights vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
@@ -548,11 +564,12 @@ function BatteryLoop(){
   return null;
 }
 
-function FrameMonitor({sample,output,onResolution}){
+function FrameMonitor({sample,output,onResolution,detail,onDetail}){
   useFrame(({viewport},delta)=>{
     const stats=sample(delta);
     if(!stats)return;
     recordFps(stats.fps);
+    onDetail(detail(stats.fps));
     if(viewport.dpr!==stats.dpr)onResolution(stats.dpr);
     if(output.current)output.current.textContent=stats.fps+' FPS · '+stats.dpr.toFixed(2)+'×';
   });
@@ -567,13 +584,34 @@ export const Simulator = memo(function Simulator(props) {
   // Keep the canvas prop in sync, otherwise HUD renders restore the original DPR.
   const adaptive=props.settings.adaptive;
   const sample=useMemo(()=>frameBudget(limit,adaptive,saver),[limit,adaptive,saver]);
+  const [hidden,setHidden]=React.useState(()=>document.hidden);
+  useEffect(()=>{
+    const change=()=>setHidden(document.hidden);
+    document.addEventListener('visibilitychange',change);
+    change();
+    return ()=>document.removeEventListener('visibilitychange',change);
+  },[]);
+  const detail=useMemo(()=>detailBudget(saver),[saver,adaptive,limit]);
+  const [reduced,setReduced]=React.useState(false);
+  const [stage,setStage]=React.useState(0);
+  const ready=useRef(false);
+  function onReady(){
+    if(ready.current)return;
+    ready.current=true;
+    setStage(2);
+  }
   const [dpr,setDpr]=React.useState(limit);
-  useLayoutEffect(()=>setDpr(limit),[sample,limit]);
-  return <><Canvas frameloop={saver?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
+  useLayoutEffect(()=>{setDpr(limit);setReduced(false)},[sample,limit]);
+  return <><Canvas onCreated={()=>setStage(1)} frameloop={hidden?'never':saver?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
     gl={{ antialias: props.settings.quality!=='low', powerPreference: 'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
-    {saver&&<BatteryLoop/>}
-    <FrameMonitor sample={sample} onResolution={setDpr} output={output}/>
-    <DriveScene {...props} />
-  </Canvas>{props.settings.showFps&&<span ref={output} className="frame-stats">FPS…</span>}</>;
+    {saver&&!hidden&&<BatteryLoop/>}
+    <FrameMonitor detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>
+    <DriveScene {...props} reducedDetail={saver||(adaptive&&reduced)} hidden={hidden} onReady={onReady} />
+  </Canvas>
+    {stage<2&&<div className="drive-loading" role="status">
+      {stage?'Đang dựng khung hình đầu tiên':'Đang khởi tạo đồ họa'}
+      <progress value={stage+1} max={3}/>
+    </div>}
+    {props.settings.showFps&&<span ref={output} className="frame-stats">FPS…</span>}</>;
 });

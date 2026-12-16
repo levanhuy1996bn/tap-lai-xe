@@ -1421,3 +1421,58 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
     max-width:calc(100% - var(--drive-left) - var(--drive-right) - 266px);max-height:none
   }
 }
+
+.drive-loading {
+  position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;
+  color:#fff;background:#16342c;pointer-events:none
+}
+.drive-loading progress,.loading-state progress {accent-color:#ffd86d;width:min(240px,65vw)}
+@media (pointer:coarse),(max-width:760px) {
+  dialog:is(.driving-settings,.dat-map-dialog,.career-phone) {
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    overscroll-behavior:contain
+  }
+  .dat-map-dialog .button,.driving-settings header button,.career-phone header button {
+    min-width:44px;min-height:44px;flex-shrink:0;margin:0
+  }
+  .driving-settings header,.dat-map-heading {position:sticky;top:0;z-index:3;background:inherit}
+  .dat-map-dialog[open],.driving-settings[open] {padding:10px;overflow:auto;touch-action:pan-y}
+  .compact-sim .exam-preview,.compact-sim .exam-result {
+    overflow:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain
+  }
+  .compact-sim .exam-preview {margin-top:calc(var(--drive-top) + 48px);padding-bottom:var(--drive-bottom)}
+}
+@media (orientation:landscape) and (max-height:450px) {
+  .career-phone[open] {width:min(580px,94vw);border-radius:18px}
+  .career-phone header {padding-block:2px}
+  .career-phone .mobile-grid {grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+  .dat-map-heading p {display:none}
+  .dat-map-dialog .dat-map-stage {min-height:180px}
+}
+.compact-sim.sim-yard-exam .yard-exam-status {padding-block:0}
+.compact-sim.sim-yard-exam .yard-exam-status button {width:44px;height:44px;margin:0}
+.compact-sim.sim-yard-exam .sim-actions .drive-bar-detail {display:none}
+.compact-sim.sim-yard-exam .frame-stats {display:none}
+.compact-sim.sim-yard-exam:has(.yard-exam-map:not([hidden])) .exam-instruction {
+  max-width:calc(100% - var(--drive-left) - var(--drive-right) - 138px)
+}
+@media(orientation:landscape){
+  .compact-sim.sim-yard-exam .yard-exam-hud {grid-template-columns:minmax(0,1fr) auto;align-items:start}
+  .compact-sim.sim-yard-exam .yard-exam-map {width:clamp(96px,17vw,152px)}
+  .compact-sim.sim-yard-exam .exam-instruction {
+    inset:calc(var(--drive-top) + 100px) calc(var(--drive-right) + 154px) auto calc(var(--drive-left) + 154px);
+    margin:auto;font-size:11px;padding:4px 6px
+  }
+}
+
+/* Keep the navigation prompt above the rear-view mirror. */
+.dat-sim:not(.compact-sim) .dat-viewport:has(.gps-distance) .mirror-1 {top:max(5%,54px)}
+.guide-activities{grid-column:1/-1;background:#fffef9;border:1px solid #dbe1d4;border-radius:20px;padding:clamp(16px,3vw,30px)}
+.guide-activities h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.guide-activities small{font-size:13px;color:#35624f;background:#edf3e9;padding:5px 9px;border-radius:10px}
+.guide-activities>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));grid-auto-rows:1fr;gap:8px}
+.guide-activities button,.guide-activities a{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:11px;padding:10px;min-height:44px;background:#edf3e9;color:#17392e;font-weight:700;cursor:pointer;border:0}
+.guide-activities button[aria-pressed=true]{background:#194037;color:white}
+.guide-activities p{line-height:1.6;max-width:80ch}
+.guide-activities a{background:#ffda7a;width:fit-content;text-decoration:none;padding-inline:16px}

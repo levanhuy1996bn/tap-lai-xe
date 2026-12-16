@@ -607,6 +607,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       const audible=settings.engineSound&&!muted&&!current.done&&(!phase||phase.startedAt!==null)
         &&!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]');
       audio.current.mix(settings.roadVolume,view==='driver'||view==='cabin');
+      audio.current.driving(audible?current:null,belt);
       audio.current.engine(audible?engineFrame(current,inputs.current,phase?.rpm):null);
     }
     const events = assessed ? run.current.events : frame.stopAssessment?.events;
@@ -623,10 +624,10 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       setResult(examSnapshot(run.current));
       if (traffic.current.length) setBots(trafficSnapshot(traffic.current));
     }
-  }, [assessed, exam, muted, qualification, road, settings, store, view]);
+  }, [assessed, belt, exam, muted, qualification, road, settings, store, view]);
 
   useEffect(()=>{
-    const silence=()=>audio.current?.engine(null);
+    const silence=()=>{audio.current?.engine(null);audio.current?.driving(null)};
     window.addEventListener('blur',silence);
     document.addEventListener('visibilitychange',silence);
     return ()=>{

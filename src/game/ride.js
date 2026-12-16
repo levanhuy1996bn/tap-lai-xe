@@ -1,0 +1,42 @@
+// Steering response at cruising speed, body compliance and spring frequency.
+// Low-speed steering lock is still defined by the vehicle geometry.
+const profiles={
+  sedan:{steering:1,sway:.86,rate:16},
+  suv:{steering:.95,sway:1.08,rate:13},
+  electric:{steering:.98,sway:.78,rate:15},
+  truck:{steering:.88,sway:1,rate:10},
+  bus:{steering:.82,sway:1.12,rate:8.8}
+};
+export function rideProfile(v){
+  if(v.serviceBus||v.id==='coach'||v.id==='minibus')return profiles.bus;
+  if(v.commercial||v.licence==='C1')return profiles.truck;
+  if(v.motor==='electric')return profiles.electric;
+  return v.id==='xforce'||v.id==='mercedes-glc'?profiles.suv:profiles.sedan;
+}
+
+// Local X follows the street, Z crosses it. The scene and tyre samples use
+// the same centre and radii, even when the vehicle approaches in reverse.
+export function roadFeature(event){
+  if(!event.stop)return null;
+  const {x,z,angle}=event.stop;
+  const c=Math.cos(angle),s=Math.sin(angle);
+  if(event.kind==='school')return {x,z,c,s,angle,length:.85,width:3.4,height:.075};
+  if(event.kind==='works')return {x:x-6*c-1.6*s,z:z-6*s+1.6*c,c,s,angle,length:.68,width:.49,height:-.065};
+  return null;
+}
+export function roadOffset(feature,x,z){
+  const dx=x-feature.x,dz=z-feature.z;
+  const u=(dx*feature.c+dz*feature.s)/feature.length;
+  const v=(dz*feature.c-dx*feature.s)/feature.width;
+  const r=feature.height>0?Math.max(u*u,Math.abs(v)**12):u*u+v*v;
+  return feature.height*Math.max(0,1-r)**2;
+}
+export function nearbyFeature(car){
+  if(!car.streetEvents?.length)return null;
+  const reach=car.vehicle.wheelbase+5;
+  for(const e of car.streetEvents){
+    const f=e.feature;
+    if(f&&Math.abs(f.x-car.x)<reach&&Math.abs(f.z-car.z)<reach)return f;
+  }
+  return null;
+}

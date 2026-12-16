@@ -71,7 +71,7 @@ function assets() {
 }
 
 const cell = car => [Math.floor(car.x / PATCH), Math.floor(car.z / PATCH)];
-export function DatFlora({ route, session }) {
+export function DatFlora({ route, session, reduced }) {
   const shapes = useMemo(assets, []);
   useEffect(() => () => Object.values(shapes).forEach(part => part.dispose?.()), [shapes]);
   const [[cx, cz], setCell] = useState(() => cell(session.current.onFoot??session.current));
@@ -84,20 +84,21 @@ export function DatFlora({ route, session }) {
   const cache = useMemo(() => new Map(), [route]);
   const { flowers, pines, rocks } = useMemo(() => {
     const flowers = [], pines = [], rocks = [], keep = new Set();
-    for (let i = cx - 4; i <= cx + 4; i++) {
-      for (let j = cz - 4; j <= cz + 4; j++) {
+    const radius=reduced?3:4;
+    for (let i = cx - radius; i <= cx + radius; i++) {
+      for (let j = cz - radius; j <= cz + radius; j++) {
         const key = i + ',' + j;
         keep.add(key);
         if (!cache.has(key)) cache.set(key, landscapePatch(route, i, j));
         const patch = cache.get(key);
-        if (Math.abs(i - cx) <= 2 && Math.abs(j - cz) <= 2) flowers.push(...patch.flowers);
+        if (!reduced && Math.abs(i - cx) <= 2 && Math.abs(j - cz) <= 2) flowers.push(...patch.flowers);
         pines.push(...patch.pines);
         rocks.push(...patch.rocks);
       }
     }
     for (const key of cache.keys()) if (!keep.has(key)) cache.delete(key);
     return { flowers, pines, rocks };
-  }, [cx, cz, route, cache]);
+  }, [cx, cz, route, cache, reduced]);
   return <>
     {flowers.length > 0 && <Instances items={flowers} geometry={shapes.flower} material={shapes.petals} />}
     {pines.length > 0 && <>

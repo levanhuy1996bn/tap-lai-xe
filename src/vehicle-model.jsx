@@ -415,7 +415,7 @@ function Pillar({ from, to }) {
   </mesh>;
 }
 
-function Dial({ needle, accent, position = [-.38, 1.101, -1.989], unit = 'km/h', increment = 5 }) {
+function Dial({ needle, accent, position = [-.38, 1.101, -1.989], unit = 'km/h', increment = 15 }) {
   const face = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;

@@ -1,3 +1,4 @@
+import {nearestCourts} from './game/city-actions.js';
 import { streetHours } from './game/street-life.js';
 import { datHour } from './dat-clock.js';
 import { DAT_REGIONS, frontierName } from './dat-frontier.js';
@@ -190,6 +191,7 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
     pan(start.offset.x - (event.clientX - start.x) / start.scale,
       start.offset.z - (event.clientY - start.y) / start.scale);
   }
+  const courts=open&&!net?nearestCourts(route.parks??[],car):[];
   const nearestSites=new Map();
   for(const lot of route.cityLots??[]){
     const distance=Math.round(Math.hypot(lot.stop.x-car.x,lot.stop.z-car.z));
@@ -221,7 +223,7 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
       <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
         <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value);
+        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value);
         if (!place) return;
         selectPoint(place.stop);
         setOverview(false);
@@ -230,6 +232,9 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
       }}>
         <option disabled value="">Chọn địa điểm</option>
         {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
+        {!!courts.length&&<optgroup label="Thể thao · Đi bộ vào sân để chơi">
+          {courts.map(({site,name,metres})=><option key={name} value={'sport:'+name}>{name} · {metres} m</option>)}
+        </optgroup>}
         {nearestSites.size>0&&<optgroup label="Địa điểm đô thị gần nhất">
           {[...nearestSites.values()].sort((a,b)=>a.distance-b.distance).map(({lot,distance})=>
             <option key={lot.id} value={lot.id}>{lot.label} · {distance} m</option>)}
