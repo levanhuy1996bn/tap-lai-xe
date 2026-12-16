@@ -1330,6 +1330,9 @@ test('Steppe flowers repeat by position and highland tracks gain relief away fro
   const meadow = generateDatExploration('flowers', ['steppe']);
   const patch = landscapePatch(meadow, 0, 0);
   assert.deepEqual(landscapePatch(meadow, 0, 0), patch);
+  assert.deepEqual(landscapePatch(meadow,0,0,false),{...patch,flowers:[]});
+  const mixed={...meadow,sectors:[{x:0,route:{biome:'steppe'}},{x:16,route:{biome:'highlands'}}]};
+  assert.deepEqual(landscapePatch(mixed,0,0,false),{...landscapePatch(mixed,0,0),flowers:[]});
   assert.ok(patch.flowers.length > 20 && new Set(patch.flowers.map(f => f.color)).size > 1);
   assert.ok(patch.flowers.every(p => !meadow.pavement(p, { margin: 1.2 })));
   const hills = generateDatExploration('flowers', ['highlands']);

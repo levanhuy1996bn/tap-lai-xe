@@ -3,7 +3,7 @@ import React,{useRef,useState} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
-import {choices,readLook,loadOutfits} from './game/appearance.js';
+import {choices,lookIndex,readLook,loadOutfits} from './game/appearance.js';
 import './interior.css';
 
 function Block({at,size,tint}){
@@ -39,6 +39,15 @@ function Item({id,slot,lit}){
     </>}
   </group>;
 }
+function Portrait({zoom}){
+  useFrame(({camera},dt)=>{
+    const blend=1-Math.exp(-dt*12);
+    camera.position.z+=((zoom?1.07:3.2)-camera.position.z)*blend;
+    camera.position.y+=((zoom?1.52:1.1)-camera.position.y)*blend;
+    camera.lookAt(0,.88+(3.2-camera.position.z)*.27,0);
+  });
+  return null;
+}
 function Room({children,night=false,close=false}){
   return <div className="inside-scene"><Canvas dpr={[1,1.3]} camera={{position:close?[0,1.1,3.2]:[4.7,5.9,8.8],fov:close?37:39}}
     onCreated={({camera})=>camera.lookAt(0,close ? .88 : .65,0)}>
@@ -58,7 +67,7 @@ function Avatar({look,shirt,spin=0,action='idle',at=[0,0,0]}){
   const pose=useRef({});
   useFrame(({clock})=>{
     const t=clock.elapsedTime;
-    Object.assign(pose.current,{moving:action==='walk',stride:t*8,waving:action==='wave'});
+    Object.assign(pose.current,{moving:action==='walk'||action==='run',running:action==='run',stride:t*(action==='run'?13:8),waving:action==='wave'});
   });
   return <group rotation-y={Math.PI+spin} position={at}>
     <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} state={()=>pose.current} look={look}/>
@@ -112,6 +121,7 @@ export function Visit({site,look,outfit,close,apply}){
     }catch{notice('Không thể lưu bộ đồ trên máy này.')}
   }
   const [style,set]=useState(look),[shirt,dress]=useState(outfit);
+  const [zoom,magnify]=useState(false);
   const [action,pose]=useState('idle'),[turn,rotate]=useState(0);
   const [book,collect]=useState(readBook);
   const [error,notice]=useState('');
@@ -123,7 +133,13 @@ export function Visit({site,look,outfit,close,apply}){
   return <section className="visit-view">
     <header><h2>{wardrobe?'Tủ đồ':site.label}</h2><button onClick={close}>Quay lại</button></header>
     {wardrobe?<div className="wardrobe">
-      <Room close><Avatar look={style} shirt={shirt} spin={turn} action={action}/></Room>
+      <div className="wardrobe-preview">
+        <Room close><Portrait zoom={zoom}/><Avatar look={style} shirt={shirt} spin={turn} action={action}/></Room>
+        <div className="visit-actions">
+          <button onClick={()=>rotate(turn+Math.PI/2)}>Xoay</button>
+          <button onClick={()=>magnify(!zoom)}>{zoom?'Toàn thân':'Cận mặt'}</button>
+        </div>
+      </div>
       <div className="visit-controls">
         <label>Bộ đồ<select value={slot} onChange={e=>{selectSlot(+e.target.value);notice('')}}>
           {slots.map((v,i)=><option key={i} value={i}>{i+1} · {v?outfits[v.shirt][0]:'Ô trống'}</option>)}
@@ -136,11 +152,13 @@ export function Visit({site,look,outfit,close,apply}){
         </div>
         {error&&<small role="status">{error}</small>}
         <label>Áo<select value={shirt} onChange={e=>dress(+e.target.value)}>{outfits.map(([label],i)=><option key={i} value={i}>{label}</option>)}</select></label>
-        {Object.entries(choices).map(([k,list])=><label key={k}>{{skin:'Màu da',hair:'Màu tóc',pants:'Quần',accessory:'Phụ kiện'}[k]}
-          <select value={style[k]} onChange={e=>set({...style,[k]:+e.target.value})}>{list.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
+        {Object.entries(choices).map(([k,list])=><label key={k}>{{skin:'Màu da',cut:'Kiểu tóc',face:'Dáng mặt',top:'Kiểu áo',hair:'Màu tóc',pants:'Quần',accessory:'Phụ kiện'}[k]}
+          <select value={lookIndex(style,k)} onChange={e=>set({...style,cut:lookIndex(style,'cut'),[k]:+e.target.value})}>{list.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
         </label>)}
-        <div className="visit-actions"><button onClick={()=>rotate(turn+Math.PI/2)}>Xoay</button>
-          <button onClick={()=>pose(action==='walk'?'idle':'walk')}>{action==='walk'?'Dừng':'Đi thử'}</button></div>
+        <div className="visit-actions">
+          {Object.entries({walk:'Đi thử',run:'Chạy thử',wave:'Vẫy tay',idle:'Đứng yên'}).map(([id,label])=>
+            <button key={id} aria-pressed={action===id} onClick={()=>pose(id)}>{label}</button>)}
+        </div>
         <button className="visit-save" onClick={()=>{apply(style,shirt);close()}}>Mặc và lưu trên máy</button>
       </div>
     </div>:<>

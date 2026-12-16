@@ -19,3 +19,44 @@
 .apt-hours button{padding:6px 9px}
 @media(max-width:790px){.apt-grid{grid-template-columns:1fr}.apt-view{height:auto}.apt nav strong{margin-left:0}}
 .apt section p{margin:14px 0 20px;line-height:1.45}
+.apt .walk-hall{padding:10px;background:#132f2c;color:#fff9eb}
+.hall-head,.hall-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hall-head{margin-bottom:10px;flex-wrap:wrap}
+.apt .walk-hall button{background:#254b43;border:1px solid #668278;color:white;padding:8px}
+.apt .walk-hall button[aria-pressed=true],.apt .hall-drive{background:#ffd16c;color:#173831}
+.hall-scene{height:clamp(260px,55dvh,620px);border-radius:14px;overflow:hidden;touch-action:none}
+.hall-tools{margin:10px 0}
+.hall-pad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.hall-pad button{touch-action:none;user-select:none}
+.hall-tools>div:last-child{display:grid;gap:6px;text-align:center}
+.apt .walk-hall small{color:#cee1d4;padding:4px}
+@media(max-width:600px){
+ .apt nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .apt nav button{padding-inline:5px}
+ .hall-head button{font-size:13px;flex:auto}
+ .hall-tools{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .walk-hall{position:relative}
+ .hall-tools{position:absolute;bottom:42px;left:18px;right:18px;pointer-events:none}
+ .hall-tools>div{pointer-events:auto;background:#102b26de;padding:5px;border-radius:12px}
+ .hall-scene{height:70dvh}
+}
+.hall-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr))}
+.hall-tools strong{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:850px),(max-height:620px){
+ body:has(.walk-hall){overflow:hidden}
+ .apt .walk-hall{position:fixed;inset:0;z-index:1000;box-sizing:border-box;height:100dvh;border:none;border-radius:0;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  display:flex;flex-direction:column}
+ .walk-hall .hall-scene{flex:1;min-height:0;height:auto}
+ .hall-head{display:flex;gap:4px;margin-bottom:6px}
+ .hall-head button{flex:1;white-space:nowrap;padding:5px!important}
+ .apt .walk-hall small{display:none}
+ .hall-tools{margin:6px 0 0}
+ .walk-hall [role=alert]{position:absolute;top:60px;background:#6b2926;padding:8px;z-index:3}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .hall-tools{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+ .hall-tools>div:last-child{max-width:34%}
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roadBatches,roadRange,sceneCell,sceneWindow,streetGroups} from '../src/game/scenery-window.js';
+import {sceneIndex,visibleItems,roadBatches,roadRange,sceneCell,sceneWindow,streetGroups} from '../src/game/scenery-window.js';
 import {datPavementIndex} from '../src/dat-streets.js';
 import {locationOnPath} from '../src/exam-layout.js';
 
@@ -58,4 +58,15 @@ test('projection preserves near filters and chooses the first equidistant segmen
   assert.deepEqual(locationOnPath(path,p),{at:8,distance:6});
   assert.deepEqual(locationOnPath(path,p,72),{at:72,distance:6});
   assert.deepEqual(locationOnPath(path,p,100),{at:0,distance:Infinity});
+});
+
+test('indexed kerbs match a full scan through cell boundaries and teleports',()=>{
+  const items=Array.from({length:12000},(_,i)=>({x:i*2-5000,z:(i%21-10)*80}));
+  const cells=sceneIndex(items);
+  for(const col of [-64,-2,0,9,201,900]){
+    const area=sceneWindow(col,0);
+    const visible=visibleItems(cells,area);
+    assert.equal(visible.length,items.filter(area.contains).length);
+    assert.deepEqual(new Set(visible),new Set(items.filter(area.contains)));
+  }
 });

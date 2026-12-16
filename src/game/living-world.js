@@ -19,7 +19,7 @@ export const PLACES = {
   market: ['Chợ làng', 'Ch', '#b74b35'],
   lot: ['Bãi đỗ công cộng', 'P', '#24649c'],
   energy: ['Xăng & sạc', '⚡', '#087457'],
-  garage: ['Gara', 'G', '#b34a28'],
+  garage: ['Gara · Rửa xe', 'G', '#b34a28'],
   showroom: ['Phòng trưng bày', 'S', '#6745a0'],
   station: ['Bến xe', 'B', '#2764a5'],
   depot: ['Kho hàng', 'K', '#905635'],
@@ -150,9 +150,10 @@ export function servicePoints(route, widthAt) {
   if(route.seed==='vdo3' && route.firstSector===0){
     for(const [key,h] of Object.entries(homes)){
       const x=h.x+2*h.side;
-      places.push({kind:'home',home:key,label:h.label,icon:'⌂',color:'#ae5941',id:'vdo3:home:'+key,
+      const walls=[{x,z:h.z,name:h.label,footprint:rectangleFootprint(x,h.z,0,3.7,5.5)}];
+      places.push({kind:'home',home:key,plot:!!h.land,label:h.land?'Đất trống · '+h.label:h.label,icon:'⌂',color:'#ae5941',id:'vdo3:home:'+key,
         x:h.x,z:h.z,angle:0,width:3.25,direction:h.side,stop:{x:h.x,z:h.z-h.side*7.85,angle:0},
-        obstacles:[{x,z:h.z,name:h.label,footprint:rectangleFootprint(x,h.z,0,3.7,5.5)}]});
+        walls,obstacles:h.land?[]:walls});
     }
   }
   // Fill service gaps only after the original mission stops have been reserved.

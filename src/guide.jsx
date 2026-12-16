@@ -3,15 +3,7 @@ import React from 'react';
 import {ArrowRight,BookOpen,Keyboard,Smartphone} from 'lucide-react';
 import {lessons} from './game/first-drive.js';
 
-const activities=[
-  ['Điện thoại','nghe-nghiep','Trong Nghề nghiệp, nhấn T hoặc chạm biểu tượng điện thoại. Chọn Danh bạ để nhắn bạn bè, Thời tiết để xem điều kiện lái hoặc Cứu hộ để tìm xưởng và về gara. Mũi tên quay lại màn trước. Thời hạn giao hàng vẫn chạy khi mở điện thoại.'],
-  ['Chụp ảnh điện ảnh','kham-pha','Trong Khám phá hoặc Đoàn xe, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Trong Nghề nghiệp, mở điện thoại → Máy ảnh. Kéo ảnh để xoay, chỉnh độ cao, khoảng cách và xóa phông. Giờ và thời tiết chỉ đổi trong ảnh. Bấm Lưu ảnh JPG để tải về máy.'],
-  ['Đi theo đoàn','doan-xe','Cùng vào phòng, mở bảng đoàn và dừng xe trong 120 m quanh trưởng đoàn. Ít nhất hai tài xế, gồm trưởng đoàn, chọn Sẵn sàng. Trưởng đoàn chọn phượt hoặc giao nhóm. Mỗi chặng, mọi tài xế tham gia phải cùng dừng cách đích dưới 12 m.'],
-  ['Chơi thể thao','kham-pha','Chọn Đô thị khi tạo chuyến. Mở bản đồ bằng M hoặc chạm bản đồ nhỏ, tìm mục Thể thao. Dừng xe, xuống xe và đi bộ vào sân. Nhấn F hoặc chạm nút chơi khi đến gần. Canh vạch trắng vào vùng xanh trong 5 lượt.'],
-  ['Đổi trang phục','kham-pha','Khi đi bộ, mở Tủ đồ. Chọn ô trống, phối đồ và lưu bộ trên máy. Chọn Mặc thử để xem lại, rồi Mặc và lưu trên máy để sử dụng.'],
-  ['Phối màu xe','gara','Chọn ô tô đang sở hữu khi không có chuyến. Mở Phối thử 3D để xem màu sơn, mâm và tem. Lưu riêng từng phần bạn thích. Một số mẫu xe chỉ đổi được màu sơn.'],
-  ['Tích tiền mua xe','nghe-nghiep','Chọn mục tiêu trên Bảng việc rồi so sánh cước/km và XP. Số chuyến dự kiến dựa trên tối đa 10 chuyến gần nhất, chưa trừ chi phí. Chọn Đặt mục tiêu trong gara để đổi xe muốn mua.']
-];
+import {activities} from './game/guide-data.js';
 
 function ActivityGuide(){
   const [index,choose]=React.useState(0);
@@ -21,6 +13,7 @@ function ActivityGuide(){
     <div>{activities.map(([name],i)=><button key={name} aria-pressed={i===index} onClick={()=>choose(i)}>{name}</button>)}</div>
     <p aria-live="polite">{text}</p>
     <a href={'#'+path}>Mở {{'doan-xe':'Đoàn xe','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
+    <p><a href={'/so-tay/'+path+'.html'}>Đọc sổ tay theo chủ đề</a></p>
   </section>;
 }
 

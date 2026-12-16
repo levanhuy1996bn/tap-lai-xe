@@ -14,7 +14,7 @@ function scene(trafficPlan,options={}){
     highwayAt:undefined,objects:[],bridges:[],junctions:[],sideRoads:[],townSections:[],trafficPlan,...options};
   const {car}=newDatRun({...route,exploration:false});
   Object.assign(car,{x:0,z:20,datClock:0});
-  const step=()=>{car.datClock+=1/60;advanceDatTraffic(route,car,0,1/60)};
+  const step=()=>{car.datClock+=1/60;advanceDatTraffic(route,car,car.x,1/60)};
   return {car,bots:car.datTraffic,step};
 }
 
@@ -186,4 +186,18 @@ test('simultaneous side street arrivals both clear without contact',async()=>{
     assert.ok(yielded);
     assert.ok(cars.every(bot=>bot.at>58),JSON.stringify(cars.map(b=>b.at)));
   }
+});
+
+test('a stopped player can be passed on a clear divided road but fog holds the lane',()=>{
+ for(const fog of [false,true]){
+   const {car,bots:[bot],step}=scene([spec(DAT_CARS[0],80,8,10)],{id:'dual',wideRoad:true,exploration:true});
+   Object.assign(car,{x:118,z:4.8,speed:0,yaw:-Math.PI/2,drivingWeather:fog?'fog':'clear'});
+   let signalled=false;
+   for(let i=0;i<480;i++){
+     step();
+     signalled ||= bot.indicator===-1;
+   }
+   assert.equal(signalled,!fog);
+   assert.equal(bot.at>car.x,!fog);
+ }
 });

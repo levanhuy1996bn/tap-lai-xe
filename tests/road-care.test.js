@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {washBay} from '../src/game/maintenance.js';
+import {monitorRoad,crashSide,stationQuote,assistance,reputation} from '../src/game/road-care.js';
+import {careerRun,guestAction,canDrive} from '../src/game/career.js';
+const p={owned:['xforce'],vehicle:'xforce',balance:500000,xp:500,revision:0};
+const route={main:{length:100,points:[{at:0,x:0,z:0},{at:100,x:100,z:0}]},
+  junctions:[{at:50,stopAt:43,reverseStopAt:57,phaseOffset:0}]};
+const driver=()=>({speed:8,yaw:-Math.PI/2,z:2,x:42,roadLimit:50,datClock:16,reports:[]});
+test('red light only on crossing, not while stopped or backing up',()=>{
+ const c=driver();
+ monitorRoad(c,route,42,true,.1);
+ c.speed=0;c.handbrake=true;
+ monitorRoad(c,route,42,true,8);
+ assert.deepEqual(c.reports,[]);
+ c.speed=5;
+ monitorRoad(c,route,43,true,.1);
+ monitorRoad(c,route,44,true,.1);
+ assert.deepEqual(c.reports,['red']);
+ c.speed=-3;c.z=-2;
+ monitorRoad(c,route,42,true,5);
+ assert.deepEqual(c.reports,['red']);
+ c.speed=0;
+ monitorRoad(c,route,50,true,6);
+ assert.deepEqual(c.reports,['red','park']);
+});
+test('sustained speeding is one ticket, wrong lane needs time',()=>{
+ const c=driver();
+ c.speed=17;
+ monitorRoad(c,route,20,true,1);
+ assert.deepEqual(c.reports,[]);
+ monitorRoad(c,route,21,true,2);
+ c.datClock+=60;
+ monitorRoad(c,route,22,true,2);
+ assert.deepEqual(c.reports,['speed']);
+ c.z=-2;
+ monitorRoad(c,route,23,true,3);
+ assert.deepEqual(c.reports,['speed','wrong']);
+});
+test('VIP unlocks again after paying an outstanding ticket once',()=>{
+ const q={...p,road:{due:['speed','red','park']}};
+ assert.equal(canDrive(q,'vip'),false);
+ const paid=guestAction(q,'fine','red','r');
+ assert.equal(paid.balance,460000);
+ assert.equal(reputation(paid),80);
+ assert.equal(canDrive(paid,'vip'),true);
+ assert.throws(()=>guestAction(paid,'fine','red','s'));
+});
+test('damage zones, single-use insurance and delivery damage survive a repair',()=>{
+ const car={speed:0,damage:0,energy:90,yaw:0};
+ assert.equal(crashSide(car,{x:-1,z:0}),'left');
+ assert.equal(crashSide(car,{x:0,z:1}),'rear');
+ const q=guestAction({...p,active:{status:'picked_up',damage:0}},'insure',null,'i',car);
+ car.damage=20;
+ const r=guestAction(q,'roadfix',null,'j',car);
+ assert.equal(q.balance-r.balance,12500);
+ assert.equal(r.active.damaged,true);
+ assert.equal(r.garage.xforce.damage,0);
+ assert.equal(assistance({...r,garage:{xforce:{damage:20}}},false),20000);
+});
+test('vdo3 pump inventory agrees with SQL and fuel expenses stay on the contract',()=>{
+ const {car,route}=careerRun(p);
+ const washes=fs.readFileSync('supabase/migrations/202612160032_fleet_wash.sql','utf8');
+ const points=route.places.filter(site=>site.kind==='garage').map(site=>Object.values(washBay(site)).map(n=>+n.toFixed(4)));
+ assert.deepEqual(JSON.parse(washes.match(/jsonb_array_elements\('([^']+)'/)[1]),points);
+ const sql=fs.readFileSync('supabase/migrations/202612160031_road_care.sql','utf8');
+ assert.deepEqual(JSON.parse(sql.match(/station:='(.*?)'/)[1]),car.stations.map(s=>[+s.x.toFixed(2),+s.z.toFixed(2)]));
+ const q=stationQuote(p,0);
+ assert.notEqual(q.unit,stationQuote(p,1).unit);
+ assert.notEqual(q.unit,stationQuote(p,0,Date.now()+86400000).unit);
+ Object.assign(car,car.stations[0],{energy:71,speed:0});
+ const next=guestAction({...p,active:{kind:'tea'}},'fuel',q.key,'f',car);
+ assert.equal(next.active.fuelPaid,29*q.unit);
+ assert.equal(next.garage.xforce.energy,100);
+ assert.throws(()=>guestAction(p,'fuel','1:10','g',car));
+ assert.ok(car.datTraffic.some(b=>b.patrol));
+});

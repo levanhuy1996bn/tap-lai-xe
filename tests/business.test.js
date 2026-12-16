@@ -6,7 +6,7 @@ const owner=()=>({...initialProfile(),balance:250000000,xp:4000,owned:['dat-city
 const act=(p,a,k)=>guestAction(p,a,k,crypto.randomUUID());
 const reload=p=>JSON.parse(JSON.stringify(p));
 
-test('seven investments, entry gates and legacy prices',()=>{
+test('all investments, entry gates and legacy prices',()=>{
   let p=owner(),sum=0;
   for(const [key,c] of Object.entries(companies)){
     const cost=capital(p,key);
@@ -19,7 +19,7 @@ test('seven investments, entry gates and legacy prices',()=>{
     assert.throws(()=>act(p,'invest',key));
     assert.equal(p.balance,owner().balance-sum);
   }
-  assert.equal(p.transactions.length,7);
+  assert.equal(p.transactions.length,Object.keys(companies).length);
   assert.throws(()=>act(p,'invest','constructor'));
 });
 test('driver, garage, yard and vehicle exclusivity',()=>{
@@ -71,4 +71,30 @@ test('in-store staff require no vehicle and cannot be paid twice',()=>{
   assert.equal(p.balance,before+360000);
   assert.throws(()=>businessAction(p,'settle','flowers:'+shift.id,shiftMs));
   assert.ok(businessAction(p,'dispatch','tea:mai',shiftMs).business.tea.shift);
+});
+
+test('transport hires permanent drivers, runs parallel routes and releases once',()=>{
+ let p=act(owner(),'invest','transport');
+ assert.throws(()=>act(p,'dispatch','transport'));
+ assert.throws(()=>act(p,'haul','vy:vf3:local'));
+ for(const id of ['an','vy','son'])p=act(p,'recruit',id);
+ assert.throws(()=>act(p,'recruit','son'));
+ assert.throws(()=>act(p,'haul','vy:truck-c1:regional'));
+ assert.throws(()=>act(p,'haul','son:truck-c1:local'));
+ p=act(p,'haul','an:dat-ebike:local');
+ p=act(p,'haul','vy:vf3:regional');
+ p=reload(act(p,'haul','son:truck-c1:depot'));
+ assert.throws(()=>act(p,'sell','vf3'));
+ assert.throws(()=>act(p,'select','truck-c1'));
+ const shift=p.business.fleet_vy.shift;
+ assert.equal(shift.net,1800000);
+ assert.equal(p.business.fleet_son.shift.net,3200000);
+ const key='vy:'+shift.id;
+ assert.throws(()=>businessAction(p,'payout',key,shift.due-1));
+ const q=businessAction(p,'payout',key,shift.due);
+ assert.equal(q.balance,p.balance+shift.net);
+ assert.equal(q.business.fleet_vy.count,1);
+ assert.throws(()=>businessAction(q,'payout',key,shift.due));
+ assert.equal(act(q,'select','vf3').vehicle,'vf3');
+ assert.throws(()=>act(q,'select','dat-ebike'));
 });

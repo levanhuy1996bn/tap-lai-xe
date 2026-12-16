@@ -296,18 +296,22 @@ Giữ Vercel và Supabase. Các phase con bổ sung năm tính năng ưu tiên, 
 | **11.8.1** | **Biển số cá nhân** · Đã triển khai cục bộ | Mở rộng trình sửa biển hiện tại thành đăng ký trên Supabase. Chuẩn hóa biển, định giá biển đẹp cao hơn, kiểm tra số dư và ghi nhận quyền sở hữu trong cùng giao dịch. Ràng buộc duy nhất để hai người đăng ký cùng lúc chỉ một người nhận biển. Biển lưu trên máy chỉ là bản xem thử. |
 | 11.9 | Âm thanh 3D · Đã triển khai cục bộ | Định hướng tiếng xe theo khoảng cách, tiếng môi trường và thao tác trong khoang lái. |
 | 12.0 | [Bản ứng viên 12.0.0](docs/phat-hanh-12.md) · Chờ thiết bị thật và dịch vụ online | Kiểm thử hồi quy, hiệu năng thiết bị thật, đồng bộ dữ liệu và phương án quay lui. |
-| 12.1 | Luật giao thông | Cảnh sát giao thông và xử phạt trong game. |
-| 12.2 | Sự cố | Tai nạn, bảo hiểm và cứu hộ qua điện thoại. |
-| **12.2.1** | **Thị trường nhiên liệu** | Giá xăng trong game đổi theo ngày và theo trạm. Hiển thị giá, trạm sạc xe điện và chi phí dự kiến trên bản đồ. Supabase xác nhận đơn giá khi thanh toán. Đối chiếu tiền xăng hoặc sạc với cước để xem lợi nhuận chuyến. |
-| 12.3 | Vận tải | Mở rộng kinh doanh, tuyển và phân công tài xế NPC. |
-| 12.4 | Bất động sản | Mua đất, xây nhà và mở rộng gara. |
-| **12.4.1** | **Gara đi bộ 3D** | Xuống xe, mở cửa gara, đi bộ quanh các xe đã sở hữu và chọn trực tiếp xe để lái. Kiểm tra quyền sở hữu, xe đang chạy ca và chuyến đang làm trước khi đổi xe. Giữ lối chọn nhanh hiện tại. |
-| 12.5 | Xe khách | Tuyến liên tỉnh và bán vé. |
-| 12.6 | Đua xe | Sự kiện trên đường đua riêng. |
-| 12.7 | Nhiệm vụ | Mở rộng nhiệm vụ ngày, tuần và mùa. |
-| 12.8 | Chợ xe | Mở rộng giao dịch giữa người chơi qua ứng dụng Chợ xe. |
-| 12.9 | Multiplayer | Bang hội vận tải và hoạt động nhiều người. |
-| 13.0 | Bản mở rộng | Kiểm thử kinh tế, giao dịch, đồng bộ nhiều người và phát hành. |
+| 12.1 | Luật giao thông · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Chốt, tuần tra, camera, cảnh báo Khám phá, biên bản, uy tín và nộp phạt Nghề nghiệp. |
+| 12.1.1 | AI giao thông · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Nhường đường, chuyển làn, tránh vật cản và ùn tắc giờ cao điểm. |
+| 12.2 | Sự cố · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Hư hỏng theo vị trí, bảo hiểm, sửa tại chỗ và xe kéo qua điện thoại. |
+| **12.2.1** | **Thị trường nhiên liệu** · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Giá xăng trong game đổi theo ngày và theo trạm. Hiển thị giá, trạm sạc xe điện và chi phí dự kiến trên bản đồ. Supabase xác nhận đơn giá khi thanh toán. Đối chiếu tiền xăng hoặc sạc với cước để xem lợi nhuận chuyến. |
+| 12.2.2 | Rửa xe · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Bùn bám theo mặt đường, tiệm rửa tại gara, hiệu ứng xịt nước, đồng bộ độ sạch. |
+| 12.3 | Vận tải · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Mở công ty vận tải, tuyển tài xế NPC, phân xe và tuyến, quản lý nhiều ca, lương, kinh nghiệm và lãi ròng. |
+| 12.4 | Bất động sản · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Hai lô đất, hai mẫu nhà, xây và cho thuê, nâng gara từ 3 lên 6 rồi 9 ô. |
+| **12.4.1** | **Gara đi bộ 3D** · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Xuống xe tại nhà, mở cửa gara, đi bộ quanh các xe đã đỗ trong sân và chọn trực tiếp xe để lái. Kiểm tra quyền sở hữu, xe đang chạy ca và chuyến đang làm trước khi đổi xe. Giữ lối chọn nhanh hiện tại. |
+| 12.5 | Xe khách · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Bán vé theo nhóm trên hợp đồng liên tỉnh, thanh toán khi trả khách. |
+| 12.6 | Đua xe · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Đua tính giờ 1 hoặc 3 vòng ở Hải Vân, qua cổng, kỷ lục cá nhân trên máy. |
+| 12.7 | Nhiệm vụ · [Đã triển khai cục bộ](docs/duong-pho-12.md) | 5 mốc thưởng ngày, tuần và mùa theo tháng. Tự trả cùng chuyến đạt mốc. |
+| 12.8 | Chợ xe · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Rao ô tô dự phòng, gỡ tin, mua từ người chơi khác qua điện thoại và gara. Chờ chạy SQL 034 trên Supabase thật. |
+| 12.8.1 | Thành phố · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Chợ đêm Bến Trăng, TTTM Vịnh Sao, lịch hoạt động, quầy dịch vụ và chi tiết trường học, bệnh viện, công viên. |
+| 12.9 | [Bang hội vận tải · Đã triển khai cục bộ](docs/phat-hanh-13.md) | Hội 12 thành viên, mã mời, phòng riêng và mục tiêu giao hàng nhóm theo tuần. Chờ SQL 036 trên Supabase thật. |
+| 12.9.1 | Nhân vật · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Kiểu tóc, dáng mặt, kiểu áo, hoạt ảnh và xem cận mặt. Chờ SQL 035 trên Supabase thật. |
+| 13.0 | [Ứng viên 13.0.0 · Chờ thiết bị thật và triển khai](docs/phat-hanh-13.md) | Tối ưu đồ họa, bộ nhớ, tải cảnh và FPS máy yếu. Kiểm thử kinh tế, giao dịch, đồng bộ nhiều người và phát hành. |
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

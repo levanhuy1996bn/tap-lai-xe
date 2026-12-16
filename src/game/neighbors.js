@@ -2,7 +2,7 @@ import {datHour} from '../dat-clock.js';
 import {advanceWalkerReaction,walkerFootprint} from '../dat-impact.js';
 import {carFootprint,overlapsFootprint} from '../driving.js';
 import {parkPoint} from './parks.js';
-import {carts,tables} from './city-lots.js';
+import {carts,tables,cityOpen} from './city-lots.js';
 
 const half=Math.PI/2;
 export const crowdLimit={low:8,normal:16,high:24,ultra:32,off:0};
@@ -34,7 +34,11 @@ export function activities(site,hour,weather){
     if(site.court&&hour>=6)add('basketball',4,0,0);
     if(hour<9||hour>=16)add('exercise',-3,-5,-half);
   }
-  if(site.type==='market'&&hour>=5&&hour<19){
+  if(site.type==='hospital'||(site.type==='mall'&&cityOpen('mall',hour))){
+    add('waiting',-2,3.4,0);
+    if(hour>=8&&hour<21)add('shopper',2,3.5,Math.PI);
+  }
+  if(['market','night'].includes(site.type)&&cityOpen(site.type,hour)){
     for(const side of [-1,1]){
       add('seller',side*3.25,-2,side>0?Math.PI:0);
       if(hour<12||hour>=15)add('shopper',side*2.35,-1.65,side>0?0:Math.PI);

@@ -70,8 +70,11 @@ export function datTrafficPlan(route, random) {
 const ambulance={...DAT_CARS.find(v=>v.id==='dat-van'),paint:'#f5faf9',label:'Xe cấp cứu',emergency:true};
 export function newDatTraffic(route, progress, quiet) {
   const responder=route.exploration && route.trafficPlan.find(b=>b.vehicle.id==='dat-van'&&Math.abs(b.at-progress)>14);
+  const patrol=route.exploration&&route.trafficPlan.find(b=>b.vehicle.kind==='car'&&b!==responder&&
+    !heavyTraffic(b.vehicle)&&Math.abs(b.at-progress)>14&&b.vehicle.existing);
   return route.trafficPlan.filter(bot => Math.abs(bot.at - progress) > 14).map(spec => {
     const bot = { ...spec, travel: 0, active: !quiet || !spec.dayOnly };
+    if(spec===patrol)Object.assign(bot,{patrol:true,dayOnly:false,densityRank:0,active:true});
     if(spec===responder)Object.assign(bot,{vehicle:ambulance,outerLane:false,dayOnly:false,active:true,densityRank:0,cruising:15});
     Object.assign(bot, trafficPose(route, bot, bot.at));
     return bot;
@@ -313,13 +316,16 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     const crossingNear=pedestrianStations.some(w=>(w.at-bot.at)*direction>=-3&&(w.at-bot.at)*direction<45);
     const stopGap = passengerGap(bot,route.places,car.datClock);
     const visibility = car.drivingWeather === 'fog' ? .55 : car.drivingWeather === 'snow' ? .62 : car.drivingWeather === 'rain' ? .8 : 1;
+    const stalledAhead=(playerAt-bot.at)*direction;
+    const parkedPlayer=Math.abs(car.speed)<.25&&stalledAhead>9&&stalledAhead<45
+      &&Math.abs(lateral-direction*trafficLane(route,bot,bot.at))<1.45;
     let intent=0;
     // On divided roads overtake only inside the same carriageway.
     if (route.exploration && vehicle.kind === 'car' && datTrunkAt(route,bot.at)
       && datTrunkAt(route,bot.at+direction*55) && !bot.passing && !bot.laneShift
       && car.datClock >= (bot.changeAfter ?? 0)
-      && Math.abs(playerAt-bot.at)>32
-      && mergeClear((playerAt-bot.at)*direction,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1)
+      && (parkedPlayer || Math.abs(playerAt-bot.at)>32 &&
+        mergeClear((playerAt-bot.at)*direction,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1))
       && !route.junctions.some(j => Math.abs(j.at-bot.at)<45)) {
       const same = cars.filter(o=>o!==bot && o.active && o.direction===direction);
       let slow=null,nearest=38;
@@ -334,10 +340,10 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         (!same.includes(bot.returnOuter) || (bot.at-bot.returnOuter.at)*direction>14);
       const canPass = !yielding && !Number.isFinite(stopGap) && slow && bot.outerLane && !transitKind(vehicle)
         && visibility>=.8 && !slow.braking && !crossingNear;
-      const targetBusy = same.some(o=>o.vehicle.kind==='car' &&
+      const targetBusy = same.some(o=>o.vehicle.kind!=='bicycle' &&
         (!!o.outerLane!==!!bot.outerLane || o.laneShift) &&
         !mergeClear((o.at-bot.at)*direction,bot.speed,o.speed,visibility<1));
-      if ((pullOver || canPass || returning) && !targetBusy && !crossingNear)intent=bot.outerLane?-1:1;
+      if ((pullOver || canPass || returning || parkedPlayer && visibility>=.8 && !yielding && !transitKind(vehicle)) && !targetBusy && !crossingNear)intent=bot.outerLane?-1:1;
       if (signalReady(bot,intent,car.datClock)) {
         bot.intent=null;
         bot.returnOuter = canPass ? slow : null;
@@ -392,6 +398,8 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     const shiftDelta=laneShift-(bot.laneShift??0);
     const leavingStop=transitKind(vehicle)==='station'&&bot.boardUntil&&car.datClock>=bot.boardUntil-1&&car.datClock<bot.boardUntil+2;
     bot.indicator = bot.intent || (leavingStop?-1:shiftDelta&&!edging ? Math.sign(shiftDelta) : 0);
+    const town = route.townSections.some(section => bot.at >= section.from && bot.at <= section.to);
+    const rush=route.exploration&&(biome==='city'||town)?rushLevel(hour):0;
     let gap = stopGap;
     let follow = Infinity;
     let queueDistance = Infinity;
@@ -399,8 +407,11 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       const separation = (other.at - bot.at) * direction;
       if (!other.active || other.direction !== direction || separation <= 0) continue;
       const otherLane = trafficLane(route, other, other.at) + (other.laneShift ?? 0);
+      if(other.intent && !!other.outerLane!==!!bot.outerLane && separation<35 && separation>front+4){
+        follow=Math.min(follow,followingSpeed(separation-front-other.vehicle.body.rear-2,other.speed,visibility));
+      }
       if (Math.abs(otherLane - desiredLane - laneShift) < vehicle.body.halfWidth + other.vehicle.body.halfWidth + .5) {
-        const room=separation-front-other.vehicle.body.rear-1.5;
+        const room=separation-front-other.vehicle.body.rear-1.5-rush*Math.min(2,bot.speed*.25);
         gap=Math.min(gap,room);
         follow=Math.min(follow,followingSpeed(room,other.speed,visibility));
         if(other.speed<1.5)queueDistance=Math.min(queueDistance,separation-other.vehicle.body.rear);
@@ -422,8 +433,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       if (separation >= -.05 && (datSignal(junction, car.datClock).main !== 'green'
         || exitBlocked(bot,junction,bot.at+direction*queueDistance))) gap = Math.min(gap, separation);
     }
-    const town = route.townSections.some(section => bot.at >= section.from && bot.at <= section.to);
-    const rush=route.exploration&&(biome==='city'||town)?rushLevel(hour):0;
+
     for (const walker of pedestrianStations) {
       const separation = (walker.at - bot.at) * direction - front - .65;
       if(route.exploration&&walker.ahead)follow=Math.min(follow,crossingSpeed(separation,visibility,rush>.5));

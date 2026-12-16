@@ -1,5 +1,6 @@
 // Amounts in the legacy economy, scaled together for bicycle-start profiles.
 export const companies={
+  transport:{name:'Công ty vận tải',service:'Điều hành đội xe',cost:5000000,xp:1000},
   flowers:{name:'Tiệm hoa',service:'Cắm hoa theo đơn',cost:180000,xp:120,gross:39000,expenses:25000},
   tea:{name:'Nhà trà',service:'Pha chế trà',cost:550000,xp:300,gross:97000,expenses:59000},
   cafe:{name:'Quán ăn',service:'Suất ăn',cost:300000,xp:200,gross:52000,expenses:32000},
@@ -19,7 +20,7 @@ export const staff={
   bao:{name:'Quốc Bảo',role:'Kỹ thuật',specialty:['garage','fuel']}
 };
 export const shiftMs=4*3600000;
-export const businessActions=['invest','dispatch','settle'];
+export const businessActions=['invest','dispatch','settle','recruit','haul','payout'];
 export const assigned=(p,vehicle)=>Object.values(p.business??{}).some(b=>b.shift?.vehicle===vehicle);
 export const hired=(p,driver)=>Object.values(p.business??{}).some(b=>b.shift?.driver===driver);
 export const vehicleClass=id=>['truck-c1','tipper','coach'].includes(id)?'truck':id.startsWith('dat-')?'bike':'car';
@@ -45,6 +46,7 @@ export function forecast(p,key,driver,vehicle){
   return {gross,expenses,wage:wage*mult,travel:travel*mult,net:gross-expenses-(wage+travel)*mult};
 }
 export function businessAction(p,action,key,now=Date.now()){
+  if(['recruit','haul','payout'].includes(action))return transportAction(p,action,key,now);
   const args=key.split(':'),[kind,driver,vehicle]=args;
   if(!Object.hasOwn(companies,kind)||p.active)throw Error('Unavailable business');
   const company=companies[kind],old=p.business?.[kind];
@@ -54,6 +56,7 @@ export function businessAction(p,action,key,now=Date.now()){
     business[kind]={cost,count:0,gross:0,expenses:0};
     return {...p,business,balance:p.balance-cost};
   }
+  if(kind==='transport')throw Error('Use fleet dispatch');
   if(action==='dispatch'&&old&&!old.shift){
     if(args.length===2&&kind!=='delivery'){
       if(!Object.hasOwn(staff,driver)||hired(p,driver))throw Error('Unavailable staff');
@@ -71,4 +74,45 @@ export function businessAction(p,action,key,now=Date.now()){
     return {...p,business,balance:p.balance+shift.net};
   }
   throw Error('Invalid business transition');
+}
+
+// Each recruited driver uses a separate business slot. Existing vehicle and
+// staff reservations therefore also cover freight shifts and the second-hand market.
+export const routes={
+  local:{label:'Nội thành',hours:2,gross:170000,expenses:55000,wage:30000,travel:15000},
+  regional:{label:'Liên tỉnh',hours:4,gross:410000,expenses:130000,wage:60000,travel:40000},
+  depot:{label:'Cảng và kho vận',hours:6,gross:690000,expenses:205000,wage:95000,travel:70000}
+};
+export const haulRoutes=id=>id==='an'?['local']:id==='vy'?['local','regional']:['regional','depot'];
+export const fleetSlot=id=>'fleet_'+id;
+export const hiringCost=(p,id)=>({an:120000,vy:200000,son:320000})[id]*scale(p);
+export function transportQuote(p,id,route){
+  const plan=routes[route],level=Math.min(5,Math.floor((p.business?.[fleetSlot(id)]?.count??0)/3));
+  const m=scale(p);
+  const gross=(plan.gross+level*5000)*m;
+  return {gross,expenses:plan.expenses*m,wage:plan.wage*m,travel:plan.travel*m,
+    net:gross-(plan.expenses+plan.wage+plan.travel)*m,level};
+}
+export function transportAction(p,action,key,now){
+  const [id,vehicle,route,...extra]=key.split(':');
+  if(p.active||!p.business?.transport||!Object.hasOwn(drivers,id)||extra.length)throw Error('Invalid carrier');
+  const business={...p.business},slot=fleetSlot(id),job=business[slot],shift=job?.shift;
+  if(action==='recruit'&&!job&&!hired(p,id)&&vehicle===undefined){
+    const cost=hiringCost(p,id);
+    if(p.balance<cost)throw Error('Insufficient funds');
+    business[slot]={cost,count:0,gross:0,expenses:0};
+    return {...p,business,balance:p.balance-cost};
+  }
+  if(action==='haul'&&job&&!shift&&!hired(p,id)&&haulRoutes(id).includes(route)&&
+     canAssign(p,vehicle)&&vehicleClass(vehicle)===drivers[id].specialty){
+    business[slot]={...job,shift:{...transportQuote(p,id,route),id:p.revision,vehicle,driver:id,route,
+      due:now+routes[route].hours*3600000}};
+    return {...p,business};
+  }
+  if(action==='payout'&&shift&&route===undefined&&vehicle===String(shift.id)&&now>=shift.due){
+    business[slot]={...job,count:job.count+1,shift:null,last:shift,gross:job.gross+shift.gross,
+      expenses:job.expenses+shift.gross-shift.net};
+    return {...p,business,balance:p.balance+shift.net};
+  }
+  throw Error('Invalid fleet action');
 }

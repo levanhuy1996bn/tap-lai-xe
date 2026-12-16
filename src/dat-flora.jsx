@@ -38,14 +38,17 @@ function Instances({ items, geometry, material }) {
       mesh.setMatrixAt(i, m.matrix);
       mesh.setColorAt(i, tint.set(color));
     });
+    mesh.count=items.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items]);
-  return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
+  }, [items,geometry,material]);
+  // Bucket capacity so crossing a patch rarely reallocates instance buffers.
+  const capacity=2**Math.ceil(Math.log2(items.length));
+  return <instancedMesh ref={ref} args={[geometry, material, capacity]} />;
 }
 
-function assets() {
+function assets(reduced) {
   const wind = { value: 0 };
   const petals = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   petals.onBeforeCompile = shader => {
@@ -63,7 +66,7 @@ function assets() {
   };
   const pine = mergeGeometries([0, 1, 2].map(k => new THREE.ConeGeometry(1.14 - k * .2, 2.8 - k * .3, 7)
     .translate(0, 1.6 + k * 1.08, 0)));
-  return { wind, petals, flower: flowerGeometry(), pine,
+  return { wind, petals, flower: reduced?null:flowerGeometry(), pine,
     trunk: new THREE.CylinderGeometry(.1, .16, 1.5, 6).translate(0, .75, 0),
     stone: new THREE.DodecahedronGeometry(1).scale(1.04, .89, .72).translate(0, .34, 0),
     bark: new THREE.MeshLambertMaterial({ color: '#a06b40' }),
@@ -72,13 +75,14 @@ function assets() {
 
 const cell = car => [Math.floor(car.x / PATCH), Math.floor(car.z / PATCH)];
 export function DatFlora({ route, session, reduced }) {
-  const shapes = useMemo(assets, []);
-  useEffect(() => () => Object.values(shapes).forEach(part => part.dispose?.()), [shapes]);
+  const shapes = useMemo(()=>assets(reduced),[reduced]);
+  useEffect(() => () => Object.values(shapes).forEach(part => part?.dispose?.()), [shapes]);
   const [[cx, cz], setCell] = useState(() => cell(session.current.onFoot??session.current));
   useFrame(() => {
     const car = session.current;
     shapes.wind.value = car.datClock;
-    const [x, z] = cell(car.onFoot??car);
+    const focus=car.onFoot??car;
+    const x=Math.floor(focus.x/PATCH),z=Math.floor(focus.z/PATCH);
     if (cx !== x || cz !== z) setCell([x, z]);
   });
   const cache = useMemo(() => new Map(), [route]);
@@ -89,9 +93,14 @@ export function DatFlora({ route, session, reduced }) {
       for (let j = cz - radius; j <= cz + radius; j++) {
         const key = i + ',' + j;
         keep.add(key);
-        if (!cache.has(key)) cache.set(key, landscapePatch(route, i, j));
-        const patch = cache.get(key);
-        if (!reduced && Math.abs(i - cx) <= 2 && Math.abs(j - cz) <= 2) flowers.push(...patch.flowers);
+        const bloom=!reduced&&Math.abs(i-cx)<=2&&Math.abs(j-cz)<=2;
+        let patch=cache.get(key);
+        if(!patch||(bloom&&!patch.bloom)){
+          patch={...landscapePatch(route,i,j,bloom),bloom};
+          cache.set(key,patch);
+        }
+        if(bloom)flowers.push(...patch.flowers);
+        else if(patch.bloom){patch.flowers=[];patch.bloom=false}
         pines.push(...patch.pines);
         rocks.push(...patch.rocks);
       }

@@ -2,11 +2,23 @@ import {personal} from './cloud.js';
 export const choices={
   skin:['Mật ong','Nâu đậm','Nâu sáng','Đồng'],
   hair:['Nâu sẫm','Đen','Nâu hạt dẻ'],
+  cut:['Mái lệch','Vuốt cao','Búi sau','Tóc bob'],
+  face:['Trái xoan','Mặt tròn','Góc cạnh','Mặt dài'],
+  top:['Polo','Áo khoác','Thể thao','Áo có mũ'],
   pants:['Xanh than','Đen','Kaki','Xám'],
   accessory:['Không','Ba lô','Mũ lưỡi trai','Kính']
 };
+// Older saves paired the hairstyle with the hair colour.
+export function lookIndex(look,key){
+  if(look[key]!==undefined)return look[key];
+  if(key==='cut')return look.hair;
+  if(key==='face'||key==='top')return 0;
+}
 export function validLook(look){
-  return !!look&&Object.entries(choices).every(([key,values])=>Number.isInteger(look[key])&&look[key]>=0&&look[key]<values.length);
+  return !!look&&Object.entries(choices).every(([key,values])=>{
+    const index=lookIndex(look,key);
+    return Number.isInteger(index)&&index>=0&&index<values.length;
+  });
 }
 export function readLook(){
   try{
@@ -31,8 +43,9 @@ export function outfitSlots(data){
   return Array.from({length:3},(_,i)=>{
     const item=data?.[i];
     if(!validLook(item)||!Number.isInteger(item.shirt)||item.shirt<0||item.shirt>=4)return null;
-    const {shirt,skin,hair,pants,accessory}=item;
-    return {shirt,skin,hair,pants,accessory};
+    const outfit={shirt:item.shirt};
+    for(const key of Object.keys(choices))if(item[key]!==undefined)outfit[key]=item[key];
+    return outfit;
   });
 }
 export function loadOutfits(){

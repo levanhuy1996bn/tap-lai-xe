@@ -1,8 +1,18 @@
 # Vietnam Driving Online
 
-[Kiểm thử, triển khai và quay lui bản ứng viên 12.0.0](docs/phat-hanh-12.md)
+[Kiểm thử, triển khai và quay lui bản ứng viên 13.0.0](docs/phat-hanh-13.md)
+
+Đăng nhập và mở **Đoàn xe → Bang hội vận tải** để lập hội hoặc tham gia bằng mã mời. Chạy [SQL 036](supabase/migrations/202612160036_guilds.sql) sau 035 rồi [kiểm tra 036](docs/sql/check-036.sql) trước khi triển khai.
 
 Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
+
+## Rửa xe và vận tải
+
+Dừng ô tô tại điểm **Gara · Rửa xe** trên bản đồ để làm sạch miễn phí. Mở **Nghề nghiệp → Kinh doanh → Công ty vận tải** để tuyển tài xế, chọn tuyến và giao xe dự phòng. Xem [bảng lãi, điều kiện mở và SQL 032](docs/duong-pho-12.md#123--công-ty-vận-tải).
+
+## Luật đường phố và dịch vụ xe
+
+Trong Nghề nghiệp, mở **Điện thoại → Cứu hộ** để kiểm tra uy tín, nộp phạt, mua bảo hiểm, sửa xe hoặc gọi xe kéo. Mở **M → Chọn địa điểm** để xem đơn giá xăng hoặc sạc và tiền nạp đầy. Xem [hướng dẫn 12.1–12.2.1 và SQL 031](docs/duong-pho-12.md).
 
 ## Chụp ảnh điện ảnh
 
@@ -302,3 +312,13 @@ Chạy [SQL 026](supabase/migrations/202612150026_delivery_economy.sql) sau 025 
 - Nhấn Enter hoặc chạm Xuống xe. Nhân vật cầm hàng tự động. Dùng WASD hoặc nút di chuyển tới phạm vi 3 m quanh khách, chọn Bàn giao tận tay. Đến gần cửa xe và nhấn Enter để trở lại. Enter cũng thay E khi chuyển giữa lái và dắt xe hai bánh.
 - Giá trên bảng việc đã gồm phí. Ô tô thường được thêm 20 ₫ mỗi mét vượt 500 m và 20.000 ₫ cho đơn giao tận tay. Ba xe chuyên dụng vẫn tính 25 ₫ mỗi mét từ đầu tuyến. Xe hai bánh giữ cước riêng.
 - Hồ sơ khởi đầu bằng xe đạp áp dụng hệ số 9 cho cước ô tô và phí giao tận tay, đồng thời áp dụng hệ số 9 cho chi phí nạp năng lượng và sửa ô tô. Hồ sơ cũ giữ phí dịch vụ cũ. Giá mua và bán lại không đổi.
+
+Trong **Nghề nghiệp**, mua đất tại Bến Suối hoặc Vườn Trúc, xây nhà từ bảng việc rồi vào **Sân xe → Gara 3D** để đi bộ chọn xe. Xem [giá xây nhà, nâng sân lên 9 ô và SQL 033](docs/duong-pho-12.md).
+
+Trước khi triển khai 12.7 và 12.8, chạy [SQL 034](supabase/migrations/202612160034_missions_market.sql) sau 033 rồi [kiểm tra 034](docs/sql/check-034.sql). Xem [mốc thưởng và cách giao dịch ô tô](docs/duong-pho-12.md). Chợ xe giữa người chơi yêu cầu đăng nhập.
+
+Bản 12.8.1 và 12.9.1 thêm địa điểm đô thị, tùy chỉnh nhân vật và xem cận mặt trong Tủ đồ. Chạy [SQL 035](supabase/migrations/202612160035_avatar_styles.sql) sau 034, [kiểm tra đồng bộ](docs/sql/check-035.sql) trước khi triển khai. Xem [giờ hoạt động và hướng dẫn Tủ đồ](docs/duong-pho-12.md).
+
+## Sitemap và tài liệu cho AI
+
+Vite tự tạo `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/index.md` và các bản HTML, Markdown trong `/so-tay/`. Dữ liệu dùng chung với [Hướng dẫn](src/game/guide-data.js) và [bài tập đầu tiên](src/game/first-drive.js). Cập nhật tên miền chính trong [tools/discovery.mjs](tools/discovery.mjs) khi đổi domain. Không sửa trực tiếp tệp trong dist. Chạy `node --test tests/discovery.test.js` để đối chiếu liên kết.

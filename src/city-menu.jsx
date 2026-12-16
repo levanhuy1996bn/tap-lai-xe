@@ -1,11 +1,17 @@
 import React,{useState,useRef} from 'react';
 import {canDrive,money,offer} from './game/career.js';
-import {recordWear,serviceCost} from './game/garage.js';
+import {stationQuote} from './game/road-care.js';
+import {recordWear} from './game/garage.js';
+import {schedule} from './game/city-lots.js';
 import {supplies} from './game/supplies.js';
 import {sports,shoot,startActivity} from './game/city-actions.js';
 import './city-menu.css';
 
 const counters={
+  night:['Sạp bánh mì đêm đang nhận đơn giao tận nơi.', 'bread',['bread','food','tea']],
+  mall:['Quầy dịch vụ Vịnh Sao · Nhận đơn tại sảnh.', 'coffee',['parcel','express','tea']],
+  hospital:['Quầy nước khu chờ · Mở cửa cả ngày.', 'water',['taxi','parcel']],
+  school:['Căng tin Ban Mai · Tìm chuyến đưa đón học sinh.', 'bread',['school','paper']],
   market:['Bánh mì vừa ra lò. Bạn lấy một ổ nhé?', 'bread',['food','farm','bread']],
   mart:['Bạn cần mua nước hay nhận chuyến giao hàng?', 'water',['parcel','material','paper']],
   cafe:['Cà phê sữa nhé? Bên trái có ghế dành cho bạn.', 'coffee',[]],
@@ -37,7 +43,8 @@ export default function CityMenu({action,car,mission,close,refuel}){
   const phone=mission?.phone,p=phone?.profile;
   const [line,key,jobs]=counters[kind]??[];
   const item=supplies[key];
-  const price=p&&kind==='energy'?serviceCost(recordWear(p,car),'energy'):0;
+  const quote=p&&kind==='energy'?stationQuote(recordWear(p,car),site.pump):null;
+  const price=quote?.cost??0;
   const available=mission?.free&&p&&jobs?jobs.filter(k=>canDrive(p,k)):[];
   async function transact(op,id){
     const next=await phone.act(op,id);
@@ -56,13 +63,15 @@ export default function CityMenu({action,car,mission,close,refuel}){
     <h2>{site.label}</h2>
     {sports[kind]&&<ThrowMeter kind={kind} car={car} site={site} close={close}/>}
     {kind==='energy'&&<>
+      {mission?.error&&<p role="alert">{mission.error} Mở lại trạm để cập nhật giá.</p>}
+      {quote&&<p>{quote.label} · Giá hôm nay</p>}
       <p>{Math.floor(car.energy)}% còn lại · Xe đang dừng tại trạm</p>
-      <button disabled={mission?.busy||p&&price>p.balance} onClick={()=>p?transact('service','energy'):refuel()}>
+      <button disabled={mission?.busy||p&&price>p.balance} onClick={()=>p?transact('fuel',quote.key):refuel()}>
         {action.label} · {p?money(price):'Miễn phí'}</button>
     </>}
     {item&&(action.open?<><p>{line}</p>
       {seat&&<button onClick={()=>{startActivity(car,{kind:'rest',seat});close()}}>Ngồi nghỉ</button>}
-      {!p?<p>Vào Sự nghiệp → Lái tự do để mua đồ và nhận việc.</p>:<>
+      {!p?<p>Vào Nghề nghiệp → Lái tự do để mua đồ và nhận việc.</p>:<>
         <button disabled={mission.busy||p.balance<item.price||p.supplies?.[key]>=9} onClick={()=>transact('supply',key)}>
           {p.supplies?.[key]>=9?'Túi đầy':p.balance<item.price?'Thiếu tiền':'Mua'} · {item.label} · {money(item.price)}
         </button>
@@ -79,7 +88,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
         })}
         {jobs.length>0&&mission.free&&!available.length&&<p>Chưa có đơn phù hợp với xe và cấp hiện tại.</p>}
       </>}
-    </>:<p>Đã đóng cửa · {kind==='market'?'05–19h':kind==='walk'?'15–23h khi trời khô':'06–22h'}</p>)}
+    </>:<p>Đã đóng cửa · {kind==='walk'?'15–23h khi trời khô':schedule(kind)}</p>)}
     {(result||mission?.error)&&<p role="status">{mission?.error||result}</p>}
     <button className="leave" onClick={close}>Quay lại</button>
   </section>;

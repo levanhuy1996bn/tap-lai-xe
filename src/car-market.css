@@ -1,0 +1,13 @@
+.car-market{margin:12px 0;background:#fffefa;border:1px solid #d4ded3;color:#173c32;border-radius:16px;padding:12px;overflow-wrap:anywhere}
+.car-market summary,.market-bar{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.car-market summary:after{content:'+';margin-left:auto}
+.car-market[open] summary:after{content:'−'}
+.market-bar{justify-content:space-between;flex-wrap:wrap}
+.market-post,.market-car{display:grid;gap:8px;background:#edf3e9;padding:12px;border-radius:12px;margin:10px 0;min-width:0;grid-template-columns:minmax(0,1fr)}
+.market-post label,.market-post select,.market-post input{display:block;width:100%;min-width:0;max-width:100%;margin:0}
+.market-post select,.market-post input{min-height:40px;accent-color:#1f5845}
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px}
+.market-car{grid-template-rows:1fr auto auto auto;margin:0}
+.car-market .market-bar button,.car-market .market-post button,.car-market .market-car button{min-height:44px;border:none;background:#ffd369;color:#19342f;font-weight:700;padding:8px 12px;border-radius:10px;cursor:pointer}
+.car-market button:disabled{opacity:.58;cursor:default}
+.car-market small{color:#50675d;line-height:1.45}

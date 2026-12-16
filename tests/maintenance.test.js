@@ -41,3 +41,29 @@ test('independent wheel travel cancels roll, limits stroke and caches stationary
   read(right,1);
   assert.equal(calls,3);
 });
+
+test('a roadside wash removes surface dirt and leaves wear and fuel untouched',async()=>{
+ const {cleanVehicle,dirtLevel}=await import('../src/game/maintenance.js');
+ const car={speed:20,energy:70,damage:30};
+ maintain(car,'trail','rain',50,false);
+ assert.ok(dirtLevel(car)>30);
+ cleanVehicle(car);
+ assert.equal(dirtLevel(car),0);
+ car.condition={dirt:80,tyres:13,pads:7};
+ cleanVehicle(car);
+ assert.deepEqual(car.condition,{dirt:0,tyres:13,pads:7});
+ assert.equal(car.energy,70);
+ assert.equal(car.damage,30);
+});
+
+test('wash bay excludes the median, opposite shoulder and distant cars',async()=>{
+ const {washBay,inWashBay}=await import('../src/game/maintenance.js');
+ for(const direction of [1,-1]){
+   const site={stop:{x:20,z:15},angle:1.3,direction,width:4.3};
+   const bay=washBay(site);
+   assert.ok(inWashBay(bay,site));
+   assert.ok(!inWashBay(site.stop,site));
+   assert.ok(!inWashBay(washBay({...site,direction:-direction}),site));
+   assert.ok(!inWashBay({...bay,x:bay.x+12},site));
+ }
+});

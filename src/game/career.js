@@ -1,3 +1,4 @@
+import {roadAction,reputation} from './road-care.js';
 import {changeSupply} from './supplies.js';
 import {newId} from '../uuid.js';
 import {assigned,businessActions,businessAction} from './business.js';
@@ -24,7 +25,7 @@ const starterMarket={
   fleet:starterFleet,
   prices:{[starter]:0,'dat-road-bike':300000,...bikePrices,manual:20000000,vf3:35000000,xforce:65000000,minibus:80000000,'truck-c1':100000000,tipper:135000000,coach:170000000,'bmw-330i':250000000},
   unlockXP:{[starter]:0,'dat-road-bike':100,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400},
-  homes:{tile:{...homes.tile,price:5000000},garden:{...homes.garden,price:45000000}},
+  homes:{...Object.fromEntries(['creek','grove'].map(k=>[k,{...homes[k],land:homes[k].land*100,price:homes[k].price*100}])),tile:{...homes.tile,price:5000000},garden:{...homes.garden,price:45000000}},
   base:starter,
 };
 // The unsellable starter identifies the economy, even after buying a car.
@@ -98,7 +99,14 @@ export function offer(profile,kind){
   const distancePay=motor||job.cycle?0:(job.vehicle?metres*25:Math.max(0,metres-500)*20)*scale;
   const reward=motor ? (job.passenger?490000:320000)+metres*(motor==='electric'?240:320) : job.cycle ? job.reward+(sport?255000:0)+Math.max(0,metres-243)*(sport?350:65) :
     job.reward*scale+distancePay+handoffPay;
-  return {...job,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
+  // The contracted fare is settled once at drop-off. Distance is paid separately.
+  let tickets;
+  if(kind==='intercity'){
+    const seats=metres>=1800?10:metres>=900?13:15;
+    const group=Math.floor(seats/3);
+    tickets={seats,fare:(reward-distancePay)/seats,groups:[group,group,seats-2*group]};
+  }
+  return {...job,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
     customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[seed%items.length]};
 }
 export const levelReward=50000;
@@ -118,7 +126,7 @@ export function compatibleJob(profile,kind){
   return !!jobs[kind].cycle===!!bike;
 }
 export function canDrive(profile,kind) {
-  return Object.hasOwn(jobs,kind) && compatibleJob(profile,kind) && profile.xp>=jobs[kind].level &&
+  return (kind!=='vip'||reputation(profile)>=80) && Object.hasOwn(jobs,kind) && compatibleJob(profile,kind) && profile.xp>=jobs[kind].level &&
     (kind==='bus' || !jobs[kind].passenger || profile.vehicle!=='truck-c1');
 }
 // Paired offers share a depot. Of the two closest stops, visiting the
@@ -202,7 +210,10 @@ export function readGuest(storage) {
 }
 export const milestones=[
   {key:'daily',title:'Hôm nay',target:3,reward:60000},
+  {key:'daily6',counter:'daily',title:'Tăng ca hôm nay',target:6,reward:120000},
   {key:'weekly',title:'Tuần này',target:12,reward:250000},
+  {key:'weekly24',counter:'weekly',title:'Bền bỉ trong tuần',target:24,reward:500000},
+  {key:'season',title:'Mùa tháng',target:40,reward:1000000},
 ];
 export function challenges(profile,now=Date.now()){
   const local=new Date(now+7*3600000);
@@ -210,7 +221,8 @@ export function challenges(profile,now=Date.now()){
   local.setUTCDate(local.getUTCDate()-(local.getUTCDay()+6)%7);
   const week=local.toISOString().slice(0,10);
   const c=profile.challenges;
-  return {day,week,daily:c?.day===day?c.daily:0,weekly:c?.week===week?c.weekly:0};
+  const month=day.slice(0,7);
+  return {day,week,month,season:c?.month===month?(c.season??0):0,daily:c?.day===day?c.daily:0,weekly:c?.week===week?c.weekly:0};
 }
 export function guestAction(profile,action,key,id,car,goal) {
   const next=transition(profile,action,key,id,car,goal);
@@ -224,6 +236,7 @@ function transition(profile,action,key,id,car,goal) {
   car=careerPosition(car);
   const p={...profile, revision:profile.revision+1};
   const {prices,unlockXP,homes,base}=market(p);
+  if(['report','fine','fuel','insure','roadfix','tow'].includes(action))return roadAction(p,action,key,car);
   if(['supply','consume'].includes(action))return changeSupply(p,action,key);
   if(businessActions.includes(action))return businessAction(p,action,key);
   const reservedVehicle=['select','sell'].includes(action)?key:
@@ -248,7 +261,10 @@ function transition(profile,action,key,id,car,goal) {
   }
   if(!p.active && car && Object.hasOwn(homes,key)){
     const h=homes[key];
-    if(action==='house' && !p.homes?.includes(key) && p.balance>=h.price &&
+    if(action==='plot'&&h.land&&!p.estate?.plots?.[key]&&!p.homes?.includes(key)&&p.balance>=h.land&&
+       Math.abs(car.speed)<.1&&Math.hypot(car.x-h.x,car.z-h.z)<=17)
+      return {...p,balance:p.balance-h.land,estate:{...p.estate,plots:{...p.estate?.plots,[key]:'land'}}};
+    if(action==='house' && !h.land && !p.homes?.includes(key) && p.balance>=h.price &&
        Math.abs(car.speed)<.1 && Math.hypot(car.x-h.x,car.z-h.z)<=17)
       return {...p,balance:p.balance-h.price,homes:[...(p.homes??[]),key]};
     if(action==='homepark' && !p.estate?.leases?.[key] && p.homes?.includes(key) && inHomeBay(car,key))
@@ -313,8 +329,9 @@ function transition(profile,action,key,id,car,goal) {
       const xp=p.xp+job.xp+(precise?10:0)+(safe&&timely?5:0);
       const progress=challenges(p,now);
       const bonuses={};
-      for(const {key,target,reward} of milestones){
-        if(++progress[key]===target)bonuses[key]=reward;
+      for(const counter of ['daily','weekly','season'])progress[counter]++;
+      for(const {key,counter=key,target,reward} of milestones){
+        if(progress[counter]===target)bonuses[key]=reward;
       }
       if(p.active.kind==='express'&&timely)bonuses.express=30000;
       const reward=trip.reward+(levelInfo(xp).level-levelInfo(p.xp).level)*levelReward+
@@ -337,6 +354,12 @@ export function syncBikeLoad(car,active){
 }
 export function careerRun(profile,previous,arrival=false) {
   const route=previous?.route??generateDatExploration('vdo3',['city','industry','plains','coast']);
+  for(const site of route.places.filter(s=>s.plot)){
+    const style=profile.estate?.plots?.[site.home];
+    site.design=style==='land'?null:style;
+    site.label=(site.design?'Nhà ':style?'Đất của bạn · ':'Đất trống · ')+homes[site.home].label;
+    site.obstacles=site.design?site.walls:[];
+  }
   const contract=profile.active ? offer(profile,profile.active.kind) : null;
   const find=key=>{
     const place=route.places.find(p=>p.id==='vdo3:'+key);
@@ -355,7 +378,9 @@ export function careerRun(profile,previous,arrival=false) {
     {...vehicle,...bus,id:model.id,serviceBus:true}:vehicle);
   const {energy,damage}=equipment(profile);
   run.car.datStartedAt+=profile.estate?.offset??0;
-  Object.assign(run.car,{energy,damage});
+  const stops=route.places.filter(site=>site.kind==='energy');
+  stops.forEach((site,index)=>site.pump=index);
+  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[]});
   if (pickup && (arrival || cycle || profile.active.status==='picked_up'||profile.station!=null)) {
     // Branch stations use their own tangent and chainage, not the main road's.
     const offset=Math.min(2,pickup.width/2);
@@ -385,7 +410,7 @@ export function careerRun(profile,previous,arrival=false) {
 export function careerPosition(car){
   if(!car?.careerCycle)return car;
   const p=car.onFoot;
-  return {x:p.x,z:p.z,yaw:p.yaw,speed:p.bike.speed,pushing:!!p.bike.side,vehicle:p.bike.vehicle,damage:0,energy:car.energy};
+  return {x:p.x,z:p.z,yaw:p.yaw,speed:p.bike.speed,stations:car.stations,pushing:!!p.bike.side,vehicle:p.bike.vehicle,damage:0,energy:car.energy};
 }
 export function canStop(car,goal) {
   car=careerPosition(car);

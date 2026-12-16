@@ -2,6 +2,64 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Sau 13.0 · Sitemap và tài liệu công khai
+
+- Kiểm tra tap-lai-xe.vercel.app trước triển khai, trang chủ 200 và cả sitemap.xml, robots.txt, llms.txt đều 404.
+- Vite tạo 14 tệp từ dữ liệu hướng dẫn chung. Sitemap gồm trang chủ và 5 trang HTML. Thêm Markdown, liên kết canonical, alternate, describedby và cấu hình HTTP trên Vercel. Giữ các đường dẫn # để mở game, không đưa vào sitemap.
+- Đạt 2 bài kiểm thử discovery, build, phân tích XML, đối chiếu 14 tệp qua HTTP trên Vite dev lẫn preview và git diff --check.
+- Còn triển khai Vercel, kiểm tra 3 địa chỉ công khai và gửi sitemap trong Search Console. Nếu chuyển tên miền, đổi origin trong tools/discovery.mjs và build lại.
+
+## 16/12/2026 · Phase 12.9 và 13.0 · Bản ứng viên cục bộ 13.0.0
+
+- 12.9 thêm Bang hội vận tải trong Đoàn xe, tối đa 12 người, mã mời, chuyển quyền, quản lý thành viên và chia sẻ phòng riêng 4 người. Mục tiêu tuần tính 3 chuyến nhóm có thưởng với ít nhất 2 người cùng hội. Không cộng thêm tiền ngoài tiền chuyến.
+- 13.0 lập chỉ mục vỉa hè, tái sử dụng bộ đệm cây và đá, bỏ tạo hoa ngoài phạm vi và khi giảm chi tiết. Tách gói Supabase, sửa lỗi dọn mô hình hoa lúc thoát chế độ nhẹ. Bổ sung kiểm kê khôi phục 29 bảng.
+- Đạt `npm run release:check` trên build 13.0.0.mxprzs3j, 373 bài Node, PGlite, build và Chrome gồm mobile và Đoàn xe. Thử giao diện lập, vào hội và thấy phòng mời ở 360 px với hai tài khoản giả lập. Đã chạy `node tools/bench-scenery.mjs` và `git diff --check`.
+- Còn sao lưu, chạy [036](supabase/migrations/202612160036_guilds.sql) sau 035, [kiểm tra 036](docs/sql/check-036.sql), thử Supabase thật, iPhone và Android, Vercel Preview và production theo [quy trình phát hành](docs/phat-hanh-13.md).
+
+## 16/12/2026 · Phase 12.8.1 và 12.9.1 · Đã triển khai cục bộ
+
+- 12.8.1 thêm Chợ đêm Bến Trăng và TTTM Vịnh Sao. Bản đồ hiển thị giờ mở cửa. Bổ sung người ghé quầy, vật phẩm và công việc phù hợp tại chợ đêm, TTTM, trường học và bệnh viện. Thêm đồng hồ trường học, sân ô màu, biển tiếp đón và hoa công viên. Các quầy tương tác ở bên ngoài công trình.
+- 12.9.1 tách màu và kiểu tóc, thêm dáng mặt, kiểu áo và điều chỉnh cử động khi đứng, chạy và vẫy tay. Tủ đồ có cận mặt, xoay và thử hoạt ảnh. Giữ bộ cũ và ba ô lưu trên máy. Gara đi bộ dùng màu áo đã chọn. [Hướng dẫn](docs/duong-pho-12.md).
+- Chạy lại toàn bộ `npm run release:check` đạt trên mã cuối, gồm 372 bài Node, build, Chrome và SQL PGlite. Đã thử chạy lại 035 và kiểm tra chỉ số ngoại hình. Chrome cục bộ xác nhận hai điểm mới trên bản đồ Nghề nghiệp và đổi, lưu ngoại hình sau khi xuống xe. Xem thử mô hình với khung dọc 360 × 720 và ngang 568 × 300.
+- Còn chạy [SQL 035](supabase/migrations/202612160035_avatar_styles.sql) sau 034 rồi [kiểm tra 035](docs/sql/check-035.sql) trên Supabase thật, triển khai Vercel, thử đồng bộ giữa hai thiết bị và kiểm tra trên điện thoại thật. Phase 12.9 bang hội vẫn nằm trong kế hoạch.
+
+## 16/12/2026 · Phase 12.7 và 12.8 · Đã triển khai cục bộ
+
+- 12.7 đưa Nhiệm vụ lên trước bảng việc, giữ mốc 3 chuyến ngày và 12 chuyến tuần. Thêm 6 chuyến ngày, 24 chuyến tuần và 40 chuyến theo tháng. Trả thưởng cùng chuyến đạt mốc, hiển thị từng khoản trên biên lai.
+- 12.8 thêm Chợ xe người chơi vào gara và điện thoại. Tin ô tô dự phòng có hạn 7 ngày, giá 65–95% giá mới. SQL kiểm tra quyền sở hữu, XP, tiền, ca vận tải và phiên bản hồ sơ. Chuyển xe và ghi sổ hai bên trong một giao dịch. [Chi tiết và cách chơi](docs/duong-pho-12.md).
+- Toàn bộ `npm run release:check` đạt, gồm Chrome, 370 bài Node, SQL PGlite gồm chạy lại migration, thưởng nhiều mốc và giao dịch hai tài khoản, build sản xuất. Chrome 375 × 780 dùng RPC cục bộ để đăng và mua VF 3 giá 28 triệu, mở nhiệm vụ và kiểm tra xe trong điện thoại. Đồng bộ hành trình online chưa được kết nối khi giả lập.
+- Còn chạy [SQL 034](supabase/migrations/202612160034_missions_market.sql) sau 033 và [kiểm tra 034](docs/sql/check-034.sql) trên Supabase thật. Sau đó triển khai Vercel, kiểm tra hai tài khoản online và điện thoại thật.
+
+## 16/12/2026 · Phase 12.5 và 12.6 · Đã triển khai cục bộ
+
+- 12.5 thêm bán vé theo ba nhóm trên tuyến liên tỉnh hiện có. Bán vé là bước giao diện, tải lại trước khi đón phải bán lại. RPC cũ quyết toán khi trả khách, không cộng tiền hai lần.
+- 12.6 thêm đường đua 3D Hải Vân trong Khám phá. BMW 330i có hỗ trợ theo hướng đường, 1 hoặc 3 vòng, phạt bỏ cổng, kỷ lục lưu trên máy. [Hướng dẫn](docs/duong-pho-12.md).
+- Đạt `npm run release:check` gồm SQL cục bộ, build và Chrome. Chạy lại `npm test` sau khi bổ sung ca kiểm tra quyết toán, đạt 369/369. Chrome giả lập đã bán 13 vé, đón khách, thử đua bằng bàn phím và đa chạm, xoay ngang/dọc và lưu kỷ lục.
+- Không thêm SQL hoặc biến môi trường. Còn thử điện thoại thật và tài khoản Supabase trực tuyến sau triển khai Vercel.
+
+## 16/12/2026 · Phase 12.4 và 12.4.1 · Đã triển khai cục bộ
+
+- 12.4 mở bán đất Bến Suối và Vườn Trúc, xây nhà mái bằng hoặc hai tầng, cho thuê và nâng sân xe từ 3 lên 6 rồi 9 ô. Phòng trọ giữ 3 ô. [Chi phí và hướng dẫn](docs/duong-pho-12.md).
+- 12.4.1 thêm gara 3D theo khu 3 ô, cửa cuốn, đi bộ, xoay góc nhìn, chọn xe gần nhất và xuất phát tại nhà. Giữ chọn nhanh và chặn xe đang chạy ca.
+- Toàn bộ `npm run release:check` đạt, gồm kiểm tra Chrome, 365 bài Node, SQL PGlite gồm chạy lại 033 và truy vấn kiểm tra, build sản xuất. Chrome với hồ sơ khách giả lập đã thử mua tại lô, xây nhà, mở 6 ô, xếp xe, lái VF 3 và xuống xe vào lại gara. Kiểm tra cả khung dọc và ngang.
+- Còn chạy [033](supabase/migrations/202612160033_property_garages.sql) sau 032 trên Supabase thật, đối chiếu [check-033](docs/sql/check-033.sql), triển khai Vercel và thử trên điện thoại thật.
+
+## 16/12/2026 · Phase 12.2.2 và 12.3 · Đã triển khai cục bộ
+
+- 12.2.2 thêm bùn trên thân xe, lưu bụi trong Khám phá và mở rửa xe miễn phí tại gara. Tấp sát lề phía biển G, dừng hẳn, kích hoạt cổng phun nước 2,4 giây. SQL kiểm tra xe dừng đúng phía tại điểm rửa vdo3. Giữ nguyên độ mòn lốp và má phanh.
+- 12.3 thêm công ty vận tải, tuyển ba tài xế theo chuyên môn, phân xe dự phòng, ba tuyến 2/4/6 giờ, bậc kinh nghiệm, bảng thu chi và nhận lãi. Mô phỏng ca theo thời gian thực khi đóng game. Dùng chung khóa xe và tài xế với các cơ sở hiện có. Cập nhật sổ tay, lộ trình và [hướng dẫn](docs/duong-pho-12.md).
+- Đã chạy release:check đạt 362 bài Node, SQL PGlite, build, Chrome dọc/ngang và Đoàn xe. Sau khi chỉnh vị trí rửa, góc máy và đồng hồ, chạy lại 15 bài liên quan, test:db, build và git diff --check. Thử Chrome 360×780 và 640×320 với hồ sơ khách, tuyển Thảo Vy, giao VF 3 liên tỉnh và rửa xe bẩn 80%. SQL chạy 032 hai lần, thử song song hai ca, chặn nhận sớm, trùng và rửa giữa đường. Vite còn cảnh báo gói trên 500 kB.
+- Chưa triển khai lên Vercel hay Supabase thật. Sau khi xác nhận 031, áp dụng [032](supabase/migrations/202612160032_fleet_wash.sql) và [kiểm tra](docs/sql/check-032.sql). Còn kiểm tra với tài khoản và điện thoại thật. Không cần biến môi trường mới.
+
+## 16/12/2026 · Phase 12.1, 12.1.1, 12.2 và 12.2.1 · Đã triển khai cục bộ
+
+- 12.1 thêm camera, chốt và xe tuần tra, cảnh báo Khám phá, bốn loại biên bản, uy tín nhận VIP, thanh toán và lịch sử trong Cứu hộ. Phát hiện ở phía máy người chơi, Supabase xử lý giao dịch.
+- 12.1.1 thêm nhường xe báo chuyển làn, tránh xe dừng trên đường phân làn khi an toàn và tăng khoảng cách bám đuôi giờ cao điểm.
+- 12.2 thêm vùng va chạm, móp, đèn hỏng, khói, cảnh báo nguy hiểm, bảo hiểm theo xe, sửa lưu động và hoạt cảnh xe kéo về gara. Đã tách thông báo cứu hộ khỏi bảng đơn trên màn hình hẹp.
+- 12.2.1 báo giá xăng hoặc sạc theo ngày Việt Nam tại 23 trạm vdo3, đối chiếu giá trên máy chủ và lưu tiền nạp tại trạm theo đơn. Đã cập nhật lộ trình, README và [hướng dẫn](docs/duong-pho-12.md).
+- Kiểm tra release:check đạt 359 bài Node, PGlite (chạy 031 hai lần, kiểm tra phí, vị trí và giá), build, Chrome dọc/ngang, giao dịch trên điện thoại và Đoàn xe. Sau khi bổ sung bài AI và sửa góc xe kéo, chạy lại 20 bài AI và dịch vụ, build, git diff --check và thử Chrome ở 360×800 với xe hỏng 75%, đúng phí và giữ đơn trà sữa. Vite còn cảnh báo gói trên 500 kB.
+- Chưa áp dụng [031](supabase/migrations/202612160031_road_care.sql) trên Supabase thật. Xác nhận 030 trước, sau đó chạy 031 và [kiểm tra](docs/sql/check-031.sql). Còn thử tài khoản thật, thiết bị thật và Vercel Preview. Chưa deploy.
+
 ## 16/12/2026 · Phase 11.7.1 và 12.0 · Bản ứng viên cục bộ
 
 - 11.7.1 đã triển khai camera quanh xe, chỉnh góc nhìn, lấy nét, mờ theo chiều sâu, giờ và thời tiết riêng. Xuất JPG sạch HUD, giữ chụp nhanh và khôi phục góc lái. Khung xem trước ngừng vẽ khi không chỉnh.

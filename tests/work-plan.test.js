@@ -43,3 +43,9 @@ test('job comparisons preserve quotes and never hide an active job',()=>{
   p.active={kind:'taxi',start:1,end:0};
   assert.deepEqual(jobList(p,'fare',true).map(j=>j.kind),['taxi']);
 });
+
+test('wardrobe keeps optional styles, strips unrelated data and accepts old looks',()=>{
+  const old={skin:0,hair:2,pants:1,accessory:0,shirt:2};
+  const next={...old,cut:3,face:1,top:2};
+  assert.deepEqual(outfitSlots([old,{...next,balance:99},{...next,top:4}]),[old,next,null]);
+});

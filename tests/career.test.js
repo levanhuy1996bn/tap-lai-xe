@@ -130,6 +130,7 @@ test('a purchased home restores free drive in the parking bay without moving job
   const saved=guestAction(owner,'homepark','tile','c',car);
   const run=careerRun(saved);
   assert.ok(inHomeBay(run.car,'tile'));
-  assert.equal(run.route.places.filter(p=>p.home).length,2);
+  assert.equal(run.route.places.filter(p=>p.home&&!p.plot).length,2);
+  assert.equal(run.route.places.filter(p=>p.plot).length,2);
   assert.equal(run.route.branchRails.some(r=>Math.hypot(r.x-car.x,r.z-car.z)<5),false);
 });

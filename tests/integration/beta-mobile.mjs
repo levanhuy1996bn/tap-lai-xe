@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:360,height:800},hasTouch:true,isMobile:
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
 p.setDefaultTimeout(8500);
-await p.addInitScript(()=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,owned:['xforce','vf3'],xp:510,station:1,vehicle:'vf3',paints:{},active:{id:'tea',kind:'tea',status:'picked_up',start:1,end:0,since:Date.now()-600000,damage:0},revision:2,history:[],homes:['room'],home:'room'})));
+await p.addInitScript(()=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,road:{due:['red']},owned:['xforce','vf3'],xp:510,station:1,vehicle:'vf3',paints:{},active:{id:'tea',kind:'tea',status:'picked_up',start:1,end:0,since:Date.now()-600000,damage:0},revision:2,history:[],homes:['room'],home:'room'})));
 await p.route('**/src/game/career.js*',async r=>{
 const response=await r.fetch();
 await r.fulfill({response,body:(await response.text()).replace('coldStart(run.car);','Object.assign(run.car,{x:drop.x-2,z:drop.z,yaw:drop.yaw});coldStart(run.car);')});
@@ -123,6 +123,9 @@ for(const [width,height] of [[320,640],[568,260]]){
    await button.waitFor();
    const box=await button.boundingBox();
    assert(box.width>=44&&box.height>=44&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify({close,width,box}));
+   if(open==='Mở bản đồ khám phá'){
+     assert.ok((await p.locator('.world-places').innerText()).includes('₫/1%'));
+   }
    if(open==='Điện thoại'){
      const phone=p.locator('.career-phone[open]');
      const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
@@ -144,6 +147,15 @@ for(const [width,height] of [[320,640],[568,260]]){
      await phone.getByText('Tin nhắn bạn bè').waitFor();
      await tap('Quay lại');
      await tap('Cứu hộ');
+     if(width===320){
+       await phone.getByText('Vượt đèn đỏ',{exact:true}).tap();
+       await tap('Xác nhận');
+       await phone.getByText('Uy tín · 100/100').waitFor();
+       await phone.getByText('Mua bảo hiểm',{exact:true}).tap();
+       await tap('Xác nhận');
+     }
+     await phone.getByText(/Đã bảo hiểm/).waitFor();
+     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),4935000);
      await tap('Về gara cá nhân');
      await tap('Hủy');
      await tap('Quay lại');

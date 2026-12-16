@@ -3,7 +3,9 @@ import {assigned} from './game/business.js';
 import React,{useEffect,useState} from 'react';
 import {Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {layout,furnishings,rentRate} from './game/homes.js';
+import {equipment} from './game/garage.js';
+import WalkGarage from './walk-garage.jsx';
+import {capacity,expansionFee,layout,furnishings,rentRate} from './game/homes.js';
 import './home-interior.css';
 
 const point=(x,y,h=0)=>[(x-y)*54,(x+y)*27-h];
@@ -50,10 +52,11 @@ export function Room({room,pick,place,busy,night}){
     })}
   </svg>;
 }
-export default function Interior({p,home,act,close,busy,error,drive}){
+export default function Interior({p,home,walkIn,act,close,busy,error,drive}){
   const [pick,setPick]=useState('plant');
   const [vehicle,setVehicle]=useState(p.vehicle);
-  const [tab,setTab]=useState('Phòng');
+  const [tab,setTab]=useState(walkIn?'Gara 3D':'Phòng');
+  const slots=capacity(p,home),fee=expansionFee(p,home);
   const [now,tick]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
   useEffect(()=>tick(Date.now()),[p.estate?.offset]);
@@ -71,7 +74,7 @@ export default function Interior({p,home,act,close,busy,error,drive}){
     {lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
-    <nav>{['Phòng','Xem nhà 3D','Sân xe','Cho thuê'].filter(t=>home!=='room'||t!=='Cho thuê').map(t=>
+    <nav>{['Phòng','Xem nhà 3D','Sân xe','Gara 3D','Cho thuê'].filter(t=>home!=='room'||t!=='Cho thuê').map(t=>
       <button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}<strong>{clock} · Giờ game</strong></nav>
     {tab==='Xem nhà 3D'&&<HomeView room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
     {tab==='Phòng'&&<div className="apt-grid">
@@ -86,16 +89,23 @@ export default function Interior({p,home,act,close,busy,error,drive}){
         <h2>Ngủ đến</h2><div className="apt-hours">{[6,12,18,22].map(h=><button disabled={busy} key={h} onClick={()=>send('sleep',h)}>{h<18?<Sun/>:<Moon/>}{h}h</button>)}</div>
         <small>Khi thức dậy, bạn sẽ xuất phát từ đây. Giờ thuê nhà và điểm danh vẫn theo thời gian thực.</small>
       </section></div>}
-    {tab==='Sân xe'&&<section><h2>Chọn xe đưa vào sân</h2>
+    {tab==='Gara 3D'&&<WalkGarage {...{p,home,busy,send,drive,error}} close={()=>setTab('Phòng')} back={()=>setTab('Sân xe')}/>}
+    {tab==='Sân xe'&&<section><h2>Sân xe · {slots} chỗ</h2>
+      {home!=='room'&&fee&&<button disabled={busy||p.balance<fee} onClick={()=>{
+        if(window.confirm('Mở rộng lên '+(slots+3)+' chỗ với '+money(fee)+'?'))send('expand');
+      }}>Mở rộng lên {slots+3} ô · {money(fee)}</button>}
+      <p>Chọn xe đưa vào sân rồi mở Gara 3D để đi bộ. Xe đang chạy ca sẽ trở lại khi bạn nhận lãi.</p>
       <select aria-label="Xe trong gara" value={vehicle} onChange={e=>setVehicle(e.target.value)}>{p.owned.map(id=><option key={id} value={id} disabled={assigned(p,id)}>{name(id)}{assigned(p,id)?' · Đang chạy ca':''}</option>)}</select>
       <p>Mỗi xe có một chỗ đỗ. Chọn ô trống để chuyển xe đến đây.</p>
-      <div className="apt-yard">{[1,2,3].map(n=>{
+      <div className="apt-yard">{Array.from({length:slots},(_,i)=>i+1).map(n=>{
         const id=p.owned.find(v=>yard[v]===home+':'+n);
+        const kit=id&&equipment(p,id);
+        const stranded=id&&(kit.damage>=100||kit.energy<=0);
         const Icon=id?.startsWith('dat-')?Bike:id==='truck-c1'?Truck:CarFront;
         return <article key={n}><small>Ô 0{n}</small>{id?<><Icon size={58} color={p.paints?.[id]??'#255849'}/><strong>{name(id)}</strong>
-          <button disabled={busy||assigned(p,id)} onClick={async()=>{const next=await send('driveout',id);if(next)drive(next)}}>{assigned(p,id)?'Đang chạy ca':'Lái xe này'}</button>
+          <button disabled={busy||assigned(p,id)||stranded} onClick={async()=>{const next=await send('driveout',id);if(next)drive(next)}}>{assigned(p,id)?'Đang chạy ca':stranded?'Cần bảo dưỡng':'Lái xe này'}</button>
           <button disabled={busy||assigned(p,id)} onClick={()=>send('yard',id,0)}>Trả về gara</button></>:
-          <button disabled={busy} onClick={()=>send('yard',vehicle,n)}>Đỗ vào ô {n}</button>}</article>
+          <button disabled={busy||assigned(p,vehicle)} onClick={()=>send('yard',vehicle,n)}>Đỗ vào ô {n}</button>}</article>
       })}</div></section>}
     {tab==='Cho thuê'&&<section><h2>{money(rentRate(homes,home))} / 24 giờ thực</h2>
       <p>Khách thuê trọn nhà một ngày. Quay lại đây khi hết hạn để nhận tiền và lấy lại nhà.</p>

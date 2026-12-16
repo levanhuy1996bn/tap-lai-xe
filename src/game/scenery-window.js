@@ -60,3 +60,22 @@ export function roadRange(batches,x,z){
   }
   return {start:start??0,count:start===null?0:end-start};
 }
+
+// Index by the same half-open cells as sceneWindow, including negative coordinates.
+export function sceneIndex(items){
+  const cells=new Map();
+  for(const item of items){
+    const id=sceneCell(item.x)+','+sceneCell(item.z);
+    if(!cells.has(id))cells.set(id,[]);
+    cells.get(id).push(item);
+  }
+  return cells;
+}
+export function visibleItems(cells,area){
+  const visible=[];
+  for(const id of area.ids){
+    const batch=cells.get(id);
+    if(batch)for(const item of batch)visible.push(item);
+  }
+  return visible;
+}

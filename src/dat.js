@@ -6,6 +6,7 @@ import {inFlood} from './game/region-events.js';
 import {cycle} from './game/bicycle.js';
 import { walk } from './game/on-foot.js';
 import { advanceBlockCars, blockCars } from './game/block-traffic.js';
+import {monitorRoad,crashSide} from './game/road-care.js';
 import { consumeEnergy, impactDamage, servicePoints } from './game/living-world.js';
 import { mountainRelief, mountainWeight, passHeight } from './dat-landscape.js';
 import { advance, blockingFootprintContact, carFootprint, moveTowards, newSession, overlapsFootprint, rectangleFootprint, worldPoint } from './driving.js';
@@ -855,6 +856,7 @@ export function resumeExploration(saved, vehicle) {
   Object.assign(run.car, { x:saved.x, z:saved.z, yaw:saved.yaw });
   run.car.energy = saved.energy ?? 100;
   run.car.damage = saved.damage ?? 0;
+  run.car.dust=Number.isFinite(saved.dust)?Math.min(100,Math.max(0,saved.dust)):0;
   run.progress = locationOnPath(world.main, saved).at;
   run.car.datTraffic = newDatTraffic(world, run.progress, quietDatTraffic(datHour(run.car)));
   streamFrontier(run);
@@ -1201,6 +1203,7 @@ export function advanceDat(run, input, dt) {
     else if (inDeliveryApron) speedLimit = 10;
   }
   car.roadLimit = speedLimit;
+  if(route.exploration&&!run.tutorial&&!run.online)monitorRoad(car,route,before.at,onRoad,dt);
   // A posted limit informs the player. Only training runs enforce it.
   const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
   if (car.energy === 0 || car.damage >= 100) {
@@ -1304,6 +1307,7 @@ export function advanceDat(run, input, dt) {
           || nearbyPeople.some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
             && blocksSlide(rectangleFootprint(pose.x, pose.z, pose.angle, .48, .48)))) slide = null;
       }
+      const damageBefore=car.damage;
       let rebound = 0;
       if (run.blockedBy !== contact && !(walkerNormal && pedestrian.reaction && !fixed && !traffic)) {
         if (walkerNormal && !fixed && !traffic && !pedestrian.reaction) {
@@ -1332,6 +1336,13 @@ export function advanceDat(run, input, dt) {
             (car.z-previous.z)*solidNormal.z) / dt) : Math.abs(speedBefore);
           if (route.exploration) impactDamage(car,closing);
           car.impact = { kind: 'collision', strength: Math.min(1, .08 + closing / 10) };
+        }
+        if(route.exploration&&car.damage>damageBefore){
+          car.hitSide=crashSide(car,contactNormal);
+          if(car.damage-damageBefore>=8){
+            if(car.reports?.length<10)car.reports.push(car.hitSide);
+            car.flashCrash=true;
+          }
         }
         suspensionImpulse(car, car.impact.strength, contactNormal);
       }

@@ -1,3 +1,4 @@
+import {hours,cityOpen,schedule} from './game/city-lots.js';
 import {nearestCourts} from './game/city-actions.js';
 import { streetHours } from './game/street-life.js';
 import { datHour } from './dat-clock.js';
@@ -128,7 +129,15 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
 
 const mapPoints = points => points.map(({ x, z }) => `${x},${z}`).join(' ');
 
-export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+import {stationQuote} from './game/road-care.js';
+import {recordWear} from './game/garage.js';
+
+function tariff(p,car,site){
+  if(!p||site.pump==null||['dat-road-bike','dat-city-bike'].includes(p.vehicle))return '';
+  const q=stationQuote(recordWear(p,car),site.pump);
+  return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
+}
+export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview, setOverview] = useState(false);
@@ -231,24 +240,24 @@ export function DatMapDialog({ net, events=[],parked, stamps, dialog, open, care
         setOffset({x:place.stop.x-car.x,z:place.stop.z-car.z});
       }}>
         <option disabled value="">Chọn địa điểm</option>
-        {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
+        {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
         {!!courts.length&&<optgroup label="Thể thao · Đi bộ vào sân để chơi">
           {courts.map(({site,name,metres})=><option key={name} value={'sport:'+name}>{name} · {metres} m</option>)}
         </optgroup>}
         {nearestSites.size>0&&<optgroup label="Địa điểm đô thị gần nhất">
           {[...nearestSites.values()].sort((a,b)=>a.distance-b.distance).map(({lot,distance})=>
-            <option key={lot.id} value={lot.id}>{lot.label} · {distance} m</option>)}
+            <option key={lot.id} value={lot.id}>{lot.label}{hours[lot.type]?' · '+schedule(lot.type)+(cityOpen(lot.type,datHour(car))?'':' (đã đóng)'):''} · {distance} m</option>)}
         </optgroup>}
         {!!route.parks?.length&&<optgroup label="Công viên và sân chơi">
           {[...route.parks].sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
-            .slice(0,6).map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
+            .slice(0,6).map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
         </optgroup>}
         {route.places?.some(p=>p.regional)&&<optgroup label="Điểm đến vùng miền">
           {route.places.filter(p=>p.regional).sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
-            .map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
+            .map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
         </optgroup>}
         {(route.places??[]).filter(p=>!p.regional).sort((a,b)=>Number(!!b.home)-Number(!!a.home) || Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
-          .map(p=><option key={p.id} value={p.id}>{p.label}{['shop','market'].includes(p.kind) && !streetHours(p.kind,datHour(car)).open?' (đã đóng)':''} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
+          .map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)}{['shop','market'].includes(p.kind) && !streetHours(p.kind,datHour(car)).open?' (đã đóng)':''} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
       </select>
       {waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
       <button className="button button-light" onClick={rescue}>{career ? 'Về gara' : 'Về điểm xuất phát'}</button>

@@ -127,7 +127,7 @@ export function Windshield({ wiping, damage, cabin, wet,film=false }) {
   </svg>;
 }
 
-export function VehicleLights({ vehicle, lit, reverse, exterior, damage }) {
+export function VehicleLights({ vehicle, lit, reverse, exterior, damage, hit='front' }) {
   const aim = useMemo(() => new Object3D(), []);
   const { front, rear, halfWidth } = vehicle.body;
   const level = Math.floor(damage / 10);
@@ -137,23 +137,28 @@ export function VehicleLights({ vehicle, lit, reverse, exterior, damage }) {
     const original = shell.geometry;
     const dent = original.clone();
     const p = dent.attributes.position;
+    const side=hit==='left'||hit==='right';
+    const x=side?(hit==='left'?-halfWidth:halfWidth):halfWidth*.67;
+    const z=side?(front+rear)/2:hit==='rear'?rear:front;
     for (let i = 0; i < p.count; i++) {
-      const distance = Math.hypot(p.getX(i) - .4, p.getZ(i) - front, p.getY(i) - .75);
-      p.setZ(i, p.getZ(i) + .032 * level * Math.max(0, 1 - distance / .85) ** 2);
+      const distance = Math.hypot(p.getX(i)-x,p.getZ(i)-z,p.getY(i)-.75);
+      const depth=.032*level*Math.max(0,1-distance/.85)**2;
+      if(side)p.setX(i,p.getX(i)-Math.sign(x)*depth);
+      else p.setZ(i,p.getZ(i)+(hit==='rear'?-depth:depth));
     }
     dent.computeVertexNormals();
     shell.geometry = dent;
     return () => { shell.geometry = original; dent.dispose(); };
-  }, [level, exterior, front]);
+  }, [level, exterior, front, rear, halfWidth, hit]);
   return <>
     <primitive object={aim} position={[0, -.25, front - 13]}/>
-    <spotLight position={[0, .81, front - .22]} target={aim} intensity={lit ? 340 : 0}
+    <spotLight position={[0, .81, front - .22]} target={aim} intensity={lit ? hit==='front'&&level>=3?170:340 : 0}
       angle={.52} penumbra={.72} distance={38} color="#fff6df"/>
     {[-1,1].map(side => <group key={side}>
-      {lit && <mesh position={[side * halfWidth * .68, .73, front - .04]}>
+      {lit && !(level>=3&&side===1&&hit==='front') && <mesh position={[side * halfWidth * .68, .73, front - .04]}>
         <boxGeometry args={[.23,.066,.05]}/><meshBasicMaterial color="#fff9db" toneMapped={false}/>
       </mesh>}
-      {lit && <mesh position={[side * halfWidth * .68, .76, rear + .055]}>
+      {lit && !(level>=3&&side===1&&hit==='rear') && <mesh position={[side * halfWidth * .68, .76, rear + .055]}>
         <boxGeometry args={[.23,.048,.035]}/><meshBasicMaterial color="#cc1824" toneMapped={false}/>
       </mesh>}
       {reverse && <mesh position={[side * halfWidth * .51, .665, rear + .075]}>

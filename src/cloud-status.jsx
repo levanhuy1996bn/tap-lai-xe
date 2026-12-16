@@ -2,13 +2,13 @@ import React,{useEffect,useRef,useState} from 'react';
 import {supabase} from './account.jsx';
 import {syncCloud,importDevice} from './game/cloud.js';
 
-import {choices} from './game/appearance.js';
+import {choices,lookIndex} from './game/appearance.js';
 import {outfits} from './game/outfits.js';
 
 function describe(field,value){
   if(value==null)return 'Chưa có dữ liệu';
   if(field==='shirt')return outfits[value]?.[0]??'Chưa chọn áo';
-  if(field==='look')return Object.entries(choices).map(([key,list])=>list[value[key]]).join(' · ');
+  if(field==='look')return Object.entries(choices).map(([key,list])=>list[lookIndex(value,key)]).join(' · ');
   return `Bụi bẩn ${Math.round(value.dirt)}% · Mòn lốp ${Math.round(value.tyres)}% · Mòn má phanh ${Math.round(value.pads)}%`;
 }
 const labels={shirt:'Áo',look:'Ngoại hình'};

@@ -35,11 +35,24 @@ function Oval({ position, scale, color }) {
   </mesh>;
 }
 
+// Widen the lower jaw on a single continuous surface, retaining the eye and mouth anchors.
+const angularFace=new THREE.SphereGeometry(1,24,18);
+const vertices=angularFace.attributes.position;
+for(let i=0;i<vertices.count;i++){
+  const y=vertices.getY(i);
+  if(y<0)vertices.setX(i,vertices.getX(i)*(1+.47*y*y));
+}
+angularFace.computeVertexNormals();
+const faceScales=[[1,1,1],[1.11,.94,1],[1.06,1,1],[.96,1.07,1]];
+
 export function DatHead({ position, index, helmet, look, eyes }) {
   const skin = SKIN[look?.skin ?? index % SKIN.length];
   const hair = HAIR[look?.hair ?? index % HAIR.length];
-  return <group position={position}>
-    <Oval position={[0, -.012, 0]} scale={[.114, .143, .122]} color={skin} />
+  const cut=look?.cut??look?.hair;
+  return <group position={position} scale={faceScales[look?.face??0]}>
+    {look?.face===2?<mesh geometry={angularFace} position-y={-.012} scale={[.114,.143,.122]} castShadow>
+      <meshStandardMaterial color={skin} roughness={.85}/>
+    </mesh>:<Oval position={[0, -.012, 0]} scale={[.114, .143, .122]} color={skin} />}
     <Oval position={[0, -.012, -.119]} scale={[.026, .030, .031]} color={skin} />
     {[-1, 1].map(side => <React.Fragment key={side}>
       <group ref={node=>{if(eyes)eyes.current[side<0?0:1]=node}} position={[side*.045,.015,-.109]}>
@@ -59,8 +72,12 @@ export function DatHead({ position, index, helmet, look, eyes }) {
       {!helmet&&look.accessory!==2&&<>
         <Oval position={[-.026,.083,-.056]} scale={[.093,.058,.068]} color={hair}/>
         <Oval position={[.063,.068,-.048]} scale={[.057,.047,.059]} color={hair}/>
-        {look.hair===2&&<Oval position={[0,.042,.147]} scale={[.077,.088,.074]} color={hair}/>}
-        {look.hair===1&&<Oval position={[0,.126,-.013]} scale={[.107,.063,.116]} color={hair}/>}
+        {cut===3&&<>
+          <RoundedPart position={[0,.003,.095]} size={[.245,.278,.137]} radius={.062} color={hair}/>
+          {[-1,1].map(side=><Oval key={side} position={[side*.108,.003,.019]} scale={[.03,.135,.089]} color={hair}/>)}
+        </>}
+        {cut===2&&<Oval position={[0,.042,.147]} scale={[.077,.088,.074]} color={hair}/>}
+        {cut===1&&<Oval position={[0,.126,-.013]} scale={[.107,.063,.116]} color={hair}/>}
       </>}
     </>}
     {!helmet&&look?.accessory===2&&<>
@@ -82,6 +99,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
   const shoes = useRef([]);
   const arms = useRef([]);
   const elbows=useRef([]),eyes=useRef([]),head=useRef();
+  const salute=useRef(0);
   const gait=useRef(0),phone=useRef(),raise=useRef(0);
   const pose = useLimbPose();
   const skin = SKIN[look?.skin ?? index % SKIN.length];
@@ -106,10 +124,14 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     if(phone.current)phone.current.visible=raise.current>.12;
     const running=current?.running&&!carrying;
     const waving=!carrying&&(current?.waving||performance.now()<current?.waveUntil);
+    salute.current=THREE.MathUtils.damp(salute.current,waving?1:0,13,dt);
     gait.current=THREE.MathUtils.damp(gait.current,walking?1:0,18,dt);
     const gaitWeight=gait.current;
     const twist=carrying||current?.bike?0:Math.sin(angle)*gaitWeight*(running ? .13:.066);
     const breathing=look&&!walking&&!lean&&!carrying;
+    const idle=breathing&&!sitting&&!stretch&&!current?.bike;
+    hips.current.rotation.z=idle?Math.sin(time*1.4)*.022:twist*.22;
+    hips.current.rotation.x=running?-.095*gaitWeight:0;
     hips.current.rotation.y=twist;
     hips.current.position.y = gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
       (breathing?Math.sin(time*2.4)*.007:0);
@@ -129,14 +151,14 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
       pose(shins.current[i], knee, foot);
       if (shoes.current[i]) shoes.current[i].position.set(x, foot[1] - .035, foot[2] - .04);
       if (arms.current[i]) {
-        const wave=waving&&i===1;
+        const wave=i===1?salute.current:0;
         const guiding = current?.bike?.side === -side;
         shoes.current[i].rotation.x=-lift*1.55;
         const raised=i===1?raise.current:0;
-        const bend=guiding?0:carrying ? .45-.26*reach:wave ? .32:running?1.15:.14+.12*Math.abs(swing);
+        const bend=guiding?0:carrying ? .45-.26*reach:running?1.15:.14+.12*Math.abs(swing)+wave*.18;
         elbows.current[i].rotation.x=bend+(1.38-bend)*raised;
         arms.current[i].rotation.x=raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
-        arms.current[i].rotation.z=raised>.01?-.31*raised:guiding ? side*.3 : wave?2.36+.36*Math.sin(performance.now()/150):side * (current?.reaction?.brace ?? 0);
+        arms.current[i].rotation.z=raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
       }
     }
   });
@@ -144,7 +166,22 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     <group ref={hips}>
       <RoundedPart position={[0, .88, 0]} size={[.31, .22, .235]} radius={.053} color={trousers} />
       <RoundedPart position={[0, 1.17, -.012]} size={[.36, .45, .242]} radius={.08} color={color} />
-      {look&&<>
+      {look?.top===1&&<>
+        <RoundedPart position={[0,1.17,-.133]} size={[.018,.406,.026]} radius={.006} color="#223c42"/>
+        <RoundedPart position={[0,1.275,-.155]} size={[.022,.041,.014]} radius={.005} color="#d8c49e"/>
+        {[-1,1].map(s=><RoundedPart key={s} position={[s*.058,1.351,-.123]} rotation={[0,0,-s*.53]} size={[.097,.064,.031]} radius={.012} color="#223c42"/>)}
+        {[-1,1].map(s=><RoundedPart key={s} position={[s*.098,1.099,-.133]} rotation={[0,0,s*.35]} size={[.086,.024,.022]} radius={.008} color="#223c42"/>)}
+      </>}
+      {look?.top===2&&[-1,1].map(s=><React.Fragment key={s}>
+        <RoundedPart position={[0,1.23,s*.124-.012]} size={[.35,.075,.024]} radius={.011} color="#f7eacb"/>
+        <RoundedPart position={[0,1.15,s*.124-.012]} size={[.35,.022,.024]} radius={.01} color="#ed9f46"/>
+      </React.Fragment>)}
+      {look?.top===3&&<>
+        {look.accessory!==1&&<Oval position={[0,1.31,.117]} scale={[.154,.136,.082]} color={color}/>}
+        <RoundedPart position={[0,1.09,-.132]} size={[.216,.096,.036]} radius={.016} color={color}/>
+        {[-1,1].map(s=><RoundedPart key={s} position={[s*.04,1.296,-.142]} size={[.012,.127,.014]} radius={.005} color="#fff5db"/>)}
+      </>}
+      {look&&!look.top&&<>
         <RoundedPart position={[0,1.356,-.124]} size={[.15,.032,.031]} radius={.01} color="#f6edd4"/>
         {[-1,1].map(side=><RoundedPart key={side} position={[side*.048,1.364,-.115]} rotation={[0,0,side*.48]}
           size={[.083,.07,.034]} radius={.012} color="#f3e7c9"/>)}
@@ -166,7 +203,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
         <RoundedPart position={[side * .041, -.084, 0]} size={[.126, .215, .126]} radius={.053} color={color} />
         {look&&<RoundedPart position={[side*.041,-.165,0]} size={[.127,.027,.127]} radius={.012} color="#f4e5c6"/>}
         <group ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
-          <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={skin}/>
+          <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={look?.top===1||look?.top===3?color:skin}/>
           <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
           {visual&&i===1&&<group ref={phone} visible={false} position={[0,-.23,-.064]} rotation-x={-1.96}>
             <RoundedPart size={[.082,.164,.015]} radius={.006} position={[0,0,0]} color="#18252e"/>

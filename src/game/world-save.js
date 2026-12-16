@@ -29,7 +29,7 @@ export function saveWorld({route,car}, weather, storage) {
   const {x,z} = route.sectors[0];
   const data = { generatorVersion, seed:route.seed, regions:route.regions ?? [],
     firstSector:route.firstSector, origin:{x,z}, x:car.x, z:car.z, yaw:car.yaw,
-    vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, weather };
+    vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, dust:car.dust, weather };
   const p=car.onFoot;
   if(p?.bike) data.bike={id:p.bike.vehicle.id,x:p.x,z:p.z,yaw:p.yaw,
     energy:p.bike.energy,stamina:p.bike.stamina,travel:p.bike.metres,pushing:!!p.bike.side};

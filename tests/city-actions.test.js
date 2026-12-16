@@ -11,6 +11,7 @@ const driver=()=>({x:0,z:2,speed:0,energy:84,damage:5,datStartedAt:10*3600000,da
 
 test('career has all garden variants and a clear bridge between the two pond banks',()=>{
   const {route}=careerRun(profile);
+  for(const type of ['night','mall','school','hospital'])assert.ok(route.cityLots.some(l=>l.type===type),type);
   assert.deepEqual(new Set(route.parks.map(p=>p.feature)),new Set(['pond','football','badminton','fountain']));
   for(const site of route.parks.filter(p=>p.feature==='pond')){
     const props=route.objects.filter(o=>o.parkId===site.id);
@@ -123,4 +124,16 @@ test('five attempts per sport, inclusive green edges, new round without wallet c
   assert.deepEqual(car.sportRounds.football,[false]);
   assert.deepEqual(car.sportRounds.badminton,[true]);
   assert.equal(car.balance,undefined);
+});
+
+test('city counters follow Vietnam hours and remain reachable at a rotated entrance',()=>{
+  for(const [type,x,z,start,end] of [['night',3,2,17,24],['mall',0,4,9,22],['hospital',0,4,0,24],['school',0,4,6,18]]){
+    const site={type,x:4,z:12,angle:1.2};
+    for(const h of [0,5,6,9,16,17,18,21,22,23]){
+      const car={...driver(),datStartedAt:(h+17)*3600000,onFoot:parkPoint(site,x,z)};
+      const action=cityAction({cityLots:[site]},car);
+      assert.equal(action.kind,type);
+      assert.equal(action.open,h>=start&&h<end);
+    }
+  }
 });

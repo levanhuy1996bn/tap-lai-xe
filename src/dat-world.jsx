@@ -23,8 +23,7 @@ import { datJunctionClear, datPaintPlan } from './dat-paint.js';
 import { DAT_TRUNK_LANES, datSurfacePoint } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
 import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal, signalSeconds } from './dat-streets.js';
-import { datChunkKey } from './dat-road-lab.js';
-import { sceneCell, sceneWindow, streetGroups, roadBatches, roadRange } from './game/scenery-window.js';
+import { sceneCell, sceneIndex, visibleItems, sceneWindow, streetGroups, roadBatches, roadRange } from './game/scenery-window.js';
 import { asphaltTexture, Box, grassTexture, Sign } from './yard.jsx';
 import { Exterior } from './vehicle-model.jsx';
 import {roadFinish} from './road-finish.js';
@@ -666,7 +665,8 @@ function Terrace({ object, ground }) {
 }
 
 function DatSidewalks({ route,area }) {
-  const kerbs=useMemo(()=>area?route.kerbs.filter(area.contains):route.kerbs,[area,route]);
+  const indexed=useMemo(()=>route.exploration||route.continuous?sceneIndex(route.kerbs):null,[route]);
+  const kerbs=useMemo(()=>area&&indexed?visibleItems(indexed,area):route.kerbs,[area,indexed,route]);
   // Bevel the top shoulders while retaining flat end faces between modules.
   const kerbGeometry = useMemo(() => {
     const geometry = new THREE.BoxGeometry(1, 1, 1, 1, 2, 1);
@@ -702,6 +702,7 @@ function DatSidewalks({ route,area }) {
   useLayoutEffect(() => {
     if (!curbs.current || !sidewalks.current) return;
     const transform = new THREE.Object3D();
+    const village=new THREE.Color('#e4c29f'),city=new THREE.Color('#e0ebf2');
     kerbs.forEach((p, index) => {
       const height = p.lowered ? .035 : DAT_KERB_HEIGHT;
       transform.position.set(p.x, getHeight(route, p, height / 2), p.z);
@@ -713,7 +714,7 @@ function DatSidewalks({ route,area }) {
       transform.position.set(x, route.heightAt(x, z) + height / 2 - .009, z);
       transform.rotation.y = -p.sidewalk.angle;
       transform.scale.set(p.sidewalk.length, height, DAT_SIDEWALK_WIDTH);
-      sidewalks.current.setColorAt(index, new THREE.Color(p.village ? '#e4c29f' : '#e0ebf2'));
+      sidewalks.current.setColorAt(index, p.village?village:city);
       transform.updateMatrix();
       sidewalks.current.setMatrixAt(index, transform.matrix);
     });
@@ -820,9 +821,27 @@ function DatPedestrian({ route, person, session, index }) {
   </group>;
 }
 
+import {Beacon} from './road-effects.jsx';
+function Checkpoint({route,junction,officer}){
+  const at=junction.at-14;
+  const p=datPoint(route.main,at,datRoadWidth(route,at)+1.2);
+  return <group position={[p.x,getHeight(route,p,.12),p.z]} rotation-y={-p.angle}>
+    <Box position={[0,2,0]} size={[.12,4,.12]} color="#5c6a70"/>
+    <Box position={[0,4,-.64]} size={[.12,.12,1.4]} color="#64777d"/>
+    <Box position={[0,3.82,-1.2]} size={[.56,.26,.25]} color="#e3e7e6"/>
+    <Box position={[-.29,3.82,-1.2]} size={[.08,.17,.18]} color="#17252d"/>
+    {officer&&<group position={[-1,0,0]} rotation-y={.8}>
+      <WalkerModel index={2} color="#dfc081" state={()=>null}/>
+      <Box position={[0,1.71,0]} size={[.36,.12,.38]} color="#ceae75"/>
+      <Box position={[0,1.65,-.13]} size={[.34,.04,.31]} color="#263237"/>
+      <Sign position={[1,1,0]} text="CSGT" width={1.1} height={.5} color="#215486" ink="#ffffff"/>
+    </group>}
+  </group>;
+}
 function DatCityLife({ route, session, area }) {
   const groups = useMemo(() => streetGroups(route), [route]);
   return groups.filter(group=>!area||area.intersects(group)).map(({junction,index:junctionIndex}) => <React.Fragment key={`${junction.at}:${junctionIndex}`}>
+    {route.exploration&&<Checkpoint route={route} junction={junction} officer={junctionIndex%2===0}/>}
     {junction.lights.map(point => <DatTrafficLight key={point.turn} point={point} route={route} junction={junction} session={session} />)}
     {junction.people.map((person, i) => <DatPedestrian key={i} route={route} person={person}
       session={session} index={junctionIndex * 3 + i} />)}
@@ -893,6 +912,7 @@ function DatTrafficVehicle({ bot, route, session }) {
           </mesh>
         </group>)}
       </group>
+      {bot.patrol&&<Beacon/>}
       {bot.vehicle.existing ? <Exterior vehicle={bot.vehicle} frontWheels={frontWheels}
         spinningWheels={spinningWheels} signals={signals} decal="" />
         : <RoadTrafficBody vehicle={bot.vehicle} signals={signals} wheelRefs={spinningWheels} />}
@@ -1003,10 +1023,11 @@ function WarningSign({ code, position, angle }) {
 const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.objects }) {
   const evening=React.useContext(Evening);
   const grove = useRef([]);
+  const simple=React.useContext(LightScenery);
   const reduced = useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);
   const nextWind=useRef(0);
   useFrame(({clock,camera})=>{
-    if (reduced || !route.exploration) return;
+    if (simple || reduced || !route.exploration) return;
     if(clock.elapsedTime<nextWind.current&&nextWind.current-clock.elapsedTime<.05)return;
     nextWind.current=clock.elapsedTime+1/24;
     grove.current.forEach((node,i)=>{
@@ -1121,10 +1142,22 @@ function ServiceStop({ place, route, session }) {
     <RegionalLot place={place}/>
   </group>;
   const {depth,offset}=homePad(session.current.vehicle);
+  if(place.plot&&!place.design)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
+    <Box position={[0,-.04,0]} size={[8,.18,7.4]} color="#b8b475"/>
+    {[-3.9,3.9].map(a=>[-3.5,3.5].map(b=><Box key={a+','+b} position={[a,.38,b]} size={[.14,.76,.14]} color="#fff2c5"/>))}
+    <Sign text={label} position={[-1,1.6,.8]} width={4.8} height={1} color="#225548" ink="#fff7d8"/>
+  </group>;
   if(place.home)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
     <Box position={[0,-.07,0]} size={[8,.24,7.4]} color="#b9afa0"/>
     <Box position={[-2,1.68,0]} size={[3.7,3.35,5.5]} color={place.home==='tile'?'#fff1c9':'#a6dace'}/>
-    <group position-x={-2}><TileRoof width={3.7} depth={5.5} height={3.35} color="#b9422e"/></group>
+    {place.design==='modern'?<Box position={[-2,3.42,0]} size={[4,.22,5.95]} color="#324f56"/>:<group position-x={-2}>
+      {place.design==='duplex'&&<>
+        <Box position={[0,4.78,0]} size={[3.7,2.9,5.5]} color="#fbebca"/>
+        <Shutters position={[0,4.85,2.8]} evening={false}/>
+        <Box position={[0,3.43,2.92]} size={[3.85,.18,.86]} color="#684837"/>
+      </>}
+      <TileRoof width={3.7} depth={5.5} height={place.design==='duplex'?6.23:3.35} color="#b9422e"/>
+    </group> }
     <Box position={[-2.9,1.16,2.77]} size={[1.05,2.3,.09]} color="#654135"/>
     <Shutters position={[-1.2,1.6,2.8]} evening={false}/>
     <Sign text={label} rotation={0} post={false} position={[-2,2.88,2.84]} width={3.25} height={.6} color={color} ink="#ffffff"/>
@@ -1145,6 +1178,14 @@ function ServiceStop({ place, route, session }) {
     </group>
     {service && <>
       <Attendant session={session} place={place}/>
+      {kind==='garage'&&<group position={[2.8,0,0]}>
+        {[-1,1].map(i=><Box key={i} position={[i*1.45,1.5,0]} size={[.24,3,.46]} color="#1b999d"/>)}
+        <Box position={[0,3,0]} size={[3.2,.58,.5]} color="#09565b"/>
+        <Sign text="RỬA XE" post={false} position={[0,3,.27]} width={2.8} height={.49} color="#09565b" ink="#ffffff"/>
+        {[-1,1].map(i=><mesh key={i} position={[i*1.06,1.38,0]}>
+          <cylinderGeometry args={[.35,.35,2.44,10]}/><meshStandardMaterial color="#66d8d1"/>
+        </mesh>)}
+      </group>}
       <Box position={[0,.12,0]} size={[1.8,.24,1.16]} color="#ddd8c5" />
       <Box position={[0,1,0]} size={[1.18,1.6,.85]} color={color} />
       <Box position={[0,1.44,.44]} size={[.88,.4,.04]} color="#203748" />
@@ -1174,15 +1215,9 @@ function ExplorationScenery({ route, session, reduced }) {
     currentChunk.current = {x,z};
     setChunk(currentChunk.current);
   });
-  const [objectsByChunk, railsByChunk] = useMemo(() => [route.objects, route.branchRails].map(items => {
-    const groups = new Map();
-    for (const object of items) {
-      const id = datChunkKey(sceneCell(object.x), sceneCell(object.z));
-      if (!groups.has(id)) groups.set(id, []);
-      groups.get(id).push(object);
-    }
-    return groups;
-  }), [route]);
+  const [objectsByChunk,railsByChunk]=useMemo(()=>[
+    sceneIndex(route.objects),sceneIndex(route.branchRails)
+  ],[route]);
   const area=useMemo(()=>sceneWindow(chunk.x,chunk.z),[chunk]);
   const {left,right}=area;
   const neighborhood=Array.from(area.ids);
@@ -1190,7 +1225,7 @@ function ExplorationScenery({ route, session, reduced }) {
     <DatSidewalks route={route} area={area}/>
     <DatCityLife route={route} session={session} area={area}/>
     {route.cityLots?.filter(area.contains)
-      .map(p=><CityLot key={p.id} lot={p} route={route} evening={evening}/>)}
+      .map(p=><CityLot key={p.id} session={session} lot={p} route={route} evening={evening}/>)}
     {route.parks?.filter(area.contains)
       .map(p=><Park key={p.id} park={p} route={route} evening={evening}/>)}
     {route.places?.filter(area.contains)

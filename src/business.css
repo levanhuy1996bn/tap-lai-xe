@@ -41,3 +41,9 @@
 .staff-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #e6e9de}
 .staff-list small{display:block;color:#496659}
 .staff-list button{border:none;border-radius:8px;padding:8px;background:#e5eede;color:#17362b}
+.fleet-driver{border-top:1px solid #d6deca;padding-block:20px}
+.fleet-driver header strong{color:#275944;font-size:13px;background:#edf3df;padding:7px 10px;border-radius:10px}
+.fleet-driver header h3{margin:4px 0;font-size:21px}
+.fleet-driver details{margin-top:14px}
+.fleet-driver progress{height:12px}
+.fleet-driver select{min-width:0;text-overflow:ellipsis}

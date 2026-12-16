@@ -1,7 +1,7 @@
 import {datHour} from '../dat-clock.js';
 import {nearbyService} from './living-world.js';
 import {benches,parkPoint} from './parks.js';
-import {carts} from './city-lots.js';
+import {carts,cityOpen} from './city-lots.js';
 
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const vehicleCanBoard=v=>v.serviceBus||['minibus','coach','dat-bus'].includes(v.id);
@@ -74,8 +74,10 @@ export function cityAction(route,car){
       for(const x of [-5,5])add(site,'cafe','Cà phê',at(x,3.7),3.3,
         {open:hour>=6&&hour<22,seat:free?{...seat,facing:Math.PI/2-site.angle}:null});
     }
-    if(site.type==='market')for(const x of [-3,3])for(const z of [-2,2])
-      add(site,'market','Ghé sạp hàng',at(x,z),3.7,{open:hour>=5&&hour<19});
+    if(['market','night'].includes(site.type))for(const x of [-3,3])for(const z of [-2,2])
+      add(site,site.type,'Ghé sạp hàng',at(x,z),3.7,{open:cityOpen(site.type,hour)});
+    const labels={hospital:'Quầy tiếp đón',school:'Cổng trường',mall:'Sảnh mua sắm'};
+    if(labels[site.type])add(site,site.type,labels[site.type],at(0,2.3),4.5,{open:cityOpen(site.type,hour)});
     if(site.type==='mart')add(site,'mart','Siêu thị',at(0,2),4.5,{open:true});
     if(site.type==='walk')for(const [x,z] of carts)
       add(site,'walk','Xe hàng rong',at(x,z),3,{open:hour>=15&&hour<23&&!['rain','snow'].includes(car.drivingWeather)});

@@ -37,13 +37,18 @@ export function passHeight(x, span) {
 }
 
 const petals = ['#fff6df', '#ffbf28', '#ff6995', '#c197ff', '#ff6642'];
-export function landscapePatch(route, i, j) {
+export function landscapePatch(route, i, j, includeFlowers=true) {
   const rng = datRandom(`flora:${route.seed}:${i}:${j}`);
   const flowers = [], pines = [], rocks = [];
   for (let n = 0; n < 23; n++) {
     const x = (i + rng()) * PATCH, z = (j + rng()) * PATCH;
     const biome = landscapeAt(route, x, z);
     if (biome === 'steppe') {
+      // Preserve the RNG sequence for adjacent highlands without sampling terrain or roads.
+      if(!includeFlowers){
+        for(let k=0;k<1+16*5;k++)rng();
+        continue;
+      }
       const tint = Math.floor(rng() * petals.length);
       for (let k = 0; k < 16; k++) {
         const angle = rng() * Math.PI * 2, radius = Math.sqrt(rng()) * 3;

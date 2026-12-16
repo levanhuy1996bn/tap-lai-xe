@@ -98,6 +98,12 @@ function garden({court,feature='fountain'}){
   }
   trees.forEach(([x,z],i)=>{
     const h=3.7+i%3*.7;
+    for(let j=0;j<9;j++){
+      const t=j*2*Math.PI/9;
+      const px=x+Math.cos(t)*1.04,pz=z+Math.sin(t)*1.04;
+      bush('#44823a',px,.18,pz,.26,.22);
+      bush(['#ff95ac','#ffd963','#fef5cf'][(i+j)%3],px,.39,pz,.105);
+    }
     disk('#6d9e43',x-.32,.027,z-.13,1.85,.012);
     disk('#578939',x,.05,z,1.33,.06);
     disk('#805432',x,h/2,z,.21,h);

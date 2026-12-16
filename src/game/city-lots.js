@@ -10,8 +10,18 @@ export const citySites={
   hospital:['Bệnh viện Hòa An','+','#197f88'],
   walk:['Phố đi bộ Ánh Trăng','★','#794993'],
   library:['Thư viện Ánh Dương','T','#255879'],
-  mart:['Siêu thị Mầm Xanh','S','#368245']
+  mart:['Siêu thị Mầm Xanh','S','#368245'],
+  night:['Chợ đêm Bến Trăng','Đ','#942759'],
+  mall:['TTTM Vịnh Sao','V','#214273']
 };
+export const hours={night:[17,24],mall:[9,22],school:[6,18],hospital:[0,24],market:[5,19],cafe:[6,22]};
+export function cityOpen(type,hour){
+  const range=hours[type];
+  return !range||hour>=range[0]&&hour<range[1];
+}
+export function schedule(type){
+  return type==='hospital'?'24/24':hours[type]?.join('–')+'h';
+}
 const kinds=Object.keys(citySites);
 export const stalls=[[-6,2],[6,2],[-6,-2],[6,-2]];
 export const carts=[[-6,4],[6,-4]];
@@ -23,7 +33,7 @@ function fixtures(type){
     ...carts.map(([x,z])=>['xe hàng rong',x,z,2.6,1.45]),
     ...[[-6,-3],[6,3]].map(([x,z])=>['bồn hoa',x,z,3,1.6])
   ];
-  if(type==='market')return [
+  if(type==='market'||type==='night')return [
     ...stalls.map(([x,z])=>['sạp chợ',x,z,4.5,2.6]),
     ...[-1,1].map(s=>['cổng chợ',s*4,5.5,.4,.4])
   ];
@@ -61,7 +71,7 @@ export function* addCityLots(world){
       if(world.pavement(pt,{margin:2.1})||world.inBay?.(pt)||Math.abs(world.terrainAt(pt.x,pt.z)-h)>.08)return false;
     }
     for(const x of [0,-2,2,-4,4,-6,6,-8,8]){
-      if(p.type==='market'&&Math.abs(x)===4)continue;
+      if((p.type==='market'||p.type==='night')&&Math.abs(x)===4)continue;
       const mid=parkPoint(p,x,(depth+7)/2);
       const entry=rectangleFootprint(mid.x,mid.z,p.angle,1.6,depth-7);
       if(near.some(o=>overlapsFootprint(entry,o))||lots.some(l=>overlapsFootprint(l.area,entry)||overlapsFootprint(l.entry,box)))continue;
@@ -82,6 +92,8 @@ export function* addCityLots(world){
   for(const [i,sector] of world.sectors.entries()){
     if(sector.route.biome!=='city')continue;
     const key=world.firstSector+i;
+    // Keep the original eight-site rotation stable as city sectors stream in and out.
+    const start=((key*3)%8+8)%8;
     let count=0;
     const streets=world.sideRoads.filter(o=>o.at>=sector.at&&o.at<sector.at+sector.route.main.length&&
       ['street','connector','lab-street'].includes(o.kind)&&o.length>=30);
@@ -93,7 +105,7 @@ export function* addCityLots(world){
         for(const side of [-10,10,-17,17,-24,24,-28,28]){
           const point=datPoint(street,d,Math.sign(side)*street.width+side);
           if(side>0)point.angle+=Math.PI;
-          const type=kinds[((key*3+count)%kinds.length+kinds.length)%kinds.length];
+          const type=kinds[(start+count)%kinds.length];
           point.type=type;
           if(!clear(point,Math.abs(side)))continue;
           const [label,icon,color]=citySites[type];

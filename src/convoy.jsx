@@ -1,3 +1,4 @@
+import Guild,{guildRequest} from './guild.jsx';
 import {rally,rallyDistance} from './game/rally.js';
 import {pollVisible,pollMs} from './game/poll.js';
 import {DAT_REGIONS,frontierName} from './dat-frontier.js';
@@ -40,6 +41,7 @@ export default function Convoy(){
   }
   const [name,setName]=useState('');
   const [vehicle,setVehicle]=useState(models[0].id);
+  const [sharing,share]=useState(false);
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [team,setTeam]=useState(null);
@@ -51,20 +53,20 @@ export default function Convoy(){
   const live=useRef(null);
   function leave(message=''){
     const net=live.current;
-    live.current=null;
+    live.current=null;share(false);
     net?.close();
     setTeam(null);setRun(null);setBusy(false);setStatus(message);
     track(null);setChat([]);setBlocked([]);setMuted([]);expand(false);
   }
   useEffect(()=>()=>leave(),[]);
-  async function join(mode){
+  async function join(mode,member){
     if(live.current)return;
     setBusy(true);setStatus('Đang kết nối…');
     const net=createConvoy(supabase,{run:setRun,team:setTeam,ranking:setRanking,chat:setChat,
       status:setStatus,exit:leave,forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
     live.current=net;
     try{
-      await net.join(mode,roomId,{club,vehicle,name,invite,region});
+      await net.join(mode,member?.room??roomId,{club,vehicle,name,invite:member?.invite??invite,region});
     }catch(error){
       if(live.current===net)leave(convoyError(error));
     }
@@ -83,6 +85,7 @@ export default function Convoy(){
       {directory?.avoid.length>0&&<details><summary>Tài khoản đã chặn · {directory.avoid.length}</summary>
         {directory.avoid.map(m=><button key={m.ticket} onClick={()=>restore(m.ticket)}>Bỏ chặn · {m.name}</button>)}</details>}
     </section>}
+    <Guild user={user} name={name} join={join} busy={busy}/>
     <section className="trip-grid convoy-setup">
       <div className="trip-pane"><h2><CarFront/> Tài xế và xe</h2>
         <label className="dat-picker">Tên hiển thị<input value={name} placeholder="Tài xế" disabled={busy} maxLength={22} onChange={e=>setName(e.target.value)}/></label>
@@ -135,6 +138,14 @@ export default function Convoy(){
     {team.goal && !trip && <div>{group.arrived===group.count?'Cả đoàn đã tới!':'Đã tới '+group.arrived+'/'+group.count}</div>}
     {status && <div role="status">{status}</div>}
     {expanded && <>
+      {user&&host&&net.privateRoom&&<div className="crew-actions">
+        <button disabled={!!trip&&!sharing} onClick={async()=>{
+          try{
+            await guildRequest(sharing?'hide':'share',net.room.roomId);
+            if(live.current===net){share(!sharing);setStatus(sharing?'Đã ẩn phòng khỏi hội.':'Đã mời hội. Đồng đội mở Bang hội và bấm Làm mới.')}
+          }catch{setStatus('Hãy tham gia bang hội và kiểm tra kết nối trước khi mời.')}
+        }}>{sharing?'Ẩn phòng khỏi hội':'Mời bang hội'}</button>
+      </div>}
       <div className="crew-actions"><button onClick={async()=>{try{await navigator.clipboard.writeText(net.link);setStatus('Đã sao chép link mời.')}catch{prompt('Link mời',net.link)}}}><Link2 size={14}/> Mời bạn</button>
       <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
       {(seat||rider)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả khách'} · Dừng trước</button>}

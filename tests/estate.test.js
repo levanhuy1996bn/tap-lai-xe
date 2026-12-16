@@ -49,3 +49,42 @@ test('entering from the street saves world offset and vehicle wear',()=>{
   assert.equal(p.garage[p.vehicle].energy,73);
   assert.throws(()=>guestAction(p,'enter','room:1','id',{...car,speed:2}));
 });
+
+test('land purchases, construction, garage capacity and vehicle checks',()=>{
+ const base={...owner(),balance:100000000};
+ const p=market(base).homes.creek;
+ const buy=(profile,x=p.x)=>guestAction(profile,'plot','creek','r',{x,z:p.z,speed:0});
+ assert.throws(()=>buy(base,0));
+ assert.throws(()=>buy({...base,active:{}}));
+ assert.throws(()=>guestAction(base,'house','creek','r',{...p,speed:0}));
+ const land=buy(base);
+ assert.equal(land.balance,84000000);
+ assert.throws(()=>buy(land));
+ assert.throws(()=>act(land,'driveout','creek:vf3'));
+ const built=act(land,'build','creek:modern');
+ assert.equal(built.balance,60000000);
+ assert.throws(()=>act(built,'build','creek:duplex'));
+ assert.throws(()=>act(built,'yard','creek:vf3:4'));
+ assert.throws(()=>act(built,'expand','room'));
+ const six=act(built,'expand','creek');
+ const nine=act(six,'expand','creek');
+ assert.equal(nine.balance,35000000);
+ assert.throws(()=>act(nine,'expand','creek'));
+ const parked=act(nine,'yard','creek:vf3:9');
+ for(const bad of [{active:{}},{business:{fleet_vy:{shift:{vehicle:'vf3'}}}},{garage:{vf3:{energy:0}}},{garage:{vf3:{damage:100}}}])
+   assert.throws(()=>act({...parked,...bad},'driveout','creek:vf3'));
+ const driven=act(parked,'driveout','creek:vf3');
+ assert.equal(driven.vehicle,'vf3');
+ assert.equal(driven.home,'creek');
+ assert.equal(careerRun(driven).route.places.find(s=>s.home==='creek').design,'modern');
+});
+test('garage door gates walking and nearby selection respects vehicle geometry',async()=>{
+ const {resetWalker,stepGarage,stallBox}=await import('../src/game/walk-garage.js');
+ const walker=resetWalker(),keys=new Set(['w']);
+ const boxes=[null,stallBox({body:{halfWidth:1,front:-3,rear:1}},1),null];
+ for(let i=0;i<100;i++)assert.equal(stepGarage(walker,keys,.04,0,boxes),-1);
+ assert.ok(walker.z>=4.4);
+ for(let i=0;i<100;i++)stepGarage(walker,keys,.04,1,boxes);
+ assert.ok(walker.z>=-2.22);
+ assert.equal(stepGarage(walker,keys,.04,1,boxes),1);
+});

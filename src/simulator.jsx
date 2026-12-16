@@ -262,6 +262,8 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
   </group>;
 }
 
+import {RoadGrime} from './wash.jsx';
+import {RoadEffects} from './road-effects.jsx';
 function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
   settings, handbrake, belt, exam, tour, road, datRoute, result, traffic, showBots, stepExam, tickExam }) {
   const body = useRef(null);
@@ -271,7 +273,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
   const speedNeedle = useRef(null);
   const frontWheels = useRef([]);
   const spinningWheels = useRef([]);
-  const lastTravel=useRef(0),groundLevel=useRef(0),dust=useRef(0);
+  const lastTravel=useRef(0),groundLevel=useRef(0);
   const exterior = useRef(null);
   const signals = useRef({});
   const remaining = useRef(0);
@@ -435,7 +437,21 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       camera.position.set(eye.x, cameraGround + (fullYard ? 21 : road || datRoute ? 27.5 : car.course.finish ? 22 : 18), eye.z);
       camera.lookAt(focus.x, cameraGround, focus.z);
     }
-    if(mission?.exchange){
+    if(performance.now()-car.washStart<2400){
+      const eye=worldPoint(car,-(size.width<size.height?4.8:6.6),vehicle.body.rear+4.7);
+      const center=worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
+      camera.position.set(eye.x,ground+3.8,eye.z);
+      camera.up.set(0,1,0);
+      camera.fov=size.width<size.height?78:48;
+      camera.lookAt(center.x,ground+1,center.z);
+    }else if(car.towing){
+      const eye=worldPoint(car,-(size.width<size.height?4:8),6);
+      const hitch=worldPoint(car,0,vehicle.body.front);
+      camera.position.set(eye.x,ground+6,eye.z);
+      camera.up.set(0,1,0);
+      camera.fov=size.width<size.height?66:52;
+      camera.lookAt(hitch.x,ground+.85,hitch.z);
+    }else if(mission?.exchange){
       const e=mission.exchange;
       const eye=mission.bulk?worldPoint(car,5.4,4.5):mission.taxi?worldPoint(car,e.sign*5.8,e.doorZ+4.6):worldPoint(car,-e.sign*2.7,e.doorZ+3.35);
       camera.position.set(eye.x,ground+(mission.bulk?5.6:mission.taxi?3.15:2.05),eye.z);
@@ -444,8 +460,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       camera.lookAt(e.end.x,ground+(mission.bulk?1.75:1.05),e.end.z);
     }
     const night=cinematic?1-THREE.MathUtils.smoothstep(Math.sin((datHour(worldSession.current)-6)*Math.PI/12),-.26,.26):0;
-    if(!car.condition&&datRoute) dust.current=Math.min(100,dust.current+Math.abs(travelled)*(car.roadSurface==='paved' ? .003:.019));
-    finish.current?.update(night,car.condition?.dirt??dust.current);
+    finish.current?.update(night,car.condition?.dirt??car.dust??0);
     if(cinematic&&!reducedMotion&&!mission?.exchange&&(view==='chase'||bike)){
       const effect=cameraResponse(bike?.speed??car.speed,bike?.steer??car.steer);
       for(const key of ['zoom','pull','roll']){
@@ -604,8 +619,10 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       <group ref={cockpit}>{showCockpit&&<Cockpit gps={gps} turn={turn} wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
         inputs={inputs} rpm={result?.rpm} autoGear={result?.autoGear} signal={signal} hazards={hazards}
         handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} />}</group>
-      {datRoute && <VehicleLights vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
+      {datRoute && <VehicleLights hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
       <group ref={exterior}>
+        {datRoute?.exploration&&!session.current.careerCycle&&<RoadGrime session={session} vehicle={vehicle}/>}
+        {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
         {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
         {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>

@@ -1,10 +1,10 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {routes,vehicleClass,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
-const icons={flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
+const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
 const entries=Object.entries(companies).sort(([,a],[,b])=>a.xp-b.xp);
 const displayTime=ms=>new Date(ms).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function breakdown(row){
@@ -16,6 +16,81 @@ function breakdown(row){
     <div><dt>Lãi ròng</dt><dd>+{money(row.net)}</dd></div>
   </dl>;
 }
+function FleetDriver({id,p,now,act,busy}){
+  const driver=drivers[id],job=p.business[fleetSlot(id)],shift=job?.shift;
+  const [route,routeTo]=useState(haulRoutes(id)[0]);
+  const [chosen,choose]=useState('');
+  const fleet=market(p).fleet;
+  const options=fleet.filter(v=>vehicleClass(v.id)===driver.specialty&&canAssign(p,v.id));
+  const vehicle=options.find(v=>v.id===chosen)??options[0];
+  const name=id=>fleet.find(v=>v.id===id)?.label??id;
+  const quote=shift??transportQuote(p,id,route);
+  const plan=routes[shift?.route??route];
+  const due=shift?.due<=now;
+  const cost=hiringCost(p,id);
+  const elsewhere=!shift&&hired(p,id);
+  const [note,setNote]=useState('');
+  async function send(action,key){
+    setNote('');
+    const result=await act(action,key);
+    if(result)setNote(action==='payout'?'Đã cộng '+money(result.balance-p.balance)+' vào ví.':
+      action==='recruit'?'Đã tuyển '+driver.name+'.':'Đã giao xe cho '+driver.name+'.');
+  }
+  return <article className="fleet-driver">
+    <header><div><small>{classNames[driver.specialty]}</small><h3>{driver.name}</h3></div>
+      <strong>{shift?due?'Chờ nhận lãi':'Đang chạy':elsewhere?'Bận tại cơ sở khác':job?'Sẵn sàng':'Ứng viên'}</strong></header>
+    {note&&<p role="status">{note}</p>}
+    {!job?<><p>{haulRoutes(id).map(r=>routes[r].label).join(' · ')}<br/>{options.length?'Có '+options.length+' xe phù hợp':'Cần thêm xe dự phòng phù hợp để chạy ca'}</p>
+      <button className="biz-action" disabled={busy||elsewhere||p.balance<cost} onClick={()=>{
+        if(window.confirm('Tuyển '+driver.name+' với phí một lần '+money(cost)+'?'))send('recruit',id);
+      }}>{p.balance<cost?'Thiếu '+money(cost-p.balance):'Tuyển · '+money(cost)}</button></>:<>
+      <p>{job.count} ca hoàn tất · Bậc {quote.level+1}/6 · Lãi tích lũy {money(job.gross-job.expenses)}</p>
+      {shift?<><b>{plan.label} · {name(shift.vehicle)}</b>
+        <progress max={plan.hours*3600000} value={Math.max(0,Math.min(plan.hours*3600000,plan.hours*3600000+now-shift.due))}/>
+        <small>Về lúc {displayTime(shift.due)} · Giờ Việt Nam</small></>:
+        <div className="biz-team">
+          <label>Tuyến<select value={route} disabled={busy||elsewhere} onChange={e=>routeTo(e.target.value)}>
+            {haulRoutes(id).map(r=><option key={r} value={r}>{routes[r].label} · {routes[r].hours} giờ</option>)}
+          </select></label>
+          <label>Xe dự phòng<select value={vehicle?.id??''} disabled={!vehicle||busy||elsewhere} onChange={e=>choose(e.target.value)}>
+            {!vehicle&&<option value="">Chưa có xe phù hợp</option>}
+            {options.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}
+          </select></label>
+        </div>}
+      {breakdown(quote)}
+      {shift?<button className="biz-action" disabled={busy||!due} onClick={()=>send('payout',id+':'+shift.id)}>
+        {due?'Nhận lãi · '+money(quote.net):'Còn '+Math.min(plan.hours*60,Math.ceil((shift.due-now)/60000))+' phút'}</button>:
+        <button className="biz-action" disabled={busy||!vehicle||elsewhere} onClick={()=>{
+          if(window.confirm('Giao '+vehicle.label+' cho '+driver.name+' trong '+plan.hours+' giờ? Xe chỉ được trả sau khi nhận lãi.'))
+            send('haul',[id,vehicle.id,route].join(':'));
+        }}>Giao tuyến · {plan.hours} giờ</button>}
+      {job.last&&<details><summary>Ca trước · {routes[job.last.route].label} · {name(job.last.vehicle)}</summary>{breakdown(job.last)}</details>}
+    </>}
+  </article>;
+}
+function Transport({p,busy,act,now}){
+  const open=p.business?.transport,cost=capital(p,'transport');
+  const team=Object.keys(drivers).filter(id=>p.business?.[fleetSlot(id)]);
+  const profit=team.reduce((sum,id)=>{
+    const j=p.business[fleetSlot(id)];
+    return sum+j.gross-j.expenses-j.cost;
+  },-cost);
+  return <section className="biz-main">
+    <header><div><small>ĐIỀU HÀNH ĐỘI XE</small><h2>Công ty vận tải</h2></div><Truck size={32}/></header>
+    <p>Tuyển tối đa 3 tài xế. Mỗi người chạy một tuyến từ 2 đến 6 giờ thực, kể cả khi bạn thoát game.</p>
+    {!open?<><div className="biz-row">Vốn thành lập <b>{money(cost)}</b></div>
+      <p>Cần 1.000 XP. Chi phí tuyển riêng từ {money(hiringCost(p,'an'))}. Chuẩn bị xe dự phòng trước khi phân công.</p>
+      <h3>Ví dụ · Tuyến nội thành 2 giờ</h3>{breakdown(transportQuote(p,'an','local'))}
+      <button className="biz-action" disabled={busy||p.xp<1000||p.balance<cost} onClick={()=>{
+        if(window.confirm('Mở công ty vận tải với '+money(cost)+'?'))act('invest','transport');
+      }}>{p.xp<1000?'Cần thêm '+(1000-p.xp)+' XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
+      <div className="biz-row"><b>{team.length}/3 tài xế</b><span>Sau vốn và phí tuyển · {money(profit)}</span></div>
+      <p>Xe cần còn năng lượng và hoạt động được. Xe khởi đầu, xe đang chọn và xe chạy ca khác được giữ lại. Mỗi 3 ca tăng một bậc, tối đa 6 bậc.</p>
+      {Object.keys(drivers).map(id=><FleetDriver key={id} {...{id,p,busy,act,now}}/>)}
+    </>}
+  </section>;
+}
+
 function Operation({p,kind,busy,act,now}){
   const company=companies[kind],shop=p.business?.[kind],shift=shop?.shift;
   const [driver,chooseDriver]=useState('');
@@ -92,7 +167,9 @@ function Operation({p,kind,busy,act,now}){
 export default function Business({p,busy,act,error,close,retry}){
   const [now,tick]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
-  const [kind,select]=useState(()=>entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{})[0]??'cafe');
+  const routesInUse=Object.keys(drivers).map(id=>p.business?.[fleetSlot(id)]?.shift).filter(Boolean);
+  const pending=routesInUse.filter(s=>s.due<=now).length;
+  const [kind,select]=useState(()=>pending?'transport':entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{}).find(k=>companies[k])??'cafe');
   useEffect(()=>{
     const nav=document.querySelector('.biz nav');
     const selected=nav?.querySelector('[aria-pressed="true"]');
@@ -111,7 +188,7 @@ export default function Business({p,busy,act,error,close,retry}){
     {error&&<p role="alert">{error} {retry}</p>}
     <details className="staff-list"><summary>Nhân sự · {Object.keys({...staff,...drivers}).filter(id=>hired(p,id)).length}/6 đang làm việc</summary>
       {Object.entries({...staff,...drivers}).map(([id,person])=>{
-        const active=entries.find(([k])=>p.business?.[k]?.shift?.driver===id);
+        const active=p.business?.[fleetSlot(id)]?.shift?['transport',companies.transport]:entries.find(([k])=>p.business?.[k]?.shift?.driver===id);
         return <div key={id}><span>{person.name}<small>{person.role??'Tài xế'} · {person.role?person.specialty.map(k=>companies[k].name).join(', '):classNames[person.specialty]}</small></span>
           {active?<button onClick={()=>select(active[0])}>{active[1].name} ↗</button>:<strong>Rảnh</strong>}</div>;
       })}
@@ -119,9 +196,9 @@ export default function Business({p,busy,act,error,close,retry}){
     <div className="biz-grid"><nav aria-label="Cơ sở kinh doanh">{entries.map(([id,c])=>{
       const Icon=icons[id],shop=p.business?.[id],shift=shop?.shift;
       return <button key={id} aria-pressed={kind===id} disabled={busy} onClick={()=>select(id)}><Icon/>
-        <span>{c.name}<small>{shift?shift.due<=now?'Chờ nhận lãi':'Đang chạy ca':shop?'Sẵn sàng':money(capital(p,id))}</small></span></button>;
+        <span>{c.name}<small>{id==='transport'&&shop?(pending?pending+' ca chờ nhận':routesInUse.length+' xe đang chạy'):shift?shift.due<=now?'Chờ nhận lãi':'Đang chạy ca':shop?'Sẵn sàng':money(capital(p,id))}</small></span></button>;
     })}</nav>
-    <Operation key={kind} p={p} kind={kind} busy={busy} act={act} now={now}/>
+    {kind==='transport'?<Transport {...{p,busy,act,now}}/>:<Operation key={kind} p={p} kind={kind} busy={busy} act={act} now={now}/>}
     </div>
   </main>;
 }

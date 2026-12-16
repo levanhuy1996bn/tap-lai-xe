@@ -43,12 +43,19 @@ test('job requirements, passenger ratings and express deadline',()=>{
 test('daily and weekly rewards credited once, even after guest reload',()=>{
   let p=legacyProfile();
   let fares=0;
-  for(let n=1;n<=13;n++){
+  for(let n=1;n<=41;n++){
     fares+=110000+Math.max(0,offer(p,"food").metres-500)*20;
     p=complete(JSON.parse(JSON.stringify(p)),'food');
-    assert.deepEqual(p.history[0].bonuses,n===3?{daily:60000}:n===12?{weekly:250000}:{});
-    assert.equal(p.balance,100000+fares+Math.floor(p.xp/100)*50000+(n>=3?60000:0)+(n>=12?250000:0));
+    assert.deepEqual(p.history[0].bonuses,n===3?{daily:60000}:n===6?{daily6:120000}:n===12?{weekly:250000}:n===24?{weekly24:500000}:n===40?{season:1000000}:{});
+    assert.equal(p.balance,100000+fares+Math.floor(p.xp/100)*50000+(n>=3?60000:0)+(n>=6?120000:0)+(n>=12?250000:0)+(n>=24?500000:0)+(n>=40?1000000:0));
   }
+});
+test('season changes at midnight in Vietnam independently of the week',()=>{
+  const p={challenges:{month:'2026-12',season:39,week:'2026-12-28',weekly:5}};
+  assert.equal(challenges(p,Date.parse('2026-12-31T16:59:59Z')).season,39);
+  const jan=challenges(p,Date.parse('2026-12-31T17:00Z'));
+  assert.equal(jan.season,0);
+  assert.equal(jan.weekly,5);
 });
 test('Vietnam midnight and Monday reset independently',()=>{
   const p={challenges:{day:'2026-12-12',week:'2026-12-07',daily:2,weekly:8}};
