@@ -6,35 +6,90 @@ export const offences={speed:['Quá tốc độ',20000],red:['Vượt đèn đ�
   wrong:['Đi ngược chiều',50000],park:['Đỗ trong giao lộ',15000]};
 export const sides={front:'Đầu xe',rear:'Đuôi xe',left:'Hông trái',right:'Hông phải'};
 export const reputation=p=>Math.max(0,100-10*(p.road?.due??[]).length);
-export function roadEvent(car,key){
+export function roadEvent(car,key,source='camera'){
   const state=car.rules??={};
-  if(car.datClock<(state[key]??0))return;
-  state[key]=car.datClock+30;
-  car.roadAlert={text:offences[key][0]+(car.reports?' · Xem Cứu hộ':' · Cảnh báo'),until:car.datClock+4};
-  if(car.reports?.length<10)car.reports.push(key);
-}
-export function monitorRoad(car,route,at,onRoad,dt){
-  const r=car.rules??={};
-  const point=datPoint(route.main,at);
-  const along=-Math.sin(car.yaw+point.angle);
-  const dir=along>0?1:-1;
-  const offset=(car.z-point.z)*Math.cos(point.angle)-(car.x-point.x)*Math.sin(point.angle);
-  let parked=false;
-  for(const j of route.junctions){
-    if(Math.abs(at-j.at)>25)continue;
-    const line=dir===1?j.stopAt??j.crossingAt-2.2:j.reverseStopAt??j.at+7.7;
-    if(onRoad&&r.main&&Math.abs(along)>.8&&car.speed>0&&Math.abs(at-r.at)<3&&
-      (r.at-line)*dir<0&&(at-line)*dir>=0&&datSignal(j,car.datClock).main==='red')roadEvent(car,'red');
-    if(Math.abs(at-j.at)<5&&car.handbrake&&Math.abs(car.speed)<.1)parked=true;
+  const id=key==='red'?key+':'+source:key;
+  if(car.datClock<(state[id]??0))return;
+  state[id]=car.datClock+(key==='red'?4:15);
+  const [title,amount]=offences[key];
+  const actor=car.onFoot??car;
+  const patrol=car.datTraffic?.find(bot=>bot.patrol&&bot.visible&&bot.active!==false&&Math.hypot(bot.x-actor.x,bot.z-actor.z)<70);
+  const checkpoint=state.checkpoint;
+  const canStop=!!(patrol||checkpoint);
+  const career=!!car.reports;
+  const full=career&&((car.ticketCount??0)+car.reports.filter(v=>Object.hasOwn(offences,v)).length>=10||car.reports.length>=10);
+  if(career&&!full)car.reports.push(key);
+  const text=title+(career?(full?' · Đã đủ 10 biên bản':' · '+amount.toLocaleString('vi-VN')+' ₫'):' · Cảnh báo');
+  car.roadAlert={text:text+(career?' · Xem Cứu hộ':''),until:car.datClock+6};
+  if(canStop){
+    car.police={active:true,checkpoint,patrol,started:car.datClock,held:0,text};
   }
-  r.main=onRoad;r.at=at;
-  for(const [key,condition,seconds] of [['speed',car.speed*3.6>car.roadLimit+3,2],
-    ['wrong',onRoad&&car.speed>3&&Math.abs(along)>.85&&offset*dir<-.9,3],['park',parked,5]]){
+}
+export function trafficWarning(car){
+  const order=car.police;
+  if(order?.active){
+    const message=order.held>0?'Giữ xe đứng yên '+Math.ceil(2-order.held)+' giây':
+      'Tấp phải, dừng ngoài giao lộ';
+    return 'CSGT · '+message+' · '+order.text;
+  }
+  return car.roadAlert?.until>car.datClock?car.roadAlert.text:null;
+}
+function checkStop(car,route,at,onRoad,offset,dir,dt,width){
+  const order=car.police;
+  if(!order?.active)return;
+  const actor=car.onFoot??car;
+  const elapsed=car.datClock-order.started;
+  const clear=route.junctions.every(j=>at<(j.stopAt??j.at-8)-2||at>(j.reverseStopAt??j.at+8)+2);
+  const right=offset*dir;
+  const edge=onRoad?right>=Math.max(1.1,width-2.1):
+    Math.abs(offset)<width+2?right>0:route.pavement&&!route.pavement(actor,{margin:-1.25})&&route.pavement(actor,{margin:1.6});
+  order.held=Math.abs(actor.bike?.speed??car.speed)<.12&&clear&&edge?order.held+dt:0;
+  if(order.held>=2||elapsed>28){
+    order.active=false;
+    const outcome=order.held>=2?'Đã kiểm tra · Có thể đi tiếp':'Hết hiệu lệnh';
+    car.roadAlert={text:outcome+(car.reports?' · Xem biên bản trong Cứu hộ':''),until:car.datClock+5};
+  }
+}
+export function monitorRoad(car,route,at,onRoad,dt,width=route.width??3.35){
+  const r=car.rules??={};
+  const actor=car.onFoot??car,speed=actor.bike?.speed??car.speed;
+  const point=datPoint(route.main,at);
+  const along=-Math.sin(actor.yaw+point.angle);
+  const dir=along>0?1:-1;
+  const offset=(actor.z-point.z)*Math.cos(point.angle)-(actor.x-point.x)*Math.sin(point.angle);
+  const nose=actor.bike?actor.bike.vehicle.wheelbase/2:Math.max(0,-(car.vehicle?.body?.front??0));
+  const cross=-Math.cos(actor.yaw+point.angle);
+  const frontAt=at+nose*along,frontSide=offset+nose*cross;
+  const moved=r.at!=null&&Math.hypot(at-r.at,offset-r.offset)<Math.max(3,speed*dt+1);
+  let parked=false;
+  r.checkpoint=null;
+  for(const [index,j] of route.junctions.entries()){
+    if(Math.abs(at-j.at)>42)continue;
+    if(index%2===0&&Math.hypot(at-j.at+14,offset-(j.width??width))<39)r.checkpoint=j;
+    if(Math.abs(at-j.at)<5&&!actor.bike&&car.handbrake&&Math.abs(speed)<.1)parked=true;
+    if(!moved||speed<=0)continue;
+    const signal=datSignal(j,car.datClock);
+    const line=dir===1?j.stopAt??j.crossingAt-2.2:j.reverseStopAt??j.at+7.7;
+    if(onRoad&&r.main&&Math.abs(along)>.42&&(r.frontAt-line)*dir<0&&(frontAt-line)*dir>=0&&signal.main==='red'){
+      roadEvent(car,'red','main'+j.at);
+    }
+    // A side approach crosses the near edge of the main carriageway.
+    const edge=j.width+1;
+    if(Math.abs(frontAt-j.at)<5.5&&Math.abs(cross)>.45&&Math.abs(r.frontSide)>edge&&
+      Math.abs(frontSide)<=edge&&cross*r.frontSide<0&&signal.side==='red'&&
+      (!route.pavement||route.pavement(actor,{ignore:route.main,margin:.4}))){
+      roadEvent(car,'red','side'+j.at);
+    }
+  }
+  Object.assign(r,{main:onRoad,at,offset,frontAt,frontSide});
+  for(const [key,condition,seconds] of [['speed',speed*3.6>car.roadLimit+3,2],
+    ['wrong',onRoad&&speed>3&&Math.abs(along)>.85&&offset*dir<-.9,3],['park',parked,5]]){
     const timer=key+'Time';
     r[timer]=condition?(r[timer]??0)+dt:0;
     if(r[timer]>=seconds&&!r[key+'Seen']){roadEvent(car,key);r[key+'Seen']=true}
     if(!condition)r[key+'Seen']=false;
   }
+  checkStop(car,route,at,onRoad,offset,dir,dt,width);
 }
 export function crashSide(car,normal){
   if(!normal)return car.speed<0?'rear':'front';
@@ -58,11 +113,18 @@ export function roadAction(p,action,key,car){
   const road={...p.road},due=[...(road.due??[])],insured={...road.insured};
   let cost=0;
   if(action==='report'){
-    if(Object.hasOwn(offences,key)){if(due.length<10)due.push(key)}
+    if(Object.hasOwn(offences,key)&&due.length<10){
+      due.push(key);
+      road.tickets=[{key,at:Date.now(),vehicle:p.vehicle,paid:false},...(road.tickets??[])].slice(0,30);
+    }else if(Object.hasOwn(offences,key))return p;
     else if(Object.hasOwn(sides,key))road.crashes=[key,...(road.crashes??[])].slice(0,10);
     else throw Error('Invalid incident');
   }else if(action==='fine'){
     if(!due.includes(key))throw Error('Missing ticket');
+    const pending=road.tickets?.filter(t=>!t.paid&&t.key===key)??[];
+    if(pending.length===due.filter(k=>k===key).length){
+      road.tickets=road.tickets.map(t=>t===pending.at(-1)?{...t,paid:true}:t);
+    }
     due.splice(due.indexOf(key),1);
     road.paid=[key,...(road.paid??[])].slice(0,10);
     cost=offences[key][1];

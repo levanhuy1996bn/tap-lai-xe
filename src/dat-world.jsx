@@ -822,7 +822,15 @@ function DatPedestrian({ route, person, session, index }) {
 }
 
 import {Beacon} from './road-effects.jsx';
-function Checkpoint({route,junction,officer}){
+function Checkpoint({route,junction,officer,session}){
+  const command=useRef(),pose=useRef({});
+  useFrame(()=>{
+    if(!command.current)return;
+    const order=session.current.police;
+    const active=!!(order?.active&&order.checkpoint===junction);
+    command.current.visible=active;
+    pose.current.waving=active;
+  });
   const at=junction.at-14;
   const p=datPoint(route.main,at,datRoadWidth(route,at)+1.2);
   return <group position={[p.x,getHeight(route,p,.12),p.z]} rotation-y={-p.angle}>
@@ -831,7 +839,18 @@ function Checkpoint({route,junction,officer}){
     <Box position={[0,3.82,-1.2]} size={[.56,.26,.25]} color="#e3e7e6"/>
     <Box position={[-.29,3.82,-1.2]} size={[.08,.17,.18]} color="#17252d"/>
     {officer&&<group position={[-1,0,0]} rotation-y={.8}>
-      <WalkerModel index={2} color="#dfc081" state={()=>null}/>
+      <WalkerModel index={2} color="#dfc081" state={()=>pose.current}/>
+      <Box position={[0,1.16,0]} size={[.38,.075,.25]} color="#e4ff60"/>
+      <Box position={[0,.98,0]} size={[.37,.08,.26]} color="#43302a"/>
+      <Box position={[0,1.72,-.19]} size={[.075,.075,.018]} color="#d53124"/>
+      <group ref={command} visible={false}>
+        <Sign position={[0,2.38,0]} rotation={Math.PI} text="DỪNG XE" width={1.6} height={.52} fontSize={90}
+          post={false} color="#bf231b" ink="#ffffff"/>
+      </group>
+      {[-1.6,1.6].map(z=><group key={z} position={[z*.7,0,z*.7]}>
+        <mesh position-y={.33}><coneGeometry args={[.18,.65,10]}/><meshStandardMaterial color="#ff6818"/></mesh>
+        <mesh position-y={.31}><cylinderGeometry args={[.092,.121,.1,10]}/><meshBasicMaterial color="#fff"/></mesh>
+      </group>)}
       <Box position={[0,1.71,0]} size={[.36,.12,.38]} color="#ceae75"/>
       <Box position={[0,1.65,-.13]} size={[.34,.04,.31]} color="#263237"/>
       <Sign position={[1,1,0]} text="CSGT" width={1.1} height={.5} color="#215486" ink="#ffffff"/>
@@ -841,7 +860,7 @@ function Checkpoint({route,junction,officer}){
 function DatCityLife({ route, session, area }) {
   const groups = useMemo(() => streetGroups(route), [route]);
   return groups.filter(group=>!area||area.intersects(group)).map(({junction,index:junctionIndex}) => <React.Fragment key={`${junction.at}:${junctionIndex}`}>
-    {route.exploration&&<Checkpoint route={route} junction={junction} officer={junctionIndex%2===0}/>}
+    {route.exploration&&junctionIndex<route.junctions.length&&<Checkpoint route={route} session={session} junction={junction} officer={junctionIndex%2===0}/>}
     {junction.lights.map(point => <DatTrafficLight key={point.turn} point={point} route={route} junction={junction} session={session} />)}
     {junction.people.map((person, i) => <DatPedestrian key={i} route={route} person={person}
       session={session} index={junctionIndex * 3 + i} />)}
@@ -912,7 +931,11 @@ function DatTrafficVehicle({ bot, route, session }) {
           </mesh>
         </group>)}
       </group>
-      {bot.patrol&&<Beacon/>}
+      {bot.patrol&&<>
+        <Beacon height={bot.vehicle.id==='xforce'?1.7:1.57} flashing/>
+        {[-1,1].map(side=><Sign key={side} text="CSGT" post={false} width={1.18} height={.29} fontSize={126}
+          position={[side*(bot.vehicle.body.halfWidth+.025),.78,-1.35]} rotation={side*Math.PI/2} color="#174996" ink="#fff"/>)}
+      </>}
       {bot.vehicle.existing ? <Exterior vehicle={bot.vehicle} frontWheels={frontWheels}
         spinningWheels={spinningWheels} signals={signals} decal="" />
         : <RoadTrafficBody vehicle={bot.vehicle} signals={signals} wheelRefs={spinningWheels} />}

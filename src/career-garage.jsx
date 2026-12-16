@@ -95,7 +95,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
       <a href="/nghe-nghiep">Bảng việc →</a>
     </div>:<><div className="garage-show">
       <div className="garage-model">
-        <Canvas dpr={[1,1.5]} frameloop="demand" camera={{near:.035,far:255}}
+        <Canvas dpr={[1,2]} frameloop="demand" camera={{near:.035,far:255}}
           fallback={<p>Cần WebGL 2 để xem xe.</p>}>
           <GalleryScene garage capture={capture} vehicle={car} view={view} previewGear="P"/>
         </Canvas>

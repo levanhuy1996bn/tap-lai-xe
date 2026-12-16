@@ -31,6 +31,11 @@ export function activities(site,hour,weather){
   if(!site.type && !wet && hour>=5 && hour<21){
     add('jog',.12,0,half);
     add('rest',-6,4,-half);
+    if(hour<10||hour>=16)add('dogWalker',-1,0,half);
+    if(hour>=7&&hour<19){
+      add('child',3,-4.5,0);
+      add('child',7,-4.5,Math.PI);
+    }
     if(site.court&&hour>=6)add('basketball',4,0,0);
     if(hour<9||hour>=16)add('exercise',-3,-5,-half);
   }
@@ -93,7 +98,7 @@ function refresh(route,car,limit){
       if(prior&&prior.site===site){next.push(prior);continue}
       const style=Math.abs(Math.floor(site.x*13+site.z*3+job.x*7+job.z));
       const clock=car.datClock+style%13;
-      const mobile=job.role==='jog'||job.role==='stroll';
+      const mobile=job.role==='jog'||job.role==='stroll'||job.role==='dogWalker';
       const pose=mobile?location(site,job,clock):{...parkPoint(site,job.x,job.z),angle:site.angle+job.angle};
       if(occupied(car,pose))continue;
       next.push({id,site,job,style,clock,mobile,pose,distance:0,person:{cross:false},

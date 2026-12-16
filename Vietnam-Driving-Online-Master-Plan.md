@@ -1,4 +1,4 @@
-# Vietnam Driving Online (VDO) — Master Plan V1.0
+# Thế Giới Tài Xế — Master Plan V1.0
 
 > Một tay lái, vạn hành trình.
 
@@ -312,6 +312,61 @@ Giữ Vercel và Supabase. Các phase con bổ sung năm tính năng ưu tiên, 
 | 12.9 | [Bang hội vận tải · Đã triển khai cục bộ](docs/phat-hanh-13.md) | Hội 12 thành viên, mã mời, phòng riêng và mục tiêu giao hàng nhóm theo tuần. Chờ SQL 036 trên Supabase thật. |
 | 12.9.1 | Nhân vật · [Đã triển khai cục bộ](docs/duong-pho-12.md) | Kiểu tóc, dáng mặt, kiểu áo, hoạt ảnh và xem cận mặt. Chờ SQL 035 trên Supabase thật. |
 | 13.0 | [Ứng viên 13.0.0 · Chờ thiết bị thật và triển khai](docs/phat-hanh-13.md) | Tối ưu đồ họa, bộ nhớ, tải cảnh và FPS máy yếu. Kiểm thử kinh tế, giao dịch, đồng bộ nhiều người và phát hành. |
+
+### Phase 13.2.1 · Đèn đường ban đêm · Đã triển khai cục bộ ngày 16/12/2026
+
+Ưu tiên trước 13.3. Khi rẽ từ trục chính vào đường nhánh, người lái cần thấy mép đường, vạch kẻ và hướng cua tiếp theo.
+
+- Bố trí đèn dọc đường nhánh và các đoạn trục chính còn tối. Ưu tiên đầu nhánh, giao lộ, khúc cua, khu dân cư, điểm đón trả và lối vào công viên. Kiểm tra khoảng trống để cột không chắn đường, vỉa hè hay cổng nhà.
+- Chiếu sáng mặt đường dưới đèn, chuyển vùng sáng mềm khi xe di chuyển. Điều chỉnh theo giờ, thời tiết và mật độ dân cư, tránh lóa khi mưa hoặc sương mù.
+- Dùng chung cho Khám phá, Nghề nghiệp và Đoàn xe. Giới hạn số nguồn sáng động gần xe, dùng hiệu ứng nhẹ cho đèn xa và máy yếu.
+- Nghiệm thu bằng cách lái cả hai chiều từ đường chính vào nhánh qua khúc cua lúc tối, khi trời khô và mưa. So sánh độ rõ, hiện tượng nhấp nháy và FPS trước và sau trên máy tính, điện thoại và chế độ tiết kiệm pin.
+
+
+### Phase 13.2.2 · Âm thanh đường phố và radio trong xe · Đã triển khai cục bộ ngày 16/12/2026
+
+- Tách tiếng xe lưu thông và môi trường khỏi công tắc động cơ xe mình. Hồ sơ mới nghe đường phố ở mức vừa sau lần tương tác đầu tiên. Giữ lựa chọn tắt âm của người chơi cũ.
+- Tận dụng âm thanh định hướng hiện có. Phân biệt xe máy, ô tô, xe tải và xe buýt bằng tiếng máy, lốp, phanh và tiếng xe vụt qua. Giảm tiếng bên ngoài khi ngồi trong cabin, mở rộng khi đi bộ.
+- Chợ và quán cà phê có tiếng trò chuyện tiếng Việt, tiếng rao và nhạc nhẹ phát từ quán. Công viên có tiếng chim, bước chân và bóng nảy. Âm thanh thay đổi theo khoảng cách, giờ và mật độ người, tránh lặp câu liên tục.
+- Radio tùy chọn trong xe, cho phép đổi kênh và tắt. Dùng nhạc tự sáng tác hoặc có quyền sử dụng. Tách âm lượng xe mình, giao thông, môi trường và nhạc. Hạ nhạc khi có hướng dẫn hoặc cảnh báo.
+- Kiểm tra Khám phá, Nghề nghiệp và Đoàn xe trên máy tính và điện thoại. Thử xe vượt hai bên, dừng ở chợ, xuống xe, rời khu đông người và chuyển tab. Giới hạn nguồn phát đồng thời, tránh chồng tiếng khi mở lại chuyến.
+
+### Phase 13.3 · Phạt nguội và lịch sử vi phạm · Đã triển khai cục bộ 16/12/2026
+
+- Theo dõi đầu xe qua vạch cả hai hướng, đường nhánh tại giao lộ có tín hiệu và xe hai bánh có động cơ. Khám phá và Đoàn xe cảnh báo, Nghề nghiệp lập biên bản.
+- Giữ mức phí và giới hạn 10 khoản tồn. Dừng xe, mở Điện thoại → Cứu hộ để nộp phạt. Lưu tối đa 30 biên bản mới với thời gian, xe, loại lỗi và trạng thái. SQL 038 sau 037 cho hồ sơ online. Máy khách phát hiện lỗi, máy chủ ghi thời gian và xử lý phí.
+
+### Phase 13.4 · CSGT và xe tuần tra · Đã triển khai cục bộ 16/12/2026
+
+- Bổ sung nhận diện xe tuần tra, đèn hiệu, động tác ra hiệu tại chốt, biển dừng xe, âm báo và ký hiệu chốt trên bản đồ nhỏ.
+- Khi có hiệu lệnh, tấp phải ngoài giao lộ và đứng yên hai giây. Hết 28 giây thì hiệu lệnh kết thúc. Biên bản Nghề nghiệp vẫn phải nộp trong điện thoại. Không tự trừ tiền hay thêm phí khi hiệu lệnh hết hạn.
+
+### Phase 13.5 · Dịch vụ khẩn cấp · Đã triển khai cục bộ 16/12/2026
+
+- Cứu thương dùng xe con, cứu hỏa dùng tải C1, thay lốp lưu động dùng xe con hoặc tải C1. Trang bị theo ca, tiếp tục áp dụng luật giao thông và điều kiện dừng hiện có.
+- Tận dụng các trạm hiện có làm điểm điều phối và bàn giao. SQL 039 sau 038 bổ sung điều kiện xe, XP, tuyến, thưởng và đánh giá chuyến cứu thương.
+
+### Phase 13.6 · Sinh hoạt công viên · Đã triển khai cục bộ 16/12/2026
+
+- Khi trời khô, người chạy bộ hoạt động từ 5h đến trước 21h, người dắt chó từ 5h đến trước 10h và từ 16h đến trước 21h, trẻ chơi bóng từ 7h đến trước 19h.
+- Dùng giới hạn đám đông theo chất lượng đồ họa của chế độ chơi đơn. Không thêm dữ liệu đồng bộ.
+
+### Phase 13.7 · Nhận ca trong thành phố · Đã triển khai cục bộ 16/12/2026
+
+Nghề nghiệp → Lái tự do → Bản đồ → Nhận ca dịch vụ. Đi bộ vào quầy bệnh viện để nhận ca cứu thương, sảnh TTTM để nhận ca cứu hỏa hoặc siêu thị để nhận ca thay lốp. Kiểm tra giờ mở cửa, xe và XP. Sau khi nhận, GPS dẫn tới điểm bắt đầu hợp đồng. Dùng SQL 039.
+
+### Phase 13.8 · Thử thách thể thao công viên · Đã triển khai cục bộ 16/12/2026
+
+Hoàn thành vòng 5 lượt, đạt ít nhất 3 điểm ở từng môn bóng rổ, bóng đá và cầu lông. Giữ vòng tốt nhất mỗi môn trong chuyến, đánh dấu môn đạt trên bản đồ. Chỉ tính thành tích giải trí, không thưởng tiền hoặc XP.
+
+### Phase 13.9 · Sổ tay và tìm kiếm hướng dẫn · Đã triển khai cục bộ 16/12/2026
+
+- Tìm theo tên hoặc nội dung, hỗ trợ tiếng Việt có dấu và không dấu. Bổ sung hướng dẫn chọn chế độ, mời bạn, nhận ca và thử thách ba môn.
+- Đồng bộ sitemap.xml, llms.txt và sổ tay với tên Thế Giới Tài Xế cùng các chế độ Khám phá. Giữ trang Trường lái truy cập được bằng đường dẫn trực tiếp.
+
+### Phase 14 · Backlog · Chưa triển khai
+
+- Chờ xác định phạm vi và thời điểm thực hiện.
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

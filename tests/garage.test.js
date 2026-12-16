@@ -11,13 +11,13 @@ test('garage checks balance, level, max tier, ownership and strips sold equipmen
   const basic=act(p,'upgrade','engine');
   assert.throws(()=>act(basic,'upgrade','engine'));
   assert.throws(()=>act({...p,balance:1},'upgrade','engine'));
-  let v=act({...basic,xp:400},'buy','bmw-330i');
+  let v=act({...basic,xp:400,balance:251000000},'buy','bmw-330i');
   for(let i=0;i<3;i++)v=act(v,'upgrade','tyres');
   assert.throws(()=>act(v,'upgrade','tyres'));
   v=act(act(v,'rim','bronze'),'stripe','ice');
   assert.throws(()=>act(v,'stripe','custom'));
   const sale=act(v,'sell','bmw-330i');
-  assert.equal(sale.balance,v.balance+402000);
+  assert.equal(sale.balance,v.balance+150000000);
   assert.equal(sale.vehicle,'xforce');
   assert.equal(equipment(sale).engine,1);
   assert.equal(sale.garage['bmw-330i'],undefined);

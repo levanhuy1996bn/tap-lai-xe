@@ -7,12 +7,12 @@ assert(['localhost','127.0.0.1'].includes(base.hostname));
 const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
 const problems=[];
 const {build}=await (await fetch(new URL('/version.json',base))).json();
-const pages=['sanh','huong-dan','truong-lai','ly-thuyet','lai-tu-do','kham-pha','kham-pha/ky-nang',
+const pages=['sanh','huong-dan','truong-lai','ly-thuyet','lai-tu-do','kham-pha',
   'nghe-nghiep','gara','xem-xe','doan-xe','cong-dong'];
 try{
   const xml=await (await fetch(new URL('/sitemap.xml',base))).text();
   const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.equal(urls.length,16);
+  assert.equal(urls.length,12);
   for(const url of urls){
     const response=await fetch(new URL(new URL(url).pathname,base));
     assert.equal(response.status,200,url);
@@ -36,6 +36,13 @@ try{
       if(name==='huong-dan'){
         const guide=page.locator('.guide-activities');
         assert.ok(build.startsWith((await guide.locator('small').innerText()).slice(1)+'.'));
+        const search=guide.getByRole('searchbox');
+        await search.fill('cuu thuong');
+        assert.equal(await guide.getByRole('button').count(),1);
+        assert.match(await guide.locator('p[aria-live]').innerText(),/200 XP/);
+        await search.fill('zzzzzz');
+        await guide.getByRole('status').waitFor();
+        await search.fill('');
         await guide.getByRole('button',{name:'Chơi thể thao'}).click();
         assert.equal(await guide.getByRole('link',{name:'Mở Khám phá'}).getAttribute('href'),'/kham-pha');
         assert.match(await guide.locator('p[aria-live]').innerText(),/5 lượt/);

@@ -24,15 +24,15 @@
 .lobby-tools i {position:absolute;top:8px;right:9px;background:#ffb642;border-radius:50%;width:8px;height:8px}
 .wallet svg,.lobby-bottom a>svg:first-child {color:#ffd069}
 .lobby-hero {align-self:flex-start;pointer-events:none;margin-bottom:1.5vh}
-.lobby-hero h1 {font-weight:1000;font-style:italic;letter-spacing:-.065em;line-height:.96;text-shadow:0 4px 24px #07182a45}
-.lobby-hero h1 span {color:#ffd05b}
+.lobby-hero h1 {font-weight:1000;font-style:italic;letter-spacing:-.065em;line-height:1.12;text-shadow:0 4px 24px #07182a45}
+.lobby-hero h1 span {color:#ffd05b;font-size:1.61em}
 .lobby-hero h1 br+span,.lobby-hero h1 {white-space:nowrap}
 .lobby-hero h1 {font-size:clamp(34px,4.1vw,102px)}
 .lobby-hero h1::first-line {font-size:1.61em}
 .lobby-hero p {margin:22px 0 16px;font-weight:650;text-shadow:0 1px 5px #0b1e30}
 .lobby-hero a {pointer-events:auto;justify-content:space-between;gap:32px;width:fit-content;text-decoration:none;background:linear-gradient(110deg,#ffe58b,#ffae32);color:#1f2c31;box-shadow:0 4px 0 #af6b1c,0 8px 28px #f9982f36;font-size:clamp(17px,1.4vw,24px);font-weight:800;padding:16px 24px;border-radius:14px}
 .lobby-hero a:hover {filter:brightness(1.08)}
-.lobby-bottom nav {display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.lobby-bottom nav {display:grid;grid-template-columns:repeat(var(--mode-count),1fr);gap:12px}
 .lobby-bottom a {padding:clamp(18px,3vh,36px) 12px;gap:8px;white-space:nowrap;text-decoration:none;font-size:clamp(14px,1.18vw,22px);justify-content:start}
 .lobby-bottom a svg:last-child {margin-left:auto;opacity:.6}
 .lobby-bottom footer {justify-content:center;gap:24px;margin-top:14px}
@@ -48,7 +48,7 @@
 .swatches button {height:42px;width:42px;border:none;border-radius:50%;color:white}
 .school {padding-block:48px}
 .school h1 {font-size:clamp(36px,5vw,64px);letter-spacing:-.055em}
-.school>div {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.school>div {display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:30px}
 .school a {position:relative;padding:32px;border-radius:20px;background:#153f40;color:white;text-decoration:none}
 .school a:nth-child(2){background:#ffd879;color:#243932}
 .school a:last-child{background:#305173}
@@ -64,7 +64,7 @@
   .header-inner .brand {font-size:16px}
 }
 @media(max-width:950px){
-  .lobby-bottom nav {grid-template-columns:repeat(3,1fr);gap:8px}
+  .lobby-bottom nav {grid-template-columns:repeat(2,1fr);gap:8px}
   .lobby-bottom a {padding:12px;justify-content:center}
   .lobby-hero h1 {font-size:4vw}
   .school>div {grid-template-columns:1fr}
@@ -95,7 +95,7 @@
 }
 @media(orientation:landscape) and (max-height:560px){
   .lobby {min-height:max(100svh,360px);gap:5px;padding:9px 16px}
-  .lobby-bottom nav {grid-template-columns:repeat(6,1fr);gap:6px}
+  .lobby-bottom nav {grid-template-columns:repeat(var(--mode-count),1fr);gap:6px}
   .lobby-bottom a {padding:8px 2px;font-size:11px;gap:4px;flex-direction:column}
   .lobby-bottom a svg {width:18px;height:18px}
   .lobby-bottom footer {margin-top:4px}
@@ -150,3 +150,5 @@
 @media(max-width:380px){
   .career>.hub-links:not(:has(>:nth-child(4))) {grid-template-columns:1fr}
 }
+
+.lobby-hero h1 img {width:.79em;height:.79em;vertical-align:baseline;margin-right:.14em}

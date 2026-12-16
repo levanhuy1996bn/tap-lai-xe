@@ -3,22 +3,35 @@ import React from 'react';
 import {ArrowRight,BookOpen,Keyboard,Smartphone} from 'lucide-react';
 import {lessons} from './game/first-drive.js';
 
-import {activities} from './game/guide-data.js';
+import {findActivities} from './game/guide-data.js';
 
 function ActivityGuide(){
+  const [query,search]=React.useState('');
+  const activities=findActivities(query);
   const [index,choose]=React.useState(0);
-  const [,path,text]=activities[index];
+  const [,path,text]=activities[index]??[];
   return <section className="guide-activities" aria-label="Sổ tay hoạt động">
     <h2>Sổ tay hoạt động <small>v{__GAME_VERSION__}</small></h2>
+    <label className="guide-search">Tìm hoạt động
+      <input type="search" value={query} placeholder="Ví dụ: cứu thương, bóng đá, mời bạn"
+        onChange={e=>{search(e.target.value);choose(0)}}/>
+    </label>
+    {activities.length===0?<p role="status">Không tìm thấy hoạt động. Thử từ khóa khác hoặc xóa tìm kiếm.</p>:<>
     <div>{activities.map(([name],i)=><button key={name} aria-pressed={i===index} onClick={()=>choose(i)}>{name}</button>)}</div>
     <p aria-live="polite">{text}</p>
-    <a href={'/'+path}>Mở {{'doan-xe':'Đoàn xe','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
-    <p><a href={'/so-tay/'+path+'.html'}>Đọc sổ tay theo chủ đề</a></p>
+    <a href={'/'+path}>Mở {{'doan-xe':'Chơi cùng bạn bè','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
+    <p><a href={'/so-tay/'+path+'.html'}>Đọc sổ tay theo chủ đề</a></p></>}
   </section>;
 }
 
 export default function Guide({links}){
-  const tips=['Nhận việc, hoàn thành chuyến và tích tiền mua xe.','Chọn xe, thời tiết và vùng muốn đến.','Tìm bạn cùng đường hoặc tạo phòng riêng.','Ôn lý thuyết, tập sa hình và luyện kỹ năng.','Xem xe, nâng cấp và bảo dưỡng.','Tìm bạn, trò chuyện và xem các hoạt động.'];
+  const tips={
+    'nghe-nghiep':'Nhận việc, hoàn thành chuyến và tích tiền mua xe.',
+    'kham-pha':'Đi một mình, gặp tài xế theo vùng hoặc tạo phòng riêng.',
+    'truong-lai':'Ôn lý thuyết và tập sa hình.',
+    'gara':'Xem xe, nâng cấp và bảo dưỡng.',
+    'cong-dong':'Tìm bạn, trò chuyện và xem các hoạt động.',
+  };
   return <main className="shell guide">
     <section className="guide-intro">
       <span><BookOpen size={18}/> HƯỚNG DẪN LÁI XE</span>
@@ -44,7 +57,7 @@ export default function Guide({links}){
     </section>
     <BetaButton/>
     <section className="guide-links"><h2>Chơi tiếp ở đâu?</h2>
-      {links.map(([url,name,Icon],i)=><a key={url} href={'/'+url}><Icon/><strong>{name}</strong><span>{tips[i]}</span></a>)}
+      {links.map(([url,name,Icon])=><a key={url} href={'/'+url}><Icon/><strong>{name}</strong><span>{tips[url]}</span></a>)}
     </section>
   </main>
 }

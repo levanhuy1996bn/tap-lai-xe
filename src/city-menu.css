@@ -23,3 +23,8 @@
   .city-menu:has(.sport-score) :is(strong,p){font-size:13px}
   .city-menu:has(.sport-score) button{min-height:44px}
 }
+.service-desk,.sport-trio {display:grid;gap:7px;background:#edf3ed;padding:12px;border-radius:12px;color:#21483b}
+.sport-trio {grid-column:1/-1}
+.sport-trio>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.sport-trio span {padding:7px 3px;text-align:center;background:white;border-radius:7px;font-size:13px}
+.sport-trio span[data-won=true] {background:#1d5945;color:white}

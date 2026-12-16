@@ -137,3 +137,33 @@ test('city counters follow Vietnam hours and remain reachable at a rotated entra
     }
   }
 });
+
+import {serviceDesk} from '../src/game/service-desks.js';
+import {sportChallenge} from '../src/game/city-actions.js';
+
+test('service desks use existing contract and vehicle restrictions',()=>{
+  const p={...profile,xp:400};
+  assert.equal(serviceDesk('hospital',profile).contract,null);
+  assert.equal(serviceDesk('hospital',p).contract.title,'Cứu thương');
+  assert.equal(serviceDesk('mall',p).contract,null);
+  assert.ok(serviceDesk('mall',{...p,vehicle:'truck-c1'}).contract);
+  assert.equal(serviceDesk('mart',p).kind,'mechanic');
+  assert.equal(serviceDesk('mart',{...p,active:{}}),null);
+  assert.equal(serviceDesk('school',p),null);
+});
+
+test('three sport challenge counts full rounds and retains best per drive',()=>{
+  const car={...driver(),onFoot:{x:0,z:0}};
+  const play=(kind,x)=>shoot(car,{x:0,z:0,angle:0},x,kind);
+  for(const kind of ['football','ball','badminton']){
+    for(let i=0;i<4;i++)play(kind,i<3?.5:0);
+    assert.equal(sportChallenge(car).complete,false);
+    play(kind,0);
+  }
+  assert.equal(sportChallenge(car).complete,true);
+  assert.match(shotNotice(car),/chinh phục/);
+  for(let i=0;i<5;i++)play('ball',0);
+  assert.equal(car.sportBest.ball,3);
+  assert.equal(car.shot.champion,false);
+  assert.equal(sportChallenge(driver()).complete,false);
+});

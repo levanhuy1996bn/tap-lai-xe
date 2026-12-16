@@ -14,8 +14,10 @@ const driver=()=>({x:0,z:14,yaw:0,datClock:0,datStartedAt:10*3600000,
 const dt=1/120;
 
 test('neighborhood schedules follow time, shelter and facilities',()=>{
-  assert.deepEqual(activities(park,17,'clear').map(j=>j.role),['jog','rest','basketball','exercise']);
-  assert.equal(activities({...park,court:false},12,'clear').length,2);
+  assert.deepEqual(activities(park,17,'clear').map(j=>j.role),['jog','rest','dogWalker','child','child','basketball','exercise']);
+  assert.equal(activities({...park,court:false},12,'clear').length,4);
+  assert.deepEqual(activities(park,20,'clear').map(j=>j.role),['jog','rest','dogWalker','basketball','exercise']);
+  assert.equal(activities(park,21,'clear').length,0);
   assert.equal(activities(park,17,'rain').length,0);
   assert.equal(activities({type:'walk'},17,'snow').length,0);
   assert.equal(activities({type:'market'},19,'clear').length,0);

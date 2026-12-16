@@ -96,7 +96,7 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
   return <dialog className="career-phone" ref={dialog} aria-label="Điện thoại" onCancel={e=>{e.preventDefault();if(!busy)back()}}>
     <header>
       {!home&&<button disabled={busy} aria-label="Quay lại" onClick={back}><ArrowLeft size={18}/></button>}
-      <b>{home?'VDO':apps.find(([key])=>key===page)[1]}</b>
+      <b>{home?'Thế Giới Tài Xế':apps.find(([key])=>key===page)[1]}</b>
       <time>{new Date(time).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</time>
       <button disabled={busy} aria-label="Đóng điện thoại" onClick={close}><X size={19}/></button>
     </header>
@@ -130,6 +130,12 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
         {!(road.due?.length)&&<p>Không có biên bản tồn đọng.</p>}
         {road.due?.map((key,i)=><div key={i}>{incident('fine',offences[key][0],offences[key][1],key)}</div>)}
         {!!road.paid?.length&&<details><summary>Đã nộp gần đây</summary>{road.paid.map((k,i)=><p key={i}>{offences[k][0]} · {money(offences[k][1])}</p>)}</details>}
+        {!!road.tickets?.length&&<details><summary>Lịch sử vi phạm · {road.tickets.length}</summary>
+          {road.tickets.map(({key,at,vehicle,paid},i)=><p key={at+'-'+i}>
+            <strong>{offences[key]?.[0]} · {money(offences[key]?.[1]??0)}</strong><br/>
+            {new Date(Number(at)).toLocaleString('vi-VN')} · {fleet.find(v=>v.id===vehicle)?.label??vehicle} · {paid?'Đã nộp':'Chưa nộp'}
+          </p>)}
+        </details>}
         <h3>{model.label}</h3>
         {!vehicle.careerCycle&&<>
           <p>Hư hỏng {Math.ceil(vehicle.damage)}% · {covered?'Đã bảo hiểm':'Chưa bảo hiểm'}</p>
@@ -193,7 +199,7 @@ export default function CareerPhone({startPhoto,dialog,initial,mission,run,close
         {['Mình đang đến','Cho mình xin vị trí'].map(text=><button className="mobile-back" key={text} onClick={()=>setReply(text)}>{text}</button>)}
         <Row title="Mở vị trí trên GPS" action={()=>directions(target)}/></>:<p>Nhận việc để nhắn với khách trong game.</p>}
         {p.history.slice(0,4).map(h=><Row key={h.id} title={jobs[h.kind]?.title??'Chuyến cũ'} detail={'Đã thanh toán '+money(h.reward)}/>)}</>}
-      {page==='photo'&&<><button className="mobile-primary" disabled={!photo} onClick={startPhoto}>Chụp ảnh điện ảnh</button>{photo?<><img src={photo} alt="Ảnh khung cảnh hiện tại"/><a className="mobile-primary" href={photo} download={'VDO-'+time+'.jpg'}> <Download size={17}/> Lưu ảnh JPG</a></>:<p>Đang chụp…</p>}<p>Ảnh dùng góc nhìn hiện tại và ẩn bảng điều khiển.</p></>}
+      {page==='photo'&&<><button className="mobile-primary" disabled={!photo} onClick={startPhoto}>Chụp ảnh điện ảnh</button>{photo?<><img src={photo} alt="Ảnh khung cảnh hiện tại"/><a className="mobile-primary" href={photo} download={'The-Gioi-Tai-Xe-'+time+'.jpg'}> <Download size={17}/> Lưu ảnh JPG</a></>:<p>Đang chụp…</p>}<p>Ảnh dùng góc nhìn hiện tại và ẩn bảng điều khiển.</p></>}
       {page==='me'&&<><h3>{title} · Cấp {level}</h3><progress max={100} value={100-left}/><p>{p.xp} XP · Còn {left} XP để lên cấp</p>
         <Row title="Phương tiện" detail={model.label+' · '+p.owned.length+' xe'} action={()=>go('cars')}/>
         <Row title="Nơi ở" detail={p.home==='room'?'Phòng trọ':homes[p.home]?.label??'Chưa đặt điểm xuất phát'} action={()=>go('homes')}/>

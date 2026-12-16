@@ -1,8 +1,16 @@
-# Vietnam Driving Online
+# Thế Giới Tài Xế
+
+Trước khi phát hành 13.6, chạy [SQL 037](supabase/migrations/202612160037_vehicle_prices.sql) sau 036 trên Supabase. Kiểm tra kết quả `prices_ready = true`. Hồ sơ cũ giữ Xforce khởi đầu và các xe đã có. Gara thu mua xe được phép bán theo 60% giá mới. Tin chợ giá cũ dưới một triệu hết hạn, đề nghị bạn bè sai giá cần rút rồi gửi lại.
+
+Tiếp theo chạy [SQL 038](supabase/migrations/202612160038_traffic_tickets.sql) và kiểm tra `tickets_ready = true`. Không cần chạy lại 037 nếu đã có `prices_ready = true`. SQL 038 giữ nguyên phí và các khoản tồn trước đây, chỉ ghi chi tiết từ lúc cập nhật. Trong Nghề nghiệp, dừng xe rồi mở Điện thoại → Cứu hộ để thanh toán và xem lịch sử.
+
+Sau 038, chạy [SQL 039](supabase/migrations/202612160039_service_jobs.sql) và kiểm tra `services_ready = true` trước khi triển khai frontend. Trong Nghề nghiệp → Bảng việc, chọn xe con để chở bệnh nhân (200 XP), xe tải C1 để cứu hỏa (300 XP), hoặc xe con hay tải C1 để thay lốp lưu động (150 XP). Dừng cách mỗi mốc tối đa 10 m, chạm nút nhiệm vụ và đợi thao tác kết thúc. Trang bị chỉ xuất hiện trong ca. Công viên không cần SQL riêng.
+
+Trong game, vào Cài đặt → Hiển thị và âm thanh để chọn kênh radio, chỉnh xe lưu thông và môi trường riêng. Nếu cấu hình cũ tắt tiếng, tăng cả hai thanh này và âm lượng khi lái. Trình duyệt cần một thao tác chạm hoặc nhấn phím. Lời thoại cần giọng Việt cục bộ.
 
 [Kiểm thử, triển khai và quay lui bản ứng viên 13.0.0](docs/phat-hanh-13.md)
 
-Đăng nhập và mở **Đoàn xe → Bang hội vận tải** để lập hội hoặc tham gia bằng mã mời. Chạy [SQL 036](supabase/migrations/202612160036_guilds.sql) sau 035 rồi [kiểm tra 036](docs/sql/check-036.sql) trước khi triển khai.
+Đăng nhập và mở **Khám phá → Chơi cùng bạn bè → Bang hội vận tải** để lập hội hoặc tham gia bằng mã mời. Chạy [SQL 036](supabase/migrations/202612160036_guilds.sql) sau 035 rồi [kiểm tra 036](docs/sql/check-036.sql) trước khi triển khai.
 
 Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
 
@@ -22,9 +30,10 @@ Xe tạm ngừng điều khiển khi chụp. Thời hạn giao hàng vẫn chạ
 
 ## Sảnh chính
 
-Từ sảnh 3D, chọn Nghề nghiệp, Khám phá, Đoàn xe, Trường lái, Gara hoặc Cộng đồng. Chạm tên tài xế để xem hồ sơ và đổi ngoại hình. Kéo để xoay góc nhìn. Mở cài đặt sảnh để tắt chuyển động hoặc bật nhạc và âm thanh môi trường.
+Từ sảnh 3D, chọn Nghề nghiệp, Khám phá, Gara hoặc Cộng đồng. Chạm tên tài xế để xem hồ sơ và đổi ngoại hình. Kéo để xoay góc nhìn. Mở cài đặt sảnh để tắt chuyển động hoặc bật nhạc và âm thanh môi trường.
 
-- Trường lái mở lý thuyết, sân tập B và C1 hoặc bài tập kỹ năng trong Khám phá. Liên kết cũ `#ly-thuyet`, `#lai-tu-do`, `#sa-hinh` và `#xem-xe` vẫn hoạt động.
+- Khám phá có ba chế độ. Chọn Chơi một mình để tự thiết lập bản đồ. Chọn Thế giới trực tuyến để ghép theo vùng. Trong Chơi cùng bạn bè, tạo phòng hoặc dán liên kết mời. Phòng công khai hỗ trợ cả mã phòng, phòng riêng cần đầy đủ liên kết.
+- Trường lái ẩn khỏi menu, vẫn mở lý thuyết, sân tập B và C1. Liên kết cũ `#ly-thuyet`, `#lai-tu-do`, `#sa-hinh` và `#xem-xe` vẫn hoạt động.
 - Gara quản lý xe Nghề nghiệp. Showroom xem 3D, đổi màu xem thử, quan sát khoang lái và mở sân tập với mẫu xe phù hợp. Dừng tại phòng trưng bày trên bản đồ để xem xe rồi quay lại đúng chuyến.
 - Sảnh ưu tiên công việc đang làm. Khám phá dùng bản lưu trên trình duyệt. Nghề nghiệp dùng trạng thái chuyến và trạm đã lưu, không lưu từng mét di chuyển. Điểm danh theo ngày Việt Nam. Ba ngày liên tiếp mở huy hiệu Chăm chỉ.
 
@@ -264,7 +273,7 @@ Phí bằng tiền trong game, xét năm chữ số cuối theo mức cao nhất
 
 Sau khi xác nhận đã chạy 022, chạy toàn bộ [migration 023](supabase/migrations/202612150023_world_sync.sql) trong Supabase SQL Editor. Kiểm tra dòng kết quả có 023, vdo_cloud, vdo_avoid và vdo_worlds(uuid), rồi triển khai lại Vercel. Giữ nguyên cấu hình Supabase và Realtime của bản 021.
 
-- Trong Khám phá, chọn Tìm người chơi và chọn một trong 7 vùng. Mỗi phòng tối đa 4 xe. Dùng danh sách đoàn để chào, định vị, báo cáo hoặc chặn. Khi hai bên đã đăng nhập, chặn sẽ ẩn người đó trên máy này và ngăn ghép chung lần sau. Có thể bỏ chặn ở sảnh Đoàn xe.
+- Trong Khám phá, chọn Thế giới trực tuyến và chọn một trong 7 vùng. Mỗi phòng tối đa 4 xe. Dùng danh sách đoàn để chào, định vị, báo cáo hoặc chặn. Khi hai bên đã đăng nhập, chặn sẽ ẩn người đó trên máy này và ngăn ghép chung lần sau. Có thể bỏ chặn ở sảnh Đoàn xe.
 - Trong Gara hoặc Nghề nghiệp, mở trạng thái đồng bộ. Chọn Nhập bản lưu cũ nếu cần lấy ngoại hình còn thiếu, kỷ vật và dấu khám phá từ phiên khách. Từ 024, bảo dưỡng xe tài khoản do máy chủ quản lý. Khi hai máy sửa cùng một mục, so sánh và chọn bản muốn giữ. Tiền, XP và tài sản do máy chủ quản lý riêng.
 - Sau triển khai, thử hai tài khoản vào chung vùng, chặn rồi vào lại bằng liên kết. Dùng cùng một tài khoản trên hai máy để thử đổi áo khi mất mạng rồi kết nối lại. Kiểm tra sổ giao dịch sau khi gửi lại yêu cầu nhận thưởng. Giới hạn quãng đường theo thời gian và tốc độ chỉ giúp giảm gian lận vì máy khách vẫn gửi dữ liệu di chuyển.
 
@@ -278,7 +287,7 @@ Nhấn bánh răng ở góc trên khi lái.
 - **Camera** dùng để đổi góc nhìn, bật gương hoặc thu phóng khung lái.
 - **Hiển thị và âm thanh** có chất lượng đồ họa, tự điều chỉnh độ phân giải và hiện FPS. Khi khám phá, đèn xe và gạt mưa mặc định chạy tự động. Có thể chuyển từng mục sang luôn bật hoặc luôn tắt tại đây. Còi ô tô mặc định bật riêng. Nhấn K để bấm ngắn hoặc giữ K để kéo dài trong Khám phá và Trường lái. Kiểm tra **Còi xe (K)** và **Âm lượng khi lái** nếu không nghe thấy.
 
-- **Xi nhan và cảnh báo** có tiếng tích tắc mặc định cho ô tô trong Khám phá, sa hình và bài tập kỹ năng. Bấm 1 hoặc 2 để báo rẽ trái hoặc phải, H để bật cảnh báo. Bấm lại để tắt. Có thể tắt riêng trong Hiển thị và âm thanh.
+- **Xi nhan và cảnh báo** có tiếng tích tắc mặc định cho ô tô trong Khám phá và sa hình. Bấm 1 hoặc 2 để báo rẽ trái hoặc phải, H để bật cảnh báo. Bấm lại để tắt. Có thể tắt riêng trong Hiển thị và âm thanh.
 
 ### Bản 024 · Bảo vệ tiến độ và kinh tế game
 
@@ -323,4 +332,4 @@ Bản 12.8.1 và 12.9.1 thêm địa điểm đô thị, tùy chỉnh nhân vậ
 
 Vite tự tạo `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/index.md` và các bản HTML, Markdown trong `/so-tay/`. Dữ liệu dùng chung với [Hướng dẫn](src/game/guide-data.js) và [bài tập đầu tiên](src/game/first-drive.js). Cập nhật tên miền chính trong [src/game/routes.js](src/game/routes.js) khi đổi domain. Không sửa trực tiếp tệp trong dist. Chạy `node --test tests/discovery.test.js` để đối chiếu liên kết.
 
-Sitemap gồm 16 URL chính thức (trang chủ, 10 màn chơi và 5 bài sổ tay). Khi thêm màn chơi công khai, cập nhật danh sách trong `src/game/routes.js`, giao diện trong `src/main.jsx`, quy tắc tải lại trong `vercel.json` và kiểm thử discovery. Các link cũ như `/#gara` vẫn mở được. Mã mời riêng nằm trong phần sau dấu # và không xuất hiện trong sitemap.
+Sitemap gồm 12 URL chính thức (trang chủ, 7 trang tính năng và 4 bài sổ tay). Mục Chơi cùng bạn bè có đường dẫn riêng /doan-xe trong Khám phá. Cờ showSchool trong src/game/routes.js điều khiển việc hiển thị Trường lái ở menu, sitemap, llms.txt và sổ tay công khai. Các trang ẩn vẫn mở được trực tiếp. Khi thêm màn chơi công khai, cập nhật danh sách trong `src/game/routes.js`, giao diện trong `src/main.jsx`, quy tắc tải lại trong `vercel.json` và kiểm thử discovery. Các link cũ như `/#gara` vẫn mở được. Mã mời riêng nằm trong phần sau dấu # và không xuất hiện trong sitemap.

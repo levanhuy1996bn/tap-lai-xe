@@ -4,7 +4,8 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedPart } from './rounded-part.jsx';
 import { SEDAN_VEHICLE } from './vehicles.js';
-import { Box } from './yard.jsx';
+import { Box, Sign } from './yard.jsx';
+import {Beacon} from './road-effects.jsx';
 import { XforceExterior } from './xforce-exterior.jsx';
 import { XforceCockpit } from './xforce-cockpit.jsx';
 import { FleetBadge, FreightBody, GLCRear, PassengerFront, TaxiMark, VinFastFront, VinFastRear } from './fleet-exterior.jsx';
@@ -127,29 +128,61 @@ function Loft({ glazed, stripe, sections, color, roof = false, tallRoof = false,
   }, [sections, roof, tallRoof, topPaint, rearPillar]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh key={stripe} name={roof ? 'glass-shell' : 'body-shell'} geometry={geo} castShadow receiveShadow>
-    <meshPhysicalMaterial transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .23 : .34}
-      clearcoat={.45} clearcoatRoughness={.26} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
+    <meshPhysicalMaterial transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .18 : .28}
+      clearcoat={.68} clearcoatRoughness={.16} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
       metalness={.29} roughness={.32} clearcoat={.44} />}
   </mesh>;
 }
 
-function Plate({ z, front=false, y = .49, text = '05', color = '#e8e9dd', size = [.44, .12] }) {
-  const map = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256; canvas.height = 72;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = color; ctx.fillRect(0, 0, 256, 72);
-    ctx.fillStyle = '#25332e'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(text, 128, 50, 235);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
+function Plate({ z, front=false, y=.49, text='05', color, size=[.44,.12] }) {
+  const map=useMemo(()=>{
+    const canvas=document.createElement('canvas');
+    // Keep decals inexpensive. Only registration plates need fine lettering.
+    const label=!!color;
+    const w=canvas.width=label?256:768;
+    const h=canvas.height=label?72:196;
+    const ctx=canvas.getContext('2d');
+    if(label){
+      ctx.fillStyle=color;
+      ctx.fillRect(0,0,w,h);
+      ctx.font='bold 38px sans-serif';
+    }else{
+      const rim=ctx.createLinearGradient(0,0,0,h);
+      for(const [at,tint] of [[0,'#eef2f5'],[.2,'#798189'],[.76,'#32383f'],[1,'#b5bec4']])rim.addColorStop(at,tint);
+      const panel=(inset,radius,fill)=>{
+        ctx.fillStyle=fill;
+        ctx.beginPath();
+        ctx.roundRect(inset,inset,w-2*inset,h-2*inset,radius);
+        ctx.fill();
+      };
+      panel(0,18,rim);
+      panel(5,14,'#10151a');
+      panel(13,8,'#f7f8f4');
+      for(const x of [29,w-29]){
+        const bolt=ctx.createRadialGradient(x-3,h/2-4,1,x,h/2,10);
+        bolt.addColorStop(0,'#ffffff');
+        bolt.addColorStop(1,'#47505a');
+        ctx.fillStyle=bolt;
+        ctx.beginPath();
+        ctx.arc(x,h/2,10,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.font='bold 176px Arial, sans-serif';
+    }
+    ctx.fillStyle=label?'#25332e':'#080b10';
+    ctx.textAlign='center';
+    const m=ctx.measureText(text);
+    ctx.fillText(text,w/2,h/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,label?235:w-96);
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=label?1:4;
     return texture;
-  }, [text, color]);
-  useEffect(() => () => map.dispose(), [map]);
-  return <mesh position={[0, y, z]} rotation-y={front?Math.PI:0}>
-    <planeGeometry args={size} />
-    <meshBasicMaterial map={map} />
+  },[text,color]);
+  useEffect(()=>()=>map.dispose(),[map]);
+  return <mesh position={[0,y,z]} rotation-y={front?Math.PI:0}>
+    <planeGeometry args={size}/>
+    <meshBasicMaterial map={map} toneMapped={!!color} alphaTest={color?0:.5}/>
   </mesh>;
 }
 
@@ -276,8 +309,31 @@ function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal, p
   </group>;
 }
 
+function ServiceKit({kind,vehicle}){
+  const truck=vehicle.licence==='C1',repair=kind==='mechanic',fire=kind==='fire';
+  const height=truck?2.67:vehicle.id==='xforce'?1.71:vehicle.id==='vf3'?1.69:1.54;
+  const z=truck?-3.5:-vehicle.wheelbase*.44;
+  const label=repair?'SỬA XE':fire?'CỨU HỎA':'CỨU THƯƠNG';
+  const paint=repair?'#f5ad22':'#c82926';
+  return <>
+    <Beacon height={height} z={z} amber={repair} flashing={!repair}/>
+    <Box position={[0,height-.085,z]} size={[.85,.13,.22]} color="#222931"/>
+    {[-1,1].map(side=><group key={side} position={[side*(truck?1.06:vehicle.body.halfWidth+.02),truck?2:.83,truck?-.5:z]} rotation-y={side*Math.PI/2}>
+      <Box size={[truck?4:1.45,truck?.62:.29,.025]} color={paint}/>
+      <Sign text={label} post={false} position={[0,0,.024]} width={truck?2:1.18} height={truck?.45:.24} color="#fffaf1" ink={repair?'#243243':paint} fontSize={96}/>
+    </group>)}
+    {truck&&<Sign text={label} position={[0,2.34,vehicle.body.rear+.11]} width={1.75} height={.4} post={false} ink="#fff" color={paint} fontSize={92}/>}
+    {fire&&<group position={[0,3.06,-.5]}>
+      {[-1,1].map(i=><Box key={i} position={[i*.39,0,0]} size={[.07,.11,3.9]} color="#e9eff1"/>)}
+      {Array.from({length:11},(_,i)=><Box key={i} position={[0,0,i*.35-1.75]} size={[.75,.07,.06]} color="#c5d3d6"/>)}
+    </group>}
+  </>;
+}
+
 export function Exterior(props) {
   const {vehicle}=props;
+  const service=['ambulance','mechanic','fire'].includes(props.service)?props.service:null;
+  const shell=useMemo(()=>service?{...vehicle,paint:service==='fire'?'#c82926':service==='mechanic'?'#f5ad22':'#fafafa'}:vehicle,[vehicle,service]);
   const plate=props.plate === undefined ? '' : props.plate || 'VDO';
   const {front,rear}=vehicle.body;
   const truck=vehicle.commercial||vehicle.licence==='C1';
@@ -285,7 +341,8 @@ export function Exterior(props) {
   return <>
     <ContactShadow body={vehicle.body}/>
     <group position-y={vehicle.rideHeight??0}>
-    <VehicleShell {...props} plate={plate}/>
+    <VehicleShell {...props} vehicle={shell} plate={plate}/>
+    {service&&<ServiceKit kind={service} vehicle={vehicle}/>}
     {plate && <>
       <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>
       <Plate z={rear+(xforce ? .044 : truck ? .093 : .108)} y={vehicle.transitId ? .5 : xforce ? .508 : truck ? .82 : .44} text={plate} size={[.53,.135]}/>

@@ -1,3 +1,5 @@
+import ExploreModes from './explore-modes.jsx';
+import {trafficWarning} from './game/road-care.js';
 import {navigateToPage} from './game/routes.js';
 import {shotNotice,cityAction,startActivity,boardPassengers} from './game/city-actions.js';
 import CityMenu from './city-menu.jsx';
@@ -38,7 +40,6 @@ import { navigate, roadGraph, snapDestination, nextTurn } from './game/navigatio
 import { DatMapDialog, DatMiniMap } from './dat-map.jsx';
 import { loadDrivingSettings, saveDrivingSettings } from './driving-settings.js';
 import { DAT_WEATHER, setWorldHour, datDayPart, datHour, datTimestamp } from './dat-clock.js';
-import { advanceDatCoach, DAT_COACH_EXERCISES, datCoachMessage } from './dat-coach.js';
 import { isManual } from './manual-driving.js';
 import { acceptsDriveGearKey, cancelDriveShift, continueDriveShift, driveShortcut, requestDriveShift,
   coldStart, toggleDriveEngine, toggleDriveHandbrake } from './drive-controls.js';
@@ -179,7 +180,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   useEffect(()=>{
     if(car.flashCrash){car.flashCrash=false;setHazards(performance.now())}
   });
-  const warning=car.roadAlert?.until>car.datClock?car.roadAlert.text:null;
+  const warning=trafficWarning(car);
   const [belt, setBelt] = useState(false);
   const [expanded, setExpanded] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches);
   const [touchLayout, setTouchLayout] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches);
@@ -202,12 +203,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const pendingGear = useRef(null);
   useEffect(() => saveDrivingSettings(preferences), [preferences]);
   const settings = useMemo(() => ({ ...preferences, weather }), [preferences, weather]);
-  const coach = useRef(run.exercise ? {mode:run.exercise} : null);
   const [, render] = useState(0);
   const session = useRef(car);
   const inputs = useRef({ ...DEFAULT_INPUT });
   const {honk,hornButton,enableSignal}=useVehicleSounds(car.vehicle,settings,hazards??signal?.since,frozen||walking||!!net?.riding||car.done);
-  const equipment = useRoadEquipment(car, weather, settings.engineSound, frozen, inputs, biome, view, settings.roadVolume,hornButton,belt);
+  const equipment = useRoadEquipment(car, weather, frozen, inputs, biome, view, settings.roadVolume,hornButton,belt,settings,route,!!warning||!!run.tutorial,net);
   const mirrorRefs = useRef([]);
   const held = useRef(new Map());
   const compact = touchLayout && expanded;
@@ -472,7 +472,6 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       car.notice=shotNotice(car);
     }
     if (run.car.onFoot) return;
-    if (coach.current) advanceDatCoach(coach.current, run.car, controls, dt, run.surface, Boolean(run.blockedBy));
     pendingGear.current = continueDriveShift(run.car, pendingGear.current, input);
   }, [run, weather, traffic, settings.quality, net, frozen]);
 
@@ -555,18 +554,6 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     ? handoffGuide(car,mission.recipient).side : null;
   const nearStop=mission?.target&&waypoint===target&&stopDistance<=30;
   const clock = new Date(datTimestamp(car));
-  const coachControl = !net && <label>Bài tập lái xe
-    <select value={coach.current?.mode ?? ''} onChange={event => {
-      const mode = event.target.value;
-      coach.current = mode ? { mode } : null;
-      if (mode === 'braking') setWeather('rain');
-      if (!event.target.closest('dialog')) focusDriving();
-      render(value => value + 1);
-    }}>
-      <option value="">Không chọn</option>
-      {Object.entries(DAT_COACH_EXERCISES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
-    </select>
-  </label>;
   const switchTrip = <button type="button" className="button button-light" onClick={onExit}>
     <ArrowLeft size={16} /> {run.tutorial ? "Thoát chuyến tập" : net ? "Rời phòng" : career ? "Về bảng việc" : "Thoát khám phá"}
   </button>;
@@ -644,7 +631,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         {!run.completed && <DatMiniMap events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />}
         {walking ? <FootControls trigger={trigger} focusDriving={focusDriving} car={car} shop={shop} openRoom={site=>{
             clear();setInside(site??'wardrobe');visit.current.showModal();
-          }} update={updateControl} canBorrow={!net && canWalk && (!mission || mission.free) && !coach.current}
+          }} update={updateControl} canBorrow={!net && canWalk && (!mission || mission.free)}
           borrow={model=>{
             if(model ? borrowBike(run.route,car,model) : changeBikeMode(run.route,car,true))clear();
             render(v=>v+1);focusDriving();
@@ -668,7 +655,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         {mission?.complete}
         {mission?.free && !mission.complete && <div className="job-hud">
           <button onClick={()=>openPhone('work')} disabled={mission.busy}>Bảng việc</button>
-          {(mission.error||warning) && <span role="alert">{mission.error||warning}</span>}
+          {(warning||mission.error) && <span role="alert">{warning||mission.error}</span>}
         </div>}
         {mission?.target && <div className="job-hud">
           {mission.level}
@@ -679,9 +666,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           {recipientSide&&<span>Người nhận {recipientSide}</span>}
           <button onClick={()=>{setWaypoint(target); focusDriving();}}>{guide ? guide.arrow+' Người nhận · '+Math.ceil(guide.metres)+' m' : '◎ '+mission.label+' · '+Math.ceil(Math.hypot(focus.x-target.x,focus.z-target.z))+' m'}</button>
           <button disabled={!mission.ready(car) || mission.busy} onClick={()=>{mission.stop(); focusDriving();}}>
-            {mission.exchange ? 'Đang bàn giao…' : mission.busy ? 'Đang lưu…' : mission.ready(car) ? mission.action : mission.hint?mission.hint(car):bike?.side?'Lên xe để bàn giao':'Dừng trong phạm vi 10 m'}
+            {mission.exchange ? (mission.exchange.incident?(mission.kind==='fire'?'Đang dập lửa…':'Đang thay lốp…'):mission.taxi?(mission.pickup?'Khách đang lên xe…':'Khách đang xuống xe…'):'Đang bàn giao…') : mission.busy ? 'Đang lưu…' : mission.ready(car) ? mission.action : mission.hint?mission.hint(car):bike?.side?'Lên xe để bàn giao':'Dừng trong phạm vi 10 m'}
           </button>
-          {(mission.error||warning) && <span role="alert">{mission.error||warning}</span>}
+          {(warning||mission.error) && <span role="alert">{warning||mission.error}</span>}
         </div>}
         {!walking && career && service && needsService && !disabled && !frozen && !mission.exchange && !mission.complete && <div className="world-service">
           {place.kind==='energy'&&Math.abs(car.speed)<=.1&&<span>Xuống xe và đến gần trụ để nạp tại đây</span>}
@@ -741,13 +728,6 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
                 turn ? `Rẽ ${turn.side} · ${turn.metres} m` : distance(Math.round(gps.metres))}
             </>}
         </div>}
-        {coach.current && <aside className="delivery-gps dat-coach">
-          <div><strong>{DAT_COACH_EXERCISES[coach.current.mode]}</strong><span>{datCoachMessage(coach.current)}</span></div>
-          {coach.current.result && <button type="button" className="button button-light" onClick={() => {
-            coach.current = { mode: coach.current.mode };
-            focusDriving();
-          }}>Tập lại</button>}
-        </aside>}
         </>}
         {!run.completed && (warning||car.notice) && !(career&&warning) &&
           <div className="notice" role="status"><CircleAlert size={16} />{warning||car.notice}</div>}
@@ -770,11 +750,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       <div className="trip-meter"><Route/><span>Quãng đường</span><strong>{distance(metres)}</strong></div>
       <div>
         <h2 id="dat-drive-help">Điều khiển xe</h2>
-        <p>Giữ phanh chân (Space){manual && ' và đạp hết côn (C)'}, bấm I để nổ máy, {manual ? 'vào số 1 (Shift+1)' : 'chọn D hoặc R'} rồi bấm F để hạ phanh tay.</p>
-        <p>Nhấn M để đặt đích GPS hoặc đưa xe về điểm xuất phát.</p>
+        <p>Giữ phanh chân <kbd>Space</kbd>{manual && ' và đạp hết côn (C)'}, bấm <kbd>I</kbd> để nổ máy, {manual ? 'vào số 1 (Shift+1)' : 'chọn D hoặc R'} rồi bấm <kbd>F</kbd> để hạ phanh tay.</p>
+        <p>Nhấn <kbd>M</kbd> để đặt đích GPS hoặc đưa xe về điểm xuất phát.</p>
         {saveFailed && <p role="alert">Trình duyệt không lưu được vị trí xe.</p>}
         {canWalk && <p><kbd>Enter</kbd> Xuống khi đã dừng, lên khi ở cạnh cửa xe. WASD di chuyển, Shift chạy, Q/R hoặc kéo màn hình để xoay. Khi lên xe, nhớ nhả phanh tay.</p>}
-        {coachControl}
         <p>{manual ? <>Giữ <kbd>C</kbd> để đạp côn trước khi chuyển số. <kbd>Shift+1</kbd> · <kbd>Shift+2</kbd> · <kbd>3–5</kbd> Số tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>I</kbd> Nổ máy</>
           : <><kbd>D</kbd> Tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>P</kbd> Đỗ</>}</p>
       </div>
@@ -828,15 +807,14 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </select>
       </label>
       <label className="setting-check"><input type="checkbox" checked={traffic} onChange={e=>setTraffic(e.target.checked)} /> Xe lưu thông</label></>}
-      {coachControl}</>} />
+      </>} />
   </main>;
 }
 
 const Circuit=React.lazy(()=>import('./circuit.jsx'));
-export default function Explore({model, resume: autoResume, skills}) {
+export default function Explore({model, resume: autoResume}) {
   const {user}=useProgress();
   const tutorial=model==='huong-dan';
-  const [exercise,setExercise]=useState(skills?'braking':'');
   const launched=useRef(false);
   const [run, setRun] = useState(null);
   const [regions, setRegions] = useState(tutorial?['plains']:[]);
@@ -871,10 +849,6 @@ export default function Explore({model, resume: autoResume, skills}) {
     }
     if(tutorial){next.tutorial=true;setWorldHour(next.car,9)}
     else saveLobby(user?.id,'last','explore');
-    if (!resume && exercise && !cycleModel) {
-      next.exercise=exercise;
-      if (exercise==='braking') setWeather('rain');
-    }
     setGeneration(n => n+1);
     coldStart(next.car);
     const selected=resume ? twoWheelers.find(v=>v.id===resume.bike?.id) : cycleModel;
@@ -885,7 +859,7 @@ export default function Explore({model, resume: autoResume, skills}) {
   }
 
   const [racing,setRacing]=useState(false);
-  if(racing&&!skills)return <Circuit exit={()=>setRacing(false)}/>;
+  if(racing)return <Circuit exit={()=>setRacing(false)}/>;
   if (run) return <DatDrive key={generation} run={run} rescue={() => openExploration(null, run.route.seed)}
     onExit={() => {
       if(tutorial){navigateToPage('huong-dan');return}
@@ -896,16 +870,14 @@ export default function Explore({model, resume: autoResume, skills}) {
   if(tutorial)return <p className="shell" role="status">Đang chuẩn bị xe tập…</p>;
   const previous=saved && (twoWheelers.find(v=>v.id===saved.bike?.id) ?? DAT_EXPLORATION_VEHICLES.find(v=>v.id===saved.vehicle));
   return <main className="shell trip-setup">
-    <header><div><h1>{skills?'Bài tập kỹ năng':'Khám phá'}<span>.</span></h1>
+    <header><div><h1>Khám phá<span>.</span></h1>
       <p>Chọn phương tiện, thời tiết và vùng muốn đi.</p></div>
       <Compass size={42}/>
     </header>
-    {!skills&&<section className="trip-save"><Compass/><div><strong>Thế giới trực tuyến</strong>
-      <span>Gặp tài xế khác theo vùng, đi chung xe hoặc cùng giao hàng.</span></div>
-      <a className="button exam-primary" href={'/doan-xe/the-gioi/'+(regions[0]??'city')}>Tìm người chơi</a></section>}
-    {!skills&&<section className="trip-save"><Compass/><div><strong>Đường đua Hải Vân</strong>
+    <ExploreModes mode="solo" region={regions[0]}/>
+    <section className="trip-save"><Compass/><div><strong>Đường đua Hải Vân</strong>
       <span>BMW 330i · Thử thách tính giờ trên đường đua riêng</span></div>
-      <button onClick={()=>setRacing(true)}>Vào đường đua</button></section>}
+      <button onClick={()=>setRacing(true)}>Vào đường đua</button></section>
     {saved && <section className="trip-save">
       <History/><div><strong>{previous?.label} · {saved.regions.length===DAT_REGIONS.length?'Tất cả các vùng':saved.regions.map(frontierName).join(' · ')||'Liên vùng'}</strong>
       <details><summary>Mã thế giới đã lưu</summary><code>{saved.seed}</code></details></div>
@@ -914,10 +886,10 @@ export default function Explore({model, resume: autoResume, skills}) {
     <section className="trip-grid">
       <div className="trip-pane">
         <h2><Route/> Phương tiện</h2>
-        {!skills && <div className="trip-tabs">
+        <div className="trip-tabs">
           <button aria-pressed={!cycleModel} onClick={()=>setCycleModel(null)}><CarFront/>Ô tô</button>
           <button aria-pressed={!!cycleModel} onClick={()=>setCycleModel(cycleModel??twoWheelers[0])}><Bike/>Xe hai bánh</button>
-        </div>}
+        </div>
         {cycleModel ? <>
           <label className="dat-picker">Mẫu xe<select value={cycleModel.id} onChange={e=>setCycleModel(twoWheelers.find(v=>v.id===e.target.value))}>
             {twoWheelers.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}
@@ -929,9 +901,7 @@ export default function Explore({model, resume: autoResume, skills}) {
           </select></label>
           <a href={'/xem-xe/'+(vehicle.id==='electric'?'vf5':vehicle.id)}>Xem xe 3D</a>
         </div>}
-        {skills && <label className="dat-picker">Bài tập<select value={exercise} onChange={e=>setExercise(e.target.value)}>
-          {Object.entries(DAT_COACH_EXERCISES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
-        <label className="dat-picker">Thời tiết<select disabled={exercise==='braking'} value={exercise==='braking'?'rain':weather} onChange={e=>setWeather(e.target.value)}>
+        <label className="dat-picker">Thời tiết<select value={weather} onChange={e=>setWeather(e.target.value)}>
           <option value="auto">Tự động theo vùng</option>
           {Object.entries(DAT_WEATHER).map(([id,opt])=><option key={id} value={id}>{opt.label}</option>)}
         </select></label>

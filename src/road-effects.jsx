@@ -4,10 +4,17 @@ import {useFrame} from '@react-three/fiber';
 function Block({at,size,color,tilt=0}){
   return <mesh position={at} rotation-x={tilt}><boxGeometry args={size}/><meshStandardMaterial color={color}/></mesh>;
 }
-export function Beacon({height=1.65,z=-1,amber=false}){
+export function Beacon({height=1.65,z=-1,amber=false,flashing=false}){
+  const lamps=useRef([]);
+  useFrame(({clock})=>{
+    if(!flashing)return;
+    lamps.current.forEach((light,i)=>{
+      if(light)light.material.color.set(i?'#007aff':'#ff3027').multiplyScalar((clock.elapsedTime%1<.5)===!!i?2.2:.38);
+    });
+  });
   return <group position={[0,height,z]}>
     <Block at={[0,0,0]} size={[1.05,.1,.24]} color="#20252b"/>
-    {[-1,1].map(i=><mesh key={i} position={[i*.31,.12,0]}><boxGeometry args={[.41,.16,.23]}/>
+    {[-1,1].map((i,index)=><mesh key={i} ref={el=>{lamps.current[index]=el}} position={[i*.31,.12,0]}><boxGeometry args={[.41,.16,.23]}/>
       <meshBasicMaterial color={amber?'#ffaa00':i===1?'#007aff':'#ff3027'} toneMapped={false}/></mesh>)}
   </group>;
 }

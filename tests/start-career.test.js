@@ -85,7 +85,7 @@ test('old guest assets and picked-up contract survive attendance',()=>{
   const {balance,attendance,revision,transactions,...rest}=guestAction(p,'attendance');
   assert.equal(transactions[0].amount,attendance.amount);
   assert.deepEqual({...rest,balance:balance-attendance.amount,revision:revision-1},old);
-  assert.equal(market(p).prices.vf3,140000);
+  assert.equal(market(p).prices.vf3,35000000);
 });
 
 test('simulate progression on paper contracts including level and challenge bonuses',()=>{
@@ -131,10 +131,10 @@ test('powered deliveries, passenger resume, energy and refill costs',()=>{
   }
 });
 
-test('legacy garage adds powered vehicles without repricing cars or changing the fallback',()=>{
+test('legacy garage adds powered vehicles with standard car prices and the original fallback',()=>{
   const old={...legacyProfile(),xp:700,balance:6500000};
   const upgraded=guestAction(old,'buy','dat-scooter');
   assert.equal(upgraded.balance,500000);
-  assert.equal(market(upgraded).prices.vf3,140000);
+  assert.equal(market(upgraded).prices.vf3,35000000);
   assert.equal(guestAction(upgraded,'sell','dat-scooter').vehicle,'xforce');
 });

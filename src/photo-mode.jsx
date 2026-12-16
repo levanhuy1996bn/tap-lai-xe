@@ -25,7 +25,7 @@ export default function PhotoMode({photo,setPhoto,preview,close,reset}){
     try{
       const link=document.createElement('a');
       link.href=canvas.toDataURL('image/jpeg',.96);
-      link.download='VDO-'+Date.now()+'.jpg';
+      link.download='The-Gioi-Tai-Xe-'+Date.now()+'.jpg';
       link.click();
       say('Đã tạo ảnh '+canvas.width+' × '+canvas.height);
     }catch{say('Không thể xuất ảnh trên thiết bị này.')}

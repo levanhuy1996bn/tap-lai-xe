@@ -1,3 +1,4 @@
+import {stations} from './game/street-audio.js';
 import {BetaButton} from './beta.jsx';
 import PlateEditor from './plate-editor.jsx';
 import React, { useState } from 'react';
@@ -101,8 +102,18 @@ export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClos
       </>}
       {check('hornEnabled','Còi xe (K)')}
       {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
-      {(settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
-      {check('engineSound', dat ? 'Âm thanh xe, lốp và môi trường' : 'Âm thanh xe, lốp và thao tác lái')}
+      {(dat || settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
+      {check('engineSound', dat ? 'Động cơ, lốp và thao tác lái' : 'Âm thanh xe, lốp và thao tác lái')}
+      {dat&&<>
+        {settings.engineSound&&range('engineVolume','Xe của bạn',0,100,5,'%')}
+        {range('trafficVolume','Xe lưu thông',0,100,5,'%')}
+        {range('ambientVolume','Đường phố và thiên nhiên',0,100,5,'%')}
+        {check('streetVoices','Tiếng trò chuyện (cần giọng Việt trên máy)')}
+        <label>Radio trong xe<select value={settings.radioStation} onChange={e=>update('radioStation',e.target.value)}>
+          {Object.entries(stations).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        </select></label>
+        {settings.radioStation!=='off'&&range('radioVolume','Nhạc radio',0,100,5,'%')}
+      </>}
       {!online && <PlateEditor id={vehicle.id}/>}
     </div>}
     {section === 'sources' && dataSources && <div className="setting-options">{dataSources}</div>}

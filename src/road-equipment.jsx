@@ -5,9 +5,9 @@ import { Object3D } from 'three';
 import { createExamAudio } from './exam-audio.js';
 import { datHour } from './dat-clock.js';
 
-export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, view, volume=75,hornButton,belt) {
+export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volume=75,hornButton,belt,settings,route,warning,net) {
   const surroundings = useRef(null);
-  surroundings.current = { frozen, volume, belt, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
+  surroundings.current = { frozen, volume, belt,settings,route,warning,net, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
   const [lights, setLights] = useState(null);
   const [wipe, setWipe] = useState(null);
   const wet = weather === 'rain' || weather === 'snow';
@@ -17,11 +17,12 @@ export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, vie
   surroundings.current.equipment={lit,wiping};
 
   useEffect(() => {
-    if (!sound) return;
+
     const player = createExamAudio();
     const mix=()=>player.mix(surroundings.current.volume,surroundings.current.cabin);
-    const unlock = () => { if (sound) {player.enable();mix()} };
+    const unlock = () => { player.enable();mix() };
     const mute = () => {
+      player.streetMix(null);
       player.engine(null);
       player.driving(null);
       player.ambient(null);
@@ -30,15 +31,17 @@ export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, vie
     const timer = setInterval(() => {
       if (surroundings.current.frozen || document.hidden || !document.hasFocus() || document.querySelector('dialog[open]')) return mute();
       mix();
+      player.streetMix(surroundings.current,car);
       player.ambient({...surroundings.current,time:car.datClock,yaw:car.soundYaw??car.yaw});
       const input = inputs.current;
-      player.engine(engineFrame(car,input));
+      player.engine(surroundings.current.settings.engineSound?engineFrame(car,input):null);
       const hit = impact !== car.impact && car.impact && car.datClock - last > .25;
       if (hit) last = car.datClock;
       impact = car.impact;
       player.driving(car,surroundings.current.belt,surroundings.current.weather==='rain',
         hit ? car.impact.strength ?? .65 : 0,surroundings.current.equipment);
     }, 65);
+    if(navigator.userActivation?.hasBeenActive)unlock();
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
     window.addEventListener('blur', mute);
@@ -51,7 +54,7 @@ export function useRoadEquipment(car, weather, sound, frozen, inputs, biome, vie
       document.removeEventListener('visibilitychange', mute);
       player.close();
     };
-  }, [car, sound, inputs]);
+  }, [car, inputs]);
 
   const toggleLights = () => setLights(!lit);
   const toggleWipe = () => setWipe(!wiping);

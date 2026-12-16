@@ -1184,6 +1184,16 @@ export function advanceDat(run, input, dt) {
   const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
   if (car.onFoot) {
     if(flooded&&car.onFoot.bike)car.onFoot.bike.speed*=Math.exp(-.7*dt);
+    if(route.exploration&&!run.tutorial&&car.onFoot.bike?.vehicle.motor&&!car.onFoot.bike.side){
+      const pos=locationOnPath(route.main,car.onFoot);
+      const onMain=pos.distance<datRoadWidth(route,pos.at)+.15;
+      car.roadLimit=onMain?postedSpeedLimit(route,pos.at,car.onFoot.yaw):50;
+      monitorRoad(car,route,pos.at,onMain,dt,datRoadWidth(route,pos.at));
+    }else if(car.rules){
+      car.rules.main=false;
+      car.rules.at=null;
+      if(car.police?.active&&car.datClock-car.police.started>28)car.police.active=false;
+    }
     if (car.onFoot.bike) cycle(route,car,input,dt);
     else walk(route,car,input,dt);
     return;
@@ -1203,7 +1213,7 @@ export function advanceDat(run, input, dt) {
     else if (inDeliveryApron) speedLimit = 10;
   }
   car.roadLimit = speedLimit;
-  if(route.exploration&&!run.tutorial&&!run.online)monitorRoad(car,route,before.at,onRoad,dt);
+  if(route.exploration&&!run.tutorial)monitorRoad(car,route,before.at,onRoad,dt,datRoadWidth(route,before.at));
   // A posted limit informs the player. Only training runs enforce it.
   const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
   if (car.energy === 0 || car.damage >= 100) {

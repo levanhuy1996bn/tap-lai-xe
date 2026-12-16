@@ -1,6 +1,71 @@
-# Tiến độ Vietnam Driving Online
+# Tiến độ Thế Giới Tài Xế
 
-Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1, bài tập kỹ năng. Gara và Khám phá có lối vào Showroom.
+Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+
+## 16/12/2026 · Phase 13.9 · Sổ tay và tìm kiếm hướng dẫn
+
+- Kế hoạch trước đó dừng ở 13.8. Phạm vi chọn cho 13.9 là tìm kiếm hoạt động theo tên và nội dung không phân biệt dấu, hướng dẫn ca dịch vụ, ba chế độ khám phá, lời mời và thể thao.
+- Sitemap gồm 12 URL. llms.txt, index.md và sổ tay dùng tên mới, bỏ liên kết đến Trường lái đang ẩn. Vẫn sinh trang riêng để giữ đường dẫn cũ. Cờ showSchool nay ở src/game/routes.js.
+- npm test đạt 392/392, npm run build, git diff --check và beta-pages đạt. Kiểm tra cả 12 URL trên bản build cục bộ và thử tìm kiếm trên Chrome 360 và 1366 px.
+- Phase 14 ở backlog, chưa triển khai. Không phát sinh SQL. Chưa phát hành Vercel.
+
+## 16/12/2026 · Sau Phase 13.8 · Gộp Đoàn xe vào Khám phá
+
+- Khám phá dùng chung thanh chọn Chơi một mình, Thế giới trực tuyến và Chơi cùng bạn bè. Giữ URL cũ, hỗ trợ dán liên kết hoặc mã phòng công khai. Phòng riêng cần thêm mã mời. Đổi tiêu đề lái tự do trong Nghề nghiệp thành Hành trình của tôi.
+- npm test đạt 390/390, npm run build, git diff --check và beta-convoy với hai người chơi cục bộ đạt. Chrome kiểm tra 360 và 1280 px, đường dẫn mời và tiêu đề mới.
+- Không phát sinh SQL. Chưa triển khai Vercel.
+
+## 16/12/2026 · Sau Phase 13.8 · Đổi tên thành Thế Giới Tài Xế
+
+- Cập nhật tên ở sảnh, đầu trang, điện thoại trong game, radio, tên ảnh tải về, tiêu đề, thông tin chia sẻ, llms.txt và manifest. Giữ nguyên địa chỉ web, khóa lưu và dữ liệu người chơi.
+- npm run build, 8 kiểm thử discovery và streets-134, git diff --check đạt. Kiểm tra Chrome trên sảnh và Hướng dẫn ở 320 × 640, 568 × 280 và 1280 × 800.
+- Không cần SQL. Chưa triển khai Vercel.
+
+## 16/12/2026 · Sau Phase 13.8 · Ẩn Trường lái và đồng bộ logo
+
+- Đặt showSchool = false trong src/main.jsx để ẩn mục Trường lái ở sảnh, tin tức, điều hướng và hướng dẫn. Giữ nguyên đường dẫn trực tiếp, lý thuyết, sa hình và dữ liệu.
+- Logo đầu trang và tiêu đề sảnh dùng /favicon.svg. Giữ tên hiện tại trong lúc chọn tên tiếng Việt.
+- npm run build và git diff --check đạt. Chrome xác nhận 5 mục ở sảnh và hướng dẫn, 2 mục khi mở trực tiếp Trường lái. Đã đối chiếu URL logo với favicon và kiểm tra chiều rộng 320, 390, 1280 px.
+- Không cần SQL. Chưa phát hành Vercel.
+
+## 16/12/2026 · Điều chỉnh sau Phase 13.8 · Gỡ bài tập lái xe
+
+- Gỡ ba bài phanh đường ướt, đề-pa và giữ khoảng cách, giao diện chọn bài, thông báo, logic đo kết quả và kiểm thử riêng của tính năng đã bỏ. Giữ lý thuyết và sa hình B, C1. Liên kết cũ chuyển về Trường lái.
+- npm test đạt 389/389, npm run build và git diff --check đạt. Đã kiểm tra Chrome ở Nghề nghiệp, Khám phá, Trường lái và đường dẫn cũ.
+- Không thay đổi SQL. Chưa triển khai Vercel.
+
+## 16/12/2026 · Phase 13.7 và 13.8 · Đã triển khai cục bộ
+
+- 13.7 thêm quầy nhận ca ở bệnh viện, TTTM và siêu thị cùng nhóm dẫn đường riêng trên bản đồ. Dùng lại hợp đồng và điều kiện SQL 039.
+- 13.8 thêm thử thách thể thao ba môn, kỷ lục theo chuyến và dấu hoàn thành trên bản đồ.
+- Khung Điều khiển xe chuyển từ danh sách nhỏ sang bốn nút có đánh dấu chế độ. Cài đặt giữ danh sách chọn gọn. Khi có nhiệm vụ, tắt bài tập không hủy nhiệm vụ.
+- npm test đạt 390/390, npm run build và git diff --check đạt. Chrome cục bộ chuyển bốn chế độ và hiển thị ba điểm nhận ca. Mô phỏng 390 × 740 với vị trí thử nghiệm tại bệnh viện và sân bóng rổ, nhận ca thành công, bảng không tràn ngang.
+- Không thêm SQL. Cần có 039 cho nghề mới trên Supabase. Chưa phát hành Vercel hoặc thử trên điện thoại thật.
+
+## 16/12/2026 · Phase 13.5 và 13.6 · Đã triển khai cục bộ
+
+- 13.5 bổ sung cứu thương, cứu hỏa và thay lốp lưu động. Dùng các điểm điều phối hiện có, xe trong gara gắn trang bị theo ca. Thêm cảnh đón bệnh nhân, dập lửa, thay lốp và lời cảm ơn riêng. SQL 039 kiểm tra xe, XP, tuyến và tính thưởng.
+- 13.6 chỉnh động tác chạy bộ, thêm trẻ chơi bóng và người dắt chó theo giờ, thời tiết và mức đồ họa trong công viên chơi đơn.
+- Đã chạy release:check, đạt 388 kiểm thử, PGlite gồm chạy 039 hai lần, build, kiểm tra Chrome các trang, mobile dọc/ngang và đoàn xe. Sau chỉnh hiệu ứng đã build lại, kiểm tra git diff --check và thử Chrome với hồ sơ khách giả lập tại điểm nhận bệnh nhân, nhận thiết bị, dập lửa và thay lốp. Hai cảnh tại đích đã hiện tiền và XP.
+- Còn triển khai SQL 039 trên Supabase sau 037, 038 rồi phát hành Vercel. Chưa kiểm tra trên điện thoại thật hay máy chủ production.
+
+## 16/12/2026 · Phase 13.2.1, 13.2.2, 13.3 và 13.4 · Đã triển khai cục bộ
+
+- 13.2.1 thêm cột, quầng sáng và vùng chiếu theo địa hình trên đường chính và nhánh trải nhựa. Dùng chung hình học, giới hạn hai nguồn động gần xe, điều chỉnh theo giờ và thời tiết.
+- 13.2.2 tách âm lượng xe mình, xe lưu thông, môi trường và radio. Bổ sung tiếng lốp, phanh, xe cùng đoàn, âm thanh theo địa điểm, lời thoại khi có giọng Việt cục bộ và bốn kênh nhạc tổng hợp. Giữ cấu hình im lặng cũ.
+- 13.3 sửa phát hiện đèn đỏ trên đường chính, nhánh và khi rẽ, áp dụng cho xe máy. Khám phá và Đoàn xe cảnh báo. Nghề nghiệp ghi phạt nguội, trả phí qua Cứu hộ, giữ tối đa 30 biên bản mới. SQL 038 lưu thời gian máy chủ và trạng thái thanh toán. Phát hiện vi phạm vẫn chạy trên máy khách.
+- 13.4 bổ sung hiệu lệnh tại chốt và khi có xe tuần tra ở gần, âm báo, dấu trên bản đồ nhỏ, kiểm tra dừng bên phải ngoài giao lộ hai giây. Không có truy đuổi hoặc phạt thêm khi hết hạn.
+- Đạt release:check gồm 385 kiểm thử Node, SQL cục bộ chạy lại 037 và 038, build, Chrome beta-pages, beta-mobile hai mức pin, beta-convoy. Kiểm tra thêm cảnh đêm trời khô và mưa, tín hiệu cả bốn kênh và tắt radio, mô phỏng vượt đèn đỏ, kiểm tra biên bản khách. git diff --check đạt.
+- Còn áp dụng 037 nếu chưa chạy rồi 038 trên Supabase, triển khai Vercel và đánh giá FPS, âm lượng, lời thoại tiếng Việt trên điện thoại thật. Không cần biến môi trường mới.
+
+## 16/12/2026 · Phase 13.2 · Hiển thị xe, giá xe, đón khách và bản đồ · Hoàn thành cục bộ
+
+- Tăng độ phân giải biển lên 768 × 196, vẽ khung và ốc, chỉnh ánh sáng sơn, kính, Showroom và gara. Giữ cơ chế thích ứng khi lái.
+- Đồng bộ giá ô tô 20–250 triệu đồng giữa Showroom, hồ sơ cũ và mới, giữ Xforce khởi đầu của hồ sơ cũ. SQL 037 cập nhật giao dịch, chợ và giá bán bạn bè, giữ xe và số dư. Giá thu mua 60% theo bảng mới áp dụng cả xe mua trước đây.
+- Nhiệm vụ chở khách bằng ô tô có đường tiếp cận bên ngoài thân xe, mở cửa, cúi người, bước lên và xuống. Dùng cửa mô phỏng và chuyển sang mô hình khách ngồi ở ngưỡng cửa. Giữ luồng riêng cho xe hai bánh, khách chờ tự do ngoài đường.
+- Bản đồ nhỏ xoay theo hướng xe hoặc người đi bộ, mũi tên xanh hướng lên, thêm khoảng nhìn phía trước, đồng bộ GPS và điểm đón. Bản đồ lớn giữ nguyên.
+- Đạt 380 kiểm thử Node, SQL cục bộ gồm chạy lại 037, build, Chrome trang chính, hai chế độ mobile và Đoàn xe. Đã xem cận biển và thân Xforce, thử đón khách taxi và đối chiếu bản đồ bốn hướng. Kiểm tra git diff --check đạt.
+- Còn chạy SQL 037 sau 036 trên Supabase, triển khai Vercel và thử thực tế trên điện thoại. Đăng lại tin giá cũ đã hết hạn và rút đề nghị cũ sai giá trước khi gửi lại.
 
 ## 16/12/2026 · Phase 13.1 · URL trực tiếp và sitemap · Hoàn thành cục bộ
 

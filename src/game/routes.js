@@ -1,16 +1,18 @@
 export const origin='https://tap-lai-xe.vercel.app';
-export const name='Vietnam Driving Online';
+export const name='Thế Giới Tài Xế';
+export const showSchool=false;
+export const isListed=key=>showSchool||!['truong-lai','ly-thuyet','lai-tu-do'].includes(key);
 export const pages={
-  '':[name,'Trò chơi lái xe 3D trên trình duyệt. Tập lái, khám phá đường phố, nhận việc và đi cùng bạn bè trên máy tính hoặc điện thoại.'],
-  'nghe-nghiep':['Nghề nghiệp','Chọn việc giao hàng hoặc chở khách, theo dõi thu nhập và phát triển công ty vận tải trong game.'],
-  'kham-pha':['Khám phá','Chọn xe, thời tiết và vùng xuất phát để lái xe tự do, đi bộ hoặc thử thách kỹ năng trên đường.'],
-  'doan-xe':['Đoàn xe','Tạo phòng riêng hoặc tìm bạn cùng vùng để khám phá bản đồ và giao hàng theo nhóm tối đa bốn tài xế.'],
-  'truong-lai':['Trường lái','Bắt đầu với lý thuyết hạng B, thực hành trên sân sa hình hoặc luyện kỹ năng lái xe trên đường.'],
+  '':[name,'Trò chơi lái xe 3D trên trình duyệt. Khám phá đường phố, nhận việc, mua xe và đi cùng bạn bè trên máy tính hoặc điện thoại.'],
+  'nghe-nghiep':['Nghề nghiệp','Mở Hành trình của tôi, giao hàng, chở khách, nhận ca cứu thương, cứu hỏa hoặc sửa xe lưu động.'],
+  'kham-pha':['Khám phá','Chọn Chơi một mình, Thế giới trực tuyến hoặc Chơi cùng bạn bè. Khám phá công viên, thử sức ba môn thể thao và đua tính giờ.'],
+  'doan-xe':['Chơi cùng bạn bè','Trong Khám phá, tạo phòng hoặc dán lời mời để lập đoàn tối đa bốn tài xế, phượt và giao hàng nhóm.'],
+  'truong-lai':['Trường lái','Bắt đầu với lý thuyết hạng B và thực hành trên sân sa hình.'],
   'ly-thuyet':['Ôn lý thuyết hạng B','Ôn từng câu hỏi, làm đề thi thử hạng B và xem lại các câu trả lời sau khi nộp bài.'],
   'lai-tu-do':['Sân tập sa hình','Chọn xe để tập đánh lái, lùi xe và làm quen với sân sa hình B và C1 trong môi trường 3D.'],
   gara:['Gara','Quản lý bộ sưu tập xe, chọn xe để lái, bảo dưỡng và mua xe bằng tiền trong game.'],
   'xem-xe':['Showroom','Xem các mẫu xe 3D và chọn xe để lái thử trước khi quay về gara.'],
-  'cong-dong':['Cộng đồng','Theo dõi bảng xếp hạng và cùng bạn bè hoàn thành mục tiêu quãng đường trong Đoàn xe.'],
+  'cong-dong':['Cộng đồng','Theo dõi bảng xếp hạng và cùng bạn bè hoàn thành mục tiêu quãng đường khi đi cùng đoàn.'],
   'huong-dan':['Hướng dẫn','Tìm hiểu cách khởi động xe, điều khiển bằng bàn phím hoặc cảm ứng và bắt đầu chuyến đi đầu tiên.']
 };
 export function metadata(slug){
@@ -24,6 +26,7 @@ export function resolveRoute({pathname,hash,search}){
   const slug=Object.hasOwn(aliases,key)?aliases[key]:key;
   let route=legacy?[slug,...args].join('/'):pathname.slice(1).replace(/\/$/,'').replace(/\.html$/,'');
   if(!Object.hasOwn(pages,route.split('/')[0]))return {route:''};
+  if(route==='kham-pha/ky-nang')return {route:'truong-lai',url:'/truong-lai'+search};
   if(route==='doan-xe'&&hash.startsWith('#room/'))route+='/' + hash.slice(6);
   // Keep invitation credentials in the fragment, outside HTTP logs.
   const room=route.startsWith('doan-xe/')&&!route.startsWith('doan-xe/the-gioi/');

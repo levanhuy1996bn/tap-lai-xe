@@ -1,10 +1,10 @@
-import {currentRoute,metadata,follow} from './game/routes.js';
+import {currentRoute,metadata,follow,isListed,name as gameName} from './game/routes.js';
 import {PlateRegistry} from './plate-editor.jsx';
 import {BetaBoundary} from './beta.jsx';
 import {recordError} from './game/beta.js';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Users, BriefcaseBusiness, GraduationCap, CarFront, MapPinned, MessagesSquare, BookOpen, ArrowUpRight } from 'lucide-react';
+import { BriefcaseBusiness, GraduationCap, CarFront, MapPinned, MessagesSquare, BookOpen, ArrowUpRight } from 'lucide-react';
 import {CloudStatus} from './cloud-status.jsx';
 import {scopeAccount} from './game/cloud.js';
 import { AccountButton, AccountProvider, useProgress } from './account.jsx';
@@ -27,15 +27,14 @@ const FleetGallery=lazy(loadFleetGallery);
 
 const links = [
   ['nghe-nghiep','Nghề nghiệp',BriefcaseBusiness],['kham-pha','Khám phá',MapPinned],
-  ['doan-xe','Đoàn xe',Users],['truong-lai','Trường lái',GraduationCap],
+  ['truong-lai','Trường lái',GraduationCap],
   ['gara','Gara',CarFront],['cong-dong','Cộng đồng',MessagesSquare],
-];
+].filter(([id])=>isListed(id));
 function School(){
   return <main className="shell school">
     <h1>Trường lái</h1>
     <div>{[['ly-thuyet',BookOpen,'Ôn lý thuyết','Ôn câu hỏi và làm đề thi thử hạng B.'],
-      ['lai-tu-do',CarFront,'Sân tập sa hình','Chọn xe và lái tự do trên sân B và C1.'],
-      ['kham-pha/ky-nang',MapPinned,'Bài tập kỹ năng','Chọn tuyến khám phá và luyện theo hướng dẫn trong xe.']].map(([url,Icon,label,detail])=>
+      ['lai-tu-do',CarFront,'Sân tập sa hình','Chọn xe và lái tự do trên sân B và C1.']].map(([url,Icon,label,detail])=>
       <a key={url} href={'/'+url}><Icon size={34}/><h2>{label}</h2><p>{detail}</p><ArrowUpRight/></a>)}</div>
   </main>;
 }
@@ -54,7 +53,7 @@ function App(){
   scopeAccount(user?.id);
   const [route,setRoute]=useState(currentRoute);
   const [page,arg]=route.split('/');
-  const active=['ly-thuyet','lai-tu-do'].includes(page)?'truong-lai':page==='xem-xe'?'gara':page;
+  const active=page==='doan-xe'?'kham-pha':['ly-thuyet','lai-tu-do'].includes(page)?'truong-lai':page==='xem-xe'?'gara':page;
   useEffect(()=>{
     function onNavigate(){ setRoute(currentRoute()); window.scrollTo(0,0); }
     for(const type of ['hashchange','popstate','vdo-navigation'])window.addEventListener(type,onNavigate);
@@ -83,7 +82,7 @@ function App(){
     if (page==='ly-thuyet') return <Theory key={user?.id??'guest'}/>;
     if (page==='lai-tu-do') return <Practice tour trial={arg}/>;
     if (page==='xem-xe') return <FleetGallery model={arg}/>;
-    if (page==='kham-pha') return <Explore model={arg} resume={arg==='tiep-tuc'} skills={arg==='ky-nang'}/>;
+    if (page==='kham-pha') return <Explore model={arg} resume={arg==='tiep-tuc'}/>;
     if (page==='cong-dong') return <Community/>;
     if (!authReady) return <p className="shell">Đang tải tài khoản…</p>;
     if (page==='doan-xe') return <Convoy route={route} key={route+(user?.id??'guest')}/>;
@@ -92,8 +91,8 @@ function App(){
   return <>
     {page && <header className="site-header">
       <div className="header-inner">
-        <a className="brand" href="/" aria-label="Vietnam Driving Online · Sảnh chính">
-          <span className="brand-mark"><CarFront size={22}/></span><span>Vietnam Driving Online</span>
+        <a className="brand" href="/" aria-label={gameName+' · Sảnh chính'}>
+          <img className="brand-mark" src="/favicon.svg" alt="" /><span>{gameName}</span>
         </a>
         <nav className="site-nav" aria-label="Khu vực trò chơi">
           {links.map(([id,name,Icon])=><a key={id} href={'/'+id} aria-current={active===id?'page':undefined}><Icon size={16}/>{name}</a>)}

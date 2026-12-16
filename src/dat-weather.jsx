@@ -1,3 +1,6 @@
+import {StreetLights} from './street-lights.jsx';
+import {streetGrid} from './game/street-lights.js';
+import {datRoadWidth} from './dat.js';
 import {stormAt,windAt} from './game/storm.js';
 import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
@@ -199,7 +202,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       sky.current.userData.photo=!!session.current.photo;
     }else atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
   });
-  const lamps = useMemo(() => route.objects.filter(object => ['pole', 'traffic'].includes(object.kind)), [route]);
+  const grid=useMemo(()=>streetGrid(route,datRoadWidth),[route]);
   useFrame(() => {
     if (!fog.current || !sun.current || !beam.current) return;
     const car = session.current;
@@ -233,7 +236,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       (1 - THREE.MathUtils.smoothstep(hour, 17, 19)) * (1 - mist);
     fog.current.near = 74 - 65 * (mist+bank);
     fog.current.far = 180 - 132 * (mist+bank);
-    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67;
+    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
     // Keep the shadow frustum local even thousands of metres from the origin.
@@ -262,12 +265,8 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     target.position.set(car.x + x * 24, route.heightAt(car.x + x * 24, car.z + z * 24), car.z + z * 24);
     target.updateMatrixWorld();
 
-    let first,second,near=37**2,far=near;
-    if(night) for(const lamp of lamps){
-      const dist=(lamp.x-actor.x)**2+(lamp.z-actor.z)**2;
-      if(dist<near){second=first;far=near;first=lamp;near=dist;}
-      else if(dist<far){second=lamp;far=dist;}
-    }
+    const nearby=night?grid(actor,37):[];
+    const cutoff=nearby[2]?.distance2??37**2;
     if(finish){
       const u=finish.u,b=actor.bike,model=b?.vehicle??car.vehicle;
       const half=b?model.wheelbase/2:0;
@@ -295,10 +294,12 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       }
     }
     lampSlots.current.forEach((light, i) => {
-      const lamp = i===0?first:second;
-      light.intensity = lamp ? 110 * darkness * (1-(i===0?near:far)/37**2) : 0;
+      const lamp=nearby[i];
+      const fade=lamp?Math.min(1,(cutoff-lamp.distance2)/110):0;
+      light.color.set(lamp?.base&&!lamp.warm?'#fff4df':'#ffda9f');
+      light.intensity=lamp?145*darkness*fade*(1-lamp.distance2/37**2):0;
       if(finish)finish.u.roadLamps.value[i].set(lamp?.x??0,lamp?.z??0,light.intensity/110);
-      if (lamp) light.position.set(lamp.x, route.heightAt(lamp.x, lamp.z) + 4.3, lamp.z);
+      if (lamp) light.position.set(lamp.x, route.heightAt(lamp.x, lamp.z) + (lamp.base?5.55:4.3), lamp.z);
     });
   });
   return <>
@@ -314,6 +315,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       key={shadow} shadow-radius={quality==='ultra'?2.4:1.6} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
       shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
       shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={.045} shadow-bias={-.00035}/>
+    <StreetLights grid={grid} session={session} weather={weather} route={route} quality={quality}/>
     <primitive object={target} />
     <spotLight ref={beam} target={target} intensity={0} color="#fff1ca" distance={42} angle={.38} penumbra={.73} />
     {[0, 1].map(i => <pointLight key={i} ref={light => { if (light) lampSlots.current[i] = light; }}

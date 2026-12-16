@@ -2,7 +2,7 @@ import {pages as game,resolveRoute} from '../src/game/routes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {documents,origin,discovery} from '../tools/discovery.mjs';
-import {activities} from '../src/game/guide-data.js';
+import {activities,findActivities} from '../src/game/guide-data.js';
 import {readFileSync} from 'node:fs';
 
 const files=documents();
@@ -16,8 +16,8 @@ test('sitemap contains exactly the canonical HTML pages and no fragments',()=>{
     pages.set(key||'index.html',html);
   }
   const urls=[...files.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.equal(urls.length,16);
-  assert.equal(new Set(urls).size,16);
+  assert.equal(urls.length,12);
+  assert.equal(new Set(urls).size,12);
   for(const loc of urls){
     const u=new URL(loc);
     assert.equal(u.origin,origin);
@@ -31,7 +31,7 @@ test('sitemap contains exactly the canonical HTML pages and no fragments',()=>{
 });
 test('llms links resolve to public files, covering every in-game guide topic',()=>{
   const llms=files.get('llms.txt');
-  assert.match(llms,/^# Vietnam Driving Online\n\n> /);
+  assert.match(llms,/^# Thế Giới Tài Xế\n\n> /);
   for(const [,href] of llms.matchAll(/\]\(([^)]+)\)/g)){
     const u=new URL(href);
     assert.equal(u.origin,origin);
@@ -47,9 +47,28 @@ test('legacy bookmarks, protected invitations and auth fragments',()=>{
   const read=path=>resolveRoute(new URL(path,origin));
   for(const key of Object.keys(game))assert.equal(read('/#'+(key||'sanh')).url,'/'+key);
   assert.equal(read('/#sa-hinh/manual').url,'/lai-tu-do/manual');
-  assert.equal(read('/#kham-pha/ky-nang').url,'/kham-pha/ky-nang');
+  assert.equal(read('/#kham-pha/ky-nang').url,'/truong-lai');
+  assert.equal(read('/kham-pha/ky-nang').route,'truong-lai');
   assert.equal(read('/gara#access_token=secret').url,null);
   const old=read('/#doan-xe/id/secret');
   assert.equal(old.url,'/doan-xe#room/id/secret');
   assert.equal(read(old.url).route,old.route);
+});
+
+test('school stays accessible without listing it in the public directories',()=>{
+  for(const key of ['truong-lai','ly-thuyet','lai-tu-do']){
+    assert.ok(game[key]);
+    for(const file of ['sitemap.xml','llms.txt','index.md'])assert.ok(!files.get(file).includes('/'+key));
+  }
+  assert.ok(files.has('so-tay/truong-lai.html'));
+  for(const key of ['kham-pha','doan-xe','nghe-nghiep']){
+    assert.ok(files.get('sitemap.xml').includes('<loc>'+origin+'/'+key+'</loc>'));
+    assert.ok(files.get('llms.txt').includes(']('+origin+'/'+key+')'));
+  }
+});
+test('activity search handles Vietnamese accents, words in any order and empty results',()=>{
+  assert.deepEqual(findActivities(' '),activities);
+  assert.equal(findActivities('THUONG  cuu')[0][0],'Nhận ca dịch vụ');
+  assert.equal(findActivities('bong da')[0][0],'Chơi thể thao');
+  assert.deepEqual(findActivities('zzzzzzz'),[]);
 });

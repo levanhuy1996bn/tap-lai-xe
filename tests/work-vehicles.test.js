@@ -38,3 +38,20 @@ for(const model of WORK_VEHICLES) for(const create of [initialProfile,legacyProf
     assert.equal(guestAction(owner,'sell',id).balance,start.balance-prices[id]*.4);
   });
 }
+
+for(const [kind,vehicle] of [['ambulance','xforce'],['fire','truck-c1'],['mechanic','manual']]){
+  test(kind+' dispatch, service and settlement',()=>{
+    const owner={...initialProfile(),vehicle,owned:[...initialProfile().owned,vehicle],xp:4000};
+    assert.ok(!canDrive({...owner,xp:jobs[kind].level-1},kind));
+    assert.ok(!canDrive({...owner,vehicle:'dat-scooter'},kind));
+    const order=guestAction(owner,'accept',kind,'service');
+    const {car,pickup,drop}=careerRun(order);
+    Object.assign(car,{x:pickup.x,z:pickup.z,speed:0});
+    const loaded=guestAction(order,'pickup',null,'service',car,pickup);
+    Object.assign(car,{x:drop.x,z:drop.z});
+    const paid=guestAction(loaded,'deliver',null,'service',car,drop);
+    assert.ok(paid.balance>=owner.balance+offer(owner,kind).reward);
+    assert.equal(paid.history[0].stars,kind==='ambulance'?5:null);
+    assert.equal(paid.active,null);
+  });
+}

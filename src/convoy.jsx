@@ -1,3 +1,5 @@
+import ExploreModes from './explore-modes.jsx';
+import {roomInvite} from './game/room-invite.js';
 import Guild,{guildRequest} from './guild.jsx';
 import {rally,rallyDistance} from './game/rally.js';
 import {pollVisible,pollMs} from './game/poll.js';
@@ -15,14 +17,17 @@ export default function Convoy({route}){
   const [club,setClub]=useState('');
   const [ranking,setRanking]=useState(null);
   const [,slug,invite]=route.split('/');
-  const roomId=slug==='the-gioi'?null:slug;
+  const world=slug==='the-gioi';
+  const roomId=world?null:slug;
+  const [code,setCode]=useState('');
+  const pasted=roomInvite(code);
   const [region,choose]=useState(DAT_REGIONS.includes(invite)?invite:'city');
   const [run,setRun]=useState(null);
   const [directory,list]=useState(null);
   const [follow,track]=useState(null);
   const [refresh,bump]=useState(0);
   useEffect(()=>{
-    if(!supabase||run)return;
+    if(!world||!supabase||run)return;
     let closed=false;
     async function load(){
       try{
@@ -33,7 +38,7 @@ export default function Convoy({route}){
     }
     const stop=pollVisible(load,pollMs.directory);
     return ()=>{closed=true;stop()};
-  },[run,refresh]);
+  },[world,run,refresh]);
   async function restore(ticket){
     const {data,error}=await supabase.rpc('vdo_worlds',{p_restore:ticket});
     if(error)setStatus('Chưa bỏ chặn được. Thử lại khi có mạng.');
@@ -66,15 +71,16 @@ export default function Convoy({route}){
       status:setStatus,exit:leave,forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
     live.current=net;
     try{
-      await net.join(mode,member?.room??roomId,{club,vehicle,name,invite:member?.invite??invite,region});
+      await net.join(mode,member?.room??roomId,{club,vehicle,name,invite:member?member.invite:roomId?invite:undefined,region});
     }catch(error){
       if(live.current===net)leave(convoyError(error));
     }
   }
   const net=live.current;
   if(!run||!team||!net)return <main className="shell trip-setup">
-    <header ><div><h1>Đoàn xe<span>.</span></h1><p>Cùng khám phá một bản đồ với tối đa 4 tài xế. Xe trong đoàn đi xuyên nhau.</p></div><Users size={42}/></header>
-    {!roomId&&<section className="world-directory">
+    <header ><div><h1>Khám phá<span>.</span></h1><p>Cùng khám phá một bản đồ với tối đa 4 tài xế. Xe trong đoàn đi xuyên nhau.</p></div><Users size={42}/></header>
+    <ExploreModes mode={world?'world':'friends'} region={region}/>
+    {world&&<section className="world-directory">
       <header><div><h2>Gặp nhau trên đường</h2><small>Chọn vùng để ghép với người đang lái. Mỗi phòng tối đa 4 người.</small></div>
         <button className="button exam-primary" disabled={busy||!directory} onClick={()=>join('world')}>Vào {frontierName(region)}</button>
       </header>
@@ -85,7 +91,7 @@ export default function Convoy({route}){
       {directory?.avoid.length>0&&<details><summary>Tài khoản đã chặn · {directory.avoid.length}</summary>
         {directory.avoid.map(m=><button key={m.ticket} onClick={()=>restore(m.ticket)}>Bỏ chặn · {m.name}</button>)}</details>}
     </section>}
-    <Guild user={user} name={name} join={join} busy={busy}/>
+    {!world&&<Guild user={user} name={name} join={join} busy={busy}/>}
     <section className="trip-grid convoy-setup">
       <div className="trip-pane"><h2><CarFront/> Tài xế và xe</h2>
         <label className="dat-picker">Tên hiển thị<input value={name} placeholder="Tài xế" disabled={busy} maxLength={22} onChange={e=>setName(e.target.value)}/></label>
@@ -94,7 +100,12 @@ export default function Convoy({route}){
         {!busy && <ConvoyPlate id={vehicle}/>}
       </div>
       <div className="trip-pane">
-        <h2><Flag/> Tham gia đoàn</h2>
+        <h2><Flag/> {world?'Thông tin chuyến đi':'Tham gia đoàn'}</h2>
+        {!world&&!roomId&&<label className="dat-picker">Liên kết mời hoặc mã phòng
+          <input value={code} disabled={busy} autoComplete="off" spellCheck={false} maxLength={512}
+            placeholder="Dán lời mời của bạn bè" onChange={e=>setCode(e.target.value)}/>
+          <small>{code.trim()&&!pasted?'Mã không hợp lệ. Hãy dán đầy đủ liên kết mời.':'Phòng riêng cần liên kết có mã mời.'}</small>
+        </label>}
         {!user && <p>Bạn đang chơi với tư cách khách. Đăng nhập để tham gia bảng xếp hạng tháng.</p>}
       {user && <label className="dat-picker">Bảng xếp hạng tháng
         <select disabled={busy} value={club} onChange={e=>setClub(e.target.value)}>
@@ -106,8 +117,10 @@ export default function Convoy({route}){
       <p role="status">{status||'Mở bảng đoàn để xin đi cùng, giao hàng nhóm hoặc phượt 3 chặng. Trưởng đoàn có thể đặt điểm hẹn bằng M.'}</p>
       {!supabase&&<p role="alert">Cần cấu hình Supabase trên Vercel để mở Đoàn xe.</p>}
       <div className="convoy-buttons">{roomId && <button className="button exam-primary" disabled={!supabase||busy} onClick={()=>join('link')}>Vào đoàn được mời</button>}
+        {!world&&<>
+        {!roomId&&<button className="button exam-primary" disabled={!supabase||busy||!pasted} onClick={()=>join('link',pasted)}>Vào phòng theo mã</button>}
         <button className="button exam-primary" disabled={!supabase||busy} onClick={()=>join('private')}>Tạo phòng riêng</button>
-        <button className="button button-light" disabled={!supabase||busy} onClick={()=>join('public')}>Vào phòng công khai</button>
+        <button className="button button-light" disabled={!supabase||busy} onClick={()=>join('public')}>Vào phòng công khai</button></>}
         {busy&&<button className="button button-light" onClick={()=>leave()}>Hủy</button>}
       </div>
       </div>

@@ -8,20 +8,21 @@ const CHARCOAL = '#22252b';
 const SATIN = '#abb3bc';
 const GLASS = '#24343f';
 
-// Reflection colors follow the horizon, with a broad soft highlight above the car.
-const envWidth = 128;
-const envHeight = 64;
-const pixels = new Uint8Array(envWidth * envHeight * 4);
+// Studio light strips reflected across the shoulders and windscreen.
+const envWidth = 512;
+const envHeight = 256;
+const pixels = new Uint8ClampedArray(envWidth * envHeight * 4);
 for (let y = 0; y < envHeight; y++) {
   for (let x = 0; x < envWidth; x++) {
-    const horizon = Math.exp(-((y - 28) ** 2) / 68);
-    const sky = Math.max(0, (34 - y) / 34);
-    const overhead = Math.exp(-((x - 33) ** 2) / 140 - ((y - 15) ** 2) / 25);
-    const value = 42 + sky * 90 + horizon * 67 + overhead * 56;
-    pixels.set([value * .89, value * .96, value, 255], (y * envWidth + x) * 4);
+    const u=x/envWidth, v=y/envHeight;
+    const sky=Math.max(0,(v-.5)*2);
+    const strip=Math.exp(-((v-.59)**2)*1450);
+    const panel=Math.exp(-((v-.72)**2)*100)*Math.pow(Math.sin(u*Math.PI*4),12);
+    const value=53+sky*120+strip*166+panel*175;
+    pixels.set([value*.89,value*.96,value,255],(y*envWidth+x)*4);
   }
 }
-const reflections = new THREE.DataTexture(pixels, envWidth, envHeight);
+const reflections = new THREE.DataTexture(new Uint8Array(pixels.buffer), envWidth, envHeight);
 reflections.mapping = THREE.EquirectangularReflectionMapping;
 reflections.colorSpace = THREE.SRGBColorSpace;
 reflections.magFilter = THREE.LinearFilter;
@@ -29,8 +30,8 @@ reflections.minFilter = THREE.LinearFilter;
 reflections.needsUpdate = true;
 
 function Finish({ color, stripe, glass = false, opacity=1, attach }) {
-  return <meshPhysicalMaterial attach={attach} transparent={opacity<1} opacity={opacity} depthWrite={opacity===1} {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? .80 : 1.1}
-    metalness={glass ? .21 : .37} roughness={glass ? .17 : .29} clearcoat={.87} clearcoatRoughness={.20}
+  return <meshPhysicalMaterial attach={attach} transparent={opacity<1} opacity={opacity} depthWrite={opacity===1} {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? 1.15 : 1.35}
+    metalness={glass ? .21 : .37} roughness={glass ? .13 : .24} clearcoat={.87} clearcoatRoughness={.14}
     side={THREE.DoubleSide} />;
 }
 

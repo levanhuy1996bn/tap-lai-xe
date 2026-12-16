@@ -1,3 +1,4 @@
+import {streetAudio} from './game/street-audio.js';
 import {trafficMixer} from './game/spatial.js';
 import {stormAt,windAt} from './game/storm.js';
 import {cabinEvents,roadSound} from './game/engine-sound.js';
@@ -115,7 +116,7 @@ export function createExamAudio(folder = 'sa-hinh') {
       const oscillator=context.createOscillator(), overtone=context.createOscillator();
       const gain=context.createGain(), accent=context.createGain(), filter=context.createBiquadFilter();
       gain.gain.value=0;
-      oscillator.connect(filter).connect(gain).connect(cabinFilter);
+      oscillator.connect(filter).connect(gain).connect(ownBus??cabinFilter);
       overtone.connect(accent).connect(filter);
       oscillator.start();
       overtone.start();
@@ -138,7 +139,23 @@ export function createExamAudio(folder = 'sa-hinh') {
 
   const events=cabinEvents();
   const cues=new Set();
-  let mixTraffic;
+  let peers;
+  let mixTraffic,street,trafficBus,ambientBus,ownBus;
+  function streetMix(scene,car){
+    if(!scene){street?.quiet();return}
+    if(context?.state!=='running')return;
+    if(!street){
+      trafficBus=context.createGain();ambientBus=context.createGain();ownBus=context.createGain();
+      for(const bus of [trafficBus,ambientBus,ownBus])bus.connect(cabinFilter);
+      street=streetAudio(context,master,ambientBus);
+    }
+    const s=scene.settings,attenuation=scene.cabin?.52:1;
+    trafficBus.gain.setTargetAtTime(attenuation*s.trafficVolume/100,context.currentTime,.06);
+    ambientBus.gain.setTargetAtTime(attenuation*s.ambientVolume/100,context.currentTime,.06);
+    ownBus.gain.setTargetAtTime(s.engineSound?s.engineVolume/100:0,context.currentTime,.04);
+    peers=scene.net;
+    street.update(scene,car);
+  }
   function controls(car,belt,equipment){
     if(!car||car.onFoot){
       events(null);
@@ -157,7 +174,7 @@ export function createExamAudio(folder = 'sa-hinh') {
         .exponentialRampToValueAtTime(.0001,now+duration);
       const pan=context.createStereoPanner();
       pan.pan.value=({lights:-.55,wipe:.44,gear:.34,reverse:.34,buckle:-.45,unbuckle:-.45,park:.25,release:.25})[event]??0;
-      cue.connect(gain).connect(pan).connect(cabinFilter);
+      cue.connect(gain).connect(pan).connect(ownBus??cabinFilter);
       cues.add(cue);
       cue.onended=()=>{cues.delete(cue);cue.disconnect();gain.disconnect();pan.disconnect()};
       cue.start(now);
@@ -167,8 +184,8 @@ export function createExamAudio(folder = 'sa-hinh') {
   function driving(car,belt,rain=false,hit=0,equipment){
     controls(car,belt,equipment);
     if(context?.state==='running'&&car&&car.trafficQuality!=='off'&&!mixTraffic)
-      mixTraffic=trafficMixer(context,cabinFilter);
-    mixTraffic?.(car?.trafficQuality==='off'?null:car);
+      mixTraffic=trafficMixer(context,trafficBus??cabinFilter);
+    mixTraffic?.(car?.trafficQuality==='off'?null:car,peers);
     if(!car)return road(0,0);
     const {rolling,wind,tone}=roadSound(car,rain);
     road(car.onFoot?0:car.slip??0,hit,rolling,tone,wind);
@@ -182,7 +199,7 @@ export function createExamAudio(folder = 'sa-hinh') {
       const bus = () => {
         const gain = context.createGain();
         gain.gain.value = 0;
-        gain.connect(cabinFilter);
+        gain.connect(ownBus??cabinFilter);
         return gain;
       };
       const tyres = bus(), crash = bus();
@@ -239,7 +256,7 @@ export function createExamAudio(folder = 'sa-hinh') {
       wind.loop = true;
       gain.gain.value=0;
       const pan=context.createStereoPanner();
-      wind.connect(filter).connect(gain).connect(pan).connect(cabinFilter);
+      wind.connect(filter).connect(gain).connect(pan).connect(ambientBus??cabinFilter);
       wind.start();
       // A sparse layer of individual drops over the continuous rain bed.
       const drops=context.createGain(),roof=context.createBiquadFilter();
@@ -256,12 +273,12 @@ export function createExamAudio(folder = 'sa-hinh') {
       roof.type='bandpass';
       roof.frequency.value=1200;
       patter.loop=true;
-      patter.connect(roof).connect(drops).connect(cabinFilter);
+      patter.connect(roof).connect(drops).connect(ambientBus??cabinFilter);
       patter.start();
       const low=context.createBiquadFilter(),rumble=context.createGain();
       low.frequency.value=145;
       rumble.gain.value=0;
-      wind.connect(low).connect(rumble).connect(cabinFilter);
+      wind.connect(low).connect(rumble).connect(ambientBus??cabinFilter);
       environment = { gain, filter, drops, rumble, pan, next:now+1 };
     }
     const { biome, weather, hour, time } = scene;
@@ -288,7 +305,7 @@ export function createExamAudio(folder = 'sa-hinh') {
   }
 
   return {
-    ambient,
+    streetMix,ambient,
     driving,
     mix,
     road,
@@ -300,6 +317,7 @@ export function createExamAudio(folder = 'sa-hinh') {
     engine,
     stop,
     close() {
+      street?.quiet();
       controls(null);
       stop();
       motor?.oscillator.stop();

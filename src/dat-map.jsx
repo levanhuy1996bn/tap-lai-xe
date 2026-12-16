@@ -1,4 +1,7 @@
+import {datPoint} from './dat-geometry.js';
+import {mapView} from './game/minimap.js';
 import {hours,cityOpen,schedule} from './game/city-lots.js';
+import {serviceDesk} from './game/service-desks.js';
 import {nearestCourts} from './game/city-actions.js';
 import { streetHours } from './game/street-life.js';
 import { datHour } from './dat-clock.js';
@@ -39,27 +42,36 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.fillStyle = '#e7bc55';
       ctx.fillRect(left, top, right - left, bottom - top);
     }
-    return { layer, scale };
+    const posts=route.exploration?route.junctions.filter((_,i)=>i%2===0)
+      .map(j=>datPoint(route.main,j.at-14,j.width+1.2)):[];
+    return { layer, scale,posts };
   }, [route]);
   useEffect(() => {
     const ctx = ref.current.getContext('2d');
     const { left, top } = route.bounds;
-    const anchorX = MAP_WIDTH / 2, anchorY = MAP_HEIGHT / 2;
+    const {anchorX,anchorY,project,pin,north}=mapView(x,z,yaw,MAP_SCALE,MAP_WIDTH,MAP_HEIGHT);
     ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
     const factor = MAP_SCALE / roads.scale;
-    ctx.drawImage(roads.layer, anchorX - (x - left) * MAP_SCALE, anchorY - (z - top) * MAP_SCALE,
-      roads.layer.width * factor, roads.layer.height * factor);
     ctx.save();
-    ctx.translate(anchorX, anchorY);
+    ctx.translate(anchorX,anchorY);
+    ctx.save();
+    ctx.rotate(yaw);
+    ctx.drawImage(roads.layer, (left-x)*MAP_SCALE, (top-z)*MAP_SCALE,
+      roads.layer.width * factor, roads.layer.height * factor);
+    ctx.restore();
     if (gps) {
       ctx.beginPath();
-      for (const p of gps.points) ctx.lineTo((p.x-x)*MAP_SCALE,(p.z-z)*MAP_SCALE);
-      ctx.strokeStyle = '#ffae42';
-      ctx.lineWidth = 5;
+      for (const p of gps.points) ctx.lineTo(...project(p));
+      ctx.lineJoin='round';
+      ctx.strokeStyle='#563715';
+      ctx.lineWidth=10;
+      ctx.stroke();
+      ctx.strokeStyle='#ffb649';
+      ctx.lineWidth=6;
       ctx.stroke();
     }
     for(const e of events){
-      const px=(e.x-x)*MAP_SCALE,py=(e.z-z)*MAP_SCALE;
+      const [px,py]=project(e);
       ctx.fillStyle=e.hazard?'#c03b21':'#196c57';
       ctx.fillRect(px-7,py-7,14,14);
       ctx.strokeStyle='#fff';
@@ -67,8 +79,8 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.strokeRect(px-7,py-7,14,14);
     }
     for (const p of [...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])]) {
-      const px=(p.stop.x-x)*MAP_SCALE, py=(p.stop.z-z)*MAP_SCALE;
-      if (Math.abs(px)>MAP_WIDTH/2+10 || Math.abs(py)>MAP_HEIGHT/2+10) continue;
+      const [px,py]=project(p.stop);
+      if (Math.abs(px)>MAP_WIDTH/2+10 || py< -anchorY-11 || py>MAP_HEIGHT-anchorY+11) continue;
       ctx.fillStyle=p.color;
       ctx.beginPath();
       ctx.arc(px,py,11,0,Math.PI*2);
@@ -77,8 +89,19 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.font='bold 14px system-ui';
       ctx.fillText(p.icon,px-5,py+5);
     }
+    for(const post of roads.posts){
+      const [px,py]=project(post);
+      if(Math.abs(px)>anchorX+10||py< -anchorY-10||py>MAP_HEIGHT-anchorY+10)continue;
+      ctx.fillStyle='#144eaa';
+      ctx.strokeStyle='white';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(px-11,py-9);ctx.lineTo(px+11,py-9);ctx.lineTo(px+9,py+5);
+      ctx.lineTo(px,py+13);ctx.lineTo(px-9,py+5);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ffe579';ctx.font='bold 15px system-ui';ctx.fillText('★',px-7,py+5);
+    }
     if (parked) {
-      const px=(parked.x-x)*MAP_SCALE, py=(parked.z-z)*MAP_SCALE;
+      const [px,py]=project(parked);
       ctx.fillStyle='#245fba';
       ctx.fillRect(px-10,py-10,20,20);
       ctx.fillStyle='#fff';
@@ -87,38 +110,55 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     }
     if(stop&&!customer){
       ctx.beginPath();
-      ctx.arc((stop.x-x)*MAP_SCALE,(stop.z-z)*MAP_SCALE,13,0,Math.PI*2);
+      const [sx,sy]=project(stop);
+      ctx.arc(sx,sy,Math.hypot(sx,sy)<22?24:13,0,Math.PI*2);
       ctx.strokeStyle='#ffca32';
       ctx.lineWidth=3;
       ctx.stroke();
     }
     if(customer){
-      const dx=(customer.x-x)*MAP_SCALE,dz=(customer.z-z)*MAP_SCALE;
-      const scale=Math.max(1,Math.abs(dx)/(anchorX-12),Math.abs(dz)/(anchorY-12));
       ctx.beginPath();
-      ctx.arc(dx/scale,dz/scale,9,0,Math.PI*2);
+      ctx.arc(...pin(customer,12),9,0,Math.PI*2);
       ctx.fillStyle='#c23651';
       ctx.fill();
       ctx.strokeStyle='white';
       ctx.lineWidth=3;
       ctx.stroke();
     }
-    ctx.rotate(-yaw);
+
     ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.lineTo(7, 7);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(-7, 7);
+    ctx.moveTo(0,-18);
+    ctx.lineTo(13,12);
+    ctx.lineTo(0,7);
+    ctx.lineTo(-13,12);
     ctx.closePath();
-    ctx.fillStyle = '#ffd46e';
-    ctx.strokeStyle = '#192b25';
-    ctx.lineWidth = 2;
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#102525';
+    ctx.lineWidth=8;
+    ctx.stroke();
+    ctx.fillStyle='#128aff';
     ctx.fill();
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=3;
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = '#e7f2ed';
     ctx.font = 'bold 15px system-ui';
-    if (!route.ratedOffset) ctx.fillText('B', MAP_WIDTH - 24, 23);
+    if (!route.ratedOffset) {
+      ctx.save();
+      ctx.translate(MAP_WIDTH-23,23);
+      ctx.fillStyle='#102d29';
+      ctx.beginPath();
+      ctx.arc(0,0,20,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='#ffde73';
+      ctx.beginPath();
+      ctx.arc(north[0]*15,north[1]*15,3.5,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='#fff';
+      ctx.fillText('B',-5,5);
+      ctx.restore();
+    }
   }, [roads, route, x, z, yaw, gps, parked,events,customer,stop]);
   return <button type="button" className="dat-map" onClick={onOpen} aria-label="Mở bản đồ khám phá"
     aria-keyshortcuts="M" aria-haspopup="dialog" title="Mở bản đồ khám phá (M)">
@@ -232,7 +272,7 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
       <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
         <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value);
+        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
         if (!place) return;
         selectPoint(place.stop);
         setOverview(false);
@@ -242,7 +282,15 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
         <option disabled value="">Chọn địa điểm</option>
         {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
         {!!courts.length&&<optgroup label="Thể thao · Đi bộ vào sân để chơi">
-          {courts.map(({site,name,metres})=><option key={name} value={'sport:'+name}>{name} · {metres} m</option>)}
+          {courts.map(({kind,name,metres})=><option key={name} value={'sport:'+name}>{car.sportBest?.[kind]>=3?'✓ ':''}{name} · {metres} m</option>)}
+        </optgroup>}
+        {profile&&!profile.active&&!net&&<optgroup label="Nhận ca dịch vụ · Đi bộ vào quầy">
+          {[...nearestSites.values()].map(({lot,distance})=>{
+            const desk=serviceDesk(lot.type,profile);
+            return desk&&<option key={lot.id} value={'desk:'+lot.id}>
+              {desk.title} · {lot.label} · {distance} m{!cityOpen(lot.type,datHour(car))?' (đã đóng)':!desk.contract?' (chưa đủ điều kiện)':''}
+            </option>;
+          })}
         </optgroup>}
         {nearestSites.size>0&&<optgroup label="Địa điểm đô thị gần nhất">
           {[...nearestSites.values()].sort((a,b)=>a.distance-b.distance).map(({lot,distance})=>

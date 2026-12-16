@@ -1,0 +1,126 @@
+import {cityOpen} from './city-lots.js';
+
+export const stations={off:'Tắt radio',lofi:'Tài Xế · Lofi',chill:'Tài Xế · Chill',dance:'Tài Xế · EDM',piano:'Tài Xế · Không lời'};
+const scores={
+  lofi:[78,[48,45,41,43],[12,19,14,16,21,16,14,7]],
+  chill:[96,[45,41,48,43],[7,12,19,15,10,14,7,12]],
+  dance:[124,[38,46,41,48],[12,12,19,24,22,19,12,7]],
+  piano:[68,[43,40,36,38],[7,16,19,24,19,16,14,12]]
+};
+const calls=['Mời cô chú ghé xem nào!','Bánh mì nóng giòn đây!','Hôm nay có trái cây tươi đấy!'];
+const chat=['Chiều nay mình đi đâu nhỉ?', 'Đợi mình một chút nhé!', 'Hẹn gặp lại ngày mai nhé!', 'Cho mình một ly cà phê sữa.'];
+
+export function soundPlace(route,ear,hour){
+  let best=null,range=38;
+  for(const sites of [route.parks,route.cityLots]){
+    for(const site of sites??[]){
+      const type=site.feature?'park':site.type;
+      if(!['park','cafe','market','night','walk','mall'].includes(type))continue;
+      const d=Math.hypot(site.x-ear.x,site.z-ear.z);
+      if(d>=range||!cityOpen(type,hour)||(type==='walk'&&(hour<15||hour>=23)))continue;
+      range=d;
+      best={site,type,level:(1-d/38)**1.3};
+    }
+  }
+  return best;
+}
+
+// Small original scores, scheduled on the audio clock. No stream or microphone.
+export function streetAudio(ctx,master,ambient){
+  const radio=ctx.createGain(),local=ctx.createStereoPanner(),shop=ctx.createGain();
+  radio.connect(master);
+  shop.connect(local);
+  local.connect(ambient);
+  let siren=0;
+  let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
+  const speech=globalThis.speechSynthesis;
+  function quiet(){
+    if(phrase&&speech&&!speech.pending)speech.cancel();
+    phrase=null;
+    radio.gain.setTargetAtTime(0,ctx.currentTime,.025);
+    shop.gain.setTargetAtTime(0,ctx.currentTime,.025);
+    local.pan.value=0;
+  }
+  function tone(out,t,hz,end,len,level,type='sine'){
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(hz,t);
+    osc.frequency.exponentialRampToValueAtTime(end,t+len);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(level,t+Math.min(.022,len/4));
+    g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    osc.connect(g).connect(out);
+    osc.start(t);osc.stop(t+len+.01);
+  }
+  function music(out,id,now){
+    const [bpm,roots,notes]=scores[id],period=30/bpm;
+    if(channel!==id||next<now-.2){channel=id;next=now;beat=0}
+    if(next>now+.09)return;
+    const t=Math.max(now,next),root=roots[(beat>>3)%4];
+    const key=n=>440*2**((root+n-69)/12);
+    const note=key(notes[beat%8]);
+    tone(out,t,note,note,period*2,.072,id==='dance'?'triangle':'sine');
+    if(beat%4===0){
+      for(const n of [0,7,14])tone(out,t,key(n),key(n),period*5,.042);
+    }
+    if(id!=='piano'&&beat%2===0)tone(out,t,130,44,.18,id==='dance'?.15:.075);
+    beat++;next=t+period;
+  }
+  function update(scene,car){
+    if(!scene)return quiet();
+    const {settings:s,route,hour,cabin}=scene,now=ctx.currentTime,ear=car.onFoot??car;
+    if(now>=nextPlace||route!==lastPlace?.route){
+      lastPlace={route,place:soundPlace(route,ear,hour)};
+      nextPlace=now+.32;
+    }
+    const place=lastPlace.place;
+    const alert=car.roadAlert?.until>car.datClock||car.police?.active||scene.warning;
+    const station=!car.onFoot&&scores[s.radioStation]&&s.radioVolume?s.radioStation:null;
+    radio.gain.setTargetAtTime(station?s.radioVolume/100*(alert?.2:1):0,now,.1);
+    const cafe=place?.type==='cafe'&&!station&&s.ambientVolume>0;
+    shop.gain.setTargetAtTime(cafe?place.level*.58:0,now,.1);
+    if(station||cafe)music(station?radio:shop,station||'chill',now);
+    if(car.police?.active&&now>=siren&&s.trafficVolume>0){
+      siren=now+6;
+      for(let i=0;i<2;i++)tone(master,now+i*.26,760,1190,.24,.07*s.trafficVolume/100);
+    }
+    if(!s.ambientVolume||!s.roadVolume)return;
+    if(car.onFoot?.moving&&!car.onFoot.bike&&now>=nextFoot){
+      tone(ambient,now,155,55,.092,.09,'triangle');
+      nextFoot=now+(ear.running?.27:.43);
+    }
+    if(!place){
+      if(now>=nextFx&&(hour<5||hour>=19)&&scene.biome!=='city'){
+        for(let i=0;i<3;i++)tone(ambient,now+i*.095,3680,3900,.06,.013);
+        nextFx=now+2+Math.random()*3;
+      }
+      return;
+    }
+    const {type,site,level}=place,yaw=car.soundYaw??ear.yaw;
+    local.pan.setTargetAtTime(Math.max(-1,Math.min(1,((site.x-ear.x)*Math.cos(yaw)-(site.z-ear.z)*Math.sin(yaw))/20)),now,.12);
+    if(now>=nextFx){
+      nextFx=now+.7+Math.random()*1.8;
+      if(type==='park'){
+        if(site.court&&hour<22)for(let i=0;i<3;i++)tone(local,now+i*.38,160,65,.14,.18*level);
+        else if(hour>5&&hour<19)tone(local,now,1640,2980,.19,.08*level);
+      }else{
+        // Distant crowd murmur, distinct from intelligible nearby calls.
+        for(let i=0;i<6;i++){
+          const hz=105+Math.random()*105;
+          tone(local,now+i*.125,hz,hz*(.85+Math.random()*.4),.21,.038*level,'triangle');
+        }
+      }
+    }
+    if(!s.streetVoices||!speech||speech.speaking||speech.pending||level<.32||now<nextCall||alert||type==='park')return;
+    nextCall=now+15+Math.random()*11;
+    const voice=speech.getVoices().find(v=>v.localService&&/^vi[-_]/i.test(v.lang));
+    if(!voice)return;
+    const lines=type==='market'||type==='night'?calls:chat;
+    phrase=new SpeechSynthesisUtterance(lines[line++%lines.length]);
+    phrase.voice=voice;phrase.lang='vi-VN';
+    phrase.volume=level*s.ambientVolume*s.roadVolume/10000*(cabin?.25:.68);
+    phrase.onend=()=>{phrase=null};
+    speech.speak(phrase);
+  }
+  return {update,quiet};
+}

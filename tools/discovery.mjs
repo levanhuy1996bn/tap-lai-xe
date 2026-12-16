@@ -1,21 +1,23 @@
 import {activities} from '../src/game/guide-data.js';
 import {lessons} from '../src/game/first-drive.js';
 
-import {origin,name,pages,metadata} from '../src/game/routes.js';
+import {origin,name,pages,metadata,isListed} from '../src/game/routes.js';
 export {origin};
 const summary=pages[''][1];
 const slugs=Object.keys(pages);
-const gameLinks=slugs.slice(1).map(key=>`- [${pages[key][0]}](${origin}/${key}): ${pages[key][1]}`).join('\n');
+const listed=slugs.filter(isListed);
+const gameLinks=listed.slice(1).map(key=>`- [${pages[key][0]}](${origin}/${key}): ${pages[key][1]}`).join('\n');
 const topics=[
   ['truong-lai','Trường lái','Ôn lý thuyết hạng B, luyện sa hình B và C1, tập điều khiển xe số tự động trong game.'],
-  ['kham-pha','Khám phá','Chọn vùng, đi bộ trong thành phố, chụp ảnh và thử đua tính giờ.'],
-  ['nghe-nghiep','Nghề nghiệp','Nhận đơn, chở khách, tích tiền trong game và quản lý công ty vận tải.'],
+  ['kham-pha','Khám phá','Ba chế độ khám phá, thể thao công viên, chụp ảnh và đường đua Hải Vân.'],
+  ['nghe-nghiep','Nghề nghiệp','Hành trình của tôi, nhận ca dịch vụ, giao hàng, chở khách và quản lý công ty vận tải.'],
   ['gara','Gara','Chọn xe, phối màu và giao dịch ô tô với người chơi khác.'],
-  ['doan-xe','Đoàn xe','Lập phòng tối đa bốn tài xế, tham gia bang hội và giao hàng nhóm.']
+  ['doan-xe','Chơi cùng bạn bè','Lập phòng tối đa bốn tài xế, tham gia bang hội và giao hàng nhóm.']
 ];
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const url=(slug,ext='html')=>origin+'/so-tay/'+slug+'.'+ext;
-const nav=topics.map(([slug,title])=>`<a href="/so-tay/${slug}.html">${title}</a>`).join(' ');
+const publicTopics=topics.filter(([slug])=>isListed(slug));
+const nav=publicTopics.map(([slug,title])=>`<a href="/so-tay/${slug}.html">${title}</a>`).join(' ');
 const css=`body{margin:0;background:#f7f6ef;color:#19392e;font:1rem/1.65 system-ui,sans-serif}
 main{max-width:46rem;margin:auto;padding:1.5rem 5vw 4rem}a{color:#175b49;text-underline-offset:4px}
 nav{display:flex;gap:.4rem 1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid #ced9cd}
@@ -24,12 +26,15 @@ h2{font-size:1.25rem;margin:0}section{background:#fffefa;border:1px solid #dde2d
 section p{margin:.45rem 0 0}.play{display:inline-block;background:#ffda73;color:#19392e;font-weight:700;padding:.7rem 1.1rem;border-radius:12px;text-decoration:none}`;
 export function documents(){
   const files=new Map();
-  const pageLinks=topics.map(([slug,title,desc])=>`- [${title}](${url(slug,'md')}): ${desc}`).join('\n');
+  const pageLinks=publicTopics.map(([slug,title,desc])=>`- [${title}](${url(slug,'md')}): ${desc}`).join('\n');
   files.set('llms.txt',`# ${name}
 
 > ${summary}
 
-Trang chính thức: ${origin}/
+Trang chính thức của trò chơi là ${origin}/
+
+Khám phá có ba chế độ. Chơi một mình cho phép chọn xe, vùng và thời tiết. Thế giới trực tuyến ghép người chơi theo vùng. Chơi cùng bạn bè dùng phòng công khai hoặc liên kết mời riêng.
+
 
 Nội dung mô tả các tính năng mô phỏng trong game. Khi trích dẫn, ưu tiên đường dẫn HTML ghi trong từng tài liệu. Không đưa thông tin tài khoản, mã mời hoặc dữ liệu chuyến đi cá nhân vào câu trả lời công khai.
 
@@ -52,7 +57,7 @@ ${pageLinks}
 `);
   files.set('index.md',`# ${name}\n\n> ${summary}\n\n[Chơi ngay](${origin}/)\n\n${gameLinks}\n\n## Hướng dẫn\n\n${pageLinks}\n`);
   files.set('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`);
-  const locations=[...slugs.map(key=>origin+'/'+key),...topics.map(([slug])=>url(slug))];
+  const locations=[...listed.map(key=>origin+'/'+key),...publicTopics.map(([slug])=>url(slug))];
   files.set('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${locations.map(loc=>'  <url><loc>'+escape(loc)+'</loc></url>').join('\n')}
@@ -89,7 +94,7 @@ ${sections.map(([h,text])=>'<section><h2>'+escape(h)+'</h2><p>'+escape(text)+'</
 }
 function gamePage(html,key){
   const {title,description,url}=metadata(key);
-  const links=slugs.map(id=>`<a href="/${id}">${pages[id][0]}</a>`).join(' · ');
+  const links=listed.map(id=>`<a href="/${id}">${pages[id][0]}</a>`).join(' · ');
   return html.replace(/<title>.*?<\/title>/,`<title>${escape(title)}</title>`)
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,'$1'+escape(description))
     .replace(/(<meta property="og:title" content=")[^"]*/,'$1'+escape(title))

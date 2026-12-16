@@ -27,7 +27,7 @@ p, h1, h2 { margin: 0; }
 .header-inner, .shell { width: min(1340px, calc(100% - 88px)); margin: 0 auto; }
 .header-inner { height: 67px; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 780; letter-spacing: -0.055em; }
-.brand-mark { width: 37px; height: 37px; background: var(--accent); border-radius: 10px; display: grid; place-items: center; color: #263a2a; }
+.brand-mark { width: 37px; height: 37px; flex: none; }
 .brand, .site-nav a { color: inherit; text-decoration: none; }
 .site-nav { display: flex; align-items: center; gap: 5px; }
 .site-nav a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border-radius: 8px; font-size: 14px; font-weight: 720; }
@@ -519,7 +519,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; font: 
 .delivery-gps svg { flex: none; color: #73ddff; }
 .delivery-gps strong { display: block; font-size: 14px; line-height: 1.3; }
 .delivery-gps span { display: block; margin-top: 2px; color: #bae1ed; font-size: 12px; }
-.dat-coach .button { pointer-events: auto; white-space: nowrap; padding: 5px 8px; }
 .dat-drive-notes label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .compact-sim .delivery-gps { top: calc(var(--drive-top) + 80px); left: var(--drive-left); }
 .delivery-score { display: grid; margin: 12px 0 0; padding: 0; list-style: none; text-align: left; font-size: 14px; }
@@ -835,7 +834,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .site-nav a svg { display: none; }
   .brand { gap: 4px; white-space: nowrap; font-size: 15px; }
   .brand-mark { width: 28px; height: 28px; }
-  .brand-mark svg { width: 17px; }
 }
 
 .yard-guide {
@@ -1505,3 +1503,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .mission-calendar summary span {display:inline-block;font-size:14px;font-weight:500;margin-inline-start:8px}
 .mission-calendar .career-goals {margin:8px 0}
 .mission-calendar .career-goals div:last-child {background:#173445}
+.guide-search {display:grid;gap:6px;margin-bottom:16px;font-weight:650}
+.guide-search input {width:100%;min-width:0;min-height:46px;border:1px solid #9fb4a6;border-radius:11px;padding:10px 12px;font:400 16px system-ui;color:#19392e;background:white}
+.guide-search input:focus-visible {outline:2px solid #20604c;outline-offset:2px}

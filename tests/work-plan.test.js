@@ -25,7 +25,7 @@ test('vehicle goals use current market, separate XP and cash, and only ten recen
   p.history=Array.from({length:11},(_,i)=>({reward:i===10?999999:50000}));
   const plan=purchasePlan(p,'dat-road-bike');
   assert.deepEqual([plan.count,plan.total,plan.missing,plan.trips,plan.xp],[10,500000,280000,6,100]);
-  assert.equal(purchasePlan(legacy(),'vf3').price,140000);
+  assert.equal(purchasePlan(legacy(),'vf3').price,35000000);
   p.owned=market(p).fleet.map(v=>v.id);
   assert.equal(purchasePlan(p,'vf3').target,undefined);
 });

@@ -12,6 +12,14 @@ export const sports={
   badminton:{name:'Cầu lông',label:'Giao cầu',hit:'Cầu trong sân!'}
 };
 
+export function sportChallenge(car){
+  const events=Object.entries(sports).map(([kind,{name}])=>{
+    const best=car.sportBest?.[kind];
+    return {kind,name,best,won:best>=3};
+  });
+  return {events,complete:events.every(e=>e.won)};
+}
+
 export function nearestCourts(parks,p){
   return Object.entries(sports).flatMap(([kind,sport])=>{
     let site,metres=Infinity;
@@ -20,7 +28,7 @@ export function nearestCourts(parks,p){
       const d=distance(park,p);
       if(d<metres){site=park;metres=d}
     }
-    return site?[{site,name:sport.name,metres:Math.round(metres)}]:[];
+    return site?[{kind,site,name:sport.name,metres:Math.round(metres)}]:[];
   });
 }
 
@@ -129,12 +137,19 @@ export function shoot(car,site,accuracy,kind='ball'){
   const rounds=car.sportRounds??={};
   const previous=rounds[kind]??[];
   rounds[kind]=[...(previous.length===5?[]:previous),scored];
+  if(rounds[kind].length===5){
+    const best=car.sportBest??={};
+    const before=sportChallenge(car).complete;
+    best[kind]=Math.max(best[kind]??0,rounds[kind].filter(Boolean).length);
+    shot.champion=!before&&sportChallenge(car).complete;
+  }
   if(kind==='football')p.kickUntil=performance.now()+480;
   else p.throwUntil=performance.now()+650;
   return shot;
 }
 
 export function shotNotice(car){
+  if(car.shot.champion)return 'Đã chinh phục 3 môn thể thao!';
   const {kind,scored}=car.shot;
   const results=car.sportRounds[kind];
   const hits=results.filter(Boolean).length;

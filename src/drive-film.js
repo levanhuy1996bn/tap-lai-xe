@@ -36,7 +36,7 @@ export function createDriveFilm(gl,level){
     vec3 sampleLight(float x){
       vec3 rgb=texture2D(frame,vUvFilm+x*axis).rgb;
       float peak=max(rgb.r,max(rgb.g,rgb.b));
-      return extract?min(rgb,vec3(4.))*smoothstep(.52,1.4,peak):rgb;
+      return extract?min(rgb,vec3(4.))*smoothstep(.82,1.65,peak):rgb;
     }
     void main(){
       vec3 col=.227*sampleLight(0.)+.316*(sampleLight(1.385)+sampleLight(-1.385))
@@ -56,7 +56,7 @@ export function createDriveFilm(gl,level){
       vec2 uv=vUvFilm;
       vec3 rgb=texture2D(sourceImage,uv).rgb;
       vec3 bloom=texture2D(soft,uv).rgb*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19;
-      rgb+=bloom*mix(.095,.30,night);
+      rgb+=bloom*mix(.075,.24,night);
       float y=dot(rgb,vec3(.2126,.7152,.0722));
       // Soft cel shading. Derivatives reuse adjacent fragments without extra texture reads.
       float edge=smoothstep(.045,.24,fwidth(y)/(1.+y));
@@ -115,12 +115,12 @@ export function createDriveFilm(gl,level){
 // Angular studio highlights and a broken skyline, prefiltered by Three for the
 // different roughness values of paint and glass. No per-frame cube captures.
 export function vehicleFinish(root){
-  const w=256,h=128,pixels=new Uint8ClampedArray(w*h*4);
+  const w=512,h=256,pixels=new Uint8ClampedArray(w*h*4);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const v=y/h;
-    const skyline=.49+.09*Math.abs(Math.sin(Math.floor(x/8)*3.72));
-    const stripe=v>skyline?Math.exp(-((v-.605)**2)*470):0;
-    const window=v<skyline&&v>.47&&x%6<2&&y%4<2?1:0;
+    const skyline=.49+.09*Math.abs(Math.sin(Math.floor(x/16)*3.72));
+    const stripe=v>skyline?Math.exp(-((v-.605)**2)*900):0;
+    const window=v<skyline&&v>.47&&x%12<4&&y%8<4?1:0;
     const sky=v>skyline?1:0;
     const tone=23+sky*(76+32*v)+stripe*89;
     pixels.set([tone+window*164,tone+sky*17+window*106,tone+sky*36+window*55,255],4*(y*w+x));
@@ -137,7 +137,7 @@ export function vehicleFinish(root){
       materials.set(mat,{color:mat.color.clone(),roughness:mat.roughness,envMap:mat.envMap,envMapIntensity:mat.envMapIntensity,clearcoat:mat.clearcoat,clearcoatRoughness:mat.clearcoatRoughness});
       mat.envMap=map;
       mat.clearcoat=Math.max(.72,mat.clearcoat);
-      mat.clearcoatRoughness=Math.min(.17,mat.clearcoatRoughness);
+      mat.clearcoatRoughness=Math.min(.12,mat.clearcoatRoughness);
       mat.needsUpdate=true;
     }
   });

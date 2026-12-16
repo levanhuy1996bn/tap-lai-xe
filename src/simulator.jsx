@@ -451,6 +451,13 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       camera.up.set(0,1,0);
       camera.fov=size.width<size.height?66:52;
       camera.lookAt(hitch.x,ground+.85,hitch.z);
+    }else if(mission?.exchange?.incident){
+      const {x,z,eyeX,eyeZ}=mission.exchange.incident;
+      const y=datRoute.heightAt(x,z);
+      camera.position.set(eyeX,y+2.65,eyeZ);
+      camera.up.set(0,1,0);
+      camera.fov=size.width<size.height?78:48;
+      camera.lookAt(x,y+.94,z);
     }else if(mission?.exchange){
       const e=mission.exchange;
       const eye=mission.bulk?worldPoint(car,5.4,4.5):mission.taxi?worldPoint(car,e.sign*5.8,e.doorZ+4.6):worldPoint(car,-e.sign*2.7,e.doorZ+3.35);
@@ -625,7 +632,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
         {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
         {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
-        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior service={mission?.kind} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
     </group>
   </>;
 }

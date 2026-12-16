@@ -52,7 +52,31 @@ function painter(){
     root.position.set(n.pose.x,n.ground,n.pose.z);
     const facing=n.gaze?.until>t?n.gaze.angle:n.pose.angle;
     root.rotation.set(lean,-Math.PI/2-facing,0,'YXZ');
+    const child=role==='child';
+    root.scale.setScalar(child?.72:1);
     root.updateMatrix();
+    if(child){
+      const u=(phase*1.22)%1;
+      shape(true,s%2?'#51bde2':'#ff7740',.32,.16+4*u*(1-u)*1.04,-.44,.32,.32,.32);
+    }
+    if(role==='dogWalker'){
+      const coat='#b97436',wag=.14*Math.sin(phase*8);
+      limb(black,.26,shoulder-.49,-.09,.5,.45,-.72,.026);
+      shape(true,coat,.5,.31,-.57,.28,.32,.56);
+      shape(true,'#d04735',.5,.42,-.73,.26,.09,.23);
+      shape(true,coat,.5,.51,-.79,.3,.29,.3);
+      shape(true,white,.5,.47,-.92,.18,.13,.16);
+      shape(true,black,.5,.5,-1,.07,.06,.05);
+      limb(coat,.5,.35,-.34,.5+wag,.54,-.18,.07);
+      for(const side of [-1,1]){
+        shape(true,'#653619',.5+.13*side,.52,-.76,.09,.24,.15);
+        shape(true,black,.5+.067*side,.55,-.91,.04,.045,.04);
+        for(const leg of [-1,1]){
+          const x=.5+side*.085,z=-.57+.15*leg;
+          limb(coat,x,.26,z,x,.058,z+side*leg*pace*.12,.085);
+        }
+      }
+    }
     shape(false,trouser,0,hip,0,.32,.19,.23);
     shape(false,shirt,0,hip+.28,-.01,.37,.49,.25);
     shape(true,skin,0,shoulder+.09,0,.14,.18,.14);
@@ -81,7 +105,11 @@ function painter(){
       shape(false,white,x,.029+lift,z-.045,.141,.031,.25);
       let handZ=-stride-.09,handY=shoulder-.49,handX=side*.26;
       if(sitting){handZ=-.35;handY=hip+.095;handX=x*1.35}
-      if(run){handY+=.198;handZ-=.15}
+      if(run){handY+=.24;handZ-=.2}
+      if(role==='dogWalker'&&side===1)handZ=-.09;
+      if(child&&side===1){
+        handZ=-.44;handX=.32;handY=1.19+.22*Math.sin(phase*1.22*Math.PI*2-Math.PI/2);
+      }
       if((seller||role==='shopper')&&side===1){
         const gesture=.5+.5*Math.sin(phase*2);
         handY=shoulder-.48+.31*gesture;
@@ -158,7 +186,7 @@ export default function Neighbors({session,low}){
       <primitive object={rounded} attach="geometry"/>
       <meshStandardMaterial/>
     </instancedMesh>
-    <instancedMesh ref={round} args={[null,null,capacity*22]} frustumCulled={false}>
+    <instancedMesh ref={round} args={[null,null,capacity*34]} frustumCulled={false}>
       <sphereGeometry args={[.5,low?6:8,low?5:6]}/><meshStandardMaterial/>
     </instancedMesh>
   </>;

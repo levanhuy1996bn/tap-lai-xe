@@ -12,7 +12,7 @@ import { generateDatExploration, newDatRun } from '../dat.js';
 import { DAT_EXPLORATION_VEHICLES, WORK_VEHICLES } from '../vehicles.js';
 import { coldStart } from '../drive-controls.js';
 
-export const prices = { xforce:0, vf3:140000, 'truck-c1':380000,minibus:315000,tipper:470000,coach:580000, 'bmw-330i':670000 };
+export const prices={xforce:65000000,vf3:35000000,'truck-c1':100000000,minibus:80000000,tipper:135000000,coach:170000000,'bmw-330i':250000000};
 export const fleet = Object.keys(prices).map(id=>[...DAT_EXPLORATION_VEHICLES,...WORK_VEHICLES].find(v=>v.id===id));
 export const starter=bicycles[0].id;
 export const careerBike=p=>twoWheelers.find(b=>b.id===p.vehicle);
@@ -20,10 +20,10 @@ const usedSedan={...DAT_EXPLORATION_VEHICLES.find(v=>v.id==='manual'),label:'Sed
 const starterFleet=[...twoWheelers,usedSedan,...['vf3','xforce','minibus','truck-c1','tipper','coach','bmw-330i'].map(id=>fleet.find(v=>v.id===id))];
 const bikePrices={'dat-ebike':1000000,'dat-underbone':3000000,'dat-scooter':6000000};
 const bikeXP={'dat-ebike':200,'dat-underbone':400,'dat-scooter':700};
-const legacyMarket={prices:{...prices,...bikePrices},fleet:[...fleet,...poweredBikes],unlockXP:{...unlockXP,...bikeXP},homes,base:'xforce'};
+const legacyMarket={prices:{...prices,...bikePrices,xforce:0},fleet:[...fleet,...poweredBikes],unlockXP:{...unlockXP,...bikeXP},homes,base:'xforce'};
 const starterMarket={
   fleet:starterFleet,
-  prices:{[starter]:0,'dat-road-bike':300000,...bikePrices,manual:20000000,vf3:35000000,xforce:65000000,minibus:80000000,'truck-c1':100000000,tipper:135000000,coach:170000000,'bmw-330i':250000000},
+  prices:{[starter]:0,'dat-road-bike':300000,...bikePrices,manual:20000000,...prices},
   unlockXP:{[starter]:0,'dat-road-bike':100,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400},
   homes:{...Object.fromEntries(['creek','grove'].map(k=>[k,{...homes[k],land:homes[k].land*100,price:homes[k].price*100}])),tile:{...homes.tile,price:5000000},garden:{...homes.garden,price:45000000}},
   base:starter,
@@ -43,6 +43,12 @@ export const jobs = {
   food:{title:'Giao đồ ăn',reward:110000,xp:55,level:0,item:'Túi cơm nóng',offset:1,buffer:55},
   taxi:{title:'Taxi',reward:170000,xp:80,level:50,item:'Một hành khách',offset:2,passenger:true},
   express:{title:'Giao nhanh',reward:145000,xp:65,level:100,item:'Hồ sơ hỏa tốc',offset:3,buffer:35},
+  ambulance:{title:'Cứu thương',reward:285000,xp:110,level:200,item:'Bệnh nhân',offset:2,passenger:true,
+    steps:['Đón bệnh nhân','Bàn giao bệnh nhân'],thanks:'Cảm ơn bạn đã đưa mình đến nơi an toàn!'},
+  fire:{title:'Cứu hỏa',reward:360000,xp:135,level:300,item:'Thiết bị cứu hỏa',offset:5,truck:true,
+    steps:['Nhận thiết bị','Dập lửa'],thanks:'Đám cháy đã được dập tắt!'},
+  mechanic:{title:'Sửa xe lưu động',reward:240000,xp:95,level:150,item:'Bộ dụng cụ thay lốp',offset:3,
+    steps:['Lấy dụng cụ','Thay lốp'],thanks:'Lốp mới đã sẵn sàng, cảm ơn bạn!'},
   assist:{title:'Cứu hộ tại chỗ',reward:195000,xp:90,level:150,item:'Bộ kích bình',offset:4},
   tea:{title:'Giao trà sữa',reward:125000,xp:60,level:100,item:'Khay trà sữa',handoff:true,offset:6},
   school:{title:'Đưa đón học sinh',reward:185000,xp:85,level:100,item:'Học sinh',passenger:true,offset:1},
@@ -70,7 +76,7 @@ const distances=[
   [2374,2131,1595,908,1346,2078,0,3324],
   [1622,1635,2011,2967,2367,1258,3324,0]
 ];
-const firstDrop={shuttle:2,transfer:3,sand:4,gravel:5,intercity:6,charter:7,tea:2,school:1,tour:7,farm:5,material:3,waste:2,bus:6,parcel:1, food:4, taxi:2, express:5, assist:6, vip:7};
+const firstDrop={ambulance:3,fire:5,mechanic:4,shuttle:2,transfer:3,sand:4,gravel:5,intercity:6,charter:7,tea:2,school:1,tour:7,farm:5,material:3,waste:2,bus:6,parcel:1, food:4, taxi:2, express:5, assist:6, vip:7};
 const names=['Mai Anh','Quang Minh','Thu Hà','Bảo Nam','Linh Chi','Đức Anh'];
 const items=['Hộp bánh','Sách','Hoa khô','Đồ thủ công'];
 // Prefer short return links on the old bike. Express batches include the branches.
@@ -121,6 +127,7 @@ export const initialProfile=()=>({balance:20000,xp:0,owned:[starter],paints:{},v
 export function compatibleJob(profile,kind){
   if(jobs[kind].vehicle || WORK_VEHICLES.some(v=>v.id===profile.vehicle))return jobs[kind].vehicle===profile.vehicle;
   const bike=careerBike(profile);
+  if(kind==='ambulance'&&profile.vehicle==='truck-c1')return false;
   if(jobs[kind].truck)return profile.vehicle==='truck-c1';
   if(bike?.motor)return ['parcel','food','tea'].includes(kind)||(kind==='taxi'&&bike.motor==='petrol');
   return !!jobs[kind].cycle===!!bike;
@@ -380,7 +387,7 @@ export function careerRun(profile,previous,arrival=false) {
   run.car.datStartedAt+=profile.estate?.offset??0;
   const stops=route.places.filter(site=>site.kind==='energy');
   stops.forEach((site,index)=>site.pump=index);
-  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[]});
+  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],ticketCount:profile.road?.due?.length??0});
   if (pickup && (arrival || cycle || profile.active.status==='picked_up'||profile.station!=null)) {
     // Branch stations use their own tangent and chainage, not the main road's.
     const offset=Math.min(2,pickup.width/2);

@@ -116,7 +116,8 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     const throwing=performance.now()<current?.throwUntil;
     const reach=visual?.current.reach??0;
     const step=visual?.current.step??0;
-    const crouch = sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
+    const board=current?.boarding;
+    const crouch = board ? board.bend*.24:sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
     const angle = current?.stride ?? distance * 9.6;
     const time=clock.elapsedTime+index*.79;
     const carrying=!!current?.carrying;
@@ -131,7 +132,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     const breathing=look&&!walking&&!lean&&!carrying;
     const idle=breathing&&!sitting&&!stretch&&!current?.bike;
     hips.current.rotation.z=idle?Math.sin(time*1.4)*.022:twist*.22;
-    hips.current.rotation.x=running?-.095*gaitWeight:0;
+    hips.current.rotation.x=board?-.26*board.bend:running?-.095*gaitWeight:0;
     hips.current.rotation.y=twist;
     hips.current.position.y = gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
       (breathing?Math.sin(time*2.4)*.007:0);
@@ -142,7 +143,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       const swing = step*side*.64+gaitWeight*Math.sin(angle)*side*(running?1.38:1);
-      const lift = (i===1?step*.13:0)+gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
+      const lift = (board?Math.max(0,Math.sin((board.step*1.65-(side===board.sign?0:.65))*Math.PI))*.26:0)+(i===1?step*.13:0)+gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
       const x = side * .105;
       const kick=i===1&&current?.kickUntil>performance.now()?Math.sin(Math.PI*(current.kickUntil-performance.now())/480):0;
       const foot = [x, .085 + lift + kick*.32, sitting?-.405:swing * .24-kick*.59];
@@ -154,7 +155,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
         const wave=i===1?salute.current:0;
         const guiding = current?.bike?.side === -side;
         shoes.current[i].rotation.x=-lift*1.55;
-        const raised=i===1?raise.current:0;
+        const raised=board&&side===board.sign?board.reach:i===1?raise.current:0;
         const bend=guiding?0:carrying ? .45-.26*reach:running?1.15:.14+.12*Math.abs(swing)+wave*.18;
         elbows.current[i].rotation.x=bend+(1.38-bend)*raised;
         arms.current[i].rotation.x=raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;

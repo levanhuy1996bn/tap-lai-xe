@@ -70,7 +70,7 @@ assert.equal(newDriver.balance,20000+newDriver.attendance.amount);
 await age();
 await assert.rejects(call('attendance',null,crypto.randomUUID(),1),/Already claimed/);
 await assert.rejects(call('accept','parcel',crypto.randomUUID(),1));
-const stops=[[142,-13],[382,-7]];
+const stops=[[142,-13],[382,-7],[910,-28],[2224,-15],[953,-325],[954,544],[1984,-648],[460,1307]];
 for(let i=0;i<4;i++){
   const id=crypto.randomUUID();
   const trip=await call('accept','paper',id,newDriver.revision);
@@ -1001,6 +1001,58 @@ await db.query('delete from auth.users where id=any($1)',[users36]);
 const audit36=(await db.query(fs.readFileSync('docs/sql/check-036.sql','utf8'))).rows[0];
 assert.ok(audit36.guild_access&&audit36.freight_ready&&audit36.protected&&Number(audit36.over_capacity)===0);
 console.log('Guild checks passed');
+const sql37=fs.readFileSync('supabase/migrations/202612160037_vehicle_prices.sql','utf8');
+await db.exec(sql37);
+await db.exec(sql37);
+const sql38=fs.readFileSync('supabase/migrations/202612160038_traffic_tickets.sql','utf8');
+await db.exec(sql38);
+await db.exec(sql38);
+const sql39=fs.readFileSync('supabase/migrations/202612160039_service_jobs.sql','utf8');
+await db.exec(sql39);
+await db.exec(sql39);
+const user37=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[user37]);
+await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,50000000,1400,'xforce',array['xforce'])",[user37]);
+await login(user37);
+const action37=async (action,key='vf3')=>{
+  await age();
+  return call(action,key,crypto.randomUUID(),(await call()).revision);
+};
+assert.equal((await action37('order')).balance,15000000);
+await market34('post','vf3:80');
+assert.equal((await call('market_read')).find(a=>a.mine).price,28000000);
+assert.equal((await action37('sell')).balance,36000000);
+await action37('report','red');
+const ticket38=await action37('report','red');
+assert.equal(ticket38.road.tickets[0].vehicle,'xforce');
+assert.ok(ticket38.road.tickets[0].at>0);
+const settled38=await action37('fine','red');
+assert.equal(settled38.balance,35960000);
+assert.deepEqual(settled38.road.tickets.map(t=>t.paid),[false,true]);
+console.log('Traffic tickets passed');
+await assert.rejects(action37('accept','fire'));
+for(const [kind,base,xp] of [['ambulance',285000,110],['mechanic',240000,95],['fire',360000,135]]){
+  if(kind==='fire'){
+    await db.exec("reset role;update public.vdo_profiles set vehicle='truck-c1',owned=array['truck-c1'],xp=3000 where owner=auth.uid();set role authenticated");
+    await assert.rejects(action37('accept','ambulance'));
+  }
+  const order=await action37('accept',kind);
+  const {id,start,end}=order.active;
+  await age();
+  const loaded=await call('pickup',null,id,order.revision,...stops[start],0,0,100);
+  await age();
+  await db.exec('reset role');
+  await db.query('update vdo_private.track set points=50,metres=5000,midway=true,x=$1,z=$2,stamp=clock_timestamp() where owner=auth.uid()',stops[end]);
+  await db.exec("update public.vdo_profiles set stage_at=now()-interval '5 minutes' where owner=auth.uid();set role authenticated");
+  const done=await call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
+  assert.ok(done.balance-order.balance>=base,kind+JSON.stringify(done.pending));
+  assert.ok(done.xp-order.xp>=xp);
+  assert.ok(!done.active);
+}
+console.log('Service jobs passed');
+await db.exec('reset role');
+await db.query('delete from auth.users where id=$1',[user37]);
+console.log('Vehicle prices passed');
 // Audit the final schema, including column-only grants after a restore.
 const inventory=fs.readFileSync('docs/sql/restore-036.sql','utf8');
 const snapshot=async conn=>(await conn.query(inventory)).rows;

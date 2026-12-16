@@ -1,8 +1,11 @@
 export const activities=[
   ['Điện thoại','nghe-nghiep','Trong Nghề nghiệp, nhấn T hoặc chạm biểu tượng điện thoại. Chọn Danh bạ để nhắn bạn bè, Thời tiết để xem điều kiện lái hoặc Cứu hộ để tìm xưởng và về gara. Mũi tên quay lại màn trước. Thời hạn giao hàng vẫn chạy khi mở điện thoại.'],
-  ['Chụp ảnh điện ảnh','kham-pha','Trong Khám phá hoặc Đoàn xe, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Trong Nghề nghiệp, mở điện thoại → Máy ảnh. Kéo ảnh để xoay, chỉnh độ cao, khoảng cách và xóa phông. Giờ và thời tiết chỉ đổi trong ảnh. Bấm Lưu ảnh JPG để tải về máy.'],
+  ['Chụp ảnh điện ảnh','kham-pha','Trong Khám phá, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Trong Nghề nghiệp, mở điện thoại → Máy ảnh. Kéo ảnh để xoay, chỉnh độ cao, khoảng cách và xóa phông. Giờ và thời tiết chỉ đổi trong ảnh. Bấm Lưu ảnh JPG để tải về máy.'],
+  ['Ba chế độ khám phá','kham-pha','Chơi một mình để tự chọn xe, vùng và thời tiết. Thế giới trực tuyến ghép bạn với tài xế ở vùng đã chọn. Chơi cùng bạn bè cho phép tạo phòng riêng và tham gia đoàn.'],
+  ['Nhận ca dịch vụ','nghe-nghiep','Vào Hành trình của tôi, mở bản đồ và chọn Nhận ca dịch vụ. Đi bộ tới quầy bệnh viện để nhận ca cứu thương (xe con, 200 XP), TTTM để cứu hỏa (tải C1, 300 XP) hoặc siêu thị để sửa xe lưu động (xe con hoặc tải C1, 150 XP). Theo GPS tới điểm nhận, dừng trong 10 m rồi bấm nút nhiệm vụ.'],
+  ['Mời bạn vào phòng','doan-xe','Vào Khám phá → Chơi cùng bạn bè. Tạo phòng riêng và chia sẻ liên kết mời. Bạn bè có thể mở liên kết hoặc dán vào ô Liên kết mời hoặc mã phòng. Với phòng riêng cần đầy đủ liên kết, mã phòng đơn lẻ chỉ dùng cho phòng công khai.'],
   ['Đi theo đoàn','doan-xe','Cùng vào phòng, mở bảng đoàn và dừng xe trong 120 m quanh trưởng đoàn. Ít nhất hai tài xế, gồm trưởng đoàn, chọn Sẵn sàng. Trưởng đoàn chọn phượt hoặc giao nhóm. Mỗi chặng, mọi tài xế tham gia phải cùng dừng cách đích dưới 12 m.'],
-  ['Chơi thể thao','kham-pha','Chọn Đô thị khi tạo chuyến. Mở bản đồ bằng M hoặc chạm bản đồ nhỏ, tìm mục Thể thao. Dừng xe, xuống xe và đi bộ vào sân. Nhấn F hoặc chạm nút chơi khi đến gần. Canh vạch trắng vào vùng xanh trong 5 lượt.'],
+  ['Chơi thể thao','kham-pha','Chọn Đô thị khi tạo chuyến. Mở bản đồ bằng M hoặc chạm bản đồ nhỏ, tìm mục Thể thao. Dừng xe, xuống xe và đi bộ vào sân. Nhấn F hoặc chạm nút chơi khi đến gần. Canh vạch trắng vào vùng xanh trong 5 lượt. Đạt ít nhất 3/5 ở từng môn bóng rổ, bóng đá và cầu lông trong cùng chuyến để hoàn thành thử thách.'],
   ['Bang hội vận tải','doan-xe','Đăng nhập, lập hội hoặc nhập mã mời. Tạo phòng riêng, mở bảng đoàn và chọn Mời bang hội. Đồng đội bấm Làm mới trong hội rồi Vào phòng. Cùng hoàn thành 3 chuyến giao hàng có thưởng mỗi tuần.'],
   ['Đi chơi trong đô thị','kham-pha','Mở bản đồ, tìm Địa điểm đô thị gần nhất. TTTM Vịnh Sao mở 9–22h, Chợ đêm Bến Trăng mở 17–24h. Xuống xe và đi tới quầy. Trong Nghề nghiệp có thể mua đồ và nhận việc.'],
   ['Đổi trang phục','kham-pha','Khi đi bộ, mở Tủ đồ. Chọn Cận mặt để chỉnh kiểu tóc và dáng mặt. Xoay, đi hoặc chạy thử rồi chọn Mặc và lưu trên máy.'],
@@ -16,3 +19,15 @@ export const activities=[
   ['Phối màu xe','gara','Chọn ô tô đang sở hữu khi không có chuyến. Mở Phối thử 3D để xem màu sơn, mâm và tem. Lưu riêng từng phần bạn thích. Một số mẫu xe chỉ đổi được màu sơn.'],
   ['Tích tiền mua xe','nghe-nghiep','Chọn mục tiêu trên Bảng việc rồi so sánh cước/km và XP. Số chuyến dự kiến dựa trên tối đa 10 chuyến gần nhất, chưa trừ chi phí. Chọn Đặt mục tiêu trong gara để đổi xe muốn mua.']
 ];
+
+function normalizeSearch(text){
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').trim();
+}
+
+export function findActivities(query){
+  const terms=normalizeSearch(query).split(/\s+/);
+  return activities.filter(([title,,body])=>{
+    const content=normalizeSearch(title+' '+body);
+    return terms.every(term=>content.includes(term));
+  });
+}

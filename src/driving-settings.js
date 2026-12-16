@@ -1,3 +1,4 @@
+import {stations} from './game/street-audio.js';
 export const WEATHER = {
   day: { label: 'Ban ngày', sky: '#bfd5df', fog: '#c4d3ce', ambient: 2.1, sun: 1.9, tint: '#fff1ce', position: [-42, 72, -33] },
   sunset: { label: 'Hoàng hôn', sky: '#eac1a6', fog: '#caad96', ambient: 1.38, sun: 2.1, tint: '#ffc484', position: [-72, 19, -35] },
@@ -17,7 +18,7 @@ export const DEFAULT_SETTINGS = {
   weather: 'day', scenery: 'plains', quality: 'normal', batterySaver:false, adaptive:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
-  engineSound: false, hornEnabled:true, signalSound:true, roadVolume: 75,
+  engineSound: false, engineVolume:75,trafficVolume:70,ambientVolume:55,radioStation:'off',radioVolume:40,streetVoices:true, hornEnabled:true, signalSound:true, roadVolume: 75,
 };
 
 const STORAGE_KEY = 'truong-lai-ao:settings';
@@ -36,8 +37,14 @@ export function loadDrivingSettings() {
     const settings = { ...DEFAULT_SETTINGS, ...current };
     // Older sessions saved the 540° default even when the driver never changed it.
     const wheelRange = Object.hasOwn(current, 'wheelRange') ? current.wheelRange : oldRange === 540 ? null : oldRange;
+    const audio={};
+    for(const key of ['engineVolume','trafficVolume','ambientVolume','radioVolume']){
+      const fallback=!saved.engineSound&&['trafficVolume','ambientVolume'].includes(key)?0:DEFAULT_SETTINGS[key];
+      audio[key]=Number.isFinite(saved[key])?Math.max(0,Math.min(100,saved[key])):fallback;
+    }
     return {
-      ...settings,
+      ...settings,...audio,
+      radioStation:Object.hasOwn(stations,saved.radioStation)?saved.radioStation:'off',
       roadVolume: Number.isFinite(settings.roadVolume)?Math.max(0,Math.min(100,settings.roadVolume)):75,
       wheelRange: Number.isFinite(wheelRange) && wheelRange >= 360 && wheelRange <= 1440 ? wheelRange : null,
       weather: Object.hasOwn(WEATHER, settings.weather) ? settings.weather : DEFAULT_SETTINGS.weather,

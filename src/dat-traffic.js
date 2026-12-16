@@ -74,7 +74,7 @@ export function newDatTraffic(route, progress, quiet) {
     !heavyTraffic(b.vehicle)&&Math.abs(b.at-progress)>14&&b.vehicle.existing);
   return route.trafficPlan.filter(bot => Math.abs(bot.at - progress) > 14).map(spec => {
     const bot = { ...spec, travel: 0, active: !quiet || !spec.dayOnly };
-    if(spec===patrol)Object.assign(bot,{patrol:true,dayOnly:false,densityRank:0,active:true});
+    if(spec===patrol)Object.assign(bot,{vehicle:{...spec.vehicle,paint:"#f6f8fb",roof:"#f6f8fb"},patrol:true,dayOnly:false,densityRank:0,active:true});
     if(spec===responder)Object.assign(bot,{vehicle:ambulance,outerLane:false,dayOnly:false,active:true,densityRank:0,cruising:15});
     Object.assign(bot, trafficPose(route, bot, bot.at));
     return bot;

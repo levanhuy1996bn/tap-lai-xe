@@ -46,6 +46,7 @@ function soundscape(){
 }
 
 export default function Lobby({links,user,ready}){
+  const showSchool=links.some(([id])=>id==='truong-lai');
   const id=user?.id;
   const [profile,setProfile]=useState(null),[failed,setFailed]=useState(false);
   const [panel,setPanel]=useState('profile'),dialog=useRef();
@@ -160,13 +161,13 @@ export default function Lobby({links,user,ready}){
       </div>
     </header>
     <section className="lobby-hero">
-      <h1>VIETNAM<br/><span>DRIVING</span> ONLINE</h1>
+      <h1 aria-label="Thế Giới Tài Xế"><img src="/favicon.svg" alt="" />THẾ GIỚI<br/><span>TÀI XẾ</span></h1>
       <p><CarFront size={19}/>{profile?vehicle.label:'Xe trưng bày'}</p>
       {ready && (profile||failed) ? <a href={repair?'/gara':'/'+href}>{repair?'Bảo dưỡng xe':label}<ArrowRight/></a> : <span>Đang mở sảnh…</span>}
       <a className="guide-entry" href="/huong-dan">Hướng dẫn cho người mới <ChevronRight size={16}/></a>
     </section>
     <div className="lobby-bottom">
-      <nav aria-label="Chế độ chơi">{links.map(([key,text,Icon])=>
+      <nav aria-label="Chế độ chơi" style={{'--mode-count':links.length}}>{links.map(([key,text,Icon])=>
         <a key={key} href={'/'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
       <footer>{[['news',Newspaper],['daily',CalendarCheck],['badges',Medal]].map(([tab,Icon])=>
         <button key={tab} disabled={!ready} onClick={()=>show(tab)}><Icon size={17}/>{tabs[tab]}{tab==='daily' && checked && <Check size={15}/>}</button>)}<BetaButton lobby/></footer>
@@ -188,8 +189,8 @@ export default function Lobby({links,user,ready}){
       {panel==='daily'&&<Attendance day={day} stamp={profile?.attendance} disabled={!ready||!profile||claiming} attend={attend}/>}
       {panel==='badges'&&awards.map(([title,detail,earned])=><div key={title} className="panel-row">
         {earned?<Medal color="#b8790b"/>:<Lock/>}<span>{title}<small>{detail}</small></span>{earned&&<Check/>}</div>)}
-      {panel==='news'&&<><h3>15.12.2026 · Sảnh mới</h3><p>Trường lái tập hợp lý thuyết, sân sa hình và bài tập kỹ năng. Vào Gara để xem Showroom hoặc lái thử xe.</p>
-        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p><a href="/truong-lai">Mở Trường lái →</a></>}
+      {panel==='news'&&<><h3>15.12.2026 · Sảnh mới</h3><p>{showSchool&&'Trường lái tập hợp lý thuyết và sân sa hình. '}Vào Gara để xem Showroom hoặc lái thử xe.</p>
+        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p>{showSchool&&<a href="/truong-lai">Mở Trường lái →</a>}</>}
       {panel==='alerts'&&(!notices.length?<p>Bạn đã xem hết thông báo.</p>:notices.map(([text,url])=>url==='daily'?
         <button key={url} className="panel-row" disabled={!ready} onClick={()=>show('daily')}>{text}<ChevronRight/></button>:
         <a key={url} className="panel-row" href={'/'+url}>{text}<ChevronRight/></a>))}

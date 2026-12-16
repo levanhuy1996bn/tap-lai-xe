@@ -132,3 +132,20 @@
 .convoy-panel .crew-actions button,.convoy-panel .rally-board>button{justify-content:center;min-height:44px;margin:0;line-height:1.2}
 .convoy-panel button:disabled{opacity:.6;cursor:default}
 .convoy-panel:has(.convoy-toggle[aria-expanded=true]){overscroll-behavior:contain;touch-action:pan-y}
+
+.explore-modes {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  padding:6px;margin-bottom:20px;background:#e5ebe3;border-radius:16px;
+}
+.explore-modes>* {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:48px;padding:8px;border-radius:11px;color:#24483d;
+  text-decoration:none;font-size:15px;font-weight:700;text-align:center;
+}
+.explore-modes a:hover {background:#fffefb}
+.explore-modes [aria-current] {background:#193f36;color:white}
+.explore-modes [aria-current] svg {color:#ffda78}
+@media(max-width:700px){
+  .explore-modes {grid-template-columns:1fr;gap:4px}
+  .explore-modes>* {justify-content:flex-start;padding-inline:14px;min-height:44px}
+}

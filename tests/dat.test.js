@@ -9,7 +9,6 @@ import { acceptsDriveGearKey, continueDriveShift, requestDriveShift } from '../s
 import { advanceDatTraffic, newDatTraffic } from '../src/dat-traffic.js';
 import { datBranchRails, datJunctions, datKerbs, datPavementIndex, datSignal, datWalker, planDatWalkingPaths } from '../src/dat-streets.js';
 import { datPaintPlan, DAT_CENTRE_PAINT } from '../src/dat-paint.js';
-import { advanceDatCoach } from '../src/dat-coach.js';
 import { datGlancingMotion } from '../src/dat-physics.js';
 import { datChunk, roadLabEdge, roadLabNode } from '../src/dat-road-lab.js';
 import { DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from '../src/dat-vehicle-types.js';
@@ -120,28 +119,6 @@ test('a glancing contact keeps tangential motion while a direct hit cannot slide
   const slide = datGlancingMotion(previous, car, { x: 0, z: 1 });
   assert.ok(slide.x > .5 && slide.z < 0 && slide.speed > 0 && slide.speed < car.speed);
   assert.equal(datGlancingMotion(previous, car, { x: 1, z: 0 }), null);
-});
-
-test('DAT exercises measure braking distance, rollback and time headway', () => {
-  const car = { vehicle: VEHICLES[0], x: 0, z: 0, yaw: 0, speed: 9, travel: 0, datTraffic: [],
-    course: { heightAt: (_x, z) => -z * .08 } };
-  const wetBrake = { mode: 'braking' };
-  advanceDatCoach(wetBrake, car, { weather: 'rain', brake: true }, STEP, 'paved');
-  Object.assign(car, { speed: 0, travel: 9.5 });
-  advanceDatCoach(wetBrake, car, { weather: 'rain', brake: true }, STEP, 'paved');
-  assert.match(wetBrake.result, /9\.5 m/);
-  const slope = { mode: 'slope' };
-  advanceDatCoach(slope, car, { brake: true }, STEP);
-  car.travel -= .2;
-  advanceDatCoach(slope, car, {}, STEP);
-  car.travel += 6;
-  advanceDatCoach(slope, car, {}, STEP);
-  assert.match(slope.result, /0\.20 m/);
-  const following = { mode: 'following' };
-  car.speed = 8;
-  car.datTraffic = [{ visible: true, active: true, speed: 7, x: 0, z: -21, yaw: 0, vehicle: DAT_CARS[0] }];
-  for (let i = 0; i < 9; i++) advanceDatCoach(following, car, {}, 1);
-  assert.match(following.result, /2\.1 giây/);
 });
 
 test('DAT exploration generates a connected variant by seed and supports two heavy vehicles', () => {

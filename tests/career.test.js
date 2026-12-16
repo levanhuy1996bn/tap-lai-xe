@@ -19,6 +19,8 @@ test('guest trip, stop checks, single reward, garage and reload',()=>{
   assert.throws(()=>change('deliver',null,car,goal));
   assert.equal(p.balance,190000);
   assert.equal(p.xp,65);
+  assert.throws(()=>change('buy','vf3'));
+  p.balance=35050000;
   change('buy','vf3');
   change('paint','#246b84');
   assert.deepEqual(readGuest({getItem:()=>JSON.stringify(p)}),p);
@@ -28,7 +30,7 @@ test('guest trip, stop checks, single reward, garage and reload',()=>{
   assert.throws(()=>change('sell','vf3'));
   change('cancel');
   change('sell','vf3');
-  assert.equal(p.balance,134000);
+  assert.equal(p.balance,21050000);
   assert.equal(p.vehicle,'xforce');
   assert.equal(canDrive({...p,xp:150},'cargo'),false);
   assert.equal(canDrive({...p,xp:150,vehicle:'truck-c1'},'cargo'),false);

@@ -1,6 +1,6 @@
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Box} from './yard.jsx';
-import {prices,money} from './game/career.js';
+import {market,initialProfile,money} from './game/career.js';
 import PlateEditor,{usePlate} from './plate-editor.jsx';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -11,6 +11,7 @@ import { Cockpit, Exterior } from './vehicle-model.jsx';
 import { FLEET_GALLERY, SELECTABLE_VEHICLES } from './vehicles.js';
 import './fleet-gallery.css';
 
+const {prices}=market(initialProfile());
 const models=[...FLEET_GALLERY,...SELECTABLE_VEHICLES.filter(v=>!FLEET_GALLERY.some(m=>m.id===v.id))];
 const NOTES = {
   manual:'Sedan số sàn · Dùng chân côn khi chuyển số.',
@@ -63,7 +64,7 @@ export function GalleryScene({ capture, vehicle, view, previewGear, garage=false
   useLayoutEffect(() => {
     const generator = new PMREMGenerator(gl);
     const room = new RoomEnvironment();
-    const map = generator.fromScene(room, .045);
+    const map = generator.fromScene(room, .022);
     scene.environment = map.texture;
     scene.environmentIntensity = .74;
     return () => {
@@ -84,9 +85,9 @@ export function GalleryScene({ capture, vehicle, view, previewGear, garage=false
       camera.position.set(...(cabinView?.eye??[x+.23,y+.12,z+.66]));
       camera.lookAt(...(cabinView?.target??[x+.25,y-.42,z-.58]));
     } else if(view==='plate'){
-      const y=commercial ? .82 : vehicle.id==='xforce' ? .508 : .44;
+      const y=(vehicle.rideHeight??0)+(vehicle.transitId ? .5:vehicle.id==='xforce' ? .508:commercial||vehicle.licence==='C1' ? .82:.44);
       camera.fov=35;
-      camera.position.set(0,y+.16,body.rear+Math.max(1.35,1.9*size.height/size.width));
+      camera.position.set(0,y+.16,body.rear+Math.max(1.05,1.54*size.height/size.width));
       camera.lookAt(0,y+.06,body.rear);
     } else {
       const truckPreview = garage && vehicle.licence==='C1';
@@ -121,9 +122,10 @@ export function GalleryScene({ capture, vehicle, view, previewGear, garage=false
     <directionalLight position={[6, 4, 5]} intensity={1.5} />
     {cabin ? <Cockpit key={vehicle.id} vehicle={vehicle} wheel={wheel} needle={needle}
       session={previewSession} inputs={previewInputs} /> : <>
+      <pointLight position={[0,5,0]} intensity={70} distance={16} color="#eef6ff"/>
       <mesh rotation-x={-Math.PI / 2} position-y={-.015}>
         <planeGeometry args={[240, 240]} />
-        <meshBasicMaterial color="#485860" />
+        <meshLambertMaterial color="#697983" />
       </mesh>
       {door && <group position={[vehicle.body.halfWidth,.695,-vehicle.wheelbase+.35]} rotation-y={1.08}>
         <Box position={[0,0,.52]} size={[.085,.67,1.04]} color={vehicle.paint}/>
@@ -184,7 +186,7 @@ export default function FleetGallery({model,embedded=false}) {
         </div>
         <PlateEditor key={vehicle.id} id={vehicle.id}/>
         <div className="fleet-canvas" role="img" aria-label={`${vehicle.label} · ${labels}`}>
-          <Canvas dpr={[1, 1.5]} frameloop={view === 'cabin' ? 'always' : 'demand'} camera={{ near: .035, far: 255 }}
+          <Canvas dpr={view==='cabin'?[1,1.5]:[1,2]} frameloop={view === 'cabin' ? 'always' : 'demand'} camera={{ near: .035, far: 255 }}
             fallback={<p className="render-fallback">Cần WebGL 2 để xem mô hình xe.</p>}>
             <GalleryScene door={door} capture={capture} vehicle={preview} view={view} previewGear={previewGear} />
           </Canvas>
