@@ -104,3 +104,18 @@ test('fleet brakes to rest after a steering correction on dry and wet roads',()=
     }
   }
 });
+
+test('reverse throttle is progressive and full pressure still reaches cruising speed',()=>{
+  const run=throttle=>{
+    const {car,step}=rig(-1.5);
+    car.gear='R';
+    for(let i=0;i<120;i++)step(throttle,0);
+    return {car,step};
+  };
+  const light=run(.5),full=run(1);
+  assert.ok(light.car.speed < -1.5 && light.car.speed > full.car.speed);
+  for(let i=0;i<600;i++)full.step(1,0);
+  assert.ok(full.car.speed < -3);
+  for(let i=0;i<240;i++)full.step(0,1);
+  assert.equal(full.car.speed,0);
+});

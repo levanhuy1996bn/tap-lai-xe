@@ -237,7 +237,9 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
   const headroom=speedLimit-speedInGear;
   const governor=input.openRoad&&direction!==0
     ? headroom*2+throttle*Math.max(0,resistance+direction*9.81*grade) : headroom;
-  const power=input.brake?0:Math.max(0,Math.min(throttle*car.vehicle.acceleration*rpmPull*ratio,
+  // Preserve full throttle while allowing finer low-speed parking inputs.
+  const gas=input.openRoad&&direction<0?throttle*(.7+.3*throttle):throttle;
+  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration*rpmPull*ratio,
     governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));

@@ -173,7 +173,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     };
   }, [run, mode, career, net]);
   const manual = isManual(car.vehicle);
-  const [view, setView] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches ? 'chase' : 'driver');
+  const [view, setView] = useState('chase');
   const [preferences, setPreferences] = useState(loadDrivingSettings);
   const [signal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);

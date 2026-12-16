@@ -1,3 +1,4 @@
+import {chasePose} from './game/ride.js';
 import {photoPose,photoSession} from './game/photo.js';
 import {photoFilm} from './photo-film.js';
 import {SeatedDriver,TyreWake,TailGlow} from './vehicle-detail.jsx';
@@ -285,6 +286,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
     if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current);
     return ()=>{finish.current?.dispose();finish.current=null;film.current?.dispose();film.current=null};
   },[settings.quality,settings.batterySaver,vehicle]);
+  const chaseRig=useRef({});
   const cameraImpact = useRef({ car: null, event: null, time: 1 });
   // Third-person mobile starts without mounting a hidden dashboard.
   // Keep it after first use so camera changes don't recompile materials.
@@ -335,6 +337,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       remaining.current -= dt;
     }
 
+    if(view!=='chase'||car.onFoot||mission?.exchange||car.towing||reducedMotion)chaseRig.current.car=null;
     const fullYard = exam || tour;
     const profile = examProfile(vehicle);
     const heightAt = datRoute?.heightAt ?? (fullYard
@@ -415,7 +418,9 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       const longBody = datRoute ? Math.max(0, vehicle.body.rear - 2)
         : closeYardView ? Math.max(0, vehicle.body.rear - 2.5) * .65 : 0;
       const chaseDistance = closeYardView ? 5.55 : vehicle.transitId ? 8.4 : 6.8;
-      const eye = view === 'side' ? worldPoint(car, 6.3 + longBody, 3.6 + longBody * .6) : worldPoint(car, 0, chaseDistance + longBody);
+      const rig=view==='chase'&&!car.onFoot&&!mission?.exchange&&!car.towing&&!reducedMotion
+        ? chasePose(chaseRig.current,car,ground,delta):null;
+      const eye = view === 'side' ? worldPoint(car, 6.3 + longBody, 3.6 + longBody * .6) : worldPoint(rig??car, 0, chaseDistance + longBody);
       const focus = worldPoint(car, 0, -3.6 + longBody * .42);
       if (!fullYard && !road && !datRoute) {
         eye.x = THREE.MathUtils.clamp(eye.x, BOUNDS.left + 0.25, BOUNDS.right - 0.25);
@@ -425,8 +430,9 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       const portrait = size.width / size.height < 1.25;
       camera.fov = (portrait ? 65 : 54) - (closeYardView ? 6 : 0) + close * 9;
       camera.up.set(0, 1, 0);
-      camera.position.set(eye.x, Math.max(ground, heightAt(eye.x, eye.z)) + (closeYardView ? 3.95 : vehicle.transitId ? 5.15 : 3.35) + close * 1.7 + longBody * .48, eye.z);
-      camera.lookAt(focus.x, ground + 0.35, focus.z);
+      const eyeGround=heightAt(eye.x,eye.z);
+      camera.position.set(eye.x, Math.max(rig?.ground??ground,eyeGround) + (closeYardView ? 3.95 : vehicle.transitId ? 5.15 : 3.35) + close * 1.7 + longBody * .48, eye.z);
+      camera.lookAt(focus.x, (rig?.ground??ground) + 0.35, focus.z);
     } else {
       const portrait = size.width / size.height < 1.25;
       const focus = worldPoint(car, 0, fullYard ? -6.1 : -6.5);
@@ -477,9 +483,9 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       camera.translateZ(motion.current.pull);
       camera.rotateZ(motion.current.roll);
     }
-    if(suspension&&!car.onFoot&&!bike&&!mission?.exchange&&view==='chase'){
-      camera.translateY(suspension.heave*.42);
-      camera.rotateX(THREE.MathUtils.clamp(suspension.pitch*.23,-.016,.016));
+    if(!reducedMotion&&suspension&&!car.onFoot&&!bike&&!mission?.exchange&&view==='chase'){
+      camera.translateY(suspension.heave*.24);
+      camera.rotateX(THREE.MathUtils.clamp(suspension.pitch*.14,-.016,.016));
       camera.rotateZ(THREE.MathUtils.clamp(suspension.roll*.12,-.012,.012));
     }
     const shake = cameraImpact.current;

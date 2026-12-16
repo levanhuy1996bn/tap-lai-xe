@@ -455,7 +455,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const manual = isManual(car.vehicle);
   const truck = car.vehicle.licence === 'C1';
   const transmissionLabel = truck ? 'C1 số sàn' : manual ? 'B số sàn' : 'B tự động';
-  const [view, setView] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches ? 'chase' : 'driver');
+  const [view, setView] = useState('chase');
   const surveyStart = useRef(performance.now());
   const [signal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);

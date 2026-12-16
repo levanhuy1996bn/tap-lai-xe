@@ -102,12 +102,21 @@ export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClos
       </>}
       {check('hornEnabled','Còi xe (K)')}
       {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
+      {dat&&(!settings.roadVolume||!settings.trafficVolume||!settings.ambientVolume)&&<div className="street-muted">
+        <p>Đang tắt âm thanh { !settings.roadVolume?'khi lái':!settings.ambientVolume&&!settings.trafficVolume?'xe lưu thông và môi trường':!settings.trafficVolume?'xe lưu thông':'đường phố và thiên nhiên'}.</p>
+        <button className="button button-light" type="button" onClick={()=>{
+          for(const key of ['roadVolume','trafficVolume','ambientVolume']){
+            if(!settings[key])update(key,DEFAULT_SETTINGS[key]);
+          }
+        }}>Bật âm thanh đường phố</button>
+      </div>}
       {(dat || settings.engineSound || settings.hornEnabled || settings.signalSound) && range('roadVolume','Âm lượng khi lái',0,100,5,'%')}
       {check('engineSound', dat ? 'Động cơ, lốp và thao tác lái' : 'Âm thanh xe, lốp và thao tác lái')}
       {dat&&<>
         {settings.engineSound&&range('engineVolume','Xe của bạn',0,100,5,'%')}
         {range('trafficVolume','Xe lưu thông',0,100,5,'%')}
         {range('ambientVolume','Đường phố và thiên nhiên',0,100,5,'%')}
+        <small>Đóng cài đặt để nghe. Nhạc quán cà phê phát khi bạn ở gần quán đang mở và radio trong xe tắt.</small>
         {check('streetVoices','Tiếng trò chuyện (cần giọng Việt trên máy)')}
         <label>Radio trong xe<select value={settings.radioStation} onChange={e=>update('radioStation',e.target.value)}>
           {Object.entries(stations).map(([key,label])=><option key={key} value={key}>{label}</option>)}

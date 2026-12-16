@@ -63,3 +63,16 @@ export function emission(car,weather){
   if(car.engineOn&&car.vehicle.motor!=='electric'&&speed<2)return 'exhaust';
   return null;
 }
+
+// Filter the chase rig, not the vehicle pose. Keep lag bounded on hairpins
+// and reset after teleports, mount changes or long gaps between frames.
+export function chasePose(state,car,ground,dt){
+  const reset=state.car!==car||dt>.2||Math.hypot(car.x-state.x,car.z-state.z)>6;
+  const turn=reset?0:Math.atan2(Math.sin(state.yaw-car.yaw),Math.cos(state.yaw-car.yaw));
+  const speed=Math.min(1,Math.abs(car.speed)/12);
+  state.yaw=car.yaw+Math.max(-.12,Math.min(.12,turn*Math.exp(-dt*(24-14*speed))));
+  const smooth=(prev,value)=>reset?value:value+Math.max(-.18,Math.min(.18,(prev-value)*Math.exp(-dt*12)));
+  state.ground=smooth(state.ground,ground);
+  state.x=car.x;state.z=car.z;state.car=car;
+  return state;
+}

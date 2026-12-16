@@ -2,6 +2,31 @@
 
 Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 16/12/2026 · Phase 14 · Bản 1 · Đã triển khai cục bộ
+
+- Gộp kế hoạch thành 6 bản. Bản 1 gồm 14.6, 14.6.1–14.6.4 và phần đầu 14.18. Các bản 2–6 và Phase 15 vẫn ở backlog.
+- Nội suy cao độ đường nhánh, chuyển tiếp về nền phẳng trong đô thị. Tọa độ nhà và trạm giữ nguyên. Vị trí một số công trình và công viên tự sinh có thể thay đổi do tiêu chí đất phẳng. Đã kiểm tra đủ các loại sân, siêu thị và TTTM trên bản đồ Nghề nghiệp.
+- Điều chỉnh độ nhún, phản lực theo khối lượng ước tính, giới hạn bật ngược, va quệt, chuyển động người đi bộ và chướng ngại khi xe bị đẩy. Tinh chỉnh đánh lái, độ nhạy ga lùi, phanh và camera sau xe. Giảm việc dò đoạn đường và tính vị trí bánh khi xa lề.
+- Đo 200.000 lần lấy mẫu trên đường Bến Suối – Nhà mái ngói, bước 10 cm. Chênh cao lớn nhất giảm từ 14,48 cm xuống 0 tại đường đo. Chi phí lấy mẫu cục bộ khoảng 200–211 ms trước và 14–17 ms sau. Mô phỏng Xforce hai chiều trên khoảng 110 m, không bị chặn, thân xe nhún dưới 2 mm.
+- release:check đạt 397 kiểm thử, PGlite, build, Chrome desktop, mobile dọc/ngang và hai người chơi. Sau đó bổ sung và chạy riêng bài Xforce hai chiều. Chrome giả lập ghi 30–32 FPS khi tiết kiệm pin và khoảng 60 FPS bình thường, heap JavaScript sau khi rời màn lái 15–22 MiB. git diff --check đạt.
+- Chưa đo trên điện thoại thật hay triển khai Vercel. Không có SQL mới.
+
+## 16/12/2026 · Sau 13.9 · Góc nhìn và cài đặt âm thanh
+
+- Đặt Sau xe làm góc ban đầu cho Khám phá, Nghề nghiệp, Đoàn xe và sân tập. Cấu hình cũ thiếu âm lượng môi trường và xe lưu thông dùng giá trị mặc định riêng, giữ nguyên các mức 0% đã lưu. Thêm nút bật lại trong Hiển thị và âm thanh.
+- Ghi Phase 14.4.1 về âm thanh thành phố vào backlog. Chưa triển khai âm thanh quán bar và các hiệu ứng mới.
+- npm test đạt 393/393, npm run build và git diff --check đạt. Chrome cục bộ xác nhận góc Sau xe, khôi phục môi trường 55%, xe lưu thông 70% và có tín hiệu đầu ra khi đóng cài đặt. Chưa thử trên loa thiết bị thật hoặc triển khai Vercel. Không cần SQL.
+
+## 16/12/2026 · Phase 15 · Chuyển sang tên miền riêng · Backlog
+
+- Ghi kế hoạch chuyển tên miền, xác minh Search Console, cập nhật sitemap và dịch vụ liên quan, bảo toàn tiến độ khách và theo dõi sau chuyển đổi.
+- Kiểm tra thứ tự Phase 14–15 và định dạng bằng git diff --check. Chỉ cập nhật tài liệu. Chờ mua tên miền và chọn địa chỉ chính trước khi triển khai.
+
+## 16/12/2026 · Phase 14 · Cập nhật kế hoạch, vẫn ở backlog
+
+- Ghi đủ 14.1–14.19 và thứ tự ưu tiên đề xuất vào kế hoạch tổng thể. Phase 14.10 quy định ăn uống, ngủ nghỉ hoàn toàn tự nguyện, không có thanh đói khát hay hình phạt khi bỏ qua.
+- Đối chiếu đủ 19 mục, sáu hoạt động tùy chọn và kiểm tra định dạng bằng git diff --check. Chỉ cập nhật tài liệu, chưa triển khai game hoặc SQL.
+
 ## 16/12/2026 · Phase 13.9 · Sổ tay và tìm kiếm hướng dẫn
 
 - Kế hoạch trước đó dừng ở 13.8. Phạm vi chọn cho 13.9 là tìm kiếm hoạt động theo tên và nội dung không phân biệt dấu, hướng dẫn ca dịch vụ, ba chế độ khám phá, lời mời và thể thao.

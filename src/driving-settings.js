@@ -39,7 +39,8 @@ export function loadDrivingSettings() {
     const wheelRange = Object.hasOwn(current, 'wheelRange') ? current.wheelRange : oldRange === 540 ? null : oldRange;
     const audio={};
     for(const key of ['engineVolume','trafficVolume','ambientVolume','radioVolume']){
-      const fallback=!saved.engineSound&&['trafficVolume','ambientVolume'].includes(key)?0:DEFAULT_SETTINGS[key];
+      // Legacy engine preferences apply only to the player's vehicle. Keep explicit zeroes.
+      const fallback=DEFAULT_SETTINGS[key];
       audio[key]=Number.isFinite(saved[key])?Math.max(0,Math.min(100,saved[key])):fallback;
     }
     return {

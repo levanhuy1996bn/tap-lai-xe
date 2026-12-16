@@ -364,9 +364,117 @@ Hoàn thành vòng 5 lượt, đạt ít nhất 3 điểm ở từng môn bóng 
 - Tìm theo tên hoặc nội dung, hỗ trợ tiếng Việt có dấu và không dấu. Bổ sung hướng dẫn chọn chế độ, mời bạn, nhận ca và thử thách ba môn.
 - Đồng bộ sitemap.xml, llms.txt và sổ tay với tên Thế Giới Tài Xế cùng các chế độ Khám phá. Giữ trang Trường lái truy cập được bằng đường dẫn trực tiếp.
 
-### Phase 14 · Backlog · Chưa triển khai
+### Phase 14 · Thế giới mở và cuộc sống tài xế · Kế hoạch phát hành
 
-- Chờ xác định phạm vi và thời điểm thực hiện.
+Ngày 16/12/2026. Gộp thành sáu bản để kiểm thử và phát hành theo nhóm trên Vercel và Supabase. Mỗi bản cập nhật tài liệu, kiểm thử logic, giao diện máy tính và điện thoại dọc/ngang, kiểm tra tương thích dữ liệu, ghi SQL nếu có và đề xuất commit trước khi phát hành.
+
+| Bản | Phạm vi | Trạng thái |
+|---|---|---|
+| 1 · Đường sá và cảm giác lái | 14.6 hệ thống treo, 14.6.1 độ cao mặt đường, 14.6.2 va chạm, 14.6.3 điều khiển, 14.6.4 camera, 14.18 tối ưu ban đầu | Đã triển khai cục bộ 16/12/2026 |
+| 2 · Thành phố sống động | 14.1, 14.2, 14.4, 14.4.1 và 14.4.2 mật độ giao thông theo giờ | Backlog |
+| 3 · Đồ họa và xe | 14.3, 14.5, 14.7, 14.8 và 14.8.1 ánh sáng, vật liệu, kính và bóng đổ | Backlog |
+| 4 · Cuộc sống và kinh tế | 14.9–14.12, ăn uống và nghỉ ngơi tự nguyện | Backlog |
+| 5 · Chơi trực tuyến | 14.13–14.16 | Backlog |
+| 6 · Hoàn thiện | 14.17, 14.18 tối ưu tổng thể và 14.19 | Backlog |
+
+#### Bản 1 · Tiêu chí kiểm tra
+
+- Đo độ cao sát nhau trên đường nhánh Bến Suối – Nhà mái ngói, giao lộ và trục chính. Giữ vị trí nhà, điểm nhận việc và địa hình đèo.
+- Kiểm tra độ nhún qua gờ và lề, phản lực theo khối lượng, tốc độ và góc va chạm. Thử va quệt, đâm trực diện, tách xe khỏi vật cản và va chạm với người đi bộ.
+- Kiểm tra đánh lái, ga, phanh, lùi, độ bám đường và camera sau xe khi rẽ hoặc lên xuống dốc. Tái sử dụng xử lý chung giữa các chế độ lái.
+- Đo chi phí lấy mẫu địa hình, kiểm tra FPS và bộ nhớ trên trình duyệt ở nhiều kích thước màn hình.
+
+#### 14.1–14.4 · Thế giới và giao thông
+
+| Phase | Hạng mục | Phạm vi dự kiến |
+|---|---|---|
+| 14.1 | Thành phố Việt Nam | Bổ sung ngõ nhỏ, chung cư, bệnh viện, trường học, cửa hàng tiện lợi, biển hiệu tiếng Việt và cảnh phố đêm. Cho phép đỗ xe, xuống xe và đi vào siêu thị, nhà hàng, trạm xăng, showroom, xưởng sửa chữa và trung tâm thương mại. |
+| 14.2 | Giao thông | Xe chuyển làn, vượt, nhường đường và phản ứng với ùn tắc giờ cao điểm. |
+| 14.3 | Thời tiết | Mưa lớn, sương mù, sấm chớp, vũng nước và phản chiếu trên mặt đường ướt. |
+| 14.4 | Sinh hoạt đô thị | Nhân vật đi làm, ăn trưa, mua sắm, chờ xe buýt và trò chuyện theo địa điểm và thời gian. |
+
+**Cảnh quan tham khảo cho 14.1** gồm phố cổ Hà Nội, đường ven biển Đà Nẵng, cao tốc Bắc – Nam, đèo Tây Bắc và miền Tây với cầu, sông, ruộng lúa.
+
+**Nhịp sống dự kiến cho 14.2 và 14.4** thay đổi theo giờ trong game. Xe đi làm đông từ 6–9h, quán ăn đông từ 11–13h, đường chính dễ ùn tắc từ 16–19h. Phố đi bộ và chợ đêm nhộn nhịp từ 20–23h. Sau nửa đêm, xe thưa dần và một số cửa hàng đóng cửa.
+
+##### Phase 14.4.1 · Âm thanh thành phố · Backlog
+
+Mục tiêu là nghe được nhịp sống quanh xe ngay cả khi đỗ và tắt máy. Phát triển từ hệ thống âm thanh theo vị trí hiện có.
+
+- Quán bar, vũ trường và phố đêm hoạt động theo giờ. Khi đi ngang có thể nghe tiếng bass và nhạc EDM vọng ra. Quán cà phê có Jazz, Lofi và Acoustic. Quán nhậu có tiếng cụng ly và trò chuyện.
+- Thêm tiếng máy ở công trường, sóng vỗ ven biển, gà gáy và chó sủa ở nông thôn. Phân biệt tiếng mưa trên nóc xe và kính chắn gió.
+- Tinh chỉnh tiếng xe chạy ngang theo tốc độ, hướng di chuyển và khoảng cách. Mô phỏng âm thanh nhỏ hơn khi đóng kính và rõ hơn khi xuống xe.
+- Kiểm tra lúc đứng yên, khi đi xa nguồn âm, khi chuyển góc nhìn và trên loa điện thoại. Tôn trọng từng mức âm lượng và tránh lấn át cảnh báo khi lái.
+
+#### 14.5–14.8 · Trải nghiệm lái xe
+
+| Phase | Hạng mục | Phạm vi dự kiến |
+|---|---|---|
+| 14.5 | Nội thất | Chi tiết vô lăng, đồng hồ điện tử, màn hình GPS và gương chiếu hậu. |
+| 14.6 | Vật lý xe | Tinh chỉnh hệ thống treo, độ nghiêng khi vào cua, độ bám theo mặt đường và cảm giác phanh. |
+| 14.7 | Hư hỏng trực quan | Trầy sơn, móp thân xe, kính nứt, lốp xẹp và khói động cơ. |
+| 14.8 | Cá nhân hóa xe | Mâm, cánh gió, bộ ốp thân xe, màu nội thất, đèn trang trí và tem xe. |
+
+#### 14.9–14.12 · Cuộc sống tài xế
+
+| Phase | Hạng mục | Phạm vi dự kiến |
+|---|---|---|
+| 14.9 | Nhà ở | Đi bộ vào nhà, bật đèn, thay đồ, trang trí và tùy chọn ngủ để chuyển thời gian. |
+| 14.10 | Ăn uống và thư giãn | Hoạt động tự nguyện với hiệu ứng phụ trợ theo bảng dưới. |
+| 14.11 | Nghề nghiệp | Ứng dụng gọi xe, giao hàng nhiều điểm, xe khách tuyến cố định và hợp đồng dài hạn. |
+| 14.12 | Doanh nghiệp vận tải | Thuê tài xế NPC, phân công xe, quản lý lương, doanh thu và bảo dưỡng. |
+
+##### 14.10 · Ăn uống và nghỉ ngơi hoàn toàn tự nguyện
+
+**Người chơi có thể bỏ qua ăn, uống, ngủ và nghỉ trong suốt quá trình chơi.** Không có thanh đói hoặc khát, không nhắc định kỳ và không yêu cầu thực hiện các hoạt động này để nhận việc, lái xe hay mở khóa nội dung. Bỏ qua không làm giảm tốc độ, trừ tiền, giảm XP, mất thưởng hoặc chậm tiến độ cơ bản. Khi hiệu ứng kết thúc, chỉ số trở về mức bình thường.
+
+| Hoạt động tùy chọn | Hiệu ứng đề xuất |
+|---|---|
+| Uống cà phê | Tăng nhẹ tốc độ chạy bộ trong 5 phút. |
+| Uống trà sữa | Nhân vật thể hiện cảm xúc vui vẻ. |
+| Ăn phở | Cộng thêm 5% XP nghề nghiệp trong 10 phút, giữ nguyên XP cơ bản. |
+| Ăn bánh mì | Hồi thể lực chạy bộ. Thể lực vẫn tự hồi khi không ăn. |
+| Ngủ tại nhà | Chủ động tua thời gian đến sáng. |
+| Ngồi nghỉ | Nhân vật thư giãn, người chơi có thể ngắm cảnh. |
+
+**Kiểm tra khi triển khai** bằng hai lượt chơi cùng điều kiện, một lượt bỏ qua toàn bộ hoạt động trên. Cả hai phải nhận đủ tiền, XP cơ bản, thưởng nhiệm vụ và quyền mở khóa tương ứng. Chỉ lượt chủ động sử dụng mới có hiệu ứng cộng thêm.
+
+##### 14.11 · Ứng dụng gọi xe
+
+Tài xế bật nhận khách trên điện thoại trong game. Khi có đơn, ứng dụng hiện điểm đón, điểm trả, khoảng cách và giá cước để tài xế nhận hoặc từ chối. Dự kiến có đánh giá, tiền boa và điều chỉnh cước theo giờ cao điểm hoặc trời mưa.
+
+#### 14.13–14.16 · Chơi trực tuyến và cộng đồng
+
+| Phase | Hạng mục | Phạm vi dự kiến |
+|---|---|---|
+| 14.13 | Sức chứa phòng | Thử tải từ 4 lên 8–12 người mỗi phòng. Chỉ quyết định tăng giới hạn sau khi đo độ trễ, hiệu năng thiết bị và chi phí Supabase. |
+| 14.14 | Tương tác | Mở rộng vẫy tay, bắt tay, mời lên xe, ngồi ghế phụ và giao dịch. |
+| 14.15 | Sự kiện | Triển lãm xe, thi đỗ xe, đua tính giờ và hành trình xuyên Việt. |
+| 14.16 | Bang hội | Gara chung, quỹ hội, nhiệm vụ tuần và bảng xếp hạng bang hội. |
+
+#### 14.17–14.19 · Giao diện, hiệu năng và kiểm thử
+
+| Phase | Hạng mục | Phạm vi dự kiến |
+|---|---|---|
+| 14.17 | Giao diện | Cải thiện màn hình chơi, chuyển cảnh và bố cục thông tin khi lái xe. |
+| 14.18 | Hiệu năng | Đo và tối ưu FPS, RAM, GPU, tải bản đồ và mức tiêu thụ pin trên điện thoại. |
+| 14.19 | Kiểm thử tổng thể | Kiểm tra chống gian lận, đồng bộ dữ liệu, cân bằng kinh tế và các luồng chơi chính. |
+
+### Phase 15 · Chuyển sang tên miền riêng · Backlog
+
+Ghi ngày 16/12/2026. Chưa triển khai. Bắt đầu khi đã mua tên miền và chọn địa chỉ chính cho Thế Giới Tài Xế. Giữ quyền quản lý địa chỉ cũ `tap-lai-xe.vercel.app` trong suốt quá trình chuyển.
+
+| Bước | Công việc dự kiến |
+|---|---|
+| 15.1 | Chọn tên miền chính có hoặc không có www. Gắn tên miền vào dự án Vercel hiện tại, cấu hình DNS và kiểm tra HTTPS trước khi chuyển người chơi. |
+| 15.2 | Thêm tên miền mới vào Google Search Console theo loại Domain, xác minh bằng bản ghi DNS TXT và giữ xác minh địa chỉ cũ. |
+| 15.3 | Cập nhật địa chỉ gốc, canonical, Open Graph, sitemap.xml, robots.txt, llms.txt, sổ tay và liên kết chia sẻ. Đối chiếu từng URL công khai với tên miền mới. |
+| 15.4 | Cập nhật Site URL và danh sách URL chuyển hướng của Supabase Auth, tên miền được phép của Cloudflare Turnstile và các biến Vercel có chứa tên miền cũ. Kiểm thử đăng nhập, góp ý và lời mời đoàn xe. |
+| 15.5 | Chuẩn bị cách chuyển tiến độ khách lưu trong trình duyệt trước khi bật chuyển hướng. Kiểm tra riêng hồ sơ đã đồng bộ Supabase. Thông báo cho người chơi về dữ liệu cục bộ và việc có thể cần đăng nhập lại. |
+| 15.6 | Chuyển hướng vĩnh viễn 301 hoặc 308 từng đường dẫn cũ sang đường dẫn tương ứng, kiểm tra tham số và liên kết mời có phần sau dấu #. Duy trì chuyển hướng ít nhất một năm. |
+| 15.7 | Gửi sitemap mới trong Search Console, dùng Change of Address nếu đủ điều kiện. Kiểm tra URL mẫu, theo dõi lập chỉ mục, lỗi 404, chuyển hướng và lưu lượng trên cả hai địa chỉ. |
+
+**Tài liệu tham khảo** · [Google Search Central về chuyển website](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes) · [Xác minh quyền sở hữu trong Search Console](https://support.google.com/webmasters/answer/9008080)
 
 <a id="vdo-roads"></a>
 ### Phase 5.12 · Đường sá, biển báo và bó vỉa

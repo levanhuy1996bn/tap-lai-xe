@@ -21,7 +21,7 @@ import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVe
 import { branchRailSteps, datBranchRails, datJunctions, kerbSteps, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
-import { bumpWalker, walkerFootprint, bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
+import { contactResponse, bumpWalker, walkerFootprint, bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
 import {maintain} from './game/maintenance.js';
 import { suspensionImpulse, datGlancingMotion, datGrip, updateDatBody } from './dat-physics.js';
 import { DELIVERY_APRON, DELIVERY_DEPOT, DELIVERY_MARKET, newDeliveryId, updateDeliveryParking } from './dat-delivery.js';
@@ -549,12 +549,41 @@ function defineRoute(spec, seed) {
   const leveeAt = plains && spec.biome !== 'coast' && !placeNames ? main.length * .442 : null;
   const envelope = (at, center, radius) => center === null ? 0 : Math.max(0, 1 - ((at - center) / radius) ** 2) ** 2;
   const baseHeightAt = (x, z) => elevation(locationOnPath(main, { x, z }).at);
+  // Generated sectors run west to east. Away from the main carriageway,
+  // nearest-point projection can jump between bends. Interpolate station by
+  // longitude instead, keeping the original cross section on the main road.
+  const points=main.points;
+  const urban=spec.scenery==='city';
+  const monotone=spec.generated&&!pass&&grades.length>0&&points.every((p,i)=>!i||p.x>points[i-1].x);
   const heightAt = (x, z) => {
     if (pass) return passHeight(x, span);
     if (!grades.length && leveeAt === null) return 0;
+    let farHeight,blend=0;
+    if(monotone){
+      let lo=0,hi=points.length-1;
+      while(hi-lo>1){
+        const mid=(lo+hi)>>1;
+        if(points[mid].x<=x)lo=mid;
+        else hi=mid;
+      }
+      const a=points[lo],b=points[hi];
+      const t=Math.max(0,Math.min(1,(x-a.x)/(b.x-a.x)));
+      const offset=Math.abs(z-(a.z+t*(b.z-a.z)));
+      if(offset>8){
+        // Urban side streets return to a level district outside the raised
+        // arterial. A smooth shoulder leaves room for level building lots.
+        if(urban&&offset>=72)return 0;
+        const fade=urban?Math.max(0,(offset-12)/60):0;
+        farHeight=elevation(a.at+t*(b.at-a.at))*(1-fade*fade*(3-2*fade));
+        if(offset>=28)return farHeight;
+        const u=(offset-8)/20;
+        blend=u*u*(3-2*u);
+      }
+    }
     const { at, distance } = locationOnPath(main, { x, z });
     const taper = Math.max(0, 1 - Math.max(0, distance - spec.width - .9) / 7);
-    return elevation(at) + taper * 1.28 * envelope(at, leveeAt, 25);
+    const local=elevation(at) + taper * 1.28 * envelope(at, leveeAt, 25);
+    return blend?local+(farHeight-local)*blend:local;
   };
   // A sheltered bay behind the beach. Roads spanning it keep the deck elevation.
   const bay = spec.biome === 'coast' ? (x,z) => {
@@ -1230,8 +1259,12 @@ export function advanceDat(run, input, dt) {
   }
   const { pedalPressure } = run;
   const pressingGas = input.throttle && !input.brake && car.engineOn && !car.handbrake && !['N', 'P'].includes(car.gear);
-  pedalPressure.throttle = moveTowards(pedalPressure.throttle, Number(Boolean(pressingGas)), dt * (pressingGas ? 1.4 : 4));
-  pedalPressure.brake = moveTowards(pedalPressure.brake, Number(Boolean(input.brake)), dt * (input.brake ? 2.4 : 6));
+  // Build torque gently in reverse. Braking cuts drive immediately and
+  // releases residual throttle before the next parking manoeuvre.
+  const gasRate=car.gear==='R'?1.12:1.4;
+  const brakeRate=2.4+.5*Math.min(1,Math.abs(car.speed)/18);
+  pedalPressure.throttle = moveTowards(pedalPressure.throttle, Number(Boolean(pressingGas)), dt * (pressingGas ? gasRate : input.brake?6:4));
+  pedalPressure.brake = moveTowards(pedalPressure.brake, Number(Boolean(input.brake)), dt * (input.brake ? brakeRate : 6));
   const capForwardSpeed = !route.exploration && (!route.delivery || speedLimit === 50);
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
@@ -1332,14 +1365,15 @@ export function advanceDat(run, input, dt) {
           rebound = Math.sign(car.speed) * Math.min(2.8, closing * .32);
         } else if (traffic && !fixed) {
           const closing = trafficImpactSpeed(traffic, normal, (car.x - previous.x) / dt, (car.z - previous.z) / dt);
-          if (route.exploration) impactDamage(car,closing);
-          car.impact = { kind: 'collision', strength: .18 + Math.min(.82, closing / 9) };
+          const response=contactResponse(car.vehicle,traffic.vehicle,closing);
+          if (route.exploration) impactDamage(car,response.damageSpeed);
+          car.impact = { kind: 'collision', strength: response.strength };
           run.trafficNotice = { text: notice, until: car.datClock + .9 };
           traffic.yieldUntil = car.datClock + 1.45;
-          bumpDatTraffic(traffic, normal, slide ? Math.min(closing, 1.25) : closing);
-          if (!slide && closing > 1.25) run.recoil = { x: -normal.x, z: -normal.z, speed: Math.min(2.2, closing * .26) };
+          bumpDatTraffic(traffic, normal, slide ? Math.min(closing, 1.25) : closing,slide?Math.min(.42,response.push):response.push);
+          if (!slide && closing > 1.25) run.recoil = { x: -normal.x, z: -normal.z, speed: response.recoil };
           if (!slide && closing > 1.25 && Math.abs(car.speed) > 1.25) {
-            rebound = -Math.sign(car.speed) * Math.min(1.15, Math.abs(car.speed) * .13, closing * .13);
+            rebound = -Math.sign(car.speed) * Math.min(.65, Math.abs(car.speed) * .1, response.recoil*.45);
           }
         } else {
           const closing = solidNormal ? Math.max(0, ((car.x-previous.x)*solidNormal.x +
@@ -1370,9 +1404,11 @@ export function advanceDat(run, input, dt) {
       ...footprint, halfLength: footprint.halfLength + .08, halfWidth: footprint.halfWidth + .08,
     }, priorBot.footprint);
     if (!stillNear) run.blockedBy = null;
-    const wheels = car.vehicle.tires.map(tire => worldPoint(car, tire.x, tire.z));
+    const wheelReach=Math.max(-front,rear)+2;
+    let wheels;
     const touchingKerb = route.kerbs.some(({ footprint: kerb, lowered }) =>
-      !lowered && Math.abs(car.x - kerb.x) < 5 && Math.abs(car.z - kerb.z) < 5 && wheels.some(wheel => {
+      !lowered && Math.abs(car.x - kerb.x) < wheelReach && Math.abs(car.z - kerb.z) < wheelReach &&
+      (wheels??=car.vehicle.tires.map(tire=>worldPoint(car,tire.x,tire.z))).some(wheel => {
         const dx = wheel.x - kerb.x, dz = wheel.z - kerb.z;
         return Math.abs(dx * kerb.cos + dz * kerb.sin) <= kerb.halfLength + .1
           && Math.abs(-dx * kerb.sin + dz * kerb.cos) <= kerb.halfWidth + .08;
@@ -1380,7 +1416,7 @@ export function advanceDat(run, input, dt) {
     if (touchingKerb && !run.touchingKerb && car.datClock >= (run.nextKerbImpact ?? 0)) {
       car.impact = { kind: 'kerb', strength: Math.min(.55, Math.abs(car.speed) / 18) };
       suspensionImpulse(car,car.impact.strength);
-      car.speed *= .78;
+      car.speed *= 1-Math.min(.22,.035+car.impact.strength*.34);
       run.nextKerbImpact = car.datClock + .32;
       if (!car.notice) car.notice = KERB_NOTICE;
     }

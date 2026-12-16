@@ -22,7 +22,23 @@ function slidePose(bot, normal, speed, lateral, side) {
   return { x: bot.x, z: bot.z, yaw: bot.yaw, vx: x * speed / length, vz: z * speed / length, roll: 0 };
 }
 
-export function bumpDatTraffic(bot, normal, closing) {
+// Approximate operating masses in kg for the arcade contact response.
+function mass(v){
+  if(v.kind==='bicycle')return 95;
+  if(v.kind==='motorcycle')return 210;
+  if(v.serviceBus||v.id==='coach'||v.id==='dat-bus')return 9500;
+  if(v.commercial||v.licence==='C1'||v.wheelbase>3.4)return 4500;
+  return v.id==='vf3'?900:1500;
+}
+
+export function contactResponse(vehicle,other,closing){
+  const a=mass(vehicle),b=mass(other),speed=Math.max(0,closing);
+  const kick=speed*b/(a+b);
+  return {recoil:Math.min(1.65,kick*.4),push:Math.min(3.1,speed*a/(a+b)*.68),
+    strength:Math.min(1,kick/5),damageSpeed:Math.min(speed*1.25,kick*2)};
+}
+
+export function bumpDatTraffic(bot, normal, closing, push=closing*.34) {
   if (bot.crash) return;
   const { kind } = bot.vehicle;
   const right = Math.cos(bot.yaw) * normal.x - Math.sin(bot.yaw) * normal.z;
@@ -30,7 +46,7 @@ export function bumpDatTraffic(bot, normal, closing) {
   bot.bump = { remaining: .65, strength: Math.min(1, closing / 7), side };
   if ((kind !== 'bicycle' && kind !== 'motorcycle') || closing < 1.25) {
     bot.speed = 0;
-    if (closing >= 1.25) bot.recoil = slidePose(bot, normal, Math.min(3.1, closing * .34), .14, side);
+    if (closing >= 1.25) bot.recoil = slidePose(bot, normal, Math.min(3.1, push), .14, side);
     return;
   }
 
@@ -75,7 +91,11 @@ export function advanceTrafficRecoil(route, bot, car, dt) {
   const pose = bot.recoil;
   const nearby = other => Math.abs(other.x - pose.x) < 9 && Math.abs(other.z - pose.z) < 9;
   const blockers = [carFootprint(car), ...route.objects.filter(nearby).map(object => object.footprint)];
-  for (const other of car.datTraffic) {
+  for(const place of route.places??[])for(const item of place.obstacles??[]){
+    if(item.footprint&&nearby(item.footprint))blockers.push(item.footprint);
+  }
+  for(const item of route.branchRails??[])if(item.footprint&&nearby(item.footprint))blockers.push(item.footprint);
+  for (const other of [...car.datTraffic,...(car.blockCars??[])]) {
     if (other !== bot && other.footprint && nearby(other)) blockers.push(other.footprint);
     if (other.crash?.riderFootprint && nearby(other.crash.riderFootprint)) blockers.push(other.crash.riderFootprint);
   }
@@ -121,7 +141,7 @@ export const walkerFootprint = p => rectangleFootprint(p.x, p.z, p.angle, .48, .
 
 export function bumpWalker(walker, normal, closing) {
   if (walker.reaction) return;
-  const speed = Math.min(4.6, .45 + closing * .55);
+  const speed = Math.min(3.6, .18 + closing * .5);
   walker.reaction = {
     origin: {...walker.pose}, age: 0, normal, lean: 0,
     severity: Math.min(1, closing / 7), pause: .45 + Math.min(1.8, closing * .19),
@@ -147,7 +167,7 @@ export function advanceWalkerReaction(route, car, walker, vehicles, dt, nextPoin
   };
   for (const o of route.objects) add(o.footprint);
   for (const rail of route.branchRails) add(rail.footprint);
-  for (const place of route.places ?? []) place.obstacles?.forEach(add);
+  for (const place of route.places ?? []) place.obstacles?.forEach(item=>add(item.footprint??item));
   for (const bot of vehicles) {
     add(bot.footprint);
     add(bot.crash?.riderFootprint);

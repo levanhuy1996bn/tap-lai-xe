@@ -16,7 +16,7 @@ test('branch and trunk receive lamps without bases in either lane',()=>{
    assert.ok(base.z<0||Math.abs(base.x-50)>3);
  }
 });
-test('local audio respects hours and distance, old muted preferences stay muted',t=>{
+test('local audio respects hours and distance, legacy engine mute is independent of explicit street volume',t=>{
  const r={cityLots:[{type:'night',x:0,z:0}]};
  assert.equal(soundPlace(r,{x:2,z:3},15),null);
  assert.ok(soundPlace(r,{x:2,z:3},19).level>.7);
@@ -26,7 +26,12 @@ test('local audio respects hours and distance, old muted preferences stay muted'
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>null}});
  assert.equal(loadDrivingSettings().trafficVolume,70);
  localStorage.getItem=()=>'{"engineSound":false,"radioStation":"invalid"}';
+ assert.equal(loadDrivingSettings().engineSound,false);
+ assert.equal(loadDrivingSettings().trafficVolume,70);
+ assert.equal(loadDrivingSettings().ambientVolume,55);
+ localStorage.getItem=()=>'{"engineSound":true,"trafficVolume":0,"ambientVolume":0}';
  assert.equal(loadDrivingSettings().trafficVolume,0);
+ assert.equal(loadDrivingSettings().ambientVolume,0);
  assert.equal(loadDrivingSettings().radioStation,'off');
 });
 test('side approach detects front of car, not green, reverse or a teleport',()=>{
@@ -60,4 +65,14 @@ test('ticket history is bounded and pays the oldest matching offence first',()=>
  p=roadAction(p,'fine','red');
  assert.deepEqual(p.road.tickets.map(t=>t.paid),[false,true]);
  assert.equal(p.balance,150000);
+});
+
+test('cafe music zone fades out at 38 metres and closes at 22h',()=>{
+ const route={cityLots:[{type:'cafe',x:0,z:0}]};
+ const near=(x,hour)=>soundPlace(route,{x,z:0},hour);
+ assert.equal(near(0,5),null);
+ assert.equal(near(0,6).level,1);
+ assert.ok(near(10,12).level>near(25,12).level);
+ assert.equal(near(38,12),null);
+ assert.equal(near(1,22),null);
 });

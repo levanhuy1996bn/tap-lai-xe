@@ -36,7 +36,9 @@ function spring(body, axis, target, rate, dt) {
 export function updateDatBody(car, grip, previousSpeed, dt) {
   if (!(dt > 0)) return;
   const body = car.datBody ??= { pitch: 0, roll: 0, heave: 0 };
-  const longitudinal = Math.min(7, Math.max(-7, (car.speed - previousSpeed) / dt));
+  // A single wheel strike or shift must not instantly pitch the whole chassis.
+  const demand=Math.max(-7,Math.min(7,(car.speed-previousSpeed)/dt));
+  const longitudinal=body.accel=demand+((body.accel??0)-demand)*Math.exp(-dt*22);
   const lateral = car.lateralAcceleration ?? 0;
   const shake = (car.vehicle.swayFactor ?? 1) * Math.min(1, Math.abs(car.speed) / 5) * grip.roughness;
   const profile=rideProfile(car.vehicle);
@@ -77,7 +79,8 @@ export function datGlancingMotion(previous, car, normal) {
   const movement = Math.hypot(dx, dz);
   const into = dx * normal.x + dz * normal.z;
   if (!movement || into <= 0 || into > movement * .58) return null;
-  const slideX = (dx - into * normal.x) * .72, slideZ = (dz - into * normal.z) * .72;
+  const retention=.96-.46*into/movement;
+  const slideX = (dx - into * normal.x) * retention, slideZ = (dz - into * normal.z) * retention;
   const distance = Math.hypot(slideX, slideZ);
   return { x: previous.x + slideX - normal.x * .002, z: previous.z + slideZ - normal.z * .002,
     yaw: previous.yaw, speed: car.speed * distance / movement,
@@ -90,7 +93,8 @@ export function datGlancingMotion(previous, car, normal) {
 export function roadSteering(car,grip,input){
   const v=Math.abs(car.speed);
   const {steerLimit,wheelbase}=car.vehicle;
-  const blend=Math.min(1,Math.max(0,(v-4)/6));
+  const u=Math.min(1,Math.max(0,(v-4)/6));
+  const blend=u*u*(3-2*u);
   const maxAngle=Math.atan(wheelbase*grip.friction*8.6/Math.max(1,v*v));
   const angle=1-blend*(1-Math.min(1,maxAngle/steerLimit));
   const axis=Number(input.right||0)-Number(input.left||0);
@@ -99,7 +103,7 @@ export function roadSteering(car,grip,input){
   const rate=centering ? 1 : Math.min(1,Math.pow(9/Math.max(v,1),1.45));
   // Ease the first part of a correction, preserving full lock at parking speeds.
   const ease=input.analogSteering||input.touchSteering||centering?1:
-    1-.22*blend*Math.max(0,1-Math.abs(car.steer)/(steerLimit*angle*.45));
+    1-.32*blend*Math.max(0,1-Math.abs(car.steer)/(steerLimit*angle*.45));
   const precision=input.analogSteering||input.touchSteering ? 1-.52*blend*(1-axis*axis):1;
   // Caster brings the wheel back faster at cruise, with weaker alignment on snow.
   const alignment=Math.min(1,v/20)*Math.sqrt(Math.min(1,grip.friction));
@@ -124,9 +128,10 @@ export function suspensionImpulse(car, strength, normal) {
   const body = car.datBody;
   if (!body) return;
   const side = normal ? normal.x * Math.cos(car.yaw) - normal.z * Math.sin(car.yaw) : 0;
-  body.heaveVelocity = strength * .72;
-  body.rollVelocity = side * strength * .95;
-  body.pitchVelocity = -Math.sign(car.speed) * (1 - Math.abs(side)) * strength * .85;
+  const impulse=strength*((car.vehicle.commercial||car.vehicle.licence==='C1') ? .72 : 1);
+  body.heaveVelocity = impulse * .58;
+  body.rollVelocity = side * impulse * .82;
+  body.pitchVelocity = -Math.sign(car.speed) * (1 - Math.abs(side)) * impulse * .74;
 }
 
 export function automaticSoundRpm(speed, gear, throttle, electric) {
