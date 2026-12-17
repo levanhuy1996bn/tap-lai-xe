@@ -103,10 +103,57 @@ try{
   });
   assert.ok(files.includes('/')&&files.some(path=>path.endsWith('.css')));
   assert.ok(files.every(path=>path==='/'||path.startsWith('/assets/')||/\.(webmanifest|ico|png|svg)$/.test(path)));
+  await app.evaluate(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({
+    quality:'low',autoGraphics:false,showFps:true,batterySaver:true,saverFps:24
+  })));
+  await app.setViewportSize({width:390,height:844});
+  // Use the production bundle and a fixed seed. Measure from the actual click,
+  // including world generation before the simulator mounts.
+  async function measure(label,button){
+    await button.evaluate(el=>el.addEventListener('click',()=>performance.mark('drive-start'),{once:true}));
+    await button.click();
+    await app.locator('.frame-stats[data-scene-ms]').waitFor({state:'attached'});
+    await app.locator('.drive-loading').waitFor({state:'hidden'});
+    const elapsed=await app.evaluate(()=>Math.round(performance.measure('drive-ready','drive-start').duration));
+    await app.locator('.frame-stats[data-pixels]').waitFor({state:'attached'});
+    const data=await app.locator('.frame-stats').evaluate(el=>({...el.dataset}));
+    const sceneMs=Number(data.sceneMs);
+    assert.ok(sceneMs>=0&&elapsed>=sceneMs&&elapsed<15000,JSON.stringify({label,elapsed,sceneMs}));
+    assert.ok(Number(data.pixels)>0&&Number(data.textures)>0&&Number(data.geometries)>0);
+    console.log('Scene check',JSON.stringify({build,label,elapsed,sceneMs,...Object.fromEntries(
+      ['pixels','textures','geometries'].map(k=>[k,Number(data[k])]))}));
+  }
   await ctx.setOffline(true);
   await app.goto(new URL('/kham-pha',base).href);
-  await app.getByText('Bắt đầu khám phá',{exact:true}).click();
-  await app.locator('.dat-map').waitFor();
+  await app.getByPlaceholder('Để trống để tạo ngẫu nhiên').fill('release-30');
+  await measure('fresh',app.getByText('Bắt đầu khám phá',{exact:true}));
+  // Simulate the visibility event synchronously so the periodic timer cannot
+  // satisfy the assertion. This context only contains our disposable save.
+  const checkpoint=await app.evaluate(()=>{
+    localStorage.removeItem('vdo:explore');
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    try{
+      document.dispatchEvent(new Event('visibilitychange'));
+      return JSON.parse(localStorage.getItem('vdo:explore'));
+    }finally{
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  assert.equal(checkpoint?.seed,'release-30');
+  await app.reload();
+  const read=()=>app.evaluate(()=>JSON.parse(localStorage.getItem('vdo:explore')));
+  const saved=await read();
+  assert.equal(saved.seed,'release-30');
+  // Distinct state prevents a silent fresh spawn from passing as a restore.
+  Object.assign(saved,{energy:61,damage:7,yaw:.35,weather:'rain'});
+  await app.evaluate(value=>localStorage.setItem('vdo:explore',JSON.stringify(value)),saved);
+  await app.reload();
+  await measure('resume',app.getByRole('button',{name:'Lái tiếp',exact:true}));
+  const restored=await read();
+  for(const field of ['seed','vehicle','regions','energy','damage','weather','x','z','yaw'])
+    assert.deepEqual(restored[field],saved[field],field);
+  console.log('Offline checkpoint restored');
   await app.goto(new URL('/xem-xe',base).href);
   await app.getByText('Đi bộ trong showroom',{exact:true}).waitFor();
   assert.equal(await app.evaluate(()=>fetch('/version.json',{cache:'no-store'}).then(()=>true,()=>false)),false);

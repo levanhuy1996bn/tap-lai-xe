@@ -2,6 +2,7 @@ import {useFrame} from '@react-three/fiber';
 import React from 'react';
 import * as T from 'three';
 import {staticModel} from './static-model.js';
+import {tiles} from './game/neighborhood.js';
 import {trees,benches,lights} from './game/parks.js';
 
 // Bake the static pieces once per design. All parks share their vertex colours and buffers.
@@ -142,6 +143,7 @@ function garden({court,feature='fountain'}){
     add(new T.TorusGeometry(.26,.038,6,20),red,7.66,3.08,0,1,1,1,Math.PI/2);
     for(let i=0;i<8;i++)disk(cream,7.66+.22*Math.cos(i*.785),2.9,.22*Math.sin(i*.785),.014,.33);
   }else{
+    for(let i=0;i<8;i++)box(tiles[i%4][0],1.64+.68*(i%2),.094,(Math.floor(i/2)-1.5)*.61,.62,.032,.55);
     box('#efaa5a',5.6,.044,0,9,.066,8);
     disk('#48b9ae',5.5,.088,2,2.5,.034);
     for(const side of [-1,1]){

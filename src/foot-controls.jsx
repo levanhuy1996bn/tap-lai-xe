@@ -44,7 +44,7 @@ export default function FootControls({trigger,car,focusDriving,choose,update,can
       {(!b||b.side!==0)&&<button onClick={()=>openRoom(null)}>Tủ đồ</button>}
       {shop&&<button onClick={()=>openRoom(shop)}>Vào {shop.label}</button>}
       {b ? <>
-        <strong>{Math.round(Math.abs(b.speed)*3.6)} km/h</strong>
+        <strong>{b.speed<0?(b.side?'Dắt lùi ':'Lùi '):''}{Math.round(Math.abs(b.speed)*3.6)} km/h</strong>
         {motor?<><span>{motor==='electric'?'Pin':'Xăng'} {Math.floor(b.energy*10)/10}%{b.load?' · '+b.load+' kg':''}</span>
           {b.vehicle.ratios && <span>{toggle('KeyC','Giảm số (C)','−')} Số {b.gear} {toggle('KeyV','Tăng số (V)','+')}</span>}
           <span>{toggle('KeyZ','Xi nhan trái (Z)','◀',b.signal===-1)}
@@ -71,7 +71,7 @@ export default function FootControls({trigger,car,focusDriving,choose,update,can
       {hold('throttle',motor&&!b.side?'Tăng ga (W)':b&&!b.side?'Đạp (W)':'Đi tới (W)',<ArrowUp/>)}
       {hold('lookRight','Xoay phải (R)',<RotateCw/>)}
       {hold('left','Sang trái (A)',<ArrowLeft/>)}
-      {hold('brake',b&&!b.side?'Phanh sau (S)':'Đi lùi (S)',b&&!b.side?'Sau':<ArrowDown/>)}
+      {b&&!b.side?hold('pushBack','Phanh rồi lùi bằng chân (↓)',b.push>0?'Lùi':<ArrowDown/>):hold('brake','Đi lùi (S)',<ArrowDown/>)}
       {hold('right','Sang phải (D)',<ArrowRight/>)}
     </div>
     {(!b || !b.side) && <div className="foot-run">
@@ -79,6 +79,6 @@ export default function FootControls({trigger,car,focusDriving,choose,update,can
       {b && hold('bothBrakes','Phanh cả hai (Space)','Phanh')}
       {!motor && hold('sprint','Giữ Shift khi tiến',b?'Tăng sức':<><Footprints size={18}/> Chạy</>)}
     </div>}
-    <div className="foot-tip">{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
+    <div className="foot-tip">{b&&!b.side&&'Giữ ↓ phanh rồi lùi · '}{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
   </>;
 }

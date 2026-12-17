@@ -1029,6 +1029,129 @@ await db.exec(sql44);
 await db.exec(sql44);
 assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-044.sql','utf8'))).rows[0],
  {version:'044',proximity:true,passengers:true,jobs:true,weekly:true});
+const sql45=fs.readFileSync('supabase/migrations/202612170045_bicycle.sql','utf8');
+await db.exec(sql45);
+await db.exec(sql45);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-045.sql','utf8'))).rows[0],{version:'045',bicycle:true});
+const sql46=fs.readFileSync('supabase/migrations/202612170046_passenger.sql','utf8');
+await db.exec(sql46);
+await db.exec(sql46);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-046.sql','utf8'))).rows[0],
+ {version:'046',appointments:true,reviews:true});
+const sql47=fs.readFileSync('supabase/migrations/202612170047_maintenance.sql','utf8');
+await db.exec(sql47);
+await db.exec(sql47);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-047.sql','utf8'))).rows[0],
+ {version:'047',tagging:true,access_ok:true});
+const sql48=fs.readFileSync('supabase/migrations/202612170048_decor.sql','utf8');
+await db.exec(sql48);
+await db.exec(sql48);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-048.sql','utf8'))).rows[0],{version:'048',arrange:true});
+const sql49=fs.readFileSync('supabase/migrations/202612170049_shared_route.sql','utf8');
+await db.exec(sql49);
+await db.exec(sql49);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-049.sql','utf8'))).rows[0],{version:'049',shared_route:true});
+await db.exec('begin; reset role;create or replace function auth.uid() returns uuid language sql as $$select null::uuid$$;set role anon');
+const lead49=crypto.randomUUID(),guest49=crypto.randomUUID();
+const room49=await rpc('private',null,lead49,opts);
+const ride49=(op,data={},session=lead49)=>rpc(op,room49.room,session,data);
+await ride49('link',{...opts,invite:room49.invite},guest49);
+const stops49=[{x:7,z:2,label:'A'},{x:40,z:2,label:'B'}];
+async function deny49(request,reason){
+ await db.exec('savepoint bad49');
+ await assert.rejects(request(),reason);
+ await db.exec('rollback to bad49');
+}
+await deny49(()=>ride49('shareRoute',{stops:stops49},guest49),/Host only/);
+await deny49(()=>ride49('shareRoute',{stops:[]}),/Invalid shared route/);
+const goal49=(await ride49('shareRoute',{stops:stops49})).team.goal;
+assert.deepEqual((await ride49('resume',{},guest49)).team.goal.route,stops49);
+const step49={token:goal49.token,stage:0};
+assert.equal((await ride49('nextStop',step49)).team.goal.label,'B');
+await deny49(()=>ride49('nextStop',step49),/Route changed/);
+step49.stage=1;
+await deny49(()=>ride49('nextStop',step49),/Waiting for crew/);
+// Expire one seat without waiting 35 seconds or touching a live room.
+const priorSeat49=(await ride49('resume',{},guest49)).me;
+await db.exec(`reset role; update public.vdo_seats set seen=now()-interval '36 seconds' where id='${priorSeat49}'; set role anon`);
+await deny49(()=>ride49('resume',{},guest49),e=>e.code==='P0002');
+const replacement49=await ride49('link',{...opts,invite:room49.invite},crypto.randomUUID());
+assert.notEqual(replacement49.me,priorSeat49);
+assert.equal(replacement49.team.members.length,2);
+assert.equal(replacement49.team.goal.stage,1);
+assert.equal(replacement49.team.goal.token,goal49.token);
+assert.equal((await ride49('cancelRoute',step49)).team.goal,null);
+console.log('Expired seat rejected and shared route restored');
+await db.exec('rollback');
+await db.exec('begin');
+const uid48=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[uid48]);
+await login(uid48);
+await call();
+await db.exec(`reset role; update public.vdo_profiles set homes='{room}',estate='{"rooms":{"room":{"bed":0,"plant":1}}}' where owner=auth.uid(); set role authenticated`);
+const before48=await call();
+async function checkRetry(request){
+ const result=await call(...request);
+ const retry=await call(...request);
+ assert.equal(retry.revision,result.revision);
+ assert.equal(retry.balance,result.balance);
+ const ledger=await db.query('select revision from public.vdo_ledger where request_id=$1',[request[2]]);
+ assert.equal(ledger.rows.length,1);
+ assert.equal(Number(ledger.rows[0].revision),result.revision);
+ return result;
+}
+const changed48=await checkRetry(['arrange','room:sea:10xxxx',crypto.randomUUID(),before48.revision]);
+assert.deepEqual(changed48.estate.rooms.room,{bed:1,plant:0});
+assert.equal(changed48.estate.themes.room,'sea');
+assert.equal(changed48.balance,before48.balance);
+await age();
+for(const code of ['room:sea:00xxxx','room:sea:012xxx','room:sea:0xxxxx','tile:oak:0xxxxx']){
+ await db.exec('savepoint invalid48');
+ await assert.rejects(call('arrange',code,crypto.randomUUID(),changed48.revision),/Invalid furniture layout|Unavailable home/);
+ await db.exec('rollback to invalid48');
+}
+await db.exec('rollback');
+await db.exec('begin');
+const history47=async id=>(await db.query('select public.vdo_maintenance($1) as entries',[id])).rows[0].entries;
+for(let i=0;i<2;i++){
+ const uid=crypto.randomUUID();
+ await db.query('insert into auth.users values($1)',[uid]);
+ await login(uid);
+ await call();
+ assert.deepEqual(await history47('xforce'),[]);
+ await db.exec(`reset role; update public.vdo_profiles set owned='{xforce}',vehicle='xforce',xp=100,balance=310000,garage='{"xforce":{"energy":100,"damage":4}}',care='{"xforce":{"dirt":15}}' where owner=auth.uid(); set role authenticated`);
+ await call('care','dirt',crypto.randomUUID(),(await call()).revision);
+ assert.equal((await history47('xforce'))[0].action,'care');
+ await age();
+ const before47=await call();
+ const paid47=await checkRetry(['service','repair',crypto.randomUUID(),before47.revision]);
+ assert.ok(paid47.balance<before47.balance);
+ assert.deepEqual((await history47('xforce')).map(r=>[r.kind,r.cost]),
+   [['repair',before47.balance-paid47.balance],['dirt',0]]);
+ assert.deepEqual(await history47('vf3'),[]);
+ await db.exec('reset role');
+}
+await db.exec('rollback');
+await db.exec('begin');
+const buyer45=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[buyer45]);
+await login(buyer45);
+await call();
+await db.exec("reset role; update public.vdo_profiles set owned='{xforce}',vehicle='xforce',xp=100,balance=310000 where owner=auth.uid(); set role authenticated");
+const purchase45=['buy','dat-road-bike',crypto.randomUUID(),(await call()).revision];
+const ride45=await checkRetry(purchase45);
+assert.equal(ride45.balance,10000);
+assert.deepEqual(ride45.owned,['xforce','dat-road-bike']);
+// A late retry must not restore an older profile or debit the purchase again.
+await age();
+const afterPurchase=await call('decorate','room:rose',crypto.randomUUID(),ride45.revision);
+const delayed=await call(...purchase45);
+assert.equal(delayed.balance,10000);
+assert.equal(delayed.revision,afterPurchase.revision);
+assert.equal(delayed.estate.themes.room,'rose');
+assert.deepEqual(delayed.owned,ride45.owned);
+console.log('Ledger retries passed for layout, repair and bicycle purchase');
+await db.exec('rollback');
 const buyer42=crypto.randomUUID();
 await db.exec('begin');
 await db.query('insert into auth.users values($1)',[buyer42]);
@@ -1238,8 +1361,18 @@ for(const key of ['pho','coffee','milkTea']){
 await db.exec("reset role;update public.vdo_profiles set vehicle='xforce',owned=array['xforce'] where owner=auth.uid();set role authenticated");
 for(let i=1;i<=5;i++){
   const {taxiRequest}=await import('../../src/game/career.js');
-  const expectedTaxi=taxiRequest(await call(),i);
-  const order=await action37('accept','taxi:'+i);
+  const index=i===2?0:i;
+  const delay=i===1?60:i===2?180:0;
+  const expectedTaxi=taxiRequest(await call(),index);
+  const before=Date.now();
+  const order=await action37('accept','taxi:'+index+(delay?':'+delay:''));
+  if(delay){
+    assert.ok(order.active.pickupAt>=before+delay*1000-1);
+    assert.equal((await call()).active.pickupAt,order.active.pickupAt);
+    await age();
+    await assert.rejects(call('pickup',null,order.active.id,order.revision,...stops[order.active.start],0,0,100),/Passenger not ready/);
+    await db.exec("reset role;update public.vdo_profiles set active=jsonb_set(active,'{pickupAt}','0') where owner=auth.uid();set role authenticated");
+  }
   const {id,start,end}=order.active;
   assert.equal(end,expectedTaxi.end);
   await age();
@@ -1250,6 +1383,7 @@ for(let i=1;i<=5;i++){
   const duration=Math.ceil((await import('../../src/game/career.js')).offer(order,'taxi').metres/20);
   await db.exec("update public.vdo_profiles set stage_at=now()-interval '"+duration+" seconds' where owner=auth.uid();set role authenticated");
   const done=await call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
+  assert.deepEqual(done.history[0].review,{precise:true,timely:true,safe:true});
   assert.equal(done.xp-order.xp,99);
   assert.equal(done.driver_life.contract,i===5?undefined:i);
   assert.equal(done.history[0].bonuses.demand,order.active.demand||undefined);

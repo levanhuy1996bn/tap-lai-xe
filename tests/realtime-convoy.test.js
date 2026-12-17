@@ -16,14 +16,14 @@ test('pose validation and idle heartbeat',()=>{
 test('online retries with the original seat after failed sync',async t=>{
   globalThis.window=new EventTarget();
   globalThis.location=new URL('https://example.test/doan-xe');
-  const sessions=new Set();
+  const sessions=new Set(),ops=[];
   const result={room:crypto.randomUUID(),me:'a',topic:'private',slot:0,start:Date.now(),
     team:{members:[{id:'a',vehicle:'xforce'}]}};
   let offline=true;
   let pose;
   const channel={on(type,{event},handler){if(event==='pose')pose=handler;return this},subscribe(cb){cb('SUBSCRIBED')},async track(){}};
   const client={channel:()=>channel,removeChannel(){},rpc(_,args){
-    sessions.add(args.p_session);
+    sessions.add(args.p_session);ops.push(args.p_op);
     return {abortSignal:async()=>offline&&args.p_op==='sync'?{error:Error('offline')}:{data:result}};
   }};
   const noop=()=>{};
@@ -34,10 +34,17 @@ test('online retries with the original seat after failed sync',async t=>{
   await wait(500);
   assert.equal(net.connected,false);
   offline=false;
+  Object.assign(result.team.members[0],{x:16,z:4,yaw:1});
+  result.team.goal={route:[{label:'A'}],stage:0};
+  net.run.car.speed=7;
   window.dispatchEvent(new Event('online'));
   await wait(500);
   assert.equal(net.connected,true);
   assert.equal(sessions.size,1);
+  assert.ok(ops.includes('resume'));
+  assert.equal(net.run.car.x,16);
+  assert.equal(net.run.car.speed,0);
+  assert.equal(net.team.goal.route[0].label,'A');
   net.team.members.push({id:'b',vehicle:'xforce'});
   const payload={id:'b',x:1,z:2,yaw:0,speed:0,steer:0,clock:5,signal:null};
   pose({payload});
@@ -84,4 +91,17 @@ test('seven stops fit server limits in either direction',async()=>{
       prev=stop;
     }
   }
+});
+
+import {sharedStage} from '../src/game/rally.js';
+test('shared route waits for drivers including offline seats but skips passengers',()=>{
+  const goal={token:'abc',stage:0,route:[{label:'A'},{label:'B'}]};
+  const team={goal,members:[{id:'a',arrived:true},{id:'b',arrived:true,away:true},{id:'c',riding:'a'}]};
+  assert.deepEqual(sharedStage(team).waiting.map(m=>m.id),['b']);
+  assert.deepEqual(sharedStage(team).request,{token:'abc',stage:0});
+  team.members[1].away=false;
+  goal.stage++;
+  assert.equal(sharedStage(team).waiting.length,0);
+  assert.equal(sharedStage(team).final,true);
+  assert.equal(sharedStage({...team,trip:{}}),null);
 });

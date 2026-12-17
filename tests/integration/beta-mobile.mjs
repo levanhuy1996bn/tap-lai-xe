@@ -12,7 +12,7 @@ await p.route('**/src/game/career.js*',async r=>{
 const response=await r.fetch();
 await r.fulfill({response,body:(await response.text()).replace('coldStart(run.car);','Object.assign(run.car,{x:drop.x-2,z:drop.z,yaw:drop.yaw});coldStart(run.car);')});
 });
-await p.addInitScript(saver=>{localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',showFps:true,batterySaver:saver,controlLayout:saver?'standard':'left',controlSize:saver?100:110}));},process.env.SAVER!=='0');
+await p.addInitScript(saver=>{localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',showFps:true,batterySaver:saver,saverFps:24,swapPedals:saver,walkRight:saver,highContrast:saver,reduceMotion:saver,controlLayout:saver?'standard':'left',controlSize:saver?100:110}));},process.env.SAVER!=='0');
 const base=new URL(process.env.VDO_URL||'http://127.0.0.1:5197');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
 // Count allocations and disposals directly. Other textures stream in as the camera changes.
@@ -80,6 +80,9 @@ async function checkBrakes(){
    if(process.env.VDO_SCREENSHOTS&&width>=390)
      await p.screenshot({path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
    const pedalBox=await pedal.boundingBox();
+   const gas=await p.locator('.compact-drive [data-pedal="throttle"]').boundingBox();
+   assert.equal(gas.x<pedalBox.x,process.env.SAVER!=='0','Pedal order '+width);
+   assert.equal(await p.locator('.compact-sim').getAttribute('data-contrast'),String(process.env.SAVER!=='0'));
    assert(process.env.SAVER==='0'?pedalBox.x<width/2:pedalBox.x>width/2,'Pedal side '+width);
    const [home,meter]=await Promise.all(['.drive-home','.sensor'].map(sel=>p.locator(sel).boundingBox()));
    assert(home.width>=44&&home.height>=44&&home.x>=0&&home.y>=0&&home.x+home.width<=meter.x,JSON.stringify({home,meter}));
@@ -269,6 +272,9 @@ for(const [width,height] of [[320,640],[568,260]]){
 }
 await p.locator('.seat-button').tap();
 await p.locator('.foot-pad').waitFor();
+const lastLeg=hud.getByRole('button',{name:/Đi vòng ·|Người nhận ·|Đã đến người nhận/});
+await lastLeg.waitFor();
+console.log('Walking guidance',await lastLeg.innerText());
 for(const label of ['Khóa xe','Mở khóa']){
  await p.getByRole('button',{name:'Điện thoại',exact:true}).tap();
  const phone=p.locator('.career-phone[open]');
@@ -300,7 +306,8 @@ for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]])
  const {rects,...stats}=metrics;
  console.log(width,height,stats);
  assert(stats.sceneMs>=0&&stats.textures>0&&stats.geometries>0&&stats.pixels>0,JSON.stringify(stats));
- if(process.env.SAVER==='1')assert(stats.pixels<=width*height,JSON.stringify(stats));
+ assert.equal(rects.find(r=>r.name==='.foot-pad').left>rects.find(r=>r.name==='.foot-run').left,process.env.SAVER!=='0');
+ if(process.env.SAVER==='1')assert(stats.pixels<=width*height*.75,JSON.stringify(stats));
  for(const [i,a] of rects.entries()){
    assert(a.left>=0 && a.right<=width && a.right>a.left && a.bottom>a.top,a.name);
    for(const b of rects.slice(i+1)){
@@ -326,6 +333,9 @@ if(process.env.SAVER!=='0'){
    await p.locator('.compact-drive').waitFor();
    await p.locator('.drive-loading').waitFor({state:'hidden'});
    await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
+   const sceneMs=Number(await p.locator('.frame-stats').getAttribute('data-scene-ms')??NaN);
+   assert.ok(sceneMs>=0&&sceneMs<15000,'Yard scene timeout '+model);
+   console.log('Yard scene',model,sceneMs,'ms');
    await goHome();
    await p.goto(new URL('/#truong-lai',base).href);
    await p.waitForTimeout(650);

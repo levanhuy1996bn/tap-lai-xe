@@ -19,13 +19,13 @@ export const starter=bicycles[0].id;
 export const careerBike=p=>twoWheelers.find(b=>b.id===p.vehicle);
 const usedSedan={...DAT_EXPLORATION_VEHICLES.find(v=>v.id==='manual'),label:'Sedan cũ · Số sàn'};
 const starterFleet=[...twoWheelers,usedSedan,...['vf3','xforce','minibus','truck-c1','tipper','coach','bmw-330i'].map(id=>fleet.find(v=>v.id===id))];
-const bikePrices={'dat-ebike':1000000,'dat-underbone':3000000,'dat-scooter':6000000};
-const bikeXP={'dat-ebike':200,'dat-underbone':400,'dat-scooter':700};
-const legacyMarket={prices:{...prices,...bikePrices,xforce:0},fleet:[...fleet,...poweredBikes],unlockXP:{...unlockXP,...bikeXP},homes,base:'xforce'};
+const bikePrices={'dat-road-bike':300000,'dat-ebike':1000000,'dat-underbone':3000000,'dat-scooter':6000000};
+const bikeXP={'dat-road-bike':100,'dat-ebike':200,'dat-underbone':400,'dat-scooter':700};
+const legacyMarket={prices:{...prices,...bikePrices,xforce:0},fleet:[...fleet,bicycles[1],...poweredBikes],unlockXP:{...unlockXP,...bikeXP},homes,base:'xforce'};
 const starterMarket={
   fleet:starterFleet,
-  prices:{[starter]:0,'dat-road-bike':300000,...bikePrices,manual:20000000,...prices},
-  unlockXP:{[starter]:0,'dat-road-bike':100,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400},
+  prices:{[starter]:0,...bikePrices,manual:20000000,...prices},
+  unlockXP:{[starter]:0,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400},
   homes:{...Object.fromEntries(['creek','grove'].map(k=>[k,{...homes[k],land:homes[k].land*100,price:homes[k].price*100}])),tile:{...homes.tile,price:5000000},garden:{...homes.garden,price:45000000}},
   base:starter,
 };
@@ -143,7 +143,7 @@ export function offer(profile,kind){
   const demand=kind!=='taxi'?0:locked?active.demand??0:taxiDemand(end,now);
   const surcharge=demand+(kind!=='taxi'?0:locked?active.rush??0:rushFare(now));
   return {...job,demand,surcharge,quoted:reward+surcharge,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
-    customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[seed%items.length]};
+    customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[(kind==='parcel'?start*7+end:seed)%items.length]};
 }
 export const levelReward=50000;
 export function levelInfo(xp){
@@ -352,9 +352,11 @@ function transition(profile,action,key,id,car,goal) {
         ...(third?{leg:2,next:{kind:third.kind,start:third.start,end:third.end,leg:3}}:{})}}};
   }
   const acceptedAt=Date.now();
-  if(action==='accept'&&!p.active&&/^taxi:[1-6]$/.test(key)&&canDrive(p,'taxi')){
-    const {start,end}=taxiRequest(p,Number(key.at(-1)));
-    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}};
+  const scheduled=/^taxi:([0-6]):(60|180)$/.exec(key);
+  if(action==='accept'&&!p.active&&(scheduled||/^taxi:[1-6]$/.test(key))&&canDrive(p,'taxi')){
+    const {start,end}=taxiRequest(p,Number(key.split(':')[1]));
+    const appointment=scheduled?{pickupAt:acceptedAt+Number(scheduled[2])*1000}:{};
+    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,...appointment,rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}};
   }
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
@@ -365,6 +367,7 @@ function transition(profile,action,key,id,car,goal) {
     const job=jobs[p.active.kind];
     if (action==='cancel') return {...p,active:null};
     if(!goal || !readyForJob(car,goal,action==='deliver' && job.handoff && !cycle)) throw Error('Invalid stop');
+    if(action==='pickup'&&p.active.pickupAt>Date.now())throw Error('Passenger not ready');
     if (action==='pickup' && p.active.status==='accepted') return {...recordWear(p,car),active:{...p.active,status:'picked_up',since:Date.now(),damage:car.damage??0}};
     if (action==='deliver' && p.active.status==='picked_up'){
       const trip=offer(p,p.active.kind);
@@ -396,7 +399,7 @@ function transition(profile,action,key,id,car,goal) {
         Object.values(bonuses).reduce((sum,n)=>sum+n,0);
       const active=p.active.next?{...p.active.next,id:newId(),status:'picked_up',since:now,damage:car.damage??0,second:true}:null;
       return {...recordWear(p,car),active,driver_life,station:trip.end,balance:p.balance+reward,xp,challenges:progress,
-        history:[{...p.active,status:'rewarded',reward,stars,bonuses},...p.history].slice(0,20)};
+        history:[{...p.active,status:'rewarded',reward,stars,bonuses,...(stars?{review:{precise,timely,safe}}:{})},...p.history].slice(0,20)};
     }
   }
   throw Error('Invalid career transition');
@@ -425,7 +428,8 @@ export function careerRun(profile,previous,arrival=false) {
   const pickup=contract ? find(contract.pickup) : arrival ? find(stations[profile.station][0]) : null;
   const destination=contract?find(contract.drop):null;
   const drop=contract?.handoff&&!careerBike(profile)?handoffBay(destination):destination;
-  if(previous)return Object.assign(previous,{pickup,drop});
+  const pickupBay=contract?.passenger&&profile.active.kind!=='ambulance'?handoffBay(pickup):null;
+  if(previous)return Object.assign(previous,{pickup,drop,pickupBay});
   const cycle=careerBike(profile);
   const model=cycle?fleet[0]:market(profile).fleet.find(v=>v.id===profile.vehicle);
   const vehicle=tuned(model,profile);
@@ -444,6 +448,10 @@ export function careerRun(profile,previous,arrival=false) {
     Object.assign(run.car,{x:pickup.x-Math.sin(pickup.angle)*offset,
       z:pickup.z+Math.cos(pickup.angle)*offset,yaw:-pickup.angle-Math.PI/2});
     if(cycle && drop && (drop.x-pickup.x)*Math.cos(pickup.angle)+(drop.z-pickup.z)*Math.sin(pickup.angle)<0)run.car.yaw+=Math.PI;
+    if(pickupBay&&profile.active.status==='accepted'){
+      const {x,z,yaw}=pickupBay;
+      Object.assign(run.car,{x,z,yaw});
+    }
     run.progress=locationOnPath(route.main,run.car).at;
     run.car.datTraffic=run.car.datTraffic.filter(bot=>Math.abs(bot.at-run.progress)>16);
   }
@@ -462,7 +470,7 @@ export function careerRun(profile,previous,arrival=false) {
     if(!startBike(run,cycle,0,{x,z,yaw,stamina:100,travel:0}))throw Error('No bicycle spawn');
     syncBikeLoad(run.car,profile.active);
   }
-  return {...run,id:arrival?'ride-'+profile.revision:run.id,pickup:arrival?null:pickup,drop};
+  return {...run,id:arrival?'ride-'+profile.revision:run.id,pickup:arrival?null:pickup,drop,pickupBay};
 }
 export function careerPosition(car){
   if(!car?.careerCycle)return car;

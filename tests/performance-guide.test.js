@@ -79,3 +79,19 @@ test('battery saver targets 30 fps across refresh rates and skips missed frames'
   assert.equal(seconds(tick,18,2).dpr,.75);
   assert.equal(seconds(tick,30,10).dpr,1);
 });
+
+test('24 FPS saver keeps cadence on common mobile refresh rates',()=>{
+  for(const hz of [60,90,120]){
+    let next=0,count=0;
+    for(let i=0;i<10*hz;i++){
+      const due=frameDue(next,1000*i/hz,24);
+      if(next!==due)count++;
+      next=due;
+    }
+    assert.equal(count,240);
+  }
+  const tick=frameBudget(.85,true,true,24);
+  assert.equal(seconds(tick,24,5).dpr,.85);
+  assert.equal(seconds(tick,17,3).dpr,.75);
+  assert.equal(seconds(tick,24,6).dpr,.85);
+});

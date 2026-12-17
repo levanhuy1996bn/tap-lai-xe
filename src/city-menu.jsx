@@ -1,3 +1,4 @@
+import {tiles,newBoard,flip} from './game/neighborhood.js';
 import React,{useState,useRef} from 'react';
 import {canDrive,money,offer} from './game/career.js';
 import {stationQuote} from './game/road-care.js';
@@ -50,6 +51,28 @@ function ThrowMeter({car,site,kind,close}){
   </>;
 }
 
+function PairGame(){
+  const [board,setBoard]=useState(()=>newBoard());
+  const {cards,flipped,found,moves}=board;
+  const done=found.length===cards.length;
+  React.useEffect(()=>{
+    if(flipped.length!==2)return;
+    const timer=setTimeout(()=>setBoard(b=>({...b,flipped:[]})),850);
+    return ()=>clearTimeout(timer);
+  },[flipped]);
+  return <>
+    <p role="status">{done?'Đã tìm đủ 4 cặp!':'Lật hai ô có cùng hình · '+found.length/2+'/4 cặp'} · {moves} lượt</p>
+    <div className="play-pairs">{cards.map((id,i)=>{
+      const shown=flipped.includes(i)||found.includes(i);
+      const [color,symbol,label]=tiles[id];
+      return <button key={i} disabled={shown||flipped.length===2} aria-label={'Ô '+(i+1)+(shown?' · '+label:'')}
+        style={shown?{background:color,color:'#16352c'}:undefined}
+        onClick={()=>setBoard(b=>flip(b,i))}>{shown?symbol:'?'}</button>;
+    })}</div>
+    <button onClick={()=>setBoard(newBoard())}>{done?'Chơi tiếp':'Chia lại ô'}</button>
+  </>;
+}
+
 export default function CityMenu({action,car,mission,close,refuel}){
   const {site,kind,seat}=action;
   const [result,show]=useState('');
@@ -57,7 +80,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
   const phone=mission?.phone,p=phone?.profile;
   const lunch=kind==='cafe'&&datHour(car)>=11&&datHour(car)<13;
   const [line,key,jobs]=lunch?['Suất trưa · Bánh mì nóng, phục vụ từ 11–13h.','bread',['food','bread']]:counters[kind]??[];
-  const menu=kind==='cafe'?['pho','bread','coffee','milkTea']:
+  const menu=action.fair?['bread','milkTea','pho','water']:kind==='cafe'?['pho','bread','coffee','milkTea']:
     ['mall','walk','night'].includes(kind)?[key,'milkTea','pho']:[key];
   const item=supplies[key];
   const desk=mission?.free&&serviceDesk(kind,p);
@@ -80,7 +103,9 @@ export default function CityMenu({action,car,mission,close,refuel}){
       <small>{p?'Ví · '+money(p.balance):'Khám phá'}</small>
       <button className="leave" onClick={close}>Quay lại</button>
     </header>
-    <h2>{kind==='cafe'?'Bánh mì & cà phê Vòm Lá':site.label}</h2>
+    <h2>{kind==='pairs'?'Lật ô tìm cặp':action.fair?'Chợ cuối tuần · Hoa Nắng':kind==='cafe'?'Bánh mì & cà phê Vòm Lá':site.label}</h2>
+    {kind==='pairs'&&<PairGame/>}
+    {kind==='market'&&<small>Chợ phiên thứ Bảy và Chủ nhật · 6–12h</small>}
     {(kind==='energy'||kind==='garage'||action.open&&item)&&
       <React.Suspense fallback={<p>Đang mở cửa…</p>}><CounterRoom kind={kind} hour={hour} order={order}/></React.Suspense>}
     {kind==='garage'&&<>
@@ -98,6 +123,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
         {car.energy>=100?'Xe đã đầy':action.label+' · '+(p?money(price):'Miễn phí')}</button>
     </>}
     {item&&(action.open?<><p>{site.lake&&kind==='mall'?'Quầy dịch vụ Hồ Sen Plaza':line}</p>
+      {!p&&action.fair&&menu.slice(1).map(id=><button key={id} onClick={()=>{serve(n=>n+1);show(supplies[id].label+' · Đã phục vụ tại chỗ')}}>Gọi thử · {supplies[id].label} miễn phí</button>)}
       {!p&&<button onClick={()=>{serve(n=>n+1);show('Đã phục vụ tại chỗ · Không trừ tiền hoặc thêm vào túi.')}}>Gọi thử · {item.label} miễn phí</button>}
       {seat&&<button onClick={()=>{startActivity(car,{kind:'rest',seat});close()}}>Ngồi nghỉ</button>}
       {!p?<p>Vào Nghề nghiệp → Hành trình để mua đồ và nhận việc.</p>:<>

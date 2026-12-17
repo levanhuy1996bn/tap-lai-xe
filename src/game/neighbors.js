@@ -1,3 +1,4 @@
+import {weekend} from './neighborhood.js';
 import {lakeActivities,lakeSites} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
 import {advanceWalkerReaction,walkerFootprint} from '../dat-impact.js';
@@ -7,12 +8,12 @@ import {carts,tables,cityOpen} from './city-lots.js';
 
 const half=Math.PI/2;
 export const crowdLimit={low:8,normal:16,high:24,ultra:32,off:0};
-export function activities(site,hour,weather){
+export function activities(site,hour,weather,dayOff=false){
   const wet=weather==='rain'||weather==='snow';
   if(site.lake)return lakeActivities(site,hour,wet);
   const roles=[];
   const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
-  const commute=hour>=6&&hour<9||hour>=16&&hour<19;
+  const commute=dayOff?hour>=8&&hour<11||hour>=17&&hour<20:hour>=6&&hour<9||hour>=16&&hour<19;
   if(site.kind==='station'){
     if(hour>=5&&hour<22){
       add('waiting',-1.6,0,-half*site.direction);
@@ -36,7 +37,7 @@ export function activities(site,hour,weather){
     }
     return roles;
   }
-  if(site.type==='school' && ((hour>=6.5&&hour<8)||(hour>=11&&hour<12)||(hour>=16&&hour<17.5))){
+  if(!dayOff&&site.type==='school' && ((hour>=6.5&&hour<8)||(hour>=11&&hour<12)||(hour>=16&&hour<17.5))){
     for(const side of [-1,1]){
       add('waiting',side*2.5,3.35,-half);
       if(!wet)add('waiting',side*3.6,4.65,-half);
@@ -50,6 +51,7 @@ export function activities(site,hour,weather){
     add('jog',.12,0,half);
     add('rest',-6,4,-half);
     if(hour<10||hour>=16)add('dogWalker',-1,0,half);
+    if(dayOff&&hour>=8&&hour<18)add('reader',-6,-4,half);
     if(hour>=7&&hour<19){
       add('child',3,-4.5,0);
       add('child',7,-4.5,Math.PI);
@@ -64,6 +66,8 @@ export function activities(site,hour,weather){
   if(['market','night'].includes(site.type)&&cityOpen(site.type,hour)){
     for(const side of [-1,1]){
       add('seller',side*3.25,-2,side>0?Math.PI:0);
+      if(dayOff&&site.type==='market'&&hour>=6&&hour<12&&!wet)
+        add('shopper',side*2.35,2,side>0?0:Math.PI);
       if(hour<12||hour>=15)add('shopper',side*2.35,-1.65,side>0?0:Math.PI);
       add('seller',side*3.25,2,side>0?Math.PI:0);
     }
@@ -113,7 +117,7 @@ function location(site,job,clock){
 
 function refresh(route,car,limit){
   const focus=car.onFoot??car;
-  const hour=datHour(car);
+  const hour=datHour(car),dayOff=weekend(car);
   const old=new Map(car.neighbors?.map(n=>[n.id,n]));
   const next=[];
   const radius=limit<=8?48:76;
@@ -121,7 +125,7 @@ function refresh(route,car,limit){
   const sites=[...(route.district?lakeSites:[]),...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
     .sort((a,b)=>distance(a)-distance(b));
   for(const site of sites){
-    const jobs=activities(site,hour,car.drivingWeather);
+    const jobs=activities(site,hour,car.drivingWeather,dayOff);
     for(const job of jobs){
       if(next.length>=limit)break;
       const id=[site.id,job.role,job.x,job.z].join('/');

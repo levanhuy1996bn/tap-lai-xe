@@ -20,7 +20,8 @@ export function readWorld(storage) {
     const b=data.bike;
     if(b && (!twoWheelers.some(v=>v.id===b.id) ||
       ![b.x,b.z,b.yaw,b.stamina,b.travel].every(n=>Number.isFinite(n)&&Math.abs(n)<1e9)
-      || b.stamina<0 || b.stamina>100)) delete data.bike;
+      || ![b.frontTravel??b.travel,b.metres??0].every(n=>Number.isFinite(n)&&Math.abs(n)<1e9)
+      || b.metres<0 || b.stamina<0 || b.stamina>100)) delete data.bike;
     return data;
   } catch { return null; }
 }
@@ -32,7 +33,8 @@ export function saveWorld({route,car}, weather, storage) {
     vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, dust:car.dust, weather };
   const p=car.onFoot;
   if(p?.bike) data.bike={id:p.bike.vehicle.id,x:p.x,z:p.z,yaw:p.yaw,
-    energy:p.bike.energy,stamina:p.bike.stamina,travel:p.bike.metres,pushing:!!p.bike.side};
+    energy:p.bike.energy,stamina:p.bike.stamina,travel:p.bike.travel,
+    frontTravel:p.bike.frontTravel,metres:p.bike.metres,pushing:!!p.bike.side};
   try {
     (storage ?? localStorage).setItem(key,JSON.stringify(data));
     return true;

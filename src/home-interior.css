@@ -64,3 +64,9 @@
 .apt>nav button{margin:0;font-size:14px;padding:7px}
 .apt>nav strong{grid-column:1/-1;justify-self:end}
 @media(max-width:540px){.apt>nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.decor-studio>*{min-width:0}
+.decor-studio .apt-view{height:auto;max-height:52dvh}
+.decor-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.decor-options :is(button,select){min-width:0;width:100%;margin:0;padding:8px}
+.decor-options .apply-decor{background:#23533f;color:white}
+@media(max-width:430px){.decor-options select{grid-column:1/-1}.decor-options .apply-decor{grid-column:1/-1}}

@@ -1,3 +1,4 @@
+import {marketFair} from './neighborhood.js';
 import {lakeSites,guests} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
 import {nearbyService} from './living-world.js';
@@ -77,6 +78,7 @@ export function cityAction(route,car){
         add(site,'rest','Ngồi nghỉ',seat,1.8,{seat:{...seat,facing:-site.angle+(z<0?Math.PI:0)}});
     }
     add(site,'exercise','Tập thể dục',parkPoint(site,-3,-5),2.6);
+    if(site.court===false)add(site,'pairs','Lật ô tìm cặp',parkPoint(site,2,0),2);
     if(car.shot?.start+2>car.datClock)continue;
     if(site.feature==='football'||site.feature==='badminton')
       add(site,site.feature,sports[site.feature].label,parkPoint(site,-3.3,0),2.35);
@@ -93,7 +95,10 @@ export function cityAction(route,car){
         {open:hour>=6&&hour<22,seat:free?{...seat,facing:Math.PI/2-site.angle}:null});
     }
     if(['market','night'].includes(site.type))for(const x of [-3,3])for(const z of [-2,2])
-      add(site,site.type,'Ghé sạp hàng',at(x,z),3.7,{open:cityOpen(site.type,hour)});
+      {
+        const fair=site.type==='market'&&marketFair(car);
+        add(site,site.type,fair?'Ghé chợ cuối tuần':'Ghé sạp hàng',at(x,z),3.7,{open:cityOpen(site.type,hour),fair});
+      }
     const labels={hospital:'Quầy tiếp đón',school:'Cổng trường',mall:'Sảnh mua sắm'};
     if(labels[site.type])add(site,site.type,labels[site.type],at(0,2.3),4.5,{open:cityOpen(site.type,hour)});
     if(site.type==='mart')add(site,'mart','Siêu thị',at(0,2),4.5,{open:true});

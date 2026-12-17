@@ -73,13 +73,13 @@ export function approachingCrosswalk(vehicle,start,end,wet){
 }
 
 // Only signal while a manoeuvre is still feasible. A new hazard resets the wait.
-export function signalReady(bot,direction,clock){
+export function signalReady(bot,direction,clock,cautious=false){
   if(!direction){bot.intent=null;return false}
   if(bot.intent!==direction){
     bot.intent=direction;
     bot.signalSince=clock;
   }
-  return clock-bot.signalSince>=.65;
+  return clock-bot.signalSince>=(cautious ? 1 : .65);
 }
 
 // Spread a slow queue across the lane without crossing its outer edge.
@@ -109,4 +109,36 @@ export function priorityNearby(bot,responders){
 export function crossingSpeed(distance,visibility,rush){
   if(distance<0||distance>45)return Infinity;
   return Math.sqrt(((rush?5:6.5)*visibility)**2+4*visibility*Math.max(0,distance-6));
+}
+
+// The reference point is the rear axle. Account for the actual overhangs
+// on either side of the gap, including buses and trucks.
+export function mergeSpace(bot,other,distance,wet){
+  const leader=distance>0?other:bot;
+  const follower=distance>0?bot:other;
+  const occupied=leader.vehicle.body.rear-follower.vehicle.body.front;
+  const margin=Math.max(0,occupied-4);
+  return mergeClear(Math.sign(distance)*Math.max(0,Math.abs(distance)-margin),
+    bot.speed,other.speed,wet);
+}
+
+// Intersect the local tangent of a side road with the player's velocity.
+// Once the player clears the conflict point, normal following takes over.
+export function crossingLimit(bot,here,player,wet){
+  if(Math.abs(player.speed)<.5)return Infinity;
+  const dx=player.x-here.x,dz=player.z-here.z;
+  const c=Math.cos(here.angle),s=Math.sin(here.angle);
+  const lateral=-dx*s+dz*c;
+  const across=-Math.cos(player.yaw+here.angle)*player.speed;
+  if(Math.abs(across)<.5)return Infinity;
+  const eta=-lateral/across;
+  if(eta<=0||eta>5)return Infinity;
+  const forward=dx*c+dz*s-Math.sin(player.yaw+here.angle)*player.speed*eta;
+  if(forward<=0||forward>32)return Infinity;
+  const body=player.vehicle.body;
+  const buffer=(wet?1.5:1)+(body.rear-body.front)/Math.abs(player.speed);
+  const arrival=forward/Math.max(2,bot.speed);
+  if(arrival>eta+buffer||arrival<eta-buffer)return Infinity;
+  const room=forward+bot.vehicle.body.front-body.halfWidth-1.4;
+  return Math.sqrt((wet?5.6:8)*Math.max(0,room));
 }

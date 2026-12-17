@@ -682,3 +682,100 @@ Giữ 4 người trong phòng thật. Còn đo tranh chấp khóa, độ trễ m
 - 22.8. Trên bản phát hành qua HTTPS hoặc localhost, mở Cài đặt sảnh → Tải bản chơi ngoại tuyến. Tài nguyên tĩnh lưu theo phiên bản khi người dùng chủ động tải. Có thể mở lại /, /kham-pha và /xem-xe không cần mạng. Đề nghị cài ứng dụng khi trình duyệt hỗ trợ. Không ghi bộ nhớ đệm cho API, hồ sơ, giao dịch, phản hồi hay liên kết có tham số.
 - 22.9. Giảm truy vấn đồng bộ khi tab ẩn hoặc mất kết nối, giãn thời gian thử lại khi có lỗi. Cảnh báo giao dịch tài khoản ngoại tuyến và xung đột phiên bản. Sau SQL 044 có thể chạy [kiểm tra chỉ đọc](docs/sql/check-release-18.sql) để rà quyền ghi, chênh lệch sổ cái, hồ sơ, trường đồng bộ và số khách. Hai cờ đầu cần true, các số đếm lỗi cần 0. alerts_24h là số cảnh báo để rà soát, không tự kết luận gian lận.
 - Không có migration mới. Cần đo trên thiết bị thật, kiểm tra dữ liệu Supabase thật và trải nghiệm cài đặt sau triển khai.
+
+## 17/12/2026 · Kế hoạch Bản 19–30
+
+Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phát hành cục bộ. Ăn uống và nghỉ ngơi luôn tự nguyện.
+
+| Bản | Phase | Phạm vi | Trạng thái |
+|---|---|---|---|
+| 19 · Xe hai bánh | 23.1–23.4 | Lùi bằng chân, chống kẹt, điều khiển và lưu chuyến | Triển khai cục bộ |
+| 20 · Đường phố | 23.5–23.7 | Mặt đường nối, dốc vỉa hè, lối vào bãi xe | Triển khai cục bộ |
+| 21 · Giao thông | 24.1–24.3 | Nhường đường, xe nhập làn, người qua đường | Triển khai cục bộ |
+| 22 · Dẫn đường | 24.4–24.6 | Chọn làn, chỉ bên đỗ, hướng dẫn đi bộ chặng cuối | Triển khai cục bộ |
+| 23 · Nghề giao hàng | 25.1–25.3 | Chọn tuyến ghép, điểm lấy hàng trong quán, lãi sau chi phí | Triển khai cục bộ |
+| 24 · Chở khách | 25.4–25.6 | Khách hẹn giờ, điểm đón an toàn, đánh giá chuyến | Triển khai cục bộ |
+| 25 · Gara | 26.1–26.3 | So sánh chi phí xe, chạy thử, lịch sử bảo dưỡng | Triển khai cục bộ |
+| 26 · Khu phố | 26.4–26.6 | Lịch sinh hoạt NPC, sân chơi, chợ cuối tuần | Triển khai cục bộ |
+| 27 · Nhà ở | 27.1–27.3 | Bố trí nội thất, ánh sáng từng phòng, lưu mẫu trang trí | Triển khai cục bộ · SQL 048 |
+| 28 · Đi cùng bạn | 27.4–27.6 | Chia sẻ tuyến, chờ đoàn, nối lại sau mất mạng | Triển khai cục bộ · SQL 049 |
+| 29 · Trải nghiệm di động | 28.1–28.3 | Tùy chỉnh nút, trợ năng, tối ưu nhiệt và pin | Triển khai cục bộ · Chờ đo máy thật |
+| 30 · Kiểm tra phát hành | 28.4–28.6 | Đo tải cảnh, kiểm tra giao dịch lặp, thử khôi phục phiên | Triển khai cục bộ · Chờ thử máy thật |
+
+### Bản 19 · Xe hai bánh
+
+- 23.1. Kế thừa 22.9.1, mở rộng giữ ↓ để phanh rồi chống chân lùi cho xe số và xe tay ga. Giới hạn tốc độ theo tải, không dùng nhiên liệu khi lùi.
+- 23.2. Khi lùi đánh lái vướng rào, thử lùi thẳng từng bước nếu an toàn. Dừng khi phía sau có vật cản hoặc người.
+- 23.3. Đồng bộ phím và nút cảm ứng, hiển thị trạng thái lùi và hướng dẫn dắt xe.
+- 23.4. Tách số mét đã đi khỏi góc quay bánh khi lưu Khám phá. Kiểm tra bản lưu cũ, xe hết năng lượng, ngõ hẹp, desktop và mobile.
+
+### 17/12/2026 · Bản 20 · Đường phố · Phase 23.5–23.7
+
+- 23.5. Làm mượt hai đầu đoạn nối địa hình ngoài hành lang chính. Giữ địa hình Hồ Sen khi tải khu vực lân cận và cập nhật độ cao dùng cho xe khi đổi vùng.
+- 23.6. Ghép hai đầu bó vỉa và vỉa hè theo độ dốc mặt đường. Hạ dần mép tiếp giáp lối vào và vạch qua đường. Nhân vật đi bộ dùng cùng độ cao dọc theo tấm lát.
+- 23.7. Bãi có hai xe đỗ sẵn được san phẳng, lối vào dài 1,6 m bám địa hình với mũi tên màu vàng chỉ ô giữa. Kiểm tra hai vệt bánh cách tim ô 85 cm từ mặt đường vào bãi. Không thay đổi luật sát hạch, dữ liệu tài khoản hoặc Phase 15.
+
+### 17/12/2026 · Bản 21 · Giao thông · Phase 24.1–24.3
+
+- 24.1. Xe đường nhánh dự đoán nơi và thời điểm cắt ngang với ô tô hoặc xe hai bánh người chơi đang điều khiển, kể cả khi lùi. Giảm tốc sớm khi có nguy cơ gặp nhau, tiếp tục đi khi đường đã thoáng. Dùng hướng và vận tốc hiện tại để dự đoán trong tối đa 5 giây.
+- 24.2. Khi chuyển làn trên đường có dải phân cách, xe NPC tính thêm phần đầu và đuôi xe dài. Trời mưa, sương mù, tuyết hoặc mặt đường còn ướt thì thời gian báo rẽ trước khi đổi làn tăng từ 0,65 lên 1 giây. Xe sau tiếp tục chừa chỗ trong lúc xe trước dịch ngang.
+- 24.3. Trước khi bước xuống vạch, người đi bộ kiểm tra toàn bộ dải đường mình sẽ đi thay cho năm điểm mẫu. Tính hướng và tốc độ của xe hai bánh người chơi đang lái khi ô tô đỗ ở nơi khác. Giữ quy tắc đèn đỏ cả hai chiều và cho người đã bắt đầu qua đường đi hết vạch.
+- Không thay đổi điểm phạt, tài khoản hoặc cơ sở dữ liệu. Phase 15 tên miền vẫn ở backlog.
+
+### 17/12/2026 · Bản 22 · Dẫn đường · Phase 24.4–24.6
+
+- 24.4. Trên trục có hai làn ô tô cùng chiều, GPS gợi ý làn theo hướng rẽ ở khoảng 30–110 m. Nếu xe đã đúng làn, nhắc giữ làn. Không gợi ý khi lùi, ở làn xe máy, đi ngược tuyến hoặc cắt ngang trục chính.
+- 24.5. Khi giao tận tay, nhắc đỗ bên phải từ tối đa 65 m trên đoạn tiếp cận. Báo nếu đã đi qua hoặc ngược chiều ô. Vòng vàng trên bản đồ nhỏ có mũi tên hướng đỗ. Trong 3 m, hiển thị thao tác căn xe theo điều kiện giao hàng hiện có. Cảm biến vật cản được ưu tiên.
+- 24.6. Sau khi xuống xe, bản đồ nhỏ phóng gần và hiện vòng bàn giao bán kính 3 m. Trong phạm vi 24 m, tìm lối đi bộ ngắn quanh vật cản theo cùng phép thử va chạm với nhân vật, cập nhật khi di chuyển hoặc sau nửa giây. Nếu chưa tìm được lối, báo chờ. Xa hơn 24 m, chỉ hướng người nhận theo góc camera.
+- Không đổi điều kiện nhận tiền, cách xác nhận giao hàng hay dữ liệu Supabase. Phase 15 tên miền vẫn ở backlog.
+
+### 17/12/2026 · Bản 23 · Nghề giao hàng · Phase 25.1–25.3
+
+- 25.1. Trên Bảng việc hoặc Điện thoại → Việc làm, mở Ghép đơn để so sánh tuyến theo lãi, quãng đường hoặc lãi/km. Chọn tuyến để xem các điểm trả và cước từng chặng. Giữ thứ tự giao và điều kiện nhận tuyến của máy chủ.
+- 25.2. Dừng đúng điểm lấy bánh mì, đồ ăn hoặc trà sữa. Chọn Vào quầy nhận hàng để mở cảnh trong quán, xem các kiện và xác nhận một lần. Quay lại trước khi xác nhận vẫn giữ trạng thái chờ lấy hàng. Quầy gắn với trạm hợp đồng, không yêu cầu đi bộ từ xe đến cửa. Tên bưu kiện theo cặp điểm đầu và cuối để giữ nguyên khi XP thay đổi.
+- 25.3. Lãi dự kiến trước khi nhận dùng cước trừ năng lượng theo quãng đường hợp đồng, tầm hoạt động của xe trên đường bằng và giá trạm 0 trong ngày. Biên nhận tính lãi từng chặng từ thưởng thực nhận trừ năng lượng ước tính và khoản dự phòng cho hư hỏng tăng thêm. Tiền đã nạp tại trạm được trình bày riêng. Chưa bao gồm đường đến quầy, đường vòng, phạt hoặc bảo dưỡng khác. Không phát sinh khoản thu chi mới.
+- Giữ Phase 15 tên miền ở backlog.
+
+### 17/12/2026 · Bản 24 · Chở khách · Phase 25.4–25.6
+
+- 25.4. Điện thoại → Nhận khách → Bật nhận khách. Chọn đón ngay, sau 1 phút hoặc 3 phút thực cho taxi hoặc xe ôm. Tính giờ hẹn từ lúc xác nhận. Hiển thị giờ Việt Nam và thời gian chờ khi đã vào ô. Khách chỉ xuất hiện khi đến giờ, đến muộn vẫn được đón. Thời gian giao khách tính từ khi đón thành công. Nhận việc thông thường vẫn đón ngay.
+- 25.5. Hiển thị ô bên phải và hướng dừng khi đón khách. Kiểm tra góc, khoảng cách, tốc độ và xe NPC chắn lối lên xe trong mô phỏng. Xe cứu thương giữ luồng cấp cứu riêng. Giữ tọa độ trạm để máy chủ kiểm tra vị trí và tốc độ.
+- 25.6. Biên nhận và lịch sử hiển thị sao kèm lý do cho chuyến mới. Lệch điểm trả mất 1 sao, trễ mất 1 sao, hư hỏng thêm mất 2 sao. Giữ tiền boa taxi 5 sao và các mức thưởng hiện có.
+- Chạy [SQL 046](supabase/migrations/202612170046_passenger.sql) sau 045 trước khi phát hành. Lịch hẹn tài khoản do Supabase tính và kiểm tra. Thêm cột trip_review trên sổ cái, không suy đoán tiêu chí cho chuyến cũ. [Kiểm tra 046](docs/sql/check-046.sql) cần appointments và reviews cùng true. Không thêm biến môi trường. Phase 15 vẫn ở backlog.
+
+### 17/12/2026 · Bản 25 · Gara · Phase 26.1–26.3
+
+- 26.1 So sánh hai xe theo giá mua, năng lượng cho 10 km, chi phí sửa 10% hư hỏng, tầm hoạt động và số nghề tương thích. Giá năng lượng dùng cùng trạm và ngày trong game.
+- 26.2 Lái thử xe nguyên bản từ gara khi không có chuyến đang làm. Có thể thử xe chưa sở hữu. Quay lại bằng nút Lái thử · Về gara.
+- 26.3 Xem 20 dịch vụ gần nhất của xe đang chọn. Khách lưu riêng trên máy. Tài khoản dùng SQL 047 sau 046, ghi xe từ thời điểm cài đặt và không suy đoán xe cho giao dịch cũ.
+
+### 17/12/2026 · Bản 26 · Khu phố · Phase 26.4–26.6
+
+- 26.4 Cuối tuần theo giờ Việt Nam trong game, người dân đi muộn hơn, cổng trường vắng nhóm chờ, công viên thêm người đọc sách lúc trời khô.
+- 26.5 Tìm Công viên · Sân chơi trên bản đồ, đi bộ tới tám ô màu giữa cầu trượt và xích đu rồi chọn Lật ô tìm cặp. Tìm bốn cặp trong ít lượt nhất, không tính tiền hay XP.
+- 26.6 Chợ Hoa Nắng mở phiên thứ Bảy và Chủ nhật từ 6h đến trước 12h. Có biển riêng, thêm khách khi trời khô và bốn món theo giá hiện hành. Ngoài phiên vẫn có chợ thường 5–19h.
+
+### 17/12/2026 · Bản 27 · Nhà ở · Phase 27.1–27.3
+
+- 27.1 Mục Trang trí có ba bố cục gợi ý, cho xem trước trên sơ đồ 12 ô, di chuyển hoặc đổi chỗ hai món trong phòng khách. Áp dụng đồng thời vị trí và màu phòng, chỉ dùng đồ đã có.
+- 27.2 Xem nhà 3D cho chọn đèn vàng ấm, trắng sáng, dịu mắt hoặc tắt riêng ở mỗi phòng và tầng trên. Ánh sáng ngoài trời vẫn theo giờ game.
+- 27.3 Mỗi nhà lưu ba mẫu trên máy theo hồ sơ. Mẫu gồm bố cục, màu và đèn. Lúc mở mẫu, đồ mua thêm sẽ được đặt vào ô còn trống. Tài khoản cần SQL 048 sau 047 để lưu vị trí và màu đã áp dụng vào hồ sơ. Mẫu và cài đặt đèn không đồng bộ giữa thiết bị.
+
+### 17/12/2026 · Bản 28 · Đi cùng bạn · Phase 27.4–27.6
+
+- 27.4 Trưởng đoàn mở M → Tìm địa điểm → Thêm → Chia sẻ tuyến hoặc dùng tuyến đã lưu. Phòng giữ 1–5 điểm, tối đa 5 km mỗi chặng. Mở bảng đoàn xem thứ tự, dùng GPS đoàn trên bản đồ để quay lại sau khi chọn đích riêng.
+- 27.5 Bảng đoàn liệt kê tài xế đang chờ. Trưởng đoàn chuyển chặng hoặc hoàn thành khi mọi xe dừng trong 12 m và có dữ liệu gần đây. Hành khách không tính thêm xe. Có thể dừng tuyến sớm. Tuyến tự chọn không trả thưởng.
+- 27.6 Sau gián đoạn đồng bộ, tự thử lại hoặc bấm Thử nối lại. Khi phiên còn hiệu lực, lấy vị trí xe và chặng từ máy chủ. Sau khi hết phiên 35 giây, thử vào lại phòng cũ nếu còn mở, còn chỗ và có quyền. Không lưu mã mời lâu dài.
+
+### 17/12/2026 · Bản 29 · Trải nghiệm di động · Phase 28.1–28.3
+
+- 28.1 Trong Cài đặt mô phỏng → Điều khiển, đổi thứ tự ga và phanh độc lập với bên đặt bàn đạp. Có thể chuyển cụm di chuyển khi đi bộ và đi xe hai bánh sang phải. Giữ mặc định cũ và lưu lựa chọn trên trình duyệt.
+- 28.2 Trong Hiển thị và âm thanh, bật tương phản cao cho nút và thông tin lái xe, giảm rung camera. Vẫn tôn trọng cài đặt giảm chuyển động của hệ điều hành.
+- 28.3 Tiết kiệm pin có hai mức mục tiêu 30 FPS (mặc định) và 24 FPS (tỉ lệ điểm ảnh tối đa 0,85×). Điều chỉnh ngưỡng tự hạ chi tiết theo mục tiêu, giữ bước vật lý 1/120 giây. Cần đo pin và nhiệt thực tế trên Android và iOS.
+
+### 17/12/2026 · Bản 30 · Kiểm tra phát hành · Phase 28.4–28.6
+
+- 28.4 Đo Khám phá trên bản build ngoại tuyến với cùng mã thế giới, từ lúc nhấn nút đến khi hết màn hình tải. Ghi riêng thời gian dựng cảnh và số điểm ảnh. Mở lại sa hình với Xforce và xe số sàn để theo dõi thời gian và bộ nhớ sau khi thoát.
+- 28.5 Kiểm tra gửi lặp yêu cầu mua xe đạp, sửa xe và đổi bố cục nhà. Mỗi mã yêu cầu chỉ tạo một dòng sổ giao dịch, giữ nguyên số dư và phiên bản hồ sơ khi thử lại. Gửi lại yêu cầu cũ sau giao dịch khác phải trả hồ sơ mới nhất.
+- 28.6 Khám phá lưu ngay lúc tab bị ẩn. Thử tải lại khi ngoại tuyến, nối lại ghế đoàn còn hiệu lực và vào lại phòng bằng phiên mới khi ghế cũ hết hạn.
+- Chạy lại bằng `CHROME_CHANNEL=chrome npm run release:check` sau khi nạp môi trường Node. Lệnh dùng PGlite và máy chủ cục bộ. So sánh các dòng `Scene check` cùng thiết bị và cấu hình. Mốc 15 giây dùng để phát hiện cảnh treo trong kiểm thử, không phải cam kết tốc độ trên máy người chơi.

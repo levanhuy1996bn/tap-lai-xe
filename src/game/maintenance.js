@@ -29,7 +29,7 @@ export const dirtLevel=car=>clamp(car.condition?.dirt??car.dust);
 export function cleanVehicle(car){
   if(car.condition)car.condition.dirt=0;
   car.dust=0;
-  if(car.careKey)saveCondition(car.careKey,car.condition);
+  if(car.careKey&&saveCondition(car.careKey,car.condition))logService(car.careKey,'wash','dirt');
 }
 
 // Stop beside the sign on its side of the road. The pump itself is off the asphalt.
@@ -42,4 +42,24 @@ export function inWashBay(car,site){
   const {x,z,nx,nz}=washBay(site);
   const dx=car.x-x,dz=car.z-z;
   return Math.abs(dx*nx+dz*nz)<=.95&&Math.abs(dx*nz-dz*nx)<=5;
+}
+
+const work={...services,energy:'Nạp năng lượng',repair:'Sửa xe',wash:'Rửa xe',
+  roadfix:'Sửa lưu động',tow:'Kéo xe',rescue:'Cứu hộ',fuel:'Nạp năng lượng',service:'Dịch vụ tại trạm'};
+export function serviceName({action,kind}){
+  return work[kind]??work[action]??'Bảo dưỡng';
+}
+export function localServices(key){
+  try{
+    const rows=JSON.parse(localStorage.getItem(key+':history'));
+    if(Array.isArray(rows))return rows.filter(r=>r&&Number.isFinite(r.cost)&&Number.isFinite(Date.parse(r.stamp))).slice(0,20);
+  }catch{}
+  return [];
+}
+export function logService(key,action,kind,cost=0){
+  if(!['care','wash','service','fuel','roadfix','tow','rescue'].includes(action))return;
+  const row={action,kind,cost,stamp:new Date().toISOString()};
+  try{
+    localStorage.setItem(key+':history',JSON.stringify([row,...localServices(key)].slice(0,20)));
+  }catch{} // Optional log must not undo an already saved service.
 }

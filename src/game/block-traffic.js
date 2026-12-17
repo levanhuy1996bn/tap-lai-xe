@@ -1,4 +1,4 @@
-import {blockPriority} from './traffic-decisions.js';
+import {blockPriority,crossingLimit} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
 import {datHour} from '../dat-clock.js';
 import {lakeLanes,lakeTrafficCount} from './lake-life.js';
@@ -83,6 +83,8 @@ export function followingLimit(bot, player, wet) {
 export function advanceBlockCars(route,car,dt,quiet) {
   if (!car.blockCars?.length) return;
   const player=carFootprint(car);
+  const rider=car.onFoot?.bike;
+  const driver=rider?{...car.onFoot,speed:rider.speed,vehicle:rider.vehicle}:car;
   const walkers=car.onFoot ? [car.onFoot] : [];
   for(const {pose} of car.datWalkers.values()){
     if(pose)walkers.push({...pose,footprint:rectangleFootprint(pose.x,pose.z,pose.angle,.55,.55)});
@@ -115,10 +117,13 @@ export function advanceBlockCars(route,car,dt,quiet) {
     const here=pathPoint(road,at);
     const ahead=pathPoint(road,(at+11)%road.length);
     const turn=Math.sin(ahead.angle-here.angle)>.28;
-    const slow=quiet || ['fog','rain','snow'].includes(car.drivingWeather);
+    const slow=quiet || car.roadWet>.25 || ['fog','rain','snow'].includes(car.drivingWeather);
     const near=Math.hypot(here.x-car.x,here.z-car.z)<38;
     if (!bot.visible && Math.hypot(here.x-car.x,here.z-car.z)<24) continue;
     let limit=near ? followingLimit(bot,car,slow) : Infinity;
+    if((!car.onFoot||rider)&&Math.abs(driver.x-here.x)<55&&Math.abs(driver.z-here.z)<55){
+      limit=Math.min(limit,crossingLimit(bot,here,driver,slow));
+    }
     // Only sample the curved route for nearby road users. At a conflict
     // the main road has priority, then the vehicle closer to the crossing.
     const nearby=[];

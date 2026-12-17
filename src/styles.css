@@ -1581,3 +1581,39 @@ body:has(#game-menu[open]) {overflow:hidden}
 .dat-sim button.dat-map.map-toggle{height:44px;width:76px;min-height:44px;background:#173931ed;color:#fff4d6;font-weight:700}
 .device-summary{grid-column:1/-1;background:#e2eee6;border-radius:12px;padding:12px;color:#183d32;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .device-summary small{display:block;margin-top:6px}
+
+/* Mobile preferences keep the existing touch targets and safe-area offsets. */
+.compact-drive .drive-pedals[data-swap="true"] [data-pedal="throttle"] {order:-1}
+.sim.dat-sim.compact-sim[data-walk-right="true"] .dat-viewport .foot-pad {
+  left:auto;right:var(--drive-right,14px)
+}
+.sim.dat-sim.compact-sim[data-walk-right="true"] .dat-viewport .foot-run {
+  right:auto;left:var(--drive-left,14px)
+}
+.sim[data-contrast="true"] :is(.sensor,.world-status,.job-hud,.gps-distance,.frame-stats,.foot-info,.foot-tip) {
+  background:#071b21;color:white;box-shadow:inset 0 0 0 1px #fff
+}
+.sim[data-contrast="true"] :is(.compact-drive,.foot-pad,.foot-run,.sim-actions,.control-strip,.drive-utilities) button:not(:disabled) {
+  background:#071b21;color:white;border-color:white;box-shadow:inset 0 0 0 1px white
+}
+.sim[data-contrast="true"] .drive-pedals button[data-pedal="brake"]:not(:disabled) {background:#851729}
+.sim[data-contrast="true"] .drive-pedals button[data-pedal="throttle"]:not(:disabled) {background:#00553b}
+.sim[data-contrast="true"] :is(.compact-drive,.foot-pad,.foot-run,.sim-actions,.control-strip,.drive-utilities) button:is([aria-pressed="true"],[data-pressed="true"],:active):not(:disabled) {
+  background:#ffdc56;color:#08171b;outline:2px solid #08171b;outline-offset:-4px
+}
+.sim[data-contrast="true"] :is(button,select,input):focus-visible {outline:3px solid #ffdc56;outline-offset:-3px}
+@media (orientation:landscape) and (max-height:300px) {
+  .sim.dat-sim.compact-sim[data-walk-right="true"] .dat-viewport:has(.foot-pad) .job-hud {
+    left:auto;right:calc(var(--drive-right) + 160px)
+  }
+  .sim.dat-sim.compact-sim .dat-viewport:has(.foot-pad) .frame-stats {
+    top:auto;bottom:calc(var(--drive-bottom) + 64px);left:50%;right:auto;transform:translateX(-50%)
+  }
+  .sim.dat-sim.compact-sim .dat-viewport .foot-run:has(button:nth-child(3)) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:142px;gap:4px
+  }
+  .sim.dat-sim.compact-sim .foot-run button:nth-child(3) {grid-column:1/-1}
+  .sim.dat-sim.compact-sim .dat-viewport:has(.foot-run button:nth-child(3)) .job-hud {
+    max-width:calc(100% - var(--drive-left) - var(--drive-right) - 316px)
+  }
+}

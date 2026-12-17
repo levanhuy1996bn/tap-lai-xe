@@ -26,3 +26,15 @@ export function rallyDistance(member,team){
   if(team.goal&&d<12)return member.arrived?'Trong vòng':'Dừng xe trong vòng';
   return (team.goal?'Cách đích ':'Cách trưởng đoàn ')+Math.ceil(d)+' m';
 }
+
+export function sharedStage(team){
+  const goal=team.goal;
+  if(team.trip||!goal?.route?.[goal.stage])return null;
+  const waiting=team.members.filter(m=>!m.riding&&(!m.arrived||m.away));
+  return {
+    progress:(goal.stage+1)+'/'+goal.route.length,
+    final:goal.stage===goal.route.length-1,
+    waiting,
+    request:{token:goal.token,stage:goal.stage}
+  };
+}

@@ -230,10 +230,13 @@ export function serviceVehicle(car, place) {
 }
 
 // Compressed game ranges in km, not real-world specifications.
+export function drivingRange(vehicle){
+  return vehicle.commercial ? 24 : vehicle.licence==='C1' ? 32 : vehicle.motor==='electric' ? 42 : 48;
+}
+
 export function consumeEnergy(car, metres, climb) {
   if (!car.engineOn || !metres) return;
-  const range = car.vehicle.commercial ? 24 : car.vehicle.licence === 'C1' ? 32
-    : car.vehicle.motor === 'electric' ? 42 : 48;
+  const range=drivingRange(car.vehicle);
   const effort = 1 + .32*(car.speed/22)**2 + (car.damage ?? 0)*.003;
   car.energy = Math.max(0,car.energy - (metres*effort + Math.max(0,climb)*6)/(10*range));
 }

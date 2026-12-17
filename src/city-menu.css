@@ -38,3 +38,6 @@
 @media(max-height:480px) and (orientation:landscape){
   .city-menu .venue .inside-scene{height:62dvh}
 }
+.city-menu .play-pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.city-menu .play-pairs button{background:#24574d;color:#fff;min-width:0;padding:6px;font-size:24px;min-height:clamp(46px,9dvh,80px)}
+.city-menu .play-pairs button:disabled{opacity:1}

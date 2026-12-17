@@ -325,3 +325,9 @@ export async function socialRpc(action,peer,value,nonce){
   if(error)throw error;
   return data;
 }
+
+export async function maintenanceRpc(vehicle){
+  const {data,error}=await supabase.rpc('vdo_maintenance',{p_vehicle:vehicle});
+  if(error)throw error;
+  return data;
+}

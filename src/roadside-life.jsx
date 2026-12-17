@@ -1,4 +1,5 @@
-import React,{useRef,useState} from 'react';
+import {PlaneGeometry} from 'three';
+import React,{useMemo,useEffect,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Box,Sign} from './yard.jsx';
 import {WalkerModel} from './dat-people.jsx';
@@ -37,10 +38,28 @@ function Resident({session,index}){
   return <group ref={actor}><WalkerModel index={index+1} color={index?'#208591':'#b74740'} state={()=>pose.current}/></group>;
 }
 
-function Parking(){
+function Parking({place,route}){
+  const apron=useMemo(()=>{
+    const mesh=new PlaneGeometry(4,1.6,8,8);
+    mesh.rotateX(-Math.PI/2);
+    const points=mesh.attributes.position;
+    const {angle,direction,x,z}=place;
+    const level=route.heightAt(x,z);
+    const c=Math.cos(angle),s=Math.sin(angle);
+    for(let i=0;i<points.count;i++){
+      const u=points.getX(i),v=points.getZ(i)+3.8;
+      const y=route.heightAt(x-direction*(u*c-v*s),z-direction*(u*s+v*c));
+      points.setXYZ(i,u,y-level+.080,v);
+    }
+    mesh.computeVertexNormals();
+    return mesh;
+  },[place,route]);
+  useEffect(()=>()=>apron.dispose(),[apron]);
   const wheels=useRef([]);
   return <>
-    <Box position={[0,-.065,3.77]} size={[4,.28,1.56]} color="#656d75"/>
+    <mesh geometry={apron} receiveShadow><meshStandardMaterial color="#656d75"/></mesh>
+    {[-1,1].map(side=><Box key={side} position={[side*.24,.089,1.78]} rotation={[0,side*.58,0]}
+      size={[.115,.012,.95]} color="#ffe092"/>)}
     {[-3.75,-1.25,1.25,3.75].map(x=><Box key={x} position={[x,.09,0]} size={[.085,.018,5.55]} color="#fffbe6"/>)}
     {[-2.5,0,2.5].map(x=><Box key={x} position={[x,.14,-2.55]} size={[1.6,.14,.2]} color="#ffb842"/>)}
     {[-2.5,2.5].map(x=><group key={x} position={[x,.085,1.26]}>
@@ -83,7 +102,7 @@ function Shop({open}){
   </>;
 }
 
-export function RoadsideLot({session,place}){
+export function RoadsideLot({session,place,route}){
   const [near,setNear]=useState(false);
   const [open,setOpen]=useState(()=>streetHours(place.kind,datHour(session.current)).open);
   useFrame(()=>{
@@ -97,8 +116,8 @@ export function RoadsideLot({session,place}){
   });
   if(!near)return null;
   return <>
-    <Box position={[0,-.06,0]} size={[8,.28,6]} color={place.kind==='lot'?'#656d75':'#ccbba5'}/>
-    {place.kind==='lot'?<Parking/>:<>
+    <Box position={[0,place.kind==='lot' ? -.109 : -.06,0]} size={[8,.28,6]} color={place.kind==='lot'?'#656d75':'#ccbba5'}/>
+    {place.kind==='lot'?<group position-y={-.049}><Parking place={place} route={route}/></group>:<>
       {place.kind==='shop'?<Shop open={open}/>:<Market open={open}/>}
       {open&&[0,1].map(i=><Resident key={i} session={session} index={i}/>)}
     </>}

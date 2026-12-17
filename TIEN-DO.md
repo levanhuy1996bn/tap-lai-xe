@@ -2,6 +2,89 @@
 
 Cập nhật ngày 17/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 17/12/2026 · Bản 30 · Phase 28.4–28.6 · Đã kiểm tra cục bộ
+
+- Khám phá lưu khi tab chuyển sang nền. Kiểm thử khôi phục ngoại tuyến xác nhận cùng thế giới, vị trí, hướng xe, phương tiện, năng lượng, hư hỏng và thời tiết. Đoàn xe thử cả mất kết nối ngắn và ghế hết hạn sau 36 giây mô phỏng.
+- Build `13.0.0.mxraamxa`, Chrome cục bộ 390 × 844, ngoại tuyến sau tải tài nguyên, đồ họa thấp, mục tiêu 24 FPS, mã thế giới `release-30`. Hai lần từ bấm mở đến hết màn hình tải mất 1.304 và 1.212 ms cho chuyến mới, 1.059 và 1.007 ms cho lái tiếp. Sa hình trên Vite dev đo riêng từ lúc dựng mô phỏng tới khung hình đầu, Xforce 206 và 332 ms, xe số sàn 356 ms.
+- Đã qua npm test (486), npm run test:db (PGlite xác nhận gửi lại mua xe, sửa xe, bố trí nhà không ghi trùng), npm run build, npm run test:browser, chạy lại beta-pages có mô phỏng ẩn tab và git diff --check.
+- Không thêm SQL. Chưa deploy hoặc thử Supabase và mạng di động thật. Còn đo nhiệt, pin và chuyển ứng dụng trên máy thật. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 29 · Phase 28.1–28.3 · Đã triển khai cục bộ
+
+- Cho đổi chỗ ga và phanh, chuyển cụm đi bộ và xe hai bánh sang phải, tăng tương phản và giảm rung. Bổ sung tiết kiệm pin mục tiêu 24 FPS với tỉ lệ điểm ảnh tối đa 0,85×. Sửa chồng chỉ số FPS lên nút di chuyển ở màn hình ngang 568 × 260.
+- Đã qua npm test (486), npm run build, git diff --check và tests/integration/beta-mobile.mjs với SAVER=0 và SAVER=1 trên Chrome cảm ứng mô phỏng. Đã thử giữ phanh chân khi đổi phanh tay ở 7 kích thước, gồm cả sa hình số sàn với chế độ tiết kiệm.
+- Chưa deploy. Không cần SQL mới. Chưa đo nhiệt và thời lượng pin trên máy thật. Phase 15 giữ trong backlog.
+
+## 17/12/2026 · Bản 28 · Phase 27.4–27.6 · Đã triển khai cục bộ
+
+- Trưởng đoàn chia sẻ tối đa 5 điểm từ bản đồ. Bảng đoàn hiển thị từng chặng và những xe đang chờ, chỉ chuyển chặng khi cả đoàn dừng trong 12 m. Nối lại theo phiên cũ hoặc thử vào lại phòng sau khi phiên hết hạn.
+- Đã qua npm test (484), npm run build, npm run test:db (SQL 049 chạy hai lần, quyền trưởng đoàn, chờ xe, chống chuyển lặp), git diff --check và tests/integration/beta-convoy.mjs với hai phiên Chrome, PGlite và gián đoạn RPC mô phỏng. Đã xác nhận giữ mã ghế và tuyến khi nối lại.
+- Chưa deploy, chưa thử mạng di động hoặc Supabase thật. Chạy 202612170049_shared_route.sql sau 048 rồi kiểm tra docs/sql/check-049.sql. Phase 15 vẫn trong backlog.
+
+## 17/12/2026 · Bản 27 · Phase 27.1–27.3 · Đã triển khai cục bộ
+
+- Nhà ở có mục Trang trí để xem trước, đổi chỗ, áp dụng và lưu ba mẫu mỗi nhà. Xem nhà 3D có bốn chế độ đèn theo phòng, gồm cả tầng trên. Mẫu và đèn lưu riêng trên máy theo hồ sơ.
+- Đã qua npm test (483), npm run test:db (SQL 048 chạy hai lần, kiểm tra quyền sở hữu, số dư, trùng ô và sai danh sách đồ), npm run build, git diff --check và Chrome mô phỏng 390 × 844 trong tests/integration/decor.mjs (lưu, mở, áp dụng mẫu và tách đèn bếp với phòng khách).
+- Chưa deploy hoặc chạy trên Supabase thật. Chạy 202612170048_decor.sql sau 047 rồi kiểm tra docs/sql/check-048.sql. Cần xem ánh sáng trên điện thoại thật. Phase 15 giữ trong backlog.
+
+## 17/12/2026 · Bản 26 · Phase 26.4–26.6 · Đã triển khai cục bộ
+
+- Điều chỉnh lịch NPC cuối tuần, bổ sung trò lật ô ở sân chơi và chợ phiên tại Chợ Hoa Nắng. Bản đồ hiển thị hoạt động và giờ phiên.
+- Đã qua npm test (480), npm run build, git diff --check và tests/integration/neighborhood.mjs trên Chrome mô phỏng 320 × 640 và 640 × 320. Đã kiểm tra thao tác lật ô, chiều rộng hộp thoại và bốn lựa chọn chợ phiên.
+- Chưa kiểm tra cảnh 3D trên điện thoại thật, chưa deploy. Không cần SQL mới. Phase 15 vẫn trong backlog.
+
+## 17/12/2026 · Bản 25 · Phase 26.1–26.3 · Đã triển khai cục bộ
+
+- Gara có bảng so sánh hai xe và chế độ lái thử xe nguyên bản tách khỏi hồ sơ. Lịch sử hiển thị 20 dịch vụ gần nhất cho xe đang chọn, lưu trên máy với khách và đọc từ sổ giao dịch với tài khoản.
+- Đã qua npm test (476), npm run test:db (chạy SQL 047 hai lần, tách tài khoản, đối chiếu phí), npm run build, npm run test:browser, Chrome mô phỏng 390 × 844 trong tests/integration/garage-tools.mjs và git diff --check.
+- Chưa triển khai lên Vercel hoặc Supabase. Chạy 202612170047_maintenance.sql sau 046 rồi kiểm tra docs/sql/check-047.sql. Giao dịch cũ thiếu mã xe được bỏ qua. Chưa thử trên điện thoại thật. Phase 15 giữ trong backlog.
+
+## 17/12/2026 · Bản 24 · Phase 25.4–25.6 · Đã triển khai cục bộ
+
+- Điện thoại có taxi và xe ôm hẹn sau 1 hoặc 3 phút. Supabase xác nhận thời điểm đón của tài khoản. Mô phỏng kiểm tra ô bên phải và xe chắn đường lên xe. Biên nhận và lịch sử chuyến mới giải thích sao theo vị trí trả khách, thời gian và hư hỏng.
+- Đạt 473 bài logic, build, git diff --check và SQL PGlite gồm chạy 046 hai lần, kiểm tra hai mức hẹn, chặn đón sớm và lưu đánh giá. Chrome đạt desktop, ngoại tuyến, hai cấu hình mobile dọc/ngang, đoàn xe. Đã thử hồ sơ khách tải lại trang và mô phỏng đến giờ đón. Kiểm tra vị trí Xforce tại 8 trạm.
+- Cần chạy [046](supabase/migrations/202612170046_passenger.sql) sau 045 trên Supabase rồi [kiểm tra](docs/sql/check-046.sql). Không thêm biến môi trường. Chưa triển khai Vercel, chạy trên Supabase thật hoặc thử điện thoại thật. Phase 15 giữ trong backlog.
+
+## 17/12/2026 · Bản 23 · Phase 25.1–25.3 · Đã triển khai cục bộ
+
+- Chọn tuyến ghép trên bảng việc và điện thoại, xem quầy 3D khi nhận bánh mì, đồ ăn, trà sữa và xem lãi ước tính từng chặng. Cố định tên bưu kiện theo tuyến. Giữ giao dịch hiện có.
+- Đạt 469 bài logic gồm mô phỏng giao đủ ba chặng, build, Chrome desktop, ngoại tuyến, mobile dọc/ngang hai cấu hình và đoàn xe. Sau chỉnh bố cục quầy ngang, chạy lại build và bài Chrome delivery-plan với hồ sơ khách, xác nhận chọn tuyến trên điện thoại, quay lại từ quầy và nhận ba đơn. Đạt git diff --check.
+- Không cần thêm SQL hoặc biến môi trường. Chưa thử trên điện thoại thật, Supabase thật hoặc triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 22 · Phase 24.4–24.6 · Đã triển khai cục bộ
+
+- GPS gợi ý làn theo hướng rẽ trên trục hai làn ô tô mỗi chiều. Nhắc bên đỗ, cảnh báo đi quá hoặc ngược chiều và thêm mũi tên ô giao hàng.
+- Khi giao tận tay, phóng gần bản đồ nhỏ, đánh dấu vòng 3 m và tìm đường đi bộ tránh vật cản trong phạm vi 24 m. Giữ nguyên điều kiện bàn giao.
+- Đạt 465 bài logic, build, Chrome desktop, ngoại tuyến, hai cấu hình mobile dọc/ngang, đoàn xe và git diff --check. Chrome kiểm tra giao trà sữa khi xuống xe trong vòng 3 m. Lối đi vòng quanh xe được kiểm tra bằng mô phỏng.
+- Không cần SQL hoặc biến môi trường mới. Chưa thử điện thoại thật hay triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 21 · Phase 24.1–24.3 · Đã triển khai cục bộ
+
+- Xe đường nhánh dự đoán xe người chơi cắt ngang khi tiến hoặc lùi. Xe đổi làn tính phần nhô của xe dài và tăng thời gian báo rẽ khi mặt đường ướt hoặc tầm nhìn kém. Xe phía sau chừa khoảng trống trong lúc xe trước nhập làn.
+- Người đi bộ kiểm tra toàn bộ dải qua đường và hướng di chuyển của xe hai bánh trước khi bước xuống vạch.
+- Đạt 461 bài logic gồm 20 bài AI giao thông, build, Chrome desktop, ngoại tuyến, mobile dọc/ngang hai cấu hình, đoàn xe và git diff --check.
+- Không cần SQL hoặc biến môi trường mới. Chưa kiểm tra điện thoại thật hoặc triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 20 · Phase 23.5–23.7 · Đã triển khai cục bộ
+
+- Làm mượt đoạn nối địa hình, nghiêng bó vỉa và tấm lát theo độ dốc, đồng bộ chân người đi bộ. San mặt bãi, nối lối vào với mặt đường và đánh dấu ô trống ở giữa. Giữ độ cao cầu Hồ Sen khi tải khu vực kế cận.
+- Đạt 456 bài logic, build, Chrome desktop, ngoại tuyến, hai cấu hình mobile dọc/ngang, đoàn xe và git diff --check. Đo hai vệt bánh vào 41 bãi ở bốn vùng với mã roads512, không thấy vỉa cao chắn vệt bánh.
+- Không thêm SQL hoặc biến môi trường. Chưa thử trên điện thoại thật hay triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 19 · Phase 23.1–23.4 · Đã triển khai cục bộ
+
+- Ghi kế hoạch 19–30 trong Master Plan. Bản 20–30 là đề xuất. Phase 15 tên miền vẫn ở backlog.
+- Xe số và tay ga có thể chống chân lùi kể cả hết xăng. Tải làm giảm tốc độ lùi. Khi góc lái vướng rào, thử từng bước thẳng có kiểm tra va chạm. HUD báo lùi, bỏ số 0 thừa. Khám phá lưu riêng quãng đường và chuyển động mỗi bánh, đọc được bản lưu cũ.
+- Đạt 451 bài logic, PGlite và build. Do sandbox chặn cổng, chạy riêng test:browser thành công trên Chrome desktop, ngoại tuyến, mobile hai cấu hình và đoàn xe. Sau chỉnh HUD, build và tests/integration/bike-reverse.mjs đạt với phím ↓ dọc và cảm ứng ngang. Đạt git diff --check.
+- Không thêm SQL sau 045 hay biến môi trường. Chưa thử điện thoại thật, chạy SQL trên Supabase hay triển khai Vercel.
+
+## 17/12/2026 · Bổ sung sau Bản 18 · Phase 22.9.1 · Xe đạp
+
+- Mở mua xe đạp thể thao cho hồ sơ Xforce cũ với 300.000 đ và 100 XP. Giữ nguyên xe khởi đầu và giá của từng nhóm hồ sơ.
+- Xe đạp thường và điện đánh lái dần theo bánh trước, xoay ghi-đông và tay. Giữ ↓ trên bàn phím hoặc màn hình để phanh rồi ngoái đầu, chống chân lùi. Dắt được khi hết pin.
+- Đạt 448 bài kiểm thử, gồm mô phỏng ngõ cụt. SQL PGlite đạt cả khi chạy migration hai lần và gửi lại giao dịch. Sau chỉnh sửa dắt xe hết pin và khôi phục bánh trước, chạy lại 19 bài xe đạp và âm thanh, build và git diff --check đều đạt.
+- Cần chạy [045](supabase/migrations/202612170045_bicycle.sql) sau 044 rồi [kiểm tra](docs/sql/check-045.sql). Chưa chạy trên Supabase thật, triển khai Vercel hoặc xem trực tiếp hoạt ảnh trên thiết bị.
+
 ## 17/12/2026 · Bản 18 · Phase 22.6–22.9 · Đã triển khai cục bộ
 
 - Tự chọn đồ họa và tiết kiệm pin theo thông tin thiết bị. Thêm chỉ số WebGL và FPS trong Cài đặt mô phỏng. Tải trước sảnh, Khám phá và Showroom trong Cài đặt sảnh trên bản phát hành. Giãn đồng bộ khi mạng lỗi và thông báo hồ sơ thay đổi.

@@ -24,7 +24,7 @@ function DeviceSummary({graphics}){
   const {device,telemetry,quality,batterySaver}=graphics;
   const sample=telemetry.current;
   return <div className="device-summary">
-    <b>Đang dùng · {QUALITY[quality].label}{batterySaver?' · Tiết kiệm pin 30 FPS':''}</b>
+    <b>Đang dùng · {QUALITY[quality].label}{batterySaver?' · Tiết kiệm pin '+graphics.saverFps+' FPS':''}</b>
     <div>{[device.memory&&'RAM khoảng '+device.memory+' GB',device.cores&&device.cores+' luồng CPU',
       device.maxTexture&&'GPU · kết cấu tối đa '+device.maxTexture+' px',
       device.battery&&'Pin '+Math.round(device.battery.level*100)+'%'+(device.battery.charging?' (sạc)':'')].filter(Boolean).join(' · ')}</div>
@@ -61,6 +61,8 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       <label>Vị trí bàn đạp<select value={settings.controlLayout} onChange={e=>update('controlLayout',e.target.value)}>
         <option value="standard">Bên phải</option><option value="left">Bên trái</option>
       </select></label>
+      {check('swapPedals','Đổi chỗ ga và phanh trên điện thoại')}
+      {dat&&check('walkRight','Đặt nút di chuyển bên phải khi đi bộ hoặc đi xe hai bánh')}
       <label>Cỡ vô lăng và chiều cao bàn đạp<select value={settings.controlSize} onChange={e=>update('controlSize',Number(e.target.value))}>
         {[90,100,110].map(n=><option key={n} value={n}>{n}%</option>)}
       </select></label>
@@ -110,6 +112,8 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       </div>
     </div>}
     {section === 'display' && <div className="setting-options">
+      {check('highContrast','Tăng tương phản nút và thông tin lái xe')}
+      {check('reduceMotion','Giảm rung camera và hiệu ứng chuyển động')}
       {dat ? datWeatherControl : <EnvironmentOptions settings={settings} update={update} />}
       {dat&&<>
         {check('smallMap','Thu bản đồ nhỏ thành nút mở')}
@@ -128,7 +132,14 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
           {Object.entries(QUALITY).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
-      {check('batterySaver','Tiết kiệm pin · mục tiêu 30 FPS, tối đa 1×')}
+      {check('batterySaver','Tiết kiệm pin')}
+      <label>Mức tiết kiệm pin
+        <select value={settings.saverFps} onChange={e=>update('saverFps',Number(e.target.value))}>
+          <option value={30}>Cân bằng · 30 FPS</option>
+          <option value={24}>Giảm tải · 24 FPS</option>
+        </select>
+      </label>
+      <small>Áp dụng khi bật tiết kiệm pin hoặc khi máy tự chuyển sang chế độ này. Mức 24 FPS giảm độ phân giải và có thể làm chuyển động kém mượt.</small>
       {check('adaptive','Tự điều chỉnh độ phân giải và chi tiết cảnh theo FPS')}
       {check('showFps','Hiện FPS và tỉ lệ điểm ảnh')}
       {!dat && <>

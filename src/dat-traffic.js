@@ -1,4 +1,4 @@
-import { priorityNearby, crossingSpeed, approachingCrosswalk, signalReady, motorcycleOffset, crossesLane, passingDistance, queueSpeed, mergeClear, followingSpeed, exitBlocked } from './game/traffic-decisions.js';
+import { mergeSpace, priorityNearby, crossingSpeed, approachingCrosswalk, signalReady, motorcycleOffset, crossesLane, passingDistance, queueSpeed, mergeClear, followingSpeed, exitBlocked } from './game/traffic-decisions.js';
 import { passengerGap, rushLevel, transitKind } from './game/street-life.js';
 import { blockingFootprintContact, carFootprint, moveTowards, overlapsFootprint, rectangleFootprint } from './driving.js';
 import { locationOnPath, pathPoint } from './exam-layout.js';
@@ -96,7 +96,11 @@ function moveWalker(walker, pose) {
 
 function occupiedByVehicle(car, cars, pose) {
   const area = rectangleFootprint(pose.x, pose.z, pose.angle, PED_WIDTH, PED_WIDTH);
-  return (car.onFoot && overlapsFootprint(area,car.onFoot.footprint)) || overlapsFootprint(area, carFootprint(car)) || cars.some(bot =>
+  return occupiedArea(car,cars,area);
+}
+
+function occupiedArea(car,cars,area){
+  return (car.onFoot?.footprint && overlapsFootprint(area,car.onFoot.footprint)) || overlapsFootprint(area, carFootprint(car)) || cars.some(bot =>
     (bot.footprint && overlapsFootprint(area, bot.footprint)) ||
     (bot.crash?.riderFootprint && overlapsFootprint(area, bot.crash.riderFootprint)));
 }
@@ -128,13 +132,16 @@ function advanceWalkers(route, car, dt, quiet) {
         if (signal.phase < 14 + person.delay || signal.phase >= 15.9 + person.delay) continue;
         if (signal.main !== 'red' || signal.side !== 'red') continue;
         const start=pathPoint(person.path,0),end=pathPoint(person.path,person.path.length);
-        const wet=car.roadWet>.25||car.drivingWeather==='rain';
-        if(approachingCrosswalk(car,start,end,wet)||
+        const wet=car.roadWet>.25||['rain','snow'].includes(car.drivingWeather);
+        const bike=car.onFoot?.bike;
+        const approach=bike?{...car.onFoot,speed:bike.speed,vehicle:bike.vehicle}:car;
+        if(approachingCrosswalk(approach,start,end,wet)||
           vehicles.some(v=>v.visible&&approachingCrosswalk(v,start,end,wet)))continue;
-        // Avoid starting across when a car already covers part of the zebra.
-        const occupied = [.1, .3, .5, .7, .9].some(fraction =>
-          occupiedByVehicle(car, vehicles, pathPoint(person.path, person.path.length * fraction)));
-        if (occupied) continue;
+        // Cover the whole zebra, including narrow vehicles between samples.
+        const dx=end.x-start.x,dz=end.z-start.z;
+        const strip=rectangleFootprint((start.x+end.x)/2,(start.z+end.z)/2,
+          Math.atan2(dz,dx),Math.hypot(dx,dz)+PED_WIDTH,PED_WIDTH);
+        if(occupiedArea(car,vehicles,strip))continue;
         walker.crossing = 0;
       }
       // Once committed, finish crossing even after a delay on the zebra.
@@ -322,13 +329,14 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       &&Math.abs(lateral-direction*trafficLane(route,bot,bot.at))<1.45;
     const town = route.townSections.some(section => bot.at >= section.from && bot.at <= section.to);
     const rush=route.exploration&&(biome==='city'||town)?rushLevel(hour):0;
+    const cautious=visibility<1||car.roadWet>.25;
     let intent=0;
     // On divided roads overtake only inside the same carriageway.
     if (route.exploration && vehicle.kind === 'car' && datTrunkAt(route,bot.at)
       && datTrunkAt(route,bot.at+direction*55) && !bot.passing && !bot.laneShift
       && car.datClock >= (bot.changeAfter ?? 0)
       && (parkedPlayer || Math.abs(playerAt-bot.at)>32 &&
-        mergeClear((playerAt-bot.at)*direction,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1))
+        mergeClear((playerAt-bot.at)*direction,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),cautious))
       && !route.junctions.some(j => Math.abs(j.at-bot.at)<45)) {
       const same = cars.filter(o=>o!==bot && o.active && o.direction===direction);
       let slow=null,nearest=38;
@@ -348,9 +356,9 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         && visibility>=.8 && !slow.braking && !crossingNear;
       const targetBusy = same.some(o=>o.vehicle.kind!=='bicycle' &&
         (!!o.outerLane!==!!bot.outerLane || o.laneShift) &&
-        !mergeClear((o.at-bot.at)*direction,bot.speed,o.speed,visibility<1));
+        !mergeSpace(bot,o,(o.at-bot.at)*direction,cautious));
       if ((pullOver || canPass || returning || parkedPlayer && visibility>=.8 && !yielding && !transitKind(vehicle)) && !targetBusy && !crossingNear)intent=bot.outerLane?-1:1;
-      if (signalReady(bot,intent,car.datClock)) {
+      if (signalReady(bot,intent,car.datClock,cautious)) {
         bot.intent=null;
         bot.returnOuter = canPass ? slow : null;
         const oldLane = trafficLane(route,bot,bot.at);
@@ -386,7 +394,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         && (leader.at-bot.at)*direction<21 && visibility>=.8 && !datTrunkAt(route,bot.at)
         && !route.junctions.some(j=>Math.abs(j.at-bot.at)<38)
         && !cars.some(o=>o!==bot && o!==leader && o.active && o.direction===direction && Math.abs(o.at-bot.at)<14)
-        && Math.abs(playerGap)>16 && mergeClear(playerGap,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),visibility<1)) {
+        && Math.abs(playerGap)>16 && mergeClear(playerGap,bot.speed,car.speed*Math.cos(car.yaw-bot.yaw),cautious)) {
         const space = trafficLane(route,leader,leader.at) - leader.vehicle.body.halfWidth - vehicle.body.halfWidth - .85;
         if(space>vehicle.body.halfWidth+.35)bot.bypass=leader;
       }
@@ -413,8 +421,11 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       const separation = (other.at - bot.at) * direction;
       if (!other.active || other.direction !== direction || separation <= 0) continue;
       const otherLane = trafficLane(route, other, other.at) + (other.laneShift ?? 0);
-      if(other.intent && !!other.outerLane!==!!bot.outerLane && separation<35 && separation>front+4){
-        follow=Math.min(follow,followingSpeed(separation-front-other.vehicle.body.rear-2,other.speed,visibility));
+      // Continue leaving space while the signalled vehicle moves across.
+      const entering=other.intent && !!other.outerLane!==!!bot.outerLane;
+      const merging=other.changeAfter>car.datClock && other.laneShift && !!other.outerLane===!!bot.outerLane;
+      if((entering||merging) && separation<35 && separation>front+4){
+        follow=Math.min(follow,followingSpeed(separation-front-other.vehicle.body.rear-(cautious?3.5:2),other.speed,visibility));
       }
       if (Math.abs(otherLane - desiredLane - laneShift) < vehicle.body.halfWidth + other.vehicle.body.halfWidth + .5) {
         const room=separation-front-other.vehicle.body.rear-1.5-rush*Math.min(2,bot.speed*.25);

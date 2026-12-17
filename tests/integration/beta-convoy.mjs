@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 const base=new URL(process.env.VDO_URL||'http://127.0.0.1:5197');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
 const errors=[];
+let disconnected=false;
 const db=new PGlite();
 const ids=[crypto.randomUUID(),crypto.randomUUID()];
 await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$;insert into auth.users values('"+ids.join("'),('")+"')");
@@ -25,6 +26,7 @@ const [a,c]=await Promise.all(ids.map(async(id,index)=>{
  }));
  await p.exposeFunction('localRoom',async({p_op,p_room,p_session,p_data})=>db.transaction(async tx=>{
   await tx.exec("set local role authenticated;set local app.uid='"+id+"'");
+  if(index===1&&disconnected)return {error:{message:'offline'}};
   const data=(await tx.query("select public.vdo_convoy($1,$2,$3,$4) as data",[p_op,p_room,p_session,JSON.stringify(p_data)])).rows[0].data;
   if(p_op!=='sync')console.log(index,p_op,data.me)
   return {data}
@@ -51,6 +53,23 @@ await a.locator('.convoy-toggle').filter({hasText:'2/4'}).click()
 await c.locator('.convoy-toggle').click()
 await click(c,/GPS tới xe/)
 await c.waitForTimeout(700);
+await a.bringToFront();
+await a.locator('.dat-map').first().click();
+await a.locator('.journey-book summary').click();
+await click(a,'Thêm');
+await click(a,'Chia sẻ tuyến · 1 điểm');
+await c.waitForFunction(()=>window.net.team.goal?.route?.length===1);
+assert.equal(await c.locator('.rally-board').getByText('Dừng tuyến chung').count(),0);
+const seatBefore=await c.evaluate(()=>window.net.room.sessionId);
+disconnected=true;
+await c.evaluate(()=>window.net.retry());
+await c.getByText('Thử nối lại',{exact:true}).waitFor();
+disconnected=false;
+await click(c,'Thử nối lại');
+await c.waitForFunction(()=>window.net.connected&&window.net.team.goal?.route?.length===1);
+assert.equal(await c.evaluate(()=>window.net.room.sessionId),seatBefore);
+await click(a,'Dừng tuyến chung');
+await c.waitForFunction(()=>!window.net.team.goal);
 await click(a,'Tập kết tại xe tôi')
 await c.waitForFunction(()=>!!window.net.team.goal)
 await click(a,'Xe gần · 50 m')

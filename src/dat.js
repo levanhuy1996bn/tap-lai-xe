@@ -19,6 +19,7 @@ import { BUI_XA_LANES, projectBuiXa } from './dat-bui-xa.js';
 import { DAT_REGIONS, frontierName, WORLD_STEP, frontierBiome, frontierCenter, frontierRoads, worldLinks } from './dat-frontier.js';
 import { roadLabDistricts } from './dat-road-lab.js';
 import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVertices, mountainPass, regionalRingRoads, ruralLoopRoads } from './world-road-generator.js';
+import {parkingSurface,rampKerbs,smoothJoin} from './game/road-joins.js';
 import { branchRailSteps, datBranchRails, datJunctions, kerbSteps, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
@@ -105,14 +106,18 @@ function solid(kind, name, point, length, width, extra = {}) {
 
 // Fill only unoccupied city lots after reserving the original services and GPS points.
 function openDriveways(route) {
-  const lots=route.places.filter(p=>p.home || ['lot', 'garage', 'parking'].includes(p.kind));
-  const entrance = point => lots.some(p => Math.abs(point.x-p.x)<10 && Math.abs(point.z-p.z)<10 &&
+  // Frontier copies already include fixed lots and the Hồ Sen bridge profile.
+  const lots=route.corridor ? route.places.filter(p=>p.kind==='lot' &&
+    !route.corridor.places.some(q=>q.id===p.id && q.x===p.x && q.z===p.z)) : route.places;
+  if(lots.some(p=>p.kind==='lot'))route.heightAt=parkingSurface(route.heightAt,lots);
+  const entrances=route.places.filter(p=>p.home || ['lot', 'garage', 'parking'].includes(p.kind));
+  const entrance = point => entrances.some(p => Math.abs(point.x-p.x)<10 && Math.abs(point.z-p.z)<10 &&
     Math.abs((point.x-p.x)*Math.cos(p.angle)+(point.z-p.z)*Math.sin(p.angle)) < 3.8);
   route.objects = route.objects.filter(o => o.kind !== 'sign' ||
     (!entrance(o) && !route.pavement(o.footprint, {margin: .8})));
   route.townSigns=route.objects.filter(o=>o.boundary!=null);
-  route.kerbs = route.kerbs.map(k => entrance(k) ? {...k, lowered:true} : k);
-  route.branchRails=route.branchRails.filter(rail=>!lots.some(p=>
+  route.kerbs = rampKerbs(route.kerbs.map(k => entrance(k) ? {...k, lowered:true} : k));
+  route.branchRails=route.branchRails.filter(rail=>!entrances.some(p=>
     Math.abs(rail.x-p.x)<10 && Math.abs(rail.z-p.z)<10 &&
     Math.abs((rail.x-p.x)*Math.cos(p.angle)+(rail.z-p.z)*Math.sin(p.angle))<5));
 }
@@ -711,7 +716,7 @@ function* connectSteps(routes, seed, exploration = null) {
     if (outside >= 110) return rolling + relief;
     const sector = sectors.findLast(item => x >= item.x) ?? sectors[0];
     const base = sector.route[name](x - sector.x, z - sector.z);
-    return base + (rolling - base) * (outside / 110) + relief;
+    return base + (rolling - base) * smoothJoin(outside / 110) + relief;
   };
   const heightAt = sampleSector('heightAt');
   const terrainAt = sampleSector('terrainAt');
@@ -1006,6 +1011,7 @@ function streamFrontier(run) {
     openDriveways(local);
     run.route = local;
   }
+  car.course.heightAt=run.route.heightAt;
   car.blockCars = blockCars(run.route,car.blockCars);
   car.examBounds = run.route.bounds;
 }

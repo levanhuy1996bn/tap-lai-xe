@@ -1,0 +1,23 @@
+.paired-routes{padding:12px;background:#eef3e9;border-radius:12px;margin:10px 0;color:#203b31;overflow-wrap:anywhere}
+.paired-routes summary{font-weight:700;cursor:pointer}
+.pair-sort,.pair-options{display:grid;gap:6px;margin:10px 0;grid-auto-rows:1fr}
+.pair-sort{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pair-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.paired-routes .pair-sort button,.paired-routes .pair-options button{background:white;color:#204538;border:1px solid #c4d5ca;border-radius:10px;padding:8px;min-width:0;min-height:44px;font:inherit;font-size:14px;cursor:pointer}
+.paired-routes .pair-options button{display:grid;gap:4px;text-align:left}
+.paired-routes .pair-options span{font-size:13px}
+.paired-routes button[aria-pressed=true]{background:#194638;color:white;border-color:#194638}
+.paired-routes ol{padding-left:22px;line-height:1.6}
+.paired-routes small{display:block;line-height:1.45}
+.paired-routes>.button{margin:12px 0 0;width:100%;min-height:44px;white-space:normal}
+.trip-profit,.pickup-counter{display:grid;gap:6px;background:#eaf3ed;color:#183c30;border-radius:12px;padding:12px;margin:10px 0;line-height:1.45}
+.pickup-counter ol{margin:0 0 6px;padding-left:22px}
+.pickup-counter button{min-height:44px}
+@media (orientation:landscape) and (max-height:500px){
+  .visit-room:has(.pickup-counter){width:min(760px,96vw);padding:10px}
+  .visit-view:has(.pickup-counter){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .visit-view:has(.pickup-counter) header{grid-column:1/-1;margin:0}
+  .visit-view:has(.pickup-counter) h2{font-size:16px}
+  .visit-view:has(.pickup-counter) .inside-scene{height:min(65dvh,260px)}
+  .pickup-counter{margin:0;padding:8px;font-size:13px;align-content:center}
+}

@@ -45,7 +45,7 @@ export function resale(p,key,prices){
      Object.values(p.estate?.yard??{}).some(v=>v.startsWith(key+':'))||h.land&&!design)return 0;
   return Math.floor((h.land?h.land+design.cost*housingScale(p):h.price)*7/10);
 }
-export const homeActions=['decorate','sellhome','build','expand','furnish','sleep','yard','driveout','lease','collect'];
+export const homeActions=['arrange','decorate','sellhome','build','expand','furnish','sleep','yard','driveout','lease','collect'];
 export function estateAction(p,action,key,prices,now=Date.now()){
   const [home,item,cell,...extra]=key.split(':');
   const e={...p.estate};
@@ -69,6 +69,12 @@ export function estateAction(p,action,key,prices,now=Date.now()){
       e[name]={...e[name]};
       delete e[name][home];
     }
+  }else if(action==='arrange'){
+    const room=decodeRoom(cell);
+    const current=layout(p,home);
+    if(!room||!Object.hasOwn(themes,item)||!sameItems(current,room))throw Error('Invalid layout');
+    e.rooms={...e.rooms,[home]:room};
+    e.themes={...e.themes,[home]:item};
   }else if(action==='decorate'&&Object.hasOwn(themes,item)&&cell===undefined){
     e.themes={...e.themes,[home]:item};
   }else if(action==='expand'&&home!=='room'&&item===undefined){
@@ -110,4 +116,32 @@ export function estateAction(p,action,key,prices,now=Date.now()){
     delete e.leases[home];
   }else throw Error('Invalid home action');
   return next;
+}
+
+// Order is shared with migration 048. x denotes an item the player does not own.
+const order=['bed','plant','desk','sofa','lamp','rug'];
+export function encodeRoom(room){
+  return order.map(id=>room[id]==null?'x':room[id].toString(12)).join('');
+}
+export function decodeRoom(code){
+  if(typeof code!=='string'||!/^[0-9ab][0-9abx]{5}$/.test(code))return null;
+  const slots=code.replaceAll('x','');
+  if(new Set(slots).size!==slots.length)return null;
+  return Object.fromEntries(order.flatMap((id,i)=>code[i]==='x'?[]:[[id,parseInt(code[i],12)]]));
+}
+export function sameItems(a,b){
+  return order.every(id=>Object.hasOwn(a,id)===Object.hasOwn(b,id));
+}
+export function arrangeRoom(current,pattern){
+  const result={},used=new Set();
+  for(const id of order)if(current[id]!=null&&pattern[id]!=null){
+    result[id]=pattern[id];
+    used.add(pattern[id]);
+  }
+  for(const id of order)if(current[id]!=null&&result[id]==null){
+    const cell=used.has(current[id])?[0,3,7,4,8,11,1,2,5,6,9,10].find(n=>!used.has(n)):current[id];
+    result[id]=cell;
+    used.add(cell);
+  }
+  return result;
 }

@@ -76,6 +76,19 @@ test('the front tyre cannot pass through a thin wall',()=>{
   assert.ok(p.z< -4 && p.z> -6);
   assert.ok(!overlapsFootprint(p.footprint,wall));
 });
+test('back out of a narrow dead end before dismounting',()=>{
+  const objects=[rectangleFootprint(0,-6,0,8,.08),
+    ...[-.48,.48].map(x=>rectangleFootprint(x,-4.5,0,.08,3))].map(footprint=>({footprint}));
+  const {step,b,p,car,route}=ride(0,2,objects);
+  step({throttle:true},4);
+  assert.ok(p.z< -4);
+  assert.equal(changeBikeMode(route,car),false);
+  step({pushBack:true},5);
+  step({},.5);
+  assert.ok(changeBikeMode(route,car));
+  assert.ok(b.side);
+  assert.ok(objects.every(o=>!overlapsFootprint(p.footprint,o.footprint)));
+});
 test('exploration round trip restores a stopped loan without changing car energy or damage',()=>{
   const run=newDatRun(generateDatExploration('roads512',['city']));
   const car=run.car;
@@ -84,10 +97,19 @@ test('exploration round trip restores a stopped loan without changing car energy
   for(let i=0;i<120;i++)advanceDat(run,{throttle:true},1/120);
   assert.deepEqual([car.x,car.z,car.energy,car.damage],[x,z,energy,damage]);
   const storage={setItem(k,v){this.value=v},getItem(){return this.value}};
+  const bike=car.onFoot.bike;
+  Object.assign(bike,{travel:-2,frontTravel:-2.1,metres:9});
   assert.ok(saveWorld(run,'clear',storage));
   const saved=readWorld(storage);
   const next=resumeExploration(saved,car.vehicle);
   assert.ok(startBike(next,bicycles[1],1,saved.bike));
+  const restored=next.car.onFoot.bike;
+  assert.deepEqual([restored.travel,restored.frontTravel,restored.metres],[-2,-2.1,9]);
+  const legacy=ride();
+  legacy.car.onFoot=null;
+  assert.ok(startBike(legacy.run,bicycles[0],0,{x:0,z:0,yaw:0,travel:7,stamina:90}));
+  assert.equal(legacy.car.onFoot.bike.metres,7);
+  assert.equal(legacy.car.onFoot.bike.frontTravel,7);
   assert.equal(next.car.onFoot.bike.speed,0);
   assert.equal(next.car.onFoot.bike.stamina,car.onFoot.bike.stamina);
   assert.equal(next.car.onFoot.x,car.onFoot.x);
@@ -140,3 +162,66 @@ test('cargo and passenger mass reduce acceleration and increase braking distance
     assert.ok(rows[i].braking>rows[i-1].braking);
   }
 });
+
+for(const model of [0,1,2]){
+  test(twoWheelers[model].id+' steers progressively and can foot-push away from a wall',()=>{
+    const {route,p,b,step,car}=ride(0,model);
+    route.bounds.top=-2;
+    step({throttle:true},3);
+    assert.equal(b.speed,0);
+    const {travel,crank}=b;
+    b.energy=0;
+    step({pushBack:true},.1);
+    assert.equal(b.travel,travel);
+    step({pushBack:true});
+    assert.ok(b.speed<0 && b.travel<travel && b.pushPhase>0 && b.push===1);
+    assert.equal(b.crank,crank);
+    step({},.4);
+    assert.equal(b.speed,0);
+    assert.equal(b.push,0);
+    assert.ok(changeBikeMode(route,car));
+    step({throttle:true},.2);
+    assert.ok(b.speed>0);
+    const r=ride(0,model);
+    r.step({throttle:true},1);
+    r.step({left:true},.05);
+    const first=r.b.steer;
+    r.step({left:true},.2);
+    assert.ok(first>0 && r.b.steer>3*first && r.b.frontTravel>r.b.travel);
+    r.step({pushBack:true},.1);
+    assert.ok(r.b.speed>0 && r.b.braking && !r.b.push);
+    assert.ok(p.z>-2);
+  });
+}
+
+test('reverse straightens along a tight rail and stops for a pedestrian',()=>{
+  const rail=rectangleFootprint(.355,0,0,.10,8);
+  const {p,b,car,step}=ride(0,2,[{footprint:rail}]);
+  step({pushBack:true,left:true},2);
+  assert.ok(p.z>.8);
+  assert.ok(!overlapsFootprint(p.footprint,rail));
+  const z=p.z;
+  car.datWalkers.set('walker',{pose:{x:p.x,z:z+1.8}});
+  step({pushBack:true},2);
+  assert.equal(b.speed,0);
+  assert.ok(p.z<z+1);
+  assert.match(car.notice,/Phía sau/);
+});
+
+for(const model of [3,4]){
+  test(twoWheelers[model].id+' can push in reverse without fuel, with slower loaded pace',()=>{
+    const empty=ride(0,model),loaded=ride(0,model);
+    empty.b.energy=0;
+    loaded.b.load=65;
+    for(const r of [empty,loaded]){
+      r.step({pushBack:true,throttle:true},.5);
+      assert.equal(r.b.speed,0);
+      r.step({pushBack:true},2);
+      assert.ok(r.p.z>.5 && r.b.pushPhase>0);
+      r.step({bothBrakes:true,pushBack:true},.5);
+      assert.equal(r.b.speed,0);
+    }
+    assert.ok(empty.p.z>loaded.p.z);
+    assert.equal(loaded.b.energy,100);
+  });
+}

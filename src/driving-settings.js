@@ -16,6 +16,7 @@ export const QUALITY = {
 
 export const DEFAULT_SETTINGS = {
   weather: 'day', scenery: 'plains', quality: 'normal', autoGraphics:true, batterySaver:false, adaptive:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
+  swapPedals:false,walkRight:false,highContrast:false,reduceMotion:false,saverFps:30,
   smallMap:false,quietHud:false,autoReverse:true,parkingAssist:true,recordDrive:false,controlLayout:"standard",controlSize:100,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
@@ -48,6 +49,9 @@ export function loadDrivingSettings() {
       ...settings,...audio,
       autoGraphics:saved.autoGraphics===true||(saved.autoGraphics==null&&!saved.quality),
       batterySaver:saved.batterySaver===true,
+      saverFps:saved.saverFps===24?24:30,
+      swapPedals:saved.swapPedals===true,walkRight:saved.walkRight===true,
+      highContrast:saved.highContrast===true,reduceMotion:saved.reduceMotion===true,
       smallMap:saved.smallMap===true,quietHud:saved.quietHud===true,
       recordDrive:saved.recordDrive===true,
       controlSize:[90,100,110].includes(saved.controlSize)?saved.controlSize:100,

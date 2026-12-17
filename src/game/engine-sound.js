@@ -36,7 +36,7 @@ export function engineRpm(car,input,examRpm){
 export function engineFrame(car,input,examRpm){
   const bike=car.onFoot?.bike;
   const vehicle=bike?.vehicle??car.vehicle;
-  if(bike ? !vehicle.motor||bike.side||bike.energy<=0 : car.onFoot||!car.engineOn)return null;
+  if(bike ? !vehicle.motor||bike.side||bike.push||bike.speed<0||bike.energy<=0 : car.onFoot||!car.engineOn)return null;
   const voice=vehicle.serviceBus?voices.bus:voices[vehicle.id]??
     (vehicle.motor==='electric'?voices.vf5:vehicle.commercial?voices['truck-c1']:voices.xforce);
   const speed=Math.abs(bike?.speed??car.speed);

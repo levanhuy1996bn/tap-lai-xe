@@ -142,7 +142,7 @@ function StrandedCar({repair,side:curb}){
 function JobBeacon({mission,car,route}){
   const group=useRef(),arrow=useRef(),ring=useRef(),fill=useRef();
   const handoff=!!(mission.recipient&&car.onFoot&&!car.onFoot.bike);
-  const bay=mission.recipient&&!handoff;
+  const bay=mission.boarding||mission.recipient&&!handoff;
   const {x,z}=handoff?mission.recipient:mission.target;
   const y=route.heightAt(x,z);
   const slopeX=(route.heightAt(x+3,z)-route.heightAt(x-3,z))/6;
@@ -152,7 +152,7 @@ function JobBeacon({mission,car,route}){
     const d=Math.hypot(pos.x-x,pos.z-z);
     group.current.visible=!mission.exchange&&d<160;
     if(!group.current.visible)return;
-    const color=(bay?!parkingHint(car,mission.target):d<=3)?'#35f09d':'#ffca32';
+    const color=(bay?!parkingHint(pos,mission.target):d<=3)?'#35f09d':'#ffca32';
     ring.current.color.set(color);
     fill.current.color.set(color);
     arrow.current.position.y=(handoff?2.5:3.25)+.13*Math.sin(performance.now()*.004);
@@ -210,7 +210,7 @@ export function JobScene({mission,car,route}){
       const {sign,doorZ,bus}=path;
       const frame=passengerFrame(car,path,t,pickup);
       const {x,z,yaw,open,bend,reach,step,moving,travel}=frame;
-      actor.current.visible=!frame.seated;
+      actor.current.visible=!frame.seated&&!(mission.pickupAt>Date.now());
       actor.current.position.set(x,route.heightAt(x,z)+frame.lift,z);
       actor.current.rotation.y=yaw;
       Object.assign(pose.current,{moving,distance:travel,waving:pickup&&!exchange,

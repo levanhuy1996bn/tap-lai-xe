@@ -1,3 +1,4 @@
+import {marketFair} from './game/neighborhood.js';
 import React,{useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {datHour} from './dat-clock.js';
@@ -238,6 +239,15 @@ function model(type){
   return design;
 }
 
+function MarketBanner({session}){
+  const banner=useRef();
+  useFrame(()=>{banner.current.visible=marketFair(session.current)});
+  return <group ref={banner} visible={false}>
+    <Sign text="CHỢ CUỐI TUẦN • 6–12H" position={[0,5.26,5.76]} post={false}
+      width={7.5} height={1} fontSize={105} color="#ffce55" ink="#7b301d"/>
+  </group>;
+}
+
 function Clock({session}){
   const hour=useRef(),minute=useRef();
   useFrame(()=>{
@@ -264,6 +274,7 @@ export default function CityLot({lot,route,evening,session}){
     {type==='flats'&&<Sign text="NGÕ 18" position={[7.4,3.55,2.4]} post={false} width={2.3} height={.68} fontSize={110} color="#165189" ink="#fff"/>}
     {type==='cafe'&&<Sign text="BÁNH MÌ • VÒM LÁ" position={[0,2.84,2.42]} post={false} width={5.5} height={.62} fontSize={104} color="#9a3621" ink="#ffe3a1"/>}
     {type==='walk'&&<Sign text="BAR • ÁNH TRĂNG   20–23H" position={[0,4.58,5.3]} post={false} width={6} height={.78} fontSize={104} color="#34204f" ink="#ff99da"/>}
+    {type==='market'&&<MarketBanner session={session}/>}
     {type==='school'&&<Clock session={session}/>}
     {type==='mall'&&<Sign text="VỊNH SAO   /   PLAZA" position={[0,14.45,2.15]} post={false} width={11} height={1.25} fontSize={126} color="#214273" ink="#ffdf93"/>}
     {type==='hospital'&&<Sign text="TIẾP ĐÓN   •   24/24" position={[0,2.86,4.36]} post={false} width={5} height={.54} fontSize={116} color="#156557" ink="#fff"/>}

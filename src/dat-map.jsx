@@ -6,6 +6,7 @@ import {hours,cityOpen,schedule} from './game/city-lots.js';
 import {serviceDesk} from './game/service-desks.js';
 import {nearestCourts} from './game/city-actions.js';
 import { streetHours } from './game/street-life.js';
+import {marketFair} from './game/neighborhood.js';
 import { datHour } from './dat-clock.js';
 import { DAT_REGIONS, frontierName } from './dat-frontier.js';
 import { sights } from './game/discovery.js';
@@ -52,14 +53,15 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
   useEffect(() => {
     const ctx = ref.current.getContext('2d');
     const { left, top } = route.bounds;
-    const {anchorX,anchorY,project,pin,north}=mapView(x,z,yaw,MAP_SCALE,MAP_WIDTH,MAP_HEIGHT);
+    const scale=customer?Math.min(14,Math.max(4,64/Math.max(1,Math.hypot(customer.x-x,customer.z-z)))):MAP_SCALE;
+    const {anchorX,anchorY,project,pin,north}=mapView(x,z,yaw,scale,MAP_WIDTH,MAP_HEIGHT);
     ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
-    const factor = MAP_SCALE / roads.scale;
+    const factor = scale / roads.scale;
     ctx.save();
     ctx.translate(anchorX,anchorY);
     ctx.save();
     ctx.rotate(yaw);
-    ctx.drawImage(roads.layer, (left-x)*MAP_SCALE, (top-z)*MAP_SCALE,
+    ctx.drawImage(roads.layer, (left-x)*scale, (top-z)*scale,
       roads.layer.width * factor, roads.layer.height * factor);
     ctx.restore();
     if (gps) {
@@ -74,7 +76,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
       ctx.stroke();
     }
     // Cull before projecting. Cover the farthest corner even with a rotated map.
-    const range=(Math.hypot(anchorX,Math.max(anchorY,MAP_HEIGHT-anchorY))+18)/MAP_SCALE;
+    const range=(Math.hypot(anchorX,Math.max(anchorY,MAP_HEIGHT-anchorY))+18)/scale;
     const inRange=p=>Math.abs(p.x-x)<=range&&Math.abs(p.z-z)<=range;
     for(const e of events){
       if(!inRange(e))continue;
@@ -120,12 +122,30 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     if(stop&&!customer){
       ctx.beginPath();
       const [sx,sy]=project(stop);
-      ctx.arc(sx,sy,Math.hypot(sx,sy)<22?24:13,0,Math.PI*2);
+      const radius=Math.hypot(sx,sy)<22?24:13;
+      ctx.arc(sx,sy,radius,0,Math.PI*2);
+      if(stop.stop&&Number.isFinite(stop.yaw)){
+        ctx.save();
+        ctx.translate(sx,sy);
+        ctx.rotate(yaw-stop.yaw);
+        ctx.moveTo(-7,-radius-2);
+        ctx.lineTo(0,-radius-11);
+        ctx.lineTo(7,-radius-2);
+        ctx.restore();
+      }
       ctx.strokeStyle='#ffca32';
       ctx.lineWidth=3;
       ctx.stroke();
     }
     if(customer){
+      const [cx,cy]=project(customer);
+      ctx.beginPath();
+      ctx.arc(cx,cy,3*scale,0,Math.PI*2);
+      ctx.fillStyle='#6be7bd40';
+      ctx.fill();
+      ctx.strokeStyle='#8affce';
+      ctx.lineWidth=2;
+      ctx.stroke();
       ctx.beginPath();
       ctx.arc(...pin(customer,12),9,0,Math.PI*2);
       ctx.fillStyle='#c23651';
@@ -186,7 +206,7 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview, setOverview] = useState(false);
@@ -304,11 +324,11 @@ export function DatMapDialog({ startJourney,progress,profile,net, events=[],park
         </optgroup>}
         {nearestSites.size>0&&<optgroup label="Địa điểm đô thị gần nhất">
           {[...nearestSites.values()].sort((a,b)=>a.distance-b.distance).map(({lot,distance})=>
-            <option key={lot.id} value={lot.id}>{lot.label}{hours[lot.type]?' · '+schedule(lot.type)+(cityOpen(lot.type,datHour(car))?'':' (đã đóng)'):''} · {distance} m</option>)}
+            <option key={lot.id} value={lot.id}>{lot.label}{lot.type==='market'&&(marketFair(car)?' · Chợ cuối tuần đang mở':' · Chợ phiên T7, CN 6–12h')}{hours[lot.type]?' · '+schedule(lot.type)+(cityOpen(lot.type,datHour(car))?'':' (đã đóng)'):''} · {distance} m</option>)}
         </optgroup>}
         {!!route.parks?.length&&<optgroup label="Công viên và sân chơi">
           {[...route.parks].sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
-            .slice(0,6).map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
+            .slice(0,6).map(p=><option key={p.id} value={p.id}>{p.label}{p.court===false?' · Lật ô tìm cặp':''}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
         </optgroup>}
         {route.places?.some(p=>p.regional)&&<optgroup label="Điểm đến vùng miền">
           {route.places.filter(p=>p.regional).sort((a,b)=>Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
@@ -317,14 +337,15 @@ export function DatMapDialog({ startJourney,progress,profile,net, events=[],park
         {(route.places??[]).filter(p=>!p.regional).sort((a,b)=>Number(!!b.home)-Number(!!a.home) || Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
           .map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)}{['shop','market'].includes(p.kind) && !streetHours(p.kind,datHour(car)).open?' (đã đóng)':''} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
       </select>
-      {waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
+      {net?.team.goal?.route?<button className="button button-light" onClick={()=>selectPoint(net.team.goal)}>GPS đoàn</button>:
+        waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
       <button className="button button-light" onClick={rescue}>{career ? 'Về gara' : 'Về điểm xuất phát'}</button>
       <button ref={close} type="button" className="button button-light" aria-label="Đóng bản đồ"
         aria-keyshortcuts="M Escape" onClick={() => dialog.current.close()}><X size={19} /></button>
     </header>
     <JourneyBook storageKey={journeyKey(route)} origin={car} waypoint={waypoint} progress={progress}
       places={[...eventPlaces,...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
-      select={p=>{selectPoint(p);dialog.current.close()}} start={startJourney}/>
+      select={p=>{selectPoint(p);dialog.current.close()}} start={startJourney} share={shareJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
         <span>Chọn vùng để dẫn đường. Dừng xe ở điểm ★ và nhận dấu trên thiết bị này.</span></div>

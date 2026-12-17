@@ -704,20 +704,26 @@ function DatSidewalks({ route,area }) {
     if (!curbs.current || !sidewalks.current) return;
     const transform = new THREE.Object3D();
     const village=new THREE.Color('#e4c29f'),city=new THREE.Color('#e0ebf2');
-    kerbs.forEach((p, index) => {
-      const height = p.lowered ? .035 : DAT_KERB_HEIGHT;
-      transform.position.set(p.x, getHeight(route, p, height / 2), p.z);
-      transform.rotation.y = -p.angle;
-      transform.scale.set(p.length, height, .28);
+    function placeStrip(mesh,index,strip,width,start,end,offset){
+      const {x,z,angle,length}=strip;
+      const dx=Math.cos(angle)*length/2,dz=Math.sin(angle)*length/2;
+      const a=route.heightAt(x-dx,z-dz)+start+offset;
+      const b=route.heightAt(x+dx,z+dz)+end+offset;
+      // Shear the top along the local X axis, keeping both ends vertical.
+      const depth=Math.max(start,end);
+      transform.position.set(x,(a+b-depth)/2,z);
+      transform.rotation.y=-angle;
+      transform.scale.set(length,depth,width);
       transform.updateMatrix();
-      curbs.current.setMatrixAt(index, transform.matrix);
-      const { x, z } = p.sidewalk;
-      transform.position.set(x, route.heightAt(x, z) + height / 2 - .009, z);
-      transform.rotation.y = -p.sidewalk.angle;
-      transform.scale.set(p.sidewalk.length, height, DAT_SIDEWALK_WIDTH);
-      sidewalks.current.setColorAt(index, p.village?village:city);
-      transform.updateMatrix();
-      sidewalks.current.setMatrixAt(index, transform.matrix);
+      transform.matrix.elements[1]=b-a;
+      mesh.setMatrixAt(index,transform.matrix);
+    }
+    kerbs.forEach((p,index)=>{
+      const start=p.startHeight??(p.lowered ? .035:DAT_KERB_HEIGHT);
+      const end=p.endHeight??start;
+      placeStrip(curbs.current,index,p,.28,start,end,0);
+      placeStrip(sidewalks.current,index,p.sidewalk,DAT_SIDEWALK_WIDTH,start,end,-.009);
+      sidewalks.current.setColorAt(index,p.village?village:city);
     });
     curbs.current.instanceMatrix.needsUpdate = true;
     sidewalks.current.instanceMatrix.needsUpdate = true;
@@ -1199,7 +1205,7 @@ function ServiceStop({ place, route, session }) {
   </group>;
   const service = kind === 'energy' || kind === 'garage';
   return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0 ? Math.PI : 0)}>
-    {['shop','lot','market'].includes(kind)?<RoadsideLot session={session} place={place}/>:<>
+    {['shop','lot','market'].includes(kind)?<RoadsideLot session={session} place={place} route={route}/>:<>
     {['station','parking'].includes(kind) && <WaitingArea place={place} session={session}/>}
     {place.region && <DiscoveryScenery region={place.region}/>}
     <group position-z={place.region ? .98 : 0}>

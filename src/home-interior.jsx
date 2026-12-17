@@ -1,3 +1,5 @@
+import {readDecor,presets} from './game/decor.js';
+import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
 import {assigned} from './game/business.js';
 import React,{useEffect,useState} from 'react';
@@ -34,10 +36,11 @@ function Furniture({item}){
   return <><Block y={.1} d={.8} h={16} color="#df8849"/><Block y={.1} d={.2} h={35} color="#ed9e61"/>
     {[0,.85].map(x=><Block key={x} x={x} y={.3} w={.15} d={.6} h={24} color="#ffc37c"/>)}</>;
 }
-export function Room({room,pick,place,busy,night}){
-  return <svg className="apt-view" viewBox="-190 -100 434 330" aria-label="Phòng có 12 ô đặt đồ">
+export function Room({room,pick,place,busy,night,theme,selected}){
+  const [,wood,wall,accent]=themes[theme]??themes.oak;
+  return <svg className="apt-view"  viewBox="-190 -100 434 330" aria-label="Phòng có 12 ô đặt đồ">
     <Block w={4} d={3} h={10} z={-10} color="#975e46"/>
-    <Block w={4} d={.06} h={93} color="#f6dda9"/><Block w={.06} d={3} h={93} color="#9ac3b7"/>
+    <Block w={4} d={.06} h={93} color={wall}/><Block w={.06} d={3} h={93} color={accent}/>
     <g transform="matrix(1 .5 0 1 108 -22)" stroke="#fff7dc" strokeWidth="4">
       <rect width="77" height="53" fill={night?'#33496a':'#9ddafa'}/><circle cx="58" cy="16" r="8" fill="#ffe88e" stroke="none"/>
       <path d="M38 0V53M0 30H77"/></g>
@@ -47,7 +50,7 @@ export function Room({room,pick,place,busy,night}){
       return <g key={i} transform={`translate(${point(i%4,Math.floor(i/4))})`} role={pick?"button":"img"} tabIndex={pick?0:-1}
         aria-label={'Ô '+(i+1)+(item?' · '+furnishings[item][0]:' trống')} onClick={()=>!busy&&act()}
         onKeyDown={e=>{if(!busy&&['Enter',' '].includes(e.key)){e.preventDefault();act()}}}>
-        <path d="M0 0L54 27 0 54 -54 27Z" fill={i%2?'#ebbf8b':'#f2ce99'} stroke="#c28e60"/>
+        <path d="M0 0L54 27 0 54 -54 27Z" fill={item&&item===selected?'#ffdb62':theme?wood:i%2?'#ebbf8b':'#f2ce99'} stroke="#c28e60"/>
         {item?<Furniture item={item}/>:<text y="32" textAnchor="middle" fill="#926341">+</text>}
       </g>
     })}
@@ -77,7 +80,14 @@ function InviteHome({home}){
     <p role="status">{message}</p>
   </section>;
 }
-export default function Interior({p,home,walkIn,act,close,busy,error,drive}){
+export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,drive}){
+  const [decor,setDecor]=useState(()=>readDecor(decorKey));
+  const [notice,notify]=useState('');
+  function store(next){
+    setDecor(next);
+    try{localStorage.setItem(decorKey,JSON.stringify(next));notify('Đã lưu trên máy này.')}
+    catch{notify('Không lưu được trên máy. Thay đổi chỉ giữ trong lần mở nhà này.')}
+  }
   const [pick,setPick]=useState('plant');
   const [vehicle,setVehicle]=useState(p.vehicle);
   const [tab,setTab]=useState(walkIn===true?'Gara 3D':walkIn==='door'?'Xem nhà 3D':'Phòng');
@@ -101,9 +111,11 @@ export default function Interior({p,home,walkIn,act,close,busy,error,drive}){
     {lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
-    <nav>{['Phòng','Xem nhà 3D','Sân xe','Gara 3D','Mời bạn','Cho thuê','Bán nhà'].filter(t=>home!=='room'||!['Cho thuê','Bán nhà'].includes(t)).map(t=>
+    <nav>{['Phòng','Trang trí','Xem nhà 3D','Sân xe','Gara 3D','Mời bạn','Cho thuê','Bán nhà'].filter(t=>home!=='room'||!['Cho thuê','Bán nhà'].includes(t)).map(t=>
       <button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}<strong>{clock} · Giờ game</strong></nav>
-    {tab==='Xem nhà 3D'&&<HomeView home={home} design={design} theme={theme} garage={()=>setTab('Gara 3D')} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
+    {notice&&<p role="status">{notice}</p>}
+    {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
+    {tab==='Xem nhà 3D'&&<HomeView lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={()=>setTab('Gara 3D')} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
     {tab==='Mời bạn'&&<InviteHome home={home}/>}
     {tab==='Bán nhà'&&<section>
       <h2>Bán lại {label}</h2>
@@ -152,4 +164,61 @@ export default function Interior({p,home,walkIn,act,close,busy,error,drive}){
       <button disabled={busy} onClick={()=>{if(window.confirm('Cho thuê '+label+' trong 24 giờ thực?'))send('lease')}}>Ký hợp đồng</button>}</section>}
     </>}
   </main>;
+}
+
+function Studio({room,theme,decor,store,busy,send,night}){
+  const original={room,theme,lights:decor.lights};
+  const [draft,preview]=useState(original);
+  const [selected,select]=useState(null);
+  const [slot,choose]=useState(0);
+  const saved=decor.slots[slot];
+  const code=encodeRoom(draft.room);
+  const changed=code!==encodeRoom(room)||draft.theme!==theme;
+  function show(next){
+    preview(next);
+    select(null);
+  }
+  function place(cell,other){
+    if(!selected)return;
+    const moved={...draft.room,[selected]:cell};
+    if(other)moved[other]=draft.room[selected];
+    show({...draft,room:moved});
+  }
+  function save(){
+    if(saved&&!window.confirm('Ghi đè mẫu '+(slot+1)+' trên máy này?'))return;
+    const slots=decor.slots.slice();
+    slots[slot]={code,theme:draft.theme,lights:draft.lights};
+    store({...decor,slots});
+  }
+  async function apply(){
+    if(changed&&!await send('arrange',draft.theme,code))return;
+    store({...decor,lights:draft.lights});
+    select(null);
+  }
+  return <div className="apt-grid decor-studio">
+    <div>
+      <Room room={draft.room} theme={draft.theme} selected={selected} night={night} busy={busy}
+        pick={id=>selected?place(draft.room[id],id):select(id)} place={place}/>
+      <p role="status">{selected?furnishings[selected][0]+' · Chọn ô trống để di chuyển hoặc món khác để đổi chỗ.':'Chạm vào một món để sắp xếp phòng khách.'}</p>
+    </div>
+    <section>
+      <h2>Xem trước · {themes[draft.theme][0]}</h2>
+      <div className="decor-options">
+        {presets.map(([name,t,c])=><button key={name} disabled={busy}
+          onClick={()=>show({...draft,theme:t,room:arrangeRoom(room,decodeRoom(c))})}>{name}</button>)}
+        <button disabled={busy} onClick={()=>show(original)}>Đặt lại</button>
+      </div>
+      <h2>Mẫu của tôi</h2>
+      <small>Mỗi nhà có 3 mẫu trên máy này, gồm vị trí đồ, màu phòng và đèn. Chỉnh đèn trong Xem nhà 3D.</small>
+      <div className="decor-options">
+        <select aria-label="Chọn mẫu trang trí" value={slot} disabled={busy} onChange={e=>choose(Number(e.target.value))}>
+          {decor.slots.map((v,i)=><option key={i} value={i}>Mẫu {i+1} · {v?themes[v.theme][0]:'Trống'}</option>)}
+        </select>
+        <button disabled={busy||!saved} onClick={()=>show({...saved,room:arrangeRoom(room,decodeRoom(saved.code))})}>Xem mẫu</button>
+        <button disabled={busy} onClick={save}>Lưu mẫu</button>
+        <button disabled={busy} className="apply-decor" onClick={apply}>Áp dụng</button>
+      </div>
+      <small>Áp dụng miễn phí với đồ đã có. Đồ mua sau sẽ tự tìm ô trống.</small>
+    </section>
+  </div>;
 }

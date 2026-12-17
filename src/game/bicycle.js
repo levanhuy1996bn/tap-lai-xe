@@ -51,7 +51,7 @@ export function borrowBike(route,car,model) {
     car.notice='Hãy đi ra chỗ rộng hơn để lấy xe đạp.';
     return false;
   }
-  p.bike={vehicle:model,outfit:p.outfit,shirt:outfits[p.outfit][1],speed:0,steer:0,lean:0,travel:0,metres:0,crank:0,side:0,
+  p.bike={vehicle:model,outfit:p.outfit,shirt:outfits[p.outfit][1],speed:0,steer:0,lean:0,travel:0,frontTravel:0,push:0,pushPhase:0,metres:0,crank:0,side:0,
     energy:car.careerCycle?car.energy:100,gear:1,lights:false,signal:0,load:0,braking:false,
     stamina:car.cyclingStamina??100,cruising:5,grade:0,held:true,look:0};
   p.footprint=box;
@@ -74,8 +74,8 @@ export function changeBikeMode(route,car,release=false) {
     p.footprint=rectangleFootprint(p.x,p.z,0,.56,.56);
   }else{
     const side=(b.side?[0]:[-1,1]).find(s=>fits(route,car,p,bikeBox(p,b.vehicle,s)));
-    if(side===undefined){car.notice='Cần thêm khoảng trống bên cạnh để dắt xe.';return false;}
-    Object.assign(b,{side,speed:0,steer:0,lean:0,held:true,look:0});
+    if(side===undefined){car.notice='Giữ ↓ để lùi bằng chân rồi thử dắt xe.';return false;}
+    Object.assign(b,{side,push:0,speed:0,steer:0,lean:0,held:true,look:0});
     p.footprint=bikeBox(p,b.vehicle,side);
   }
   p.facing=p.yaw;
@@ -93,56 +93,81 @@ export function cycle(route,car,input,dt) {
   b.grade=Math.atan(slope);
   const turn=Number(input.left||0)-Number(input.right||0);
   const back=!!input.brake, both=!!input.bothBrakes, fore=!!input.frontBrake;
-  b.braking=both||fore||back;
-  const pedal=(!v.motor||b.energy>0)&&!!input.throttle&&!back&&!both&&!fore;
+  const bicycle=v.kind==='bicycle';
+  const down=!b.side&&input.pushBack;
+  const push=down&&!input.throttle&&!back&&!fore&&!both&&b.speed<=.08;
+  b.push=moveTowards(b.push,push?1:0,dt*5);
+  b.braking=both||fore||back||!!(down&&!push);
+  const pedal=(!v.motor||b.energy>0)&&!!input.throttle&&!b.braking&&b.speed>=0;
   const boost=!v.motor&&pedal&&input.sprint&&b.stamina>8;
   const wet=['rain','snow'].includes(input.weather);
   let yaw=p.yaw;
   if(b.side){
-    b.speed=both||fore?0:pedal?1.28:back?-.78:0;
+    b.speed=both||fore?0:back?-.78:input.throttle?1.28:0;
     yaw+=turn*1.7*dt;
     b.stamina=Math.min(100,b.stamina+dt*3);
   }else{
     const speed=b.speed;
     const grip=wet ? .68 : 1;
-    const mass=v.mass+b.load;
-    const braking=v.mass/mass*((fore||both?3.7:0)+(back||both?2.1:0))*grip;
-    const limitSpeed=v.ratios?.[b.gear-1]??v.limit;
-    const torque=v.ratios?1/(1+.47*(b.gear-1)):1;
-    const power=v.motor?v.power*Math.max(0,Math.min(1,(limitSpeed-speed)/1.5)):
-      v.power*(boost?1.68:1)*(.42+.58*Math.min(1,b.stamina/35));
-    const drive=pedal?power:0;
-    const resistance=v.drag*speed*speed + mass*9.81*(v.rolling*Math.cos(b.grade)+Math.sin(b.grade));
-    const accel=Math.min((v.motor?3.9*torque*grip:boost?3:2)*v.mass/mass,drive/mass/Math.max(1.1,speed))-resistance/mass-braking;
-    if(pedal)b.held=false;
-    b.speed=b.held?0:Math.min(v.motor?v.limit+3:18,Math.max(0,speed+accel*dt));
-    if(braking && b.speed<.08){b.held=true;b.speed=0;}
-    const effort=(boost?6.5:1.05)+Math.max(0,slope)*35;
-    if(!v.motor)b.stamina=Math.max(0,Math.min(100,b.stamina+dt*(pedal?-effort:3.6)));
+    if(push||b.speed<0){
+      b.held=true;
+      const pace=(bicycle ? .85:.62)*v.mass/(v.mass+b.load);
+      b.speed=moveTowards(Math.min(0,b.speed),push&&b.push>=.99?-pace:0,dt*(push?2.2:5));
+    }else{
+      const mass=v.mass+b.load;
+      const braking=v.mass/mass*((fore||both||down?3.7:0)+(back||both||down?2.1:0))*grip;
+      const limitSpeed=v.ratios?.[b.gear-1]??v.limit;
+      const torque=v.ratios?1/(1+.47*(b.gear-1)):1;
+      const power=v.motor?v.power*Math.max(0,Math.min(1,(limitSpeed-speed)/1.5)):
+        v.power*(boost?1.68:1)*(.42+.58*Math.min(1,b.stamina/35));
+      const drive=pedal?power:0;
+      const resistance=v.drag*speed*speed + mass*9.81*(v.rolling*Math.cos(b.grade)+Math.sin(b.grade));
+      const accel=Math.min((v.motor?3.9*torque*grip:boost?3:2)*v.mass/mass,drive/mass/Math.max(1.1,speed))-resistance/mass-braking;
+      if(pedal)b.held=false;
+      b.speed=b.held?0:Math.min(v.motor?v.limit+3:18,Math.max(0,speed+accel*dt));
+      if(braking && b.speed<.08){b.held=true;b.speed=0;}
+      const effort=(boost?6.5:1.05)+Math.max(0,slope)*35;
+      if(!v.motor)b.stamina=Math.max(0,Math.min(100,b.stamina+dt*(pedal?-effort:3.6)));
+    }
     const limit=Math.atan(v.wheelbase*4.7*grip/Math.max(8,b.speed**2));
     const quick=b.speed>7;
-    const opposite=quick&&b.steer*turn<0;
+    const opposite=(quick||bicycle)&&b.steer*turn<0;
     const response=quick?Math.min(2.25,limit*(!turn||opposite?9:3.8)):2.25;
-    b.steer=moveTowards(b.steer,opposite?0:turn*limit,dt*response);
-    const omega=b.speed*Math.tan(b.steer)/v.wheelbase;
+    const previous=b.steer;
+    const rate=bicycle&&turn&&!opposite?Math.min(response,limit*2.8):response;
+    b.steer=moveTowards(previous,opposite?0:turn*limit,dt*rate);
+    const omega=b.speed*Math.tan(bicycle?(previous+b.steer)/2:b.steer)/v.wheelbase;
     yaw+=omega*dt;
-    b.lean=moveTowards(b.lean,Math.atan(b.speed*omega/9.81),dt*1.9);
+    b.lean=moveTowards(b.lean,b.speed<0?0:Math.atan(b.speed*omega/9.81),dt*(bicycle?1.25:1.9));
   }
   b.look=Math.max(-2.5,Math.min(2.5,b.look+dt*2*(Number(!!input.lookLeft)-Number(!!input.lookRight))));
   const step=b.speed*dt;
   if(!step && yaw===p.yaw){p.moving=false;return;}
-  const next={...worldPoint({x:p.x,z:p.z,yaw:(p.yaw+yaw)/2},0,-step),yaw};
-  const box=bikeBox(next,v,b.side);
-  if(!fits(route,car,next,box)){
+  // Roll the rear contact patch along the frame, then recover the centre.
+  const axle=bicycle&&!b.side?rear:p;
+  const rolled=worldPoint({...axle,yaw:(p.yaw+yaw)/2},0,-step);
+  let next={...(axle===rear?worldPoint({...rolled,yaw},0,-v.wheelbase/2):rolled),yaw};
+  let box=bikeBox(next,v,b.side);
+  let clear=fits(route,car,next,box);
+  // A turned front end can swing into a rail even with room directly behind.
+  if(!clear && step<0 && yaw!==p.yaw){
+    next={...worldPoint(p,0,-step),yaw:p.yaw};
+    box=bikeBox(next,v,b.side);
+    clear=fits(route,car,next,box);
+    if(clear)b.steer=moveTowards(b.steer,0,dt*4);
+  }
+  if(!clear){
     b.speed=0;b.held=true;b.lean=0;p.moving=false;
-    car.notice='Lối đi bị chắn. Dừng và dắt xe lùi lại.';
+    car.notice=step<0?'Phía sau bị chắn.':b.side?'Lối đi bị chắn. Giữ ↓ để dắt lùi.':'Giữ ↓ để lùi bằng chân.';
     return;
   }
   Object.assign(p,next,{footprint:box,facing:yaw,moving:!!step,running:false});
   p.stride=(p.stride??0)+step*5.3;
+  b.frontTravel+=step/Math.cos(b.steer);
+  if(step<0&&!b.side)b.pushPhase-=step*8;
   b.travel+=step;
   b.metres+=Math.abs(step);
-  if(v.motor && !b.side){
+  if(v.motor && !b.side && step>0){
     const consumption=Math.abs(step)*100/v.range*(1+b.load/v.mass+Math.max(0,slope)*5)*(pedal?1:.08);
     b.energy=Math.max(0,b.energy-consumption);
     if(car.careerCycle)car.energy=b.energy;
@@ -168,7 +193,8 @@ export function startBike(run,model,outfit,saved) {
         if(model.motor && !car.careerCycle && Number.isFinite(saved.energy))car.onFoot.bike.energy=Math.max(0,Math.min(100,saved.energy));
         car.onFoot.bike.stamina=saved.stamina;
         car.onFoot.bike.travel=saved.travel;
-        car.onFoot.bike.metres=Math.abs(saved.travel);
+        car.onFoot.bike.frontTravel=saved.frontTravel??saved.travel;
+        car.onFoot.bike.metres=saved.metres??Math.abs(saved.travel);
         if(saved.pushing)changeBikeMode(route,car);
       }
       return true;

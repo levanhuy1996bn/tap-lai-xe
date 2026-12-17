@@ -6,6 +6,7 @@ import CarMarket from './car-market.jsx';
 import {assigned,companies,drivers} from './game/business.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {ShieldCheck,Backpack,ContactRound,CloudSun,LifeBuoy,ArrowLeft,MapPinned,BriefcaseBusiness,CarTaxiFront,Landmark,House,CarFront,MessagesSquare,Camera,UserRound,X,ChevronRight,Download} from 'lucide-react';
+import {appointmentLabel,passengerReview} from './game/passenger-service.js';
 import {PairedJobs} from './paired-jobs.jsx';
 import {taxiRequest,canDrive,offer,levelInfo,market,money,stations,rideFare,jobs} from './game/career.js';
 import './phone.css';
@@ -79,6 +80,7 @@ export default function CareerPhone({remote,startPhoto,dialog,initial,mission,ru
   const page=stack.at(-1);
   const hour=datHour(run.car);
   const sky=DAT_WEATHER[weather]??DAT_WEATHER.clear;
+  const [delay,setDelay]=useState(0);
   const [request,rotateRequest]=useState(0);
   const [listening,listen]=useState(false);
   const [waitUntil,wait]=useState(0);
@@ -252,7 +254,7 @@ export default function CareerPhone({remote,startPhoto,dialog,initial,mission,ru
             action={()=>setAsk({title:'Dùng '+item.label+'?',detail:item.effect,action:'consume',key:id})}/>;
         })}
       </>}
-      {page==='taximeter'&&(active?<Row title={job.title} detail="Đang có chuyến" action={()=>go('work')}/>:
+      {page==='taximeter'&&(active?<Row title={job.title} detail={active.status==='accepted'&&active.pickupAt?'Hẹn đón '+appointmentLabel(active.pickupAt):'Đang có chuyến'} action={()=>go('work')}/>:
         !taxi?<p>Cần 50 XP, phương tiện chở khách phù hợp và đang ở khu trung tâm.</p>:<>
           <button className="mobile-primary" aria-pressed={listening} onClick={()=>listen(!listening)}>
             {listening?'Tắt nhận khách':'Bật nhận khách'}</button>
@@ -261,7 +263,12 @@ export default function CareerPhone({remote,startPhoto,dialog,initial,mission,ru
             <Row title={taxi.customer+' · '+taxi.title} detail={taxi.from+' → '+taxi.to+' · '+taxi.metres+' m'}/>
             <small>6–18h đến kho, cảng +35.000 ₫ · 18–6h đến quán mái ngói +45.000 ₫. Chốt lúc nhận theo giờ Việt Nam.</small>
             <Row title={money(taxi.quoted)} detail={'Khu vực '+money(demand)+' · Cao điểm '+money(taxi.surcharge-demand)}/>
-            <button className="mobile-primary" disabled={busy} onClick={()=>submit('accept',request?'taxi:'+request:'taxi')}>Nhận chuyến</button>
+            <div className="taxi-times" role="group" aria-label="Giờ đón khách">
+              {[0,60,180].map(seconds=><button key={seconds} aria-pressed={delay===seconds}
+                onClick={()=>setDelay(seconds)}>{seconds?'Sau '+seconds/60+' phút':'Đón ngay'}</button>)}
+            </div>
+            {delay>0&&<small>Hẹn theo thời gian thực từ lúc nhận. Có thể đến sớm và chờ. Đồng hồ chuyến chạy khi khách lên xe.</small>}
+            <button className="mobile-primary" disabled={busy} onClick={()=>submit('accept',delay?'taxi:'+request+':'+delay:request?'taxi:'+request:'taxi')}>{delay?'Xác nhận lịch đón':'Nhận chuyến'}</button>
             <button className="mobile-back" disabled={busy} onClick={()=>{rotateRequest((request+1)%7);wait(Date.now()+4000)}}>Từ chối</button>
           </>)}
         </>)}
@@ -271,7 +278,7 @@ export default function CareerPhone({remote,startPhoto,dialog,initial,mission,ru
       {page==='work'&&(job?<><Row title={job.title} detail={job.from+' → '+job.to+' · '+money(job.quoted)}/>
         <Row title={'Dẫn đường · '+mission.label} action={()=>directions(target)}/><Row title={job.customer} detail={job.item} action={()=>go('chat')}/></>:
         run.route.firstSector!==0?<p>Hãy về khu trung tâm để nhận việc.</p>:
-        <><PairedJobs profile={p} disabled={mission.busy} accept={key=>setAsk({title:'Nhận hai đơn',detail:key.split(',').map(k=>jobs[k].title).join(' → '),action:'accept',key})}/>
+        <><PairedJobs profile={p} disabled={mission.busy} accept={key=>setAsk({title:'Nhận tuyến '+key.split(',').length+' đơn',detail:key.split(',').map(k=>jobs[k].title).join(' → '),action:'accept',key})}/>
         {Object.keys(jobs).filter(k=>k!=='bus'&&canDrive(p,k)).map(k=>{
           const j=offer(p,k);
           return <Row key={k} title={(k==='intercity'?'Tuyến cố định · ': '')+j.title+' · '+money(j.quoted)} detail={j.from+' → '+j.to+' · '+j.metres+' m'} action={()=>setAsk({title:'Nhận việc · '+j.title,detail:j.from+' → '+j.to+' · '+money(j.quoted),action:'accept',key:k})}/>;
@@ -304,7 +311,7 @@ export default function CareerPhone({remote,startPhoto,dialog,initial,mission,ru
         {reply&&<><p className="bubble sent">{reply}</p><p className="bubble">{reply.startsWith('Cho')?'Điểm hẹn là '+mission.label+'. Mình đã gửi vị trí qua GPS.':'Được rồi, mình sẽ chờ bạn.'}</p></>}
         {['Mình đang đến','Cho mình xin vị trí'].map(text=><button className="mobile-back" key={text} onClick={()=>setReply(text)}>{text}</button>)}
         <Row title="Mở vị trí trên GPS" action={()=>directions(target)}/></>:<p>Nhận việc để nhắn với khách trong game.</p>}
-        {p.history.slice(0,4).map(h=><Row key={h.id} title={jobs[h.kind]?.title??'Chuyến cũ'} detail={'Đã thanh toán '+money(h.reward)}/>)}</>}
+        {p.history.slice(0,4).map(h=><Row key={h.id} title={jobs[h.kind]?.title??'Chuyến cũ'} detail={'Đã thanh toán '+money(h.reward)+(h.stars?' · '+h.stars+'/5 ★ '+passengerReview(h.review):'')}/>)}</>}
       {page==='photo'&&<><button className="mobile-primary" disabled={!photo} onClick={startPhoto}>Chụp ảnh điện ảnh</button>{photo?<><img src={photo} alt="Ảnh khung cảnh hiện tại"/><a className="mobile-primary" href={photo} download={'The-Gioi-Tai-Xe-'+time+'.jpg'}> <Download size={17}/> Lưu ảnh JPG</a></>:<p>Đang chụp…</p>}<p>Ảnh dùng góc nhìn hiện tại và ẩn bảng điều khiển.</p></>}
       {page==='me'&&<><h3>{title} · Cấp {level}</h3><progress max={100} value={100-left}/><p>{p.xp} XP · Còn {left} XP để lên cấp</p>
         <Row title="Phương tiện" detail={model.label+' · '+p.owned.length+' xe'} action={()=>go('cars')}/>

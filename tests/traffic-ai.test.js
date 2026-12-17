@@ -201,3 +201,81 @@ test('a stopped player can be passed on a clear divided road but fog holds the l
    assert.equal(bot.at>car.x,!fog);
  }
 });
+
+test('side road yields before the player reaches its lane, then resumes',async()=>{
+  const {advanceBlockCars}=await import('../src/game/block-traffic.js');
+  for(const reverse of [false,true]){
+    const {car}=scene([]);
+    const bot={...spec(DAT_CARS[0],40,9),road:path('block',null,[[0,0],[200,0]]),travel:0,visible:true};
+    car.blockCars=[bot];
+    Object.assign(car,{x:52,z:14,yaw:reverse?Math.PI:0,speed:reverse?-10:10});
+    advanceBlockCars({},car,1/60,false);
+    assert.ok(bot.braking && bot.speed<9);
+    for(let i=0;i<300;i++){
+      car.z-=10/60;
+      advanceBlockCars({},car,1/60,false);
+      if(Math.abs(car.z)<2)assert.ok(bot.at<49);
+    }
+    assert.ok(bot.at>52 && !bot.braking);
+  }
+});
+
+test('merge leaves room for a bus behind and longer warning on wet pavement',async()=>{
+  const {mergeSpace,signalReady}=await import('../src/game/traffic-decisions.js');
+  const bot=spec(DAT_CARS[0],80,10);
+  const bus=spec(DAT_CARS.find(v=>v.id==='dat-bus'),61,10);
+  assert.ok(mergeSpace(bot,bot,-19,false));
+  assert.ok(!mergeSpace(bot,bus,-19,false));
+  assert.ok(!mergeSpace(bot,bot,-19,true));
+  assert.ok(mergeSpace(bot,bus,-45,true));
+  assert.equal(signalReady(bot,1,1,true),false);
+  assert.equal(signalReady(bot,1,1.7,true),false);
+  assert.equal(signalReady(bot,1,2,true),true);
+});
+
+test('pedestrian waits for a narrow bike between sample points, then for its approach',async()=>{
+  const {rectangleFootprint}=await import('../src/driving.js');
+  const person={cross:true,delay:0,path:path('walk',null,[[80,-8],[80,8]])};
+  const {car,step}=scene([],{junctions:[{at:80,phaseOffset:0,people:[person]}]});
+  car.datClock=14;
+  const walker=car.datWalkers.get(person);
+  car.onFoot={x:80,z:1.6,yaw:-Math.PI/2,bike:{vehicle:DAT_BICYCLES[0],speed:0},
+    footprint:rectangleFootprint(80,1.6,0,1.8,.6)};
+  step();
+  assert.equal(walker.crossing,null);
+  Object.assign(car.onFoot,{x:72,footprint:rectangleFootprint(72,1.6,0,1.8,.6)});
+  car.onFoot.bike.speed=6;
+  step();
+  assert.equal(walker.crossing,null);
+  car.onFoot.bike.speed=0;
+  step();
+  assert.ok(walker.crossing>0);
+});
+
+test('wet pavement keeps a passing car in its lane during the longer warning',()=>{
+  for(const wet of [false,true]){
+    const {car,bots:[leader,bot],step}=scene([spec(DAT_CARS[1],110,6),spec(DAT_CARS[0],85,10,14)],{wideRoad:true,exploration:true});
+    car.roadWet=wet ? .7 : 0;
+    for(let i=0;i<48;i++)step();
+    assert.equal(bot.outerLane,wet);
+    for(let i=0;i<40;i++){
+      step();
+      assert.ok(!overlapsFootprint(bot.footprint,leader.footprint));
+    }
+    assert.equal(bot.outerLane,false);
+  }
+});
+
+test('side street anticipates a ridden bike even when the parked car is far away',async()=>{
+  const {advanceBlockCars}=await import('../src/game/block-traffic.js');
+  const {rectangleFootprint}=await import('../src/driving.js');
+  const {car}=scene([]);
+  const bot={...spec(DAT_CARS[0],40,9),road:path('block',null,[[0,0],[200,0]]),travel:0,visible:true};
+  car.blockCars=[bot];
+  car.onFoot={x:52,z:10,yaw:0,bike:{vehicle:DAT_BICYCLES[0],speed:7},footprint:rectangleFootprint(52,10,Math.PI/2,1.8,.6)};
+  advanceBlockCars({},car,1/60,false);
+  assert.ok(bot.braking);
+  car.onFoot.yaw=Math.PI;
+  advanceBlockCars({},car,1/60,false);
+  assert.ok(!bot.braking);
+});

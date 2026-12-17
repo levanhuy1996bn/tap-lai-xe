@@ -813,7 +813,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       </div>
 
       <div className="workbench">
-        <section className={'sim hud-' + settings.hud + ' steer-' + settings.steerMode
+        <section data-contrast={settings.highContrast} className={'sim hud-' + settings.hud + ' steer-' + settings.steerMode
           + (expanded ? ' sim-expanded' : '') + (truck ? ' sim-c1' : '')
           + (compact ? ' compact-sim' : '') + (exam ? ' sim-yard-exam' : '')} aria-label={road ? 'Tuyến lái xe đường trường' : 'Sân tập lái xe'}>
           {compact&&<MobileHome onLeave={()=>{

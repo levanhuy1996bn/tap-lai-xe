@@ -7,6 +7,9 @@ import {spawn,guildModel} from './convoy.js';
 export const poseInterval=drivingMs.pose;
 const heartbeat=drivingMs.heartbeat;
 const errors={
+  'Invalid shared route':'Chọn 1–5 điểm, mỗi chặng tối đa 5 km, hai điểm cách nhau ít nhất 10 m.',
+  'Route changed':'Tuyến đã thay đổi. Kiểm tra lại điểm hẹn.',
+  'Waiting for crew':'Chờ các tài xế kết nối và dừng trong vòng 12 m.',
   'Already joined':'Tài khoản đang trong đoàn. Nếu vừa mất mạng, chờ 35 giây rồi thử lại.',
   'Select finish':'Trưởng đoàn mở bản đồ M đặt đích cách mọi xe 10–5.000 m khi thi đỗ hoặc 200–5.000 m khi tính giờ.',
   'Not at finish':'Dừng xe trong vùng đích và kiểm tra quãng đường đã đi.',
@@ -139,7 +142,8 @@ export function createConvoy(client,events){
       if(m.id===me||m.riding)continue;
       if(!subscribed||now-(net.peers.get(m.id)?.at??-Infinity)>3200)
         receive({...m,clock:net.run.car.datClock,speed:0,steer:0,signal:null},true);
-      if(presence.has(m.id))m.away=false;
+      // Presence alone does not confirm a recent position for route advancement.
+      if(!team.goal?.route&&presence.has(m.id))m.away=false;
     }
     events.team(team);events.ranking(result.ranking);events.chat(result.chat);
     lastOk=Date.now();
@@ -151,6 +155,18 @@ export function createConvoy(client,events){
     queue=queue.then(async()=>{
       if(closed)return;
       try{
+        if(op==='sync'&&!net.connected){
+          const state=await rpc('resume');
+          if(closed)return;
+          const mine=state.team.members.find(m=>m.id===state.me);
+          if(!mine.riding&&Number.isFinite(mine.x)&&Number.isFinite(mine.z)){
+            Object.assign(net.run.car,{x:mine.x,z:mine.z,yaw:mine.yaw,speed:0,gear:'P',handbrake:true,onFoot:null});
+            net.input={};
+          }
+          update(state);
+          events.status('Đã nối lại đoàn · Kiểm tra GPS trước khi đi tiếp.');
+          return;
+        }
         const result=await rpc(op,data);
         if(closed)return;
         update(result,op==='rescue');
@@ -182,6 +198,7 @@ export function createConvoy(client,events){
     const {x,z,yaw,speed}=net.run.car;
     enqueue('sync',{x,z,yaw,speed}).finally(()=>{pending=false});
   }
+  net.retry=sync;
   net.pose=signal=>{
     if(closed||!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
     const {x,z,yaw,speed,steer,datClock}=net.run.car;
@@ -213,12 +230,14 @@ export function createConvoy(client,events){
     update(result);
     timer=setInterval(sync,heartbeat);
     window.addEventListener('online',refresh);
+    window.addEventListener('pageshow',refresh);
     window.addEventListener('pagehide',net.close);
   };
   net.close=()=>{
     if(closed)return;
     closed=true;net.connected=false;
     window.removeEventListener('online',refresh);
+    window.removeEventListener('pageshow',refresh);
     window.removeEventListener('pagehide',net.close);
     clearInterval(timer);clearTimeout(refreshTimer);
     if(channel)client.removeChannel(channel);

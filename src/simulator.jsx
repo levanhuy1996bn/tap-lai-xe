@@ -1,3 +1,4 @@
+import {onPavement,pavementLift} from './game/road-joins.js';
 import {captureTrafficFrame} from './game/traffic-records.js';
 import {tyreCompression} from './game/instruments.js';
 import {chasePose} from './game/ride.js';
@@ -219,7 +220,11 @@ function PlayerBicycle({session,route,bike,outfit}) {
       guide.current.rotation.y=p.yaw;
     }
     wheels.current.forEach((wheel,i)=>{
-      if(wheel)wheel.rotation.set(-bike.travel/bike.vehicle.wheelRadius,i===1?bike.steer:0,0,'YXZ');
+      if(wheel){
+        const frontBike=i===1&&bike.vehicle.kind==='bicycle';
+        const travel=frontBike?bike.frontTravel:bike.travel;
+        wheel.rotation.set(-travel/bike.vehicle.wheelRadius,i===1&&!frontBike?bike.steer:0,0,'YXZ');
+      }
     });
   });
   return <>
@@ -244,8 +249,8 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
     visual.current.reach=p?.givingAt==null||!mission?.recipient?0:handoffPose(p,mission.recipient,now).reach;
     if (!p) return;
     const kerb = route.kerbs.find(k => Math.abs(k.x-p.x)<3 && Math.abs(k.z-p.z)<3 &&
-      Math.hypot(k.sidewalk.x-p.x,k.sidewalk.z-p.z)<.97);
-    root.current.position.set(p.x,route.heightAt(p.x,p.z)+(kerb && !kerb.lowered ? .132 : .026),p.z);
+      onPavement(k,p));
+    root.current.position.set(p.x,route.heightAt(p.x,p.z)+(kerb ? pavementLift(kerb,p)-.009 : .026),p.z);
     if(pose){root.current.position.x=pose.x;root.current.position.z=pose.z}
     const seat=p.activity?.seat;
     if(seat)root.current.position.set(seat.x,route.heightAt(seat.x,seat.z)+.026,seat.z);
@@ -308,7 +313,8 @@ function DriveScene({ recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,re
   const glazed=!low&&!vehicle.commercial&&!vehicle.serviceBus&&!vehicle.transitId&&vehicle.licence!=='C1';
   const mirror = useMemo(()=>mirrorRenderer(low), [low]);
   const mirrorIdle=useRef(null);
-  const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const systemMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const reducedMotion=settings.reduceMotion||systemMotion;
 
   useLayoutEffect(() => {
     cockpit.current.traverse(object => {
@@ -683,18 +689,18 @@ function DriveScene({ recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,re
   </>;
 }
 
-function BatteryLoop(){
+function BatteryLoop({fps}){
   const invalidate=useThree(state=>state.invalidate);
   useEffect(()=>{
     let request,next=0;
     function tick(now){
-      const target=frameDue(next,now);
+      const target=frameDue(next,now,fps);
       if(target!==next){next=target;invalidate()}
       request=requestAnimationFrame(tick);
     }
     request=requestAnimationFrame(tick);
     return ()=>cancelAnimationFrame(request);
-  },[invalidate]);
+  },[invalidate,fps]);
   return null;
 }
 
@@ -720,10 +726,11 @@ export const Simulator = memo(function Simulator(props) {
   const quality = QUALITY[props.settings.quality];
   const output=useRef();
   const saver=props.settings.batterySaver===true;
-  const limit=Math.min(saver?1:Infinity,window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
+  const fps=saver&&props.settings.saverFps===24?24:30;
+  const limit=Math.min(saver?(fps===24?.85:1):Infinity,window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
   // Keep the canvas prop in sync, otherwise HUD renders restore the original DPR.
   const adaptive=props.settings.adaptive;
-  const sample=useMemo(()=>frameBudget(limit,adaptive,saver),[limit,adaptive,saver]);
+  const sample=useMemo(()=>frameBudget(limit,adaptive,saver,fps),[limit,adaptive,saver,fps]);
   const [hidden,setHidden]=React.useState(()=>document.hidden);
   useEffect(()=>{
     const change=()=>setHidden(document.hidden);
@@ -731,7 +738,7 @@ export const Simulator = memo(function Simulator(props) {
     change();
     return ()=>document.removeEventListener('visibilitychange',change);
   },[]);
-  const detail=useMemo(()=>detailBudget(saver),[saver,adaptive,limit]);
+  const detail=useMemo(()=>detailBudget(saver,fps),[saver,adaptive,limit,fps]);
   const [reduced,setReduced]=React.useState(false);
   const [stage,setStage]=React.useState(0);
   const suspended=hidden||(stage===2&&props.paused);
@@ -748,7 +755,7 @@ export const Simulator = memo(function Simulator(props) {
   return <><Canvas style={props.view==='rear'&&!props.photo?{transform:'scaleX(-1)'}:{transform:'none'}} onCreated={({gl})=>{props.settings.onGpu?.(gl.capabilities.maxTextureSize);if(!ready.current)setStage(1)}} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
     gl={{ antialias: props.settings.quality!=='low', powerPreference: saver?'low-power':'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
-    {saver&&!suspended&&!props.photo&&<BatteryLoop/>}
+    {saver&&!suspended&&!props.photo&&<BatteryLoop fps={fps}/>}
     {!props.photo&&<FrameMonitor telemetry={props.settings.telemetry} detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>}
     <DriveScene {...props} reducedDetail={saver||(adaptive&&reduced)} hidden={suspended} onReady={onReady} />
   </Canvas>

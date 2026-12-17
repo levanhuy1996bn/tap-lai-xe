@@ -1,3 +1,4 @@
+import GarageTools from './garage-tools.jsx';
 import {packages,buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
 import {purchasePlan,jobList} from './game/work-plan.js';
 import {assigned} from './game/business.js';
@@ -13,7 +14,7 @@ const icons={engine:Gauge,brakes:CircleStop,tyres:Disc3,springs:Settings2};
 const colors={'#ad353f':'Đỏ rượu','#246b84':'Xanh biển','#f2eee7':'Trắng ngà','#171b22':'Đen','#ed9137':'Cam nắng'};
 const finishes={rim:{stock:'Nguyên bản',bronze:'Đồng',black:'Đen',silver:'Bạc'},stripe:{stock:'Không tem',gold:'Vàng',ice:'Xanh băng'}};
 
-import {condition,saveCondition,services} from './game/maintenance.js';
+import {condition,saveCondition,services,logService} from './game/maintenance.js';
 import {Color} from 'three';
 function Workshop({careKey,busy,state,set,online,act}){
   const [note,notify]=useState('');
@@ -25,6 +26,7 @@ function Workshop({careKey,busy,state,set,online,act}){
     }
     const next={...state,[key]:0};
     if(!saveCondition(careKey,next))return notify('Không lưu được. Kiểm tra quyền lưu trên máy.');
+    logService(careKey,'care',key);
     set(next);
     notify(services[key]+' xong');
   }
@@ -39,7 +41,7 @@ function Workshop({careKey,busy,state,set,online,act}){
     <small role="status">{note||'Lốp mòn giảm độ bám. Má phanh mòn tăng quãng đường phanh.'}</small>
   </section>;
 }
-export default function Garage({selection,profile,busy,act,careKey,online}){
+export default function Garage({onTrial,selection,profile,busy,act,careKey,online}){
   const [view,setView]=useState('front');
   const capture=useRef();
   const {fleet,prices,unlockXP,base}=market(profile);
@@ -86,6 +88,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
     <h2>Gara cá nhân <small>{profile.owned.length}/{fleet.length} xe</small>
       <strong aria-live="polite">{money(profile.balance)}</strong>
     </h2>
+    <GarageTools {...{profile,careKey,online,busy,onTrial}} condition={local}/>
     {profile.active && <p>Hoàn thành hoặc hủy chuyến để đổi xe, chỉnh ngoại hình và nâng cấp.</p>}
     {careerBike(profile)?<div className="career-start">
       <div><small>XE ĐANG LÁI</small><h2>{model.label}</h2>

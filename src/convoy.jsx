@@ -1,7 +1,7 @@
 import ExploreModes from './explore-modes.jsx';
 import {roomInvite} from './game/room-invite.js';
 import Guild,{guildRequest} from './guild.jsx';
-import {rally,rallyDistance} from './game/rally.js';
+import {rally,rallyDistance,sharedStage} from './game/rally.js';
 import {pollVisible,pollMs} from './game/poll.js';
 import {DAT_REGIONS,frontierName} from './dat-frontier.js';
 import {ConvoyPlate} from './plate-editor.jsx';
@@ -51,6 +51,7 @@ export default function Convoy({route}){
   const [vehicle,setVehicle]=useState(models[0].id);
   const [sharing,share]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [previous,remember]=useState(null);
   const [status,setStatus]=useState('');
   const [team,setTeam]=useState(null);
   useEffect(()=>{track(null)},[team?.goal?.x,team?.goal?.z,team?.trip?.id]);
@@ -62,6 +63,7 @@ export default function Convoy({route}){
   const live=useRef(null);
   function leave(message=''){
     const net=live.current;
+    if(!message)remember(null);
     live.current=null;share(false);
     net?.close();
     setTeam(null);setRun(null);setBusy(false);setStatus(message);
@@ -72,10 +74,15 @@ export default function Convoy({route}){
     if(live.current)return;
     setBusy(true);setStatus('Đang kết nối…');
     const net=createConvoy(supabase,{run:setRun,team:setTeam,ranking:setRanking,chat:setChat,
-      status:setStatus,exit:leave,forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
+      status:setStatus,exit:message=>{
+        if(live.current!==net)return;
+        remember(roomInvite(net.link));
+        leave(message);
+      },forgot:()=>{setClub('');setStatus('Đã xóa hồ sơ xếp hạng.')}});
     live.current=net;
     try{
       await net.join(mode,member?.room??roomId,{club,vehicle,name,guildCar,invite:member?member.invite:roomId?invite:undefined,region});
+      if(live.current===net)remember(null);
     }catch(error){
       if(live.current===net)leave(convoyError(error));
     }
@@ -122,6 +129,8 @@ export default function Convoy({route}){
         </select>
         <small>Đội được giữ từ lần đăng ký đầu. Biệt danh ngẫu nhiên, đội và số mét có thể hiện công khai.</small>
       </label>}
+      {previous&&<button className="button button-light" disabled={busy||!supabase}
+        onClick={()=>join('link',previous)}>Thử vào lại phòng trước</button>}
       <p role="status">{status||'Mở bảng đoàn để xin đi cùng, giao hàng nhóm hoặc phượt 3 chặng. Trưởng đoàn có thể đặt điểm hẹn bằng M.'}</p>
       {!supabase&&<p role="alert">Cần cấu hình Supabase trên Vercel để mở Đoàn xe.</p>}
       <div className="convoy-buttons">{roomId && <button className="button exam-primary" disabled={!supabase||busy} onClick={()=>join('link')}>Vào đoàn được mời</button>}
@@ -147,6 +156,7 @@ export default function Convoy({route}){
   const message=text=>{if(text.trim())send(nearby?'nearChat':'chat',{text:text.trim()})};
   const trip=team.trip;
   const group=rally(team);
+  const stage=sharedStage(team);
   const stopped=Math.abs(run.car.speed)<.1&&!run.car.onFoot&&!seat;
   const canStart=stopped&&!group.hint&&net.connected;
   const panel=<aside className="convoy-panel">
@@ -158,6 +168,8 @@ export default function Convoy({route}){
       trip.stage==='contest'?Object.keys(trip.scores).length+'/'+trip.ids.length+' đã gửi kết quả':
       trip.stage==='paying'?'Đang chia thưởng…':trip.stage==='failed'?'Chưa xác nhận thanh toán':
       trip.share?'Đã cộng '+trip.share.toLocaleString('vi-VN')+' ₫/người':'Hoàn thành!'}</div>}
+    {stage&&<div>Chặng {stage.progress} · {team.goal.label}</div>}
+    {!net.connected&&<button onClick={net.retry}>Thử nối lại</button>}
     {team.goal && !trip && <div>{group.arrived===group.count?'Cả đoàn đã tới!':'Đã tới '+group.arrived+'/'+group.count}</div>}
     {status && <div role="status">{status}</div>}
     {expanded && <>
@@ -173,7 +185,19 @@ export default function Convoy({route}){
       <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
       {!!riders.length&&<div>Đang chở {riders.length}/3 · {riders.map(m=>m.name).join(', ')}</div>}
       {(seat||!!riders.length)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả tất cả khách'} · Dừng trước</button>}
-      {!trip&&<section className="rally-board">
+      {stage&&<section className="rally-board">
+        <strong>Tuyến chung · Dừng trong vòng 12 m</strong>
+        {team.goal.route.map((stop,i)=><span key={i}>{i<team.goal.stage?'✓':i===team.goal.stage?'➜':'○'} {i+1}. {stop.label}</span>)}
+        {stage.waiting.length>0&&<span>Đang chờ {stage.waiting.map(m=>
+          hidden.includes(m.id)?'tài xế':m.name+(m.away?' (mất mạng)':'')).join(', ')}</span>}
+        {host&&<>
+          <button disabled={!net.connected||!stopped||stage.waiting.length>0}
+            onClick={()=>send('nextStop',stage.request)}>{stage.final?'Hoàn thành tuyến':'Chặng tiếp theo'}</button>
+          <button disabled={!net.connected} onClick={()=>send('cancelRoute',stage.request)}>Dừng tuyến chung</button>
+        </>}
+      </section>}
+      {!trip&&!stage&&<section className="rally-board">
+        {host&&<span>Mở bản đồ M → Tìm địa điểm để chia sẻ tuyến tối đa 5 điểm.</span>}
         <strong>{group.ready}/{group.count} tài xế sẵn sàng</strong>
         <progress value={group.ready} max={group.count||1} aria-label="Tài xế sẵn sàng"/>
         <span>{group.hint||'Cùng dừng xe trong 120 m quanh trưởng đoàn để xuất phát.'}</span>

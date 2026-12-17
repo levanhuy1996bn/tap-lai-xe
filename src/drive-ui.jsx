@@ -223,7 +223,7 @@ export function DriveControls({
     <DriveButton label="Trái" action="left" disabled={car.done} onInput={onInput}><ArrowLeft size={12} /></DriveButton>
     <DriveButton label="Phải" action="right" disabled={car.done} onInput={onInput}><ArrowRight size={12} /></DriveButton>
   </div>;
-  const pedals = <div className="pedals drive-pedals" role="group" aria-label="Ga và phanh">
+  const pedals = <div data-swap={compact&&settings.swapPedals} className="pedals drive-pedals" role="group" aria-label="Ga và phanh">
     <DriveButton label="Phanh" keys="Space" action="brake" disabled={car.done} onInput={onInput} pressure={pedalPressure?.brake} active={car.pedalInputs?.brake} />
     <DriveButton label="Ga" action="throttle" disabled={car.done} onInput={onInput} pressure={pedalPressure?.throttle} active={car.pedalInputs?.throttle}><ArrowUp size={12} /></DriveButton>
   </div>;

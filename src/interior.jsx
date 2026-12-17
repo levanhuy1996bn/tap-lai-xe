@@ -1,3 +1,4 @@
+import {lighting} from './game/decor.js';
 import {themes} from "./game/homes.js";
 import {roomsFor,roomNames,fixedRooms,furniturePoint,stepHeight,newResident,atLift,stepResident,callLift,upstairsRoom} from './game/indoor-walk.js';
 import {personal} from './game/cloud.js';
@@ -51,7 +52,8 @@ function Portrait({zoom}){
   });
   return null;
 }
-function Room({children,night=false,close=false,floor=0,resident,theme='oak',area}){
+function Room({children,night=false,close=false,floor=0,resident,theme='oak',area,mode='warm'}){
+  const [,hue,power]=lighting[mode];
   const [,wood,wall,accent]=themes[theme]??themes.oak;
   const open=['balcony','garden','pool'].includes(area);
   return <div className="inside-scene"><Canvas dpr={[1,1.3]} camera={{position:close?[0,1.1,3.2]:[4.7,5.9,8.8],fov:close?37:39}}
@@ -60,13 +62,14 @@ function Room({children,night=false,close=false,floor=0,resident,theme='oak',are
     <hemisphereLight intensity={night ? .86 : 2.15} groundColor="#b49076"/>
     <directionalLight position={[3,7,5]} intensity={night ? .54 : 2.1}/>
     <group position-y={floor*3}>
+    {resident&&<pointLight position={[0,2.65,.3]} color={hue} intensity={power} distance={7}/>}
     {resident&&!open&&<>
       <Block at={[0,-.1,3.3]} size={[7.6,.19,.84]} tint="#b57949"/>
       <Block at={[-.1,1.62,-2.84]} size={[.82,1.24,.09]} tint="#36675d"/>
       <Block at={[-.1,1.62,-2.78]} size={[.65,1.05,.05]} tint="#edab5e"/>
       <Block at={[-3.65,1.85,.2]} size={[.12,.95,2.1]} tint="#68452e"/>
       {[-.5,-.15,.2,.55,.9].map(z=><Block key={z} at={[-3.51,1.85,z]} size={[.22,.69,.26]} tint={z>0?'#dc9358':'#79ae89'}/>)}
-      <pointLight position={[-.6,2.7,1]} color="#ffd7a4" intensity={night?1:4} distance={5}/>
+
     </>}
     <Block at={[0,-.12,0]} size={[7.6,.24,5.9]} tint={open&&area!=="balcony"?"#88ac63":wood}/>
     {!open&&Array.from({length:10},(_,i)=><Block key={i} at={[0,.002,i*.57-2.65]} size={[7.6,.005,.012]} tint="#ab774c"/>)}
@@ -220,7 +223,7 @@ function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
   </group>;
 }
 
-export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=false}){
+export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=false,lights={},setLights}){
   const [area,choose]=useState('living');
   const [opening,open]=useState('');
   const [seated,sit]=useState(null);
@@ -235,7 +238,11 @@ export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=f
     const next=String(p.floor)+(p.lift?'lift':p.stairs?'stairs':atLift(p)?'ready':'');
     if(next!==status)change(next);
   };
-  const [light,toggle]=useState(true);
+  const [temporary,setTemporary]=useState({});
+  const zone=floor?'upstairs':area;
+  const settings=setLights?lights:temporary;
+  const mode=settings[zone]??'warm';
+  const light=mode!=='off';
   const [wave,rest]=useState(false);
   const [look,setLook]=useState(readLook);
   const controls=useRef(new Set());
@@ -278,7 +285,11 @@ export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=f
       <small>{floor?'Cầu thang phía sau bên phải · Đi S để xuống':'Đi sang phải tới bậc gỗ rồi đi W để lên tầng'}</small>
       <button disabled={locked||!!seated||!status.endsWith('ready')} onClick={()=>callLift(person.current)}>Thang máy góc phải · {floor?'Xuống':'Lên'}</button>
     </div>}
-    <Room theme={theme} area={area} night={night&&!light} floor={floor} resident={<>
+    <div className="room-links" aria-label="Ánh sáng từng phòng">
+      {Object.entries(lighting).map(([id,[name]])=><button key={id} disabled={locked}
+        aria-pressed={mode===id} onClick={()=>(setLights??setTemporary)({...settings,[zone]:id})}>{name}</button>)}
+    </div>
+    <Room theme={theme} mode={mode} area={area} night={night} floor={floor} resident={<>
       {multi&&<StairWing person={person} floor={floor}/>}
       <Resident seated={seated} controls={controls} room={furnished} shirt={shirt} look={look} wave={wave} person={person} multi={multi} onChange={onChange}/>
     </>}>{Object.entries(display).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
@@ -298,7 +309,6 @@ export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=f
       {display.sofa!=null&&<button disabled={locked} onClick={()=>sit(seated?null:furniturePoint(display.sofa))}>{seated?'Đứng dậy':'Ngồi sofa'}</button>}
       {area==='kitchen'&&<button onClick={()=>boil(!water)}>{water?'Tắt bếp':'Bật bếp'}</button>}
       <button onClick={()=>rest(!wave)}>{wave?'Đứng yên':'Vẫy tay'}</button>
-      {display.lamp!=null&&<button onClick={()=>toggle(!light)}>{light?'Tắt đèn':'Bật đèn'}</button>}
       {!guest&&!floor&&display.bed!=null&&<button disabled={busy||locked} onClick={sleep}>Ngủ tới 6h</button>}
     </div>
   </section>
@@ -318,7 +328,7 @@ function Shelf({book}){
     </group>)}
   </group>
 }
-export function Visit({site,look,outfit,close,apply}){
+export function Visit({site,look,outfit,close,apply,collectOrder}){
   const wardrobe=site==='wardrobe';
   const [slots,updateSlots]=useState(loadOutfits);
   const [slot,selectSlot]=useState(0);
@@ -389,13 +399,25 @@ export function Visit({site,look,outfit,close,apply}){
         <Block at={[0,1.1,-.8]} size={[5.85,.1,1.06]} tint="#663e25"/>
         <Avatar look={style} shirt={shirt} at={[.6,0,1.25]} action={action} spin={-1.1}/>
         <Avatar look={{skin:1,hair:0,pants:1,accessory:0}} shirt={2} action="wave" at={[-.5,0,-1.8]}/>
+        {site.kind==='counter'&&site.legs.map((leg,i)=><group key={i} position={[(i-(site.legs.length-1)/2)*.72,1.15,-.76]}>
+          <Block at={[0,.18,0]} size={[.55,.36,.44]} tint={['#d99048','#67a287','#daae6e'][i]}/>
+          <Block at={[0,.365,0]} size={[.12,.012,.45]} tint="#f6e9cc"/>
+          <Block at={[0,.18,.224]} size={[.28,.13,.01]} tint="#fffbea"/>
+        </group>)}
         {[-2,-1.45,1.45,2].map(x=><mesh key={x} position={[x,1.34,-.7]}>
           <cylinderGeometry args={[.16,.13,.36,8]}/><meshStandardMaterial color={x<0?'#ffb756':'#fff1bd'}/></mesh>)}
       </Room>
+      {site.kind==='counter'?<div className="pickup-counter">
+        <ol>{site.legs.map((leg,i)=><li key={i}><strong>{leg.item}</strong> → {leg.to}</li>)}</ol>
+        <button className="visit-save" disabled={!collectOrder} onClick={collectOrder||undefined}>
+          Nhận {site.legs.length} đơn và trở lại xe
+        </button>
+      </div>:<>
       <div className="visit-actions"><button className="visit-save" disabled={book[site.kind]} onClick={take}>
         {book[site.kind]?'Đã nhận':'Nhận miễn phí'} · {souvenirs[site.kind]}</button>
         <strong>Kỷ vật trên máy · {Object.keys(souvenirs).filter(k=>book[k]).length}/9</strong></div>
       <p role="status">{error||Object.keys(souvenirs).filter(k=>book[k]).map(k=>souvenirs[k]).join(' · ')}</p>
+      </>}
     </>}
   </section>;
 }

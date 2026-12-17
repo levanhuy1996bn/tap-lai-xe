@@ -1,3 +1,4 @@
+import {testDrive} from './game/garage-tools.js';
 import {confirmReport,freightLoad} from './game/traffic-records.js';
 import {navigateToPage} from './game/routes.js';
 import CarMarket from './car-market.jsx';
@@ -10,11 +11,13 @@ import Business from './business.jsx';
 import {designs,housingScale,homeType} from './game/homes.js';
 import Interior from './home-interior.jsx';
 import {saveLobby} from './game/lobby.js';
+import {appointmentLabel,boardingHint,passengerReview} from './game/passenger-service.js';
+import {energyBudget,legSummary,pickupCounter} from './game/delivery-plan.js';
 import {PairedJobs} from './paired-jobs.jsx';
 import {market,careerBike,careerPosition,syncBikeLoad} from './game/career.js';
 import {readBuilds,configure} from './game/builds.js';
 import Garage from './career-garage.jsx';
-import {startCare,saveCondition} from './game/maintenance.js';
+import {logService,startCare,saveCondition} from './game/maintenance.js';
 import {equipment,recordWear,serviceCost} from './game/garage.js';
 import React,{useEffect,useState,useRef} from 'react';
 import {encounter,incidentView} from './job-scene.jsx';
@@ -93,6 +96,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const [business,openBusiness]=useState(false);
   const [inside,enter]=useState(null);
   const [walkIn,setWalkIn]=useState(false);
+  const [trial,setTrial]=useState(null);
   const [run,setRun]=useState(null);
   useEffect(()=>{
     if(!run?.car.careKey)return;
@@ -157,7 +161,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     setError('');
     setNotice('');
     try {
-      if(!cycle && !run?.car.onFoot && (action==='pickup'||action==='deliver')){
+      if(!cycle && !run?.car.onFoot && ((action==='pickup'&&!pickupCounter(profile))||action==='deliver')){
         const scene=encounter(run.car,action==='pickup'?run.pickup:run.drop,current.passenger);
         if(!current.passenger&&current.steps&&action==='deliver'){
           scene.duration=3400;
@@ -197,6 +201,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
           if(latest.revision!==profile.revision)throw Error('stale');
           next=guestAction(latest,action,key,id,run?.car,action==='pickup'?run?.pickup:run?.drop);
           localStorage.setItem(guestKey,JSON.stringify(next));
+          logService(carePrefix+profile.vehicle,action,key,profile.balance-next.balance);
         };
         if(navigator.locks)await navigator.locks.request(guestKey,save);
         else save();
@@ -258,7 +263,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         if(next.active)setRun(driveRun(next,run));
         setNotice(current.title+' hoàn tất · +'+money(next.balance-profile.balance)+' · +'+(next.xp-profile.xp)+' XP');
         const level=levelInfo(next.xp).level;
-        setReceipt({...next.history[0],fuel:active.fuelPaid??0,level,up:level>levelInfo(profile.xp).level,kind:active.kind,name:current.customer});
+        setReceipt({...next.history[0],...legSummary(profile,current,run.car,next.history[0].reward),level,up:level>levelInfo(profile.xp).level,kind:active.kind,name:current.customer});
       }
       return next;
     }catch(error){
@@ -300,8 +305,14 @@ function CareerBoard({user,onGuest,garage,resume}) {
   }
   const roadside={phone:{profile,act,online:!!user},repairCost:car=>serviceCost(recordWear(profile,car),'repair'),
     balance:profile.balance,repair:()=>act('service','repair')};
+  if(trial){
+    const endTrial=()=>{setTrial(null);return true};
+    return <DatDrive key={trial.run.id} run={trial.run} onExit={endTrial} rescue={endTrial}
+      weather={weather} setWeather={setWeather} mission={{trial:true,title:'Lái thử · '+trial.label,
+        detail:'Xe nguyên bản · Không tính phí và không lưu tiến độ'}}/>;
+  }
   if(business&&!active&&!run)return <Business p={profile} busy={busy} act={act} error={error} close={()=>openBusiness(false)} retry={retryButton}/>;
-  if(inside && !active)return <Interior p={profile} walkIn={walkIn} home={inside} act={act} busy={busy} error={error}
+  if(inside && !active)return <Interior key={inside} decorKey={'vdo:decor:1:'+(user?.id??'guest')+':'+inside} p={profile} walkIn={walkIn} home={inside} act={act} busy={busy} error={error}
     close={()=>{setWalkIn(false);enter(null)}} drive={next=>{setWalkIn(false);enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
   if(run && !active && !receipt){
     return <DatDrive key={run.id} run={run} onExit={exit} rescue={returnToGarage} weather={weather} setWeather={setWeather}
@@ -323,7 +334,13 @@ function CareerBoard({user,onGuest,garage,resume}) {
       mission={{title:active?(active.leg?'Đã giao đơn '+(active.leg-1)+'/3':'Đã giao đơn 1/2'):'Hoàn thành chuyến',detail:notice,complete:<div className="job-receipt">
         <strong>{receipt.name} · {jobs[receipt.kind].thanks|| (receipt.kind==='assist'?'Xe mình nổ máy rồi, cảm ơn bạn!':jobs[receipt.kind].passenger?'Cảm ơn bạn, mình xuống đây nhé!':'Mình nhận được hàng rồi, cảm ơn bạn!')}</strong>
         <p>{notice}</p>
-        <p>Nạp tại trạm trong chuyến · {money(receipt.fuel)} · Thu sau nạp · {money(receipt.reward-receipt.fuel)}</p>
+        <p>Đã nạp tại trạm {money(receipt.fuel)} · Thu sau nạp {money(receipt.cash)}</p>
+        <div className="trip-profit">
+          <strong>Lãi ước tính chặng này · {money(receipt.profit)}</strong>
+          <small>Thu gồm thưởng {money(receipt.reward)} − năng lượng {money(receipt.energy)} − dự phòng sửa xe {money(receipt.repair)}</small>
+          <small>Tính theo quãng đường hợp đồng và mức hỏng tăng từ lúc nhận hàng. Không trừ thêm vào ví.</small>
+        </div>
+        {receipt.review&&<p>{passengerReview(receipt.review)}</p>}
         {receipt.stars&&<strong>Khách đánh giá {'★'.repeat(receipt.stars)} · {receipt.stars}/5</strong>}
         {Object.entries(receipt.bonuses??{}).map(([key,value])=><span key={key}>
           {({quality:'Thưởng chất lượng',demand:'Phụ phí khu vực',tip:'Tiền boa 5 sao',rush:'Phụ phí cao điểm',contract:'Hợp đồng 5 chuyến',daily:'Thưởng ngày',daily6:'Tăng ca hôm nay',weekly:'Thưởng tuần',weekly24:'Bền bỉ trong tuần',season:'Thưởng mùa',express:'Giao nhanh đúng giờ'})[key]} · Đã cộng {money(value)}
@@ -342,7 +359,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
   }
   if(run && active){
     const pickup=active.status==='accepted';
-    const target=pickup?run.pickup:run.drop;
+    const boarding=pickup&&run.pickupBay;
+    const target=boarding||(pickup?run.pickup:run.drop);
     const passenger=current.passenger;
     const tickets=current.tickets;
     const batch=sales?.id===active.id?sales.batch:0;
@@ -350,12 +368,13 @@ function CareerBoard({user,onGuest,garage,resume}) {
     const sold=tickets&&(pickup?tickets.groups.slice(0,batch).reduce((a,b)=>a+b,0):tickets.seats);
     const bulk=current.vehicle==='tipper';
     const walk=!pickup && current.handoff && !cycle;
-    const ready=car=>readyForJob(car,target,walk);
+    const boardingMessage=car=>boardingHint(car,target,active.pickupAt);
+    const ready=car=>boarding?!boardingMessage(car):readyForJob(car,target,walk);
     const step=active.leg?active.leg+'/3 · ':active.next?'1/2 · ':active.second?'2/2 · ':'';
     return <DatDrive key={run.startedKey ?? run.id} run={run} weather={weather} setWeather={setWeather}
       onExit={exit} rescue={returnToGarage}
-      mission={{...roadside,recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
-        hint:walk?car=>handoffHint(car,target):null,dialogue:active.kind==='container'?(pickup?'Kho vận · Kiểm tra và niêm phong':'Đối chiếu niêm phong · '+current.to):tickets?
+      mission={{...roadside,boarding:!!boarding,pickupAt:pickup?active.pickupAt:null,counter:pickupCounter(profile),recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
+        hint:boarding?boardingMessage:walk?car=>handoffHint(car,target):null,dialogue:pickup&&active.pickupAt?current.customer+' · Hẹn '+appointmentLabel(active.pickupAt):active.kind==='container'?(pickup?'Kho vận · Kiểm tra và niêm phong':'Đối chiếu niêm phong · '+current.to):tickets?
           (pickup?'Đã bán ':'Trên xe ')+sold+'/'+tickets.seats+' vé · '+money(sold*tickets.fare)+(pickup?'':' · '+current.to):bulk?current.item+' · '+(exchange?(pickup?'Đang chất vật liệu':'Đang dỡ vật liệu'):pickup?'Điểm bốc hàng':'Trên thùng xe'):walk?current.customer+' · '+current.item+' · Bàn giao trong 3 m':pickup&&active.next?[active,active.next,active.next.next].filter(Boolean).map(a=>offer({...profile,active:a},a.kind).item).join(' + '):cycle?current.item+' · '+(pickup?'Điểm nhận':current.customer):current.steps?current.item+' · '+(exchange?'Đang thực hiện…':current.steps[pickup?0:1]):exchange&&active.kind==='assist'&&!pickup?'Đang hỗ trợ kích bình…':exchange?(passenger?(pickup?'Mình lên xe nhé!':'Cho mình xuống ở đây nhé!'):(pickup?'Mình cất hàng vào cốp nhé!':'Mình lấy hàng từ cốp nhé!')):
           (pickup&&!passenger?'Nhân viên kho':current.customer)+' · '+current.item+(!pickup&&!passenger?' · Trong cốp':''),
         title:current.title,detail:current.from+' → '+current.to+' · '+money(current.quoted)+(walk?' · Đỗ đúng ô bên phải +10 XP':' · Dừng trong 3 m +10 XP')+' · Đúng giờ, không thêm hư hỏng +5 XP',
@@ -386,7 +405,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         onClick={()=>setRun(driveRun(profile))}>Vào thế giới · Hành trình của tôi</button>}
     </div>
     {garage&&<CarMarket profile={profile} online={!!user} busy={busy} act={act}/>}
-    {garage ? <Garage selection={selection} key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
+    {garage ? <Garage onTrial={id=>setTrial(testDrive(profile,id))} selection={selection} key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
     {cycle && <section className="career-start">
       <div><small>{profile.home==='room'?'Phòng trọ · Nhà mái ngói':homes[profile.home]?.label} / {cycle.label}</small>
       <h2>{active?'Đơn đang giao':profile.xp?'Chọn đơn giao tiếp theo':'Nhận đơn đầu tiên'}</h2>
@@ -412,11 +431,12 @@ function CareerBoard({user,onGuest,garage,resume}) {
         {kind==='container'&&<small>Tuyến cố định kho ↔ cảng · Xe tải C1, 350 XP.</small>}
         {kind==='taxi'&&<small>Phụ phí {money(j.surcharge)} đã gồm trong giá · Chốt khi nhận chuyến</small>}
         <strong>{money(j.quoted)} · +{j.xp} XP</strong>
+        {!j.passenger&&!j.steps&&<small>Lãi dự kiến sau năng lượng · {money(j.quoted-energyBudget(profile,j.metres))}</small>}
         {!active&&j.metres>0&&<small>{money(Math.round(j.quoted*1000/j.metres))}/km từ điểm nhận đến đích</small>}
         <p>Thưởng +5 XP nếu đi trong {j.seconds} giây từ lúc nhận và không thêm hư hỏng.</p>{j.passenger&&<small>5 sao · Trừ 1 nếu trễ, 1 nếu dừng cách đích trên 3 m và 2 nếu xe thêm hư hỏng.</small>}
         {kind==='vip'&&!active&&<small>Yêu cầu uy tín 80/100 · Xem biên bản trong Điện thoại → Cứu hộ</small>}
         {kind==='express'&&<small>Đúng giờ thưởng thêm 30.000 ₫</small>}
-        <p>{j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?'· Chưa nhận':'· Đã nhận')}</p>
+        <p>{j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?active.pickupAt?'· Hẹn '+appointmentLabel(active.pickupAt):'· Chưa nhận':'· Đã nhận')}</p>
         <div><button className="button exam-primary" disabled={busy||stranded||!active&&!canDrive(profile,kind)}
           onClick={()=>active?setRun(driveRun(profile)):act('accept',kind)}>{active?'Tiếp tục':canDrive(profile,kind)?'Nhận việc':'Chưa đủ điều kiện'}</button>
           {active && <button className="button button-light" disabled={busy} onClick={()=>act('cancel')}>Hủy chuyến</button>}</div>
