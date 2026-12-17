@@ -4,7 +4,7 @@ import {BetaBoundary} from './beta.jsx';
 import {recordError} from './game/beta.js';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BriefcaseBusiness, GraduationCap, CarFront, MapPinned, MessagesSquare, BookOpen, ArrowUpRight } from 'lucide-react';
+import { Menu, X, House, BriefcaseBusiness, GraduationCap, CarFront, MapPinned, MessagesSquare, BookOpen, ArrowUpRight } from 'lucide-react';
 import {CloudStatus} from './cloud-status.jsx';
 import {scopeAccount} from './game/cloud.js';
 import { AccountButton, AccountProvider, useProgress } from './account.jsx';
@@ -48,6 +48,40 @@ function warmRoute(event){
   const load=path&&routeModules.get(path.slice(1).split('/')[0]);
   if(load)load().catch(()=>{}); // Navigation retries through React.lazy.
 }
+function Navigation({active,lobby,children}){
+  const drawer=React.useRef(null),start=React.useRef(null);
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{
+    const media=matchMedia('(max-width: 1020px)');
+    const close=()=>drawer.current?.close();
+    media.addEventListener('change',close);
+    return ()=>media.removeEventListener('change',close);
+  },[]);
+  const items=[...links,['huong-dan','Hướng dẫn',BookOpen]].map(([id,name,Icon])=>
+    <a key={id} href={'/'+id} aria-current={active===id?'page':undefined}><Icon size={16}/>{name}</a>);
+  return <>
+    <button className="mobile-menu" aria-label="Mở menu" aria-expanded={open} aria-controls="game-menu"
+      onClick={()=>{drawer.current.showModal();setOpen(true)}}><Menu/></button>
+    {!lobby&&<><a className="brand" href="/" aria-label={gameName+' · Sảnh chính'}>
+      <img className="brand-mark" src="/favicon.svg" alt=""/><span>{gameName}</span>
+    </a>
+    <nav className="site-nav" aria-label="Khu vực trò chơi">{items}<AccountButton/></nav></>}
+    <dialog id="game-menu" ref={drawer} aria-label="Điều hướng" onClose={()=>setOpen(false)}
+      onClick={e=>{if(e.target===drawer.current||e.target.closest('a'))drawer.current.close()}}
+      onTouchStart={e=>{start.current=e.touches.length===1?e.touches[0]:null}}
+      onTouchEnd={e=>{
+        const a=start.current,b=e.changedTouches[0];
+        if(a&&a.clientX-b.clientX>70&&Math.abs(a.clientY-b.clientY)<45)drawer.current.close();
+      }}>
+      <div><header><img src="/favicon.svg" width="32" alt=""/>{gameName}
+        <button aria-label="Đóng menu" onClick={()=>drawer.current.close()}><X/></button>
+      </header>
+      <nav><a href="/"><House size={16}/>Trang chủ</a>{items}</nav>
+      {children&&<div className="menu-tools" onClickCapture={()=>drawer.current.close()}>{children}</div>}</div>
+    </dialog>
+  </>;
+}
+
 function App(){
   const { user,authReady }=useProgress();
   scopeAccount(user?.id);
@@ -76,7 +110,7 @@ function App(){
       document.querySelector('meta[property="og:'+key+'"]').content=value;
   },[page]);
   function screen(){
-    if (!page) return <Lobby links={links} user={user} ready={authReady} key={user?.id??'guest'}/>;
+    if (!page) return <Lobby Navigation={Navigation} links={links} user={user} ready={authReady} key={user?.id??'guest'}/>;
     if (page==='huong-dan') return <Guide links={links}/>;
     if (page==='truong-lai') return <School/>;
     if (page==='ly-thuyet') return <Theory key={user?.id??'guest'}/>;
@@ -91,14 +125,7 @@ function App(){
   return <>
     {page && <header className="site-header">
       <div className="header-inner">
-        <a className="brand" href="/" aria-label={gameName+' · Sảnh chính'}>
-          <img className="brand-mark" src="/favicon.svg" alt="" /><span>{gameName}</span>
-        </a>
-        <nav className="site-nav" aria-label="Khu vực trò chơi">
-          {links.map(([id,name,Icon])=><a key={id} href={'/'+id} aria-current={active===id?'page':undefined}><Icon size={16}/>{name}</a>)}
-          <a href="/huong-dan" aria-current={page==='huong-dan'?'page':undefined}><BookOpen size={16}/>Hướng dẫn</a>
-          <AccountButton/>
-        </nav>
+        <Navigation active={active}/>
       </div>
     </header>}
     {user&&<CloudStatus key={'cloud:'+user.id} id={user.id} page={page}/>}

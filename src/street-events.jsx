@@ -21,7 +21,7 @@ function Crowd({school}){
     {school&&<Box position={[0,1.08,-.21]} size={[.34,.42,.16]} color={i%2?'#3763a4':'#cf493c'}/>}
   </group>)}</group>;
 }
-function StreetLife({kind}){
+function StreetLife({kind,colors}){
   const school=kind==='school';
   return <>
     <group position-z={-.75}><Crowd school={school}/></group>
@@ -37,7 +37,7 @@ function StreetLife({kind}){
       </group>)}
     </group>)}
     {['night','festival'].includes(kind)&&Array.from({length:13},(_,i)=><Light key={i} r={kind==='festival' ? .22 : .12}
-      position={[(i-6)*.52,3.45+.34*Math.cos(i),-.3]} color={['#ffc653','#ff657d','#92d9f8'][i%3]}/>)}
+      position={[(i-6)*.52,3.45+.34*Math.cos(i),-.3]} color={(colors??['#ffc653','#ff657d','#92d9f8'])[i%3]}/>)}
   </>;
 }
 function Cow({i}){
@@ -97,7 +97,7 @@ function EventSite({e,route,session}){
       </mesh>}
     </group>}
     <group position={[e.x,route.heightAt(e.x,e.z)+.04,e.z]} rotation-y={-e.angle}>
-    {e.hazard?<Incident kind={e.kind}/>:<StreetLife kind={e.kind}/>}
+    {e.hazard?<Incident kind={e.kind}/>:<StreetLife kind={e.kind} colors={e.colors}/>}
     {[-1,1].map(d=><Sign key={d} text={e.name.toUpperCase()} width={3.3} position={[d*(e.hazard?12:4),1.8,e.hazard?2.65:.1]}
       rotation={d*Math.PI/2} color={e.hazard?'#ffca57':'#186348'} ink={e.hazard?'#3f2118':'white'}/>)}
   </group></>;

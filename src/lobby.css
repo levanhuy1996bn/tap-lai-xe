@@ -152,3 +152,14 @@
 }
 
 .lobby-hero h1 img {width:.79em;height:.79em;vertical-align:baseline;margin-right:.14em}
+.lobby-top>.mobile-menu {display:none}
+#game-menu .menu-tools {border-top:1px solid #d2ded5;padding-top:10px}
+#game-menu .menu-tools button {display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin-top:4px;padding:0 14px;font-weight:650}
+@media(max-width:1020px){
+  .lobby-top>.mobile-menu {display:flex;flex:none;padding:0}
+  .lobby-top .lobby-tools>button:not(.account-link) {display:none}
+  .lobby-top .lobby-tools>.account-link {height:44px;width:44px;padding:0}
+  .lobby-tools .account-label {display:none}
+  .lobby-top .driver-card {margin-right:auto}
+}
+.panel-row select{font:inherit;padding:8px 10px;min-height:44px;color:#163e34;border:1px solid #c4d6ca;background:#fffdf6;border-radius:10px;max-width:58%}

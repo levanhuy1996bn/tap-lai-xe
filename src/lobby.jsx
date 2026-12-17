@@ -1,3 +1,5 @@
+import Offline from './offline.jsx';
+import {seasonAt,seasonBook} from './game/journeys.js';
 import {BetaButton} from './beta.jsx';
 import {newId} from './uuid.js';
 import {personal} from './game/cloud.js';
@@ -45,7 +47,7 @@ function soundscape(){
   return ()=>{clearInterval(timer);ctx.close()};
 }
 
-export default function Lobby({links,user,ready}){
+export default function Lobby({links,user,ready,Navigation}){
   const showSchool=links.some(([id])=>id==='truong-lai');
   const id=user?.id;
   const [profile,setProfile]=useState(null),[failed,setFailed]=useState(false);
@@ -59,6 +61,7 @@ export default function Lobby({links,user,ready}){
     window.addEventListener('vdo-cloud',update);
     return ()=>window.removeEventListener('vdo-cloud',update);
   },[]);
+  const [light,setLight]=useState(()=>readLobby(id,'light')||'auto');
   const [paused,setPaused]=useState(()=>(readLobby(id,'motion')??(matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on'))==='off');
   const sound=useRef(null);
   const [playing,setPlaying]=useState(false);
@@ -94,7 +97,9 @@ export default function Lobby({links,user,ready}){
   const repair=stranded && href==='nghe-nghiep/tiep-tuc';
   const level=levelInfo(profile?.xp??0);
   const name=[user?.user_metadata?.full_name,user?.user_metadata?.name].find(n=>typeof n==='string'&&n.trim()) || (user?'Tài xế':'Khách');
-  const hour=new Date(time).getHours(),night=hour<6||hour>=18;
+  const hour=new Date(time+7*3600000).getUTCHours();
+  const night=light==='night'||(light!=='day'&&(hour<6||hour>=18));
+  const season=seasonAt(time);
   const day=dayInVietnam(time),checked=profile?.attendance?.day>=day;
   const [claiming,setClaiming]=useState(false);
   const stamp=profile?.attendance??legacyStamp;
@@ -144,8 +149,12 @@ export default function Lobby({links,user,ready}){
     else try{sound.current=soundscape();setPlaying(true);}catch{setError('Trình duyệt không hỗ trợ âm thanh.');}
   }
   return <main className="lobby">
-    <SceneBoundary><React.Suspense fallback={<div className={night?"lobby-scene night":"lobby-scene"}/>}><LobbyScene vehicle={vehicle} outfit={outfit} night={night} paused={paused}/></React.Suspense></SceneBoundary>
+    <SceneBoundary><React.Suspense fallback={<div className={night?"lobby-scene night":"lobby-scene"}/>}><LobbyScene season={season} vehicle={vehicle} outfit={outfit} night={night} paused={paused}/></React.Suspense></SceneBoundary>
     <header className="lobby-top">
+      <Navigation lobby>
+        <button onClick={()=>show('alerts')}><Bell size={18}/>Thông báo ({notices.length})</button>
+        <button onClick={()=>show('settings')}><Settings size={18}/>Cài đặt sảnh</button>
+      </Navigation>
       <button className="driver-card" onClick={()=>show('profile')} aria-label="Hồ sơ tài xế">
         <span className="portrait" style={{background:outfits[outfit][1]}}><UserRound/></span>
         <span><b>{ready?name:'Đang kết nối…'}</b>
@@ -182,14 +191,20 @@ export default function Lobby({links,user,ready}){
           onClick={()=>{selectOutfit(i);try{localStorage.setItem(personal('vdo:outfit'),String(i))}catch{setError('Chưa lưu được ngoại hình.')}}}>{i===outfit&&<Check/>}</button>)}</div>
       </>}
       {panel==='settings'&&<>
+        <label className="panel-row">Ánh sáng sảnh
+          <select value={light} onChange={e=>{setLight(e.target.value);saveLobby(id,'light',e.target.value)}}>
+            <option value="auto">Giờ Việt Nam</option><option value="day">Ban ngày</option><option value="night">Ban đêm</option>
+          </select>
+        </label>
         <button className="panel-row" onClick={()=>{saveLobby(id,'motion',paused?'on':'off');setPaused(!paused)}}>Chuyển động nền <b>{paused?'Tắt':'Bật'}</b></button>
         <button className="panel-row" onClick={toggleAudio}><AudioLines/> Nhạc và môi trường <b>{playing?'Bật':'Tắt'}</b></button>
         <p>Kéo trên cảnh 3D để xoay camera. Âm thanh chỉ phát trong sảnh.</p>
+        <Offline/>
       </>}
       {panel==='daily'&&<Attendance day={day} stamp={profile?.attendance} disabled={!ready||!profile||claiming} attend={attend}/>}
       {panel==='badges'&&awards.map(([title,detail,earned])=><div key={title} className="panel-row">
         {earned?<Medal color="#b8790b"/>:<Lock/>}<span>{title}<small>{detail}</small></span>{earned&&<Check/>}</div>)}
-      {panel==='news'&&<><h3>15.12.2026 · Sảnh mới</h3><p>{showSchool&&'Trường lái tập hợp lý thuyết và sân sa hình. '}Vào Gara để xem Showroom hoặc lái thử xe.</p>
+      {panel==='news'&&<><h3>{season.name}</h3><p>Vào Khám phá từ 18 đến 20 giờ trong game, mở bản đồ và tìm “{season.name}” ở vùng có lễ hội. Dừng xe trong 12 m để sưu tầm dấu trên máy.</p><p>Bộ sưu tập · {seasonBook().length}/4 · {seasonBook().join(' · ')||'Chưa có dấu'}</p><h3>15.12.2026 · Sảnh mới</h3><p>{showSchool&&'Trường lái tập hợp lý thuyết và sân sa hình. '}Vào Gara để xem Showroom hoặc lái thử xe.</p>
         <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p>{showSchool&&<a href="/truong-lai">Mở Trường lái →</a>}</>}
       {panel==='alerts'&&(!notices.length?<p>Bạn đã xem hết thông báo.</p>:notices.map(([text,url])=>url==='daily'?
         <button key={url} className="panel-row" disabled={!ready} onClick={()=>show('daily')}>{text}<ChevronRight/></button>:

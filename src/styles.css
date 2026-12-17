@@ -1536,3 +1536,48 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   .gps-distance {transition:color .16s,background-color .16s}
   @keyframes wheel-ready {from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
 }
+
+.mobile-menu {display:none}
+#game-menu {
+  position:fixed;inset:0 auto 0 0;margin:0;border:0;padding:0;
+  width:min(330px,90vw);max-width:none;height:100dvh;max-height:none;
+  background:#faf9f3;color:#193b32;overscroll-behavior:contain;
+}
+#game-menu::backdrop {background:#071e1ac2}
+body:has(#game-menu[open]) {overflow:hidden}
+#game-menu>div {min-height:100%;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#game-menu header,#game-menu a {display:flex;align-items:center;gap:12px;font-weight:750}
+#game-menu header {padding-bottom:12px;border-bottom:1px solid #d2ded5;margin-bottom:12px}
+#game-menu button,.mobile-menu {border:none;color:inherit;background:#e7eee5;border-radius:12px;width:44px;height:44px;place-items:center;cursor:pointer}
+#game-menu button {display:grid;margin-left:auto}
+#game-menu a {text-decoration:none;color:inherit;min-height:48px;border-radius:12px;padding:0 14px;margin:4px 0}
+#game-menu a svg {width:19px;height:19px}
+#game-menu a[aria-current],#game-menu a:hover {background:#183f35;color:#ffdc79}
+@media(prefers-reduced-motion:no-preference){
+  #game-menu[open] {animation:menu-enter .2s ease-out}
+  @keyframes menu-enter {from{transform:translateX(-100%)}}
+}
+@media(max-width:1020px){
+  .site-header .header-inner {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;height:60px;padding:0;width:auto;margin:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+  .mobile-menu {display:grid}
+  .site-header .header-inner .brand {justify-self:center;gap:6px;font-size:clamp(14px,4vw,18px)}
+  .site-header .header-inner .brand span:last-child {display:inline}
+  .site-header .header-inner .site-nav {display:flex;width:44px;margin:0}
+  .site-header .header-inner .site-nav>a,.site-header .site-nav .account-label {display:none}
+  .site-header .header-inner .site-nav .account-link {position:static;width:44px;height:44px;padding:0;justify-content:center}
+}
+
+/* Trip planner inside the map dialog */
+.journey-book{margin:0 0 10px;padding:0 12px;background:#22443c;border-radius:14px;color:#fff8de;overflow-wrap:anywhere}
+.journey-book summary{cursor:pointer;line-height:1.4;padding:12px 0;font-weight:700}
+.journey-book[open]{padding-bottom:10px}
+.journey-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #ffffff21}
+.journey-row span,.journey-row input{flex:1;min-width:0}
+.journey-row small{display:block;color:#c7dfd3}
+.journey-book input,.journey-book button{font:inherit;border:0;border-radius:9px;min-height:44px;padding:6px 10px;color:#183833}
+.journey-book input{width:100%;font-size:16px;background:#fffefa}
+.journey-book button{background:#ffda78;font-weight:700;min-width:60px;cursor:pointer}
+.journey-book button:disabled{opacity:.55}
+.dat-sim button.dat-map.map-toggle{height:44px;width:76px;min-height:44px;background:#173931ed;color:#fff4d6;font-weight:700}
+.device-summary{grid-column:1/-1;background:#e2eee6;border-radius:12px;padding:12px;color:#183d32;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.device-summary small{display:block;margin-top:6px}

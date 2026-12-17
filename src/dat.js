@@ -1,4 +1,5 @@
 import {advanceNeighbors} from './game/neighbors.js';
+import {installDistrict} from './lake-district.js';
 import {addCityLots} from './game/city-lots.js';
 import {addParks} from './game/parks.js';
 import {newId} from './uuid.js';
@@ -804,6 +805,7 @@ function* connectSteps(routes, seed, exploration = null) {
     addParks(world);
     yield;
     yield* addCityLots(world);
+    if(world.firstSector===0 && (!world.regions||world.regions.includes('city')))installDistrict(world,datRoadWidth);
   }
   return world;
 }
@@ -1236,12 +1238,16 @@ export function advanceDat(run, input, dt) {
   const grip = datGrip(surface, input.weather, car.vehicle, car, dt);
   car.roadSurface = surface;
   let speedLimit = onRoad ? postedSpeedLimit(route,before.at,car.yaw) : 50;
+  if(route.district && surface==="paved"){
+    if(car.x>-405 && car.x< -215 && Math.abs(car.z-390)<7.5)speedLimit=90;
+    if(car.x>-408 && car.x< -244 && Math.min(Math.abs(car.z-308),Math.abs(car.z-350))<13.5)speedLimit=10;
+  }
   if (route.delivery) {
     if (onRoad) speedLimit = 44;
     else if (route.sideRoads.some(branch => locationOnPath(branch, car).distance <= branch.width)) speedLimit = 27;
     else if (inDeliveryApron) speedLimit = 10;
   }
-  car.roadLimit = speedLimit;
+  car.roadLimit = Math.min(speedLimit,car.freight?.limit??Infinity);
   if(route.exploration&&!run.tutorial)monitorRoad(car,route,before.at,onRoad,dt,datRoadWidth(route,before.at));
   // A posted limit informs the player. Only training runs enforce it.
   const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));

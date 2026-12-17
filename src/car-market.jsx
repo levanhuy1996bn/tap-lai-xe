@@ -16,6 +16,10 @@ export default function CarMarket({profile,online,busy,act}){
 function Exchange({profile:p,busy,act}){
   const [ads,setAds]=useState([]),[loading,load]=useState(true),[message,say]=useState('');
   const [model,choose]=useState(''),[percent,price]=useState(80),[refresh,reload]=useState(0);
+  const [sort,setSort]=useState('recent'),[affordable,filter]=useState(false);
+  const shown=ads.filter(a=>!affordable||a.mine||(!a.expired&&!p.owned.includes(a.model)&&p.xp>=a.xp&&p.balance>=a.price));
+  if(sort==='price')shown.sort((a,b)=>a.price-b.price);
+  if(sort==='condition')shown.sort((a,b)=>a.damage-b.damage);
   const {fleet,prices}=market(p);
   useEffect(()=>{
     let ignore=false;
@@ -53,9 +57,17 @@ function Exchange({profile:p,busy,act}){
         'Rao '+vehicle.label+' với giá '+money(total)+'? Người chơi khác có thể mua ngay.')}>Đăng bán · {money(total)}</button>
     </div>:!loading&&<p>Không có ô tô dự phòng để đăng bán.</p>}
     <small>Tin có hạn 7 ngày, tạm ẩn khi chủ xe làm nhiệm vụ. Lái xe, bán lại cho đại lý hoặc giao xe chạy ca sẽ gỡ tin. Nâng cấp và màu sơn đi theo xe. Biển số thuộc về chủ cũ.</small>
-    <h3>Tin rao · {ads.length}{ads.length===100?' mới nhất':''}</h3>
+    <div className="market-post">
+      <label>Sắp xếp<select value={sort} onChange={e=>setSort(e.target.value)}>
+        <option value="recent">Mới nhất</option><option value="price">Giá thấp trước</option>
+        <option value="condition">Độ bền cao trước</option>
+      </select></label>
+      <button aria-pressed={affordable} onClick={()=>filter(!affordable)}>{affordable?'Hiện tất cả':'Vừa túi tiền và đủ XP'}</button>
+    </div>
+    <h3>Tin rao · {shown.length}{ads.length===100?' mới nhất':''}</h3>
     {!loading&&!ads.length&&<p>Chưa có tin rao trong thị trường của bạn.</p>}
-    <div className="market-grid">{ads.map(ad=>{
+    {!loading&&!!ads.length&&!shown.length&&<p>Chưa có tin phù hợp.</p>}
+    <div className="market-grid">{shown.map(ad=>{
       const v=fleet.find(item=>item.id===ad.model);
       if(!v)return null;
       const reason=ad.mine?'':p.owned.includes(ad.model)?'Đã sở hữu':p.xp<ad.xp?'Cần '+ad.xp+' XP':p.balance<ad.price?'Thiếu tiền':'';
@@ -63,6 +75,7 @@ function Exchange({profile:p,busy,act}){
         <b>{ad.expired?'Đã hết hạn · ':ad.mine?'Tin của bạn · ':''}{v.label}</b>
         <small>Độ bền {Math.round(100-ad.damage)}% · Năng lượng {Math.round(ad.energy)}%</small>
         <strong>{money(ad.price)}</strong>
+        {prices[ad.model]>ad.price&&<small>Thấp hơn xe mới {money(prices[ad.model]-ad.price)}</small>}
         <button disabled={locked||!!reason} onClick={()=>send(ad.mine?'market_cancel':'market_buy',ad.id,
           ad.mine?'Gỡ tin '+v.label+'?':'Mua '+v.label+' với giá '+money(ad.price)+'?')}>{ad.mine?'Gỡ tin':reason||'Mua xe'}</button>
       </div>;

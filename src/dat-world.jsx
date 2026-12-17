@@ -24,6 +24,7 @@ import { DAT_TRUNK_LANES, datSurfacePoint } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
 import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal, signalSeconds } from './dat-streets.js';
 import { sceneCell, sceneIndex, visibleItems, sceneWindow, streetGroups, roadBatches, roadRange } from './game/scenery-window.js';
+import {LakeDistrict} from './lake-district.jsx';
 import { asphaltTexture, Box, grassTexture, Sign } from './yard.jsx';
 import { Exterior } from './vehicle-model.jsx';
 import {roadFinish} from './road-finish.js';
@@ -1060,6 +1061,7 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
   });
   return objects.map((object, index) => {
     const { x, z, angle, kind } = object;
+    if(kind==='district')return null;
     if (kind === 'traffic'||kind==='park-prop'||kind==='city-prop') return null;
     const y = getHeight(route, object);
     if (kind === 'village-pond' || kind === 'village-well') {
@@ -1173,7 +1175,14 @@ function ServiceStop({ place, route, session }) {
   if(place.home)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
     <Box position={[0,-.07,0]} size={[8,.24,7.4]} color="#b9afa0"/>
     <Box position={[-2,1.68,0]} size={[3.7,3.35,5.5]} color={place.home==='tile'?'#fff1c9':'#a6dace'}/>
-    {place.design==='modern'?<Box position={[-2,3.42,0]} size={[4,.22,5.95]} color="#324f56"/>:<group position-x={-2}>
+    {place.design==='apartment'?<group>
+      {[1,2,3,4].map(i=><group key={i} position={[-2,3.35+(i-1)*2.85,0]}>
+        <Box position={[0,1.42,0]} size={[3.7,2.85,5.5]} color={i%2?'#efe2cd':'#d6e2e1'}/>
+        <Box position={[0,.06,0]} size={[3.85,.14,6.1]} color="#374f61"/>
+        <Shutters position={[0,1.55,2.8]} evening={false}/>
+        {[-1.45,1.45].map(z=><Box key={z} position={[1.86,1.45,z]} size={[.08,1.6,1.65]} color="#335d75"/>)}
+      </group>)}
+    </group>:place.design==='modern'?<Box position={[-2,3.42,0]} size={[4,.22,5.95]} color="#324f56"/>:<group position-x={-2}>
       {place.design==='duplex'&&<>
         <Box position={[0,4.78,0]} size={[3.7,2.9,5.5]} color="#fbebca"/>
         <Shutters position={[0,4.85,2.8]} evening={false}/>
@@ -1246,6 +1255,7 @@ function ExplorationScenery({ route, session, reduced }) {
   const neighborhood=Array.from(area.ids);
   return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
     <DatSidewalks route={route} area={area}/>
+    {route.district && area.intersects({minX:-550,maxX:-180,minZ:200,maxZ:410}) && <LakeDistrict evening={evening} session={session}/>}
     <DatCityLife route={route} session={session} area={area}/>
     {route.cityLots?.filter(area.contains)
       .map(p=><CityLot key={p.id} session={session} lot={p} route={route} evening={evening}/>)}

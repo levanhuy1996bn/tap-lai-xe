@@ -1,3 +1,4 @@
+import {freightLoad} from './traffic-records.js';
 import {roadAction,reputation} from './road-care.js';
 import {changeSupply} from './supplies.js';
 import {newId} from '../uuid.js';
@@ -54,6 +55,7 @@ export const jobs = {
   school:{title:'Đưa đón học sinh',reward:185000,xp:85,level:100,item:'Học sinh',passenger:true,offset:1},
   tour:{title:'Chở khách du lịch',reward:235000,xp:100,level:200,item:'Du khách',passenger:true,offset:4},
   farm:{title:'Chở nông sản',reward:155000,xp:75,level:100,item:'Sọt rau củ',handoff:true,offset:3},
+  container:{title:'Container kho – cảng',reward:440000,xp:145,level:350,item:'Container niêm phong',truck:true},
   material:{title:'Chở vật liệu',reward:310000,xp:120,level:200,item:'Kiện vật liệu',truck:true,handoff:true,offset:2},
   waste:{title:'Thu gom rác',reward:275000,xp:105,level:150,item:'Bao rác phân loại',truck:true,handoff:true,offset:5},
   bus:{title:'Lái xe buýt',reward:295000,xp:115,level:250,item:'Khách đi tuyến',truck:true,passenger:true,offset:6},
@@ -86,6 +88,12 @@ export function rushFare(now=Date.now()){
   const h=new Date(now+7*3600000).getUTCHours();
   return h>=6&&h<9||h>=16&&h<19?20000:0;
 }
+export function taxiDemand(end,now=Date.now()){
+  const h=new Date(now+7*3600000).getUTCHours();
+  if(h>=6&&h<18)return [2,3].includes(end)?35000:0;
+  return [6,7].includes(end)?45000:0;
+}
+export const qualityBonus={container:85000,vip:75000,bus:45000,assist:55000,mechanic:55000};
 export function mealXP(profile,xp,now=Date.now()){
   return profile.driver_life?.meal>now?Math.round(xp*.05):0;
 }
@@ -108,8 +116,8 @@ export function taxiRequest(profile,index=0){
 }
 export function offer(profile,kind){
   const active=profile.active, job=jobs[kind];
-  const start=active?.start??profile.station??(kind==='taxi'?1:0);
-  const end=active?.end??(active?start+1:nextStop(profile,kind,start));
+  const start=active?.start??(kind==='container'?(profile.station===3?3:2):profile.station??(kind==='taxi'?1:0));
+  const end=active?.end??(kind==='container'?5-start:active?start+1:nextStop(profile,kind,start));
   const [pickup,from]=stations[start], [drop,to]=stations[end];
   const metres=distances[start][end];
   const seed=profile.xp+start*7+end;
@@ -122,12 +130,19 @@ export function offer(profile,kind){
     job.reward*scale+distancePay+handoffPay;
   // The contracted fare is settled once at drop-off. Distance is paid separately.
   let tickets;
+  if(kind==='bus'){
+    tickets={seats:10,fare:(reward-distancePay)/10,groups:[4,3,3]};
+  }
   if(kind==='intercity'){
     const seats=metres>=1800?10:metres>=900?13:15;
     const group=Math.floor(seats/3);
     tickets={seats,fare:(reward-distancePay)/seats,groups:[group,group,seats-2*group]};
   }
-  return {...job,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
+  const now=Date.now();
+  const locked=active?.kind==='taxi';
+  const demand=kind!=='taxi'?0:locked?active.demand??0:taxiDemand(end,now);
+  const surcharge=demand+(kind!=='taxi'?0:locked?active.rush??0:rushFare(now));
+  return {...job,demand,surcharge,quoted:reward+surcharge,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
     customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[seed%items.length]};
 }
 export const levelReward=50000;
@@ -151,9 +166,8 @@ export function canDrive(profile,kind) {
   return (kind!=='vip'||reputation(profile)>=80) && Object.hasOwn(jobs,kind) && compatibleJob(profile,kind) && profile.xp>=jobs[kind].level &&
     (kind==='bus' || !jobs[kind].passenger || profile.vehicle!=='truck-c1');
 }
-// Paired offers share a depot. Of the two closest stops, visiting the
-// nearer one first minimises the open route (the inter-stop leg is symmetric).
-export const pairs=['bread,paper','food,parcel','tea,food','farm,material'];
+// Match the server order by distance from the shared pickup, then station index.
+export const pairs=['bread,paper','food,parcel','tea,food','farm,material','food,parcel,express'];
 export function pairedOffers(p,key){
   if(p.active || !pairs.includes(key))return [];
   const kinds=key.split(',');
@@ -331,18 +345,20 @@ function transition(profile,action,key,id,car,goal) {
     }
   }
   if(action==='accept' && pairs.includes(key)){
-    const [first,last]=pairedOffers(p,key);
+    const [first,last,third]=pairedOffers(p,key);
     if(!first)throw Error('Invalid pair');
     return {...p,active:{kind:first.kind,id,status:'accepted',start:first.start,end:first.end,
-      next:{kind:last.kind,start:last.start,end:last.end}}};
+      ...(third?{leg:1}:{}),next:{kind:last.kind,start:last.start,end:last.end,
+        ...(third?{leg:2,next:{kind:third.kind,start:third.start,end:third.end,leg:3}}:{})}}};
   }
+  const acceptedAt=Date.now();
   if(action==='accept'&&!p.active&&/^taxi:[1-6]$/.test(key)&&canDrive(p,'taxi')){
     const {start,end}=taxiRequest(p,Number(key.at(-1)));
-    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,rush:rushFare()}};
+    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}};
   }
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
-    const extra=key==='taxi'?{rush:rushFare()}:{};
+    const extra=key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
     return {...p,active:{kind:key,id,status:'accepted',start,end,...extra}};
   }
   if (p.active && p.active.id===id) {
@@ -361,9 +377,11 @@ function transition(profile,action,key,id,car,goal) {
       const progress=challenges(p,now);
       const bonuses={};
       if(p.active.kind==='taxi'){
+        if(p.active.demand)bonuses.demand=p.active.demand;
         if(stars===5)bonuses.tip=15000;
         if(p.active.rush)bonuses.rush=p.active.rush;
       }
+      if(safe&&timely&&precise&&qualityBonus[p.active.kind])bonuses.quality=qualityBonus[p.active.kind];
       const driver_life={...p.driver_life};
       if(driver_life.contract!=null&&++driver_life.contract===5){
         bonuses.contract=100000;
@@ -388,8 +406,7 @@ export function syncBikeLoad(car,active){
   const b=car?.onFoot?.bike;
   if(!b?.vehicle.motor)return;
   const kind=active?.status==='picked_up'?active.kind:null;
-  const weight={taxi:65,parcel:18,food:7,tea:4};
-  b.load=kind?weight[kind]+(weight[active.next?.kind]??0):0;
+  b.load=kind==='taxi'?65:freightLoad(active)?.kg??0;
   b.passenger=kind==='taxi';
 }
 export function careerRun(profile,previous,arrival=false) {
@@ -420,7 +437,7 @@ export function careerRun(profile,previous,arrival=false) {
   run.car.datStartedAt+=profile.estate?.offset??0;
   const stops=route.places.filter(site=>site.kind==='energy');
   stops.forEach((site,index)=>site.pump=index);
-  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],ticketCount:profile.road?.due?.length??0});
+  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],freight:freightLoad(profile.active),ticketCount:profile.road?.due?.length??0});
   if (pickup && (arrival || cycle || profile.active.status==='picked_up'||profile.station!=null)) {
     // Branch stations use their own tangent and chainage, not the main road's.
     const offset=Math.min(2,pickup.width/2);

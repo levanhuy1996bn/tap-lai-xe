@@ -1016,6 +1016,61 @@ await db.exec(sql40);
 const sql41=fs.readFileSync('supabase/migrations/202612160041_convoy_events.sql','utf8');
 await db.exec(sql41);
 await db.exec(sql41);
+const sql42=fs.readFileSync('supabase/migrations/202612170042_housing.sql','utf8');
+await db.exec(sql42);
+await db.exec(sql42);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-042.sql','utf8'))).rows[0],{version:'042',housing:true,visits:true});
+const sql43=fs.readFileSync('supabase/migrations/202612170043_transport.sql','utf8');
+await db.exec(sql43);
+await db.exec(sql43);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-043.sql','utf8'))).rows[0],{version:'043',transport:true,triple:true,fleet:true});
+const sql44=fs.readFileSync('supabase/migrations/202612170044_online.sql','utf8');
+await db.exec(sql44);
+await db.exec(sql44);
+assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-044.sql','utf8'))).rows[0],
+ {version:'044',proximity:true,passengers:true,jobs:true,weekly:true});
+const buyer42=crypto.randomUUID();
+await db.exec('begin');
+await db.query('insert into auth.users values($1)',[buyer42]);
+await login(buyer42);
+await call();
+await db.exec("reset role; update public.vdo_profiles set owned='{vf3,xforce}',vehicle='vf3',homes='{room,tile}',home='room',active=null,estate='{}',balance=100000000 where owner=auth.uid(); set role authenticated");
+driver=await call();
+await homeCall('plot','creek');
+await homeCall('build','creek:apartment');
+assert.equal(driver.balance,99420000);
+await homeCall('decorate','creek:sea');
+assert.equal(driver.estate.themes.creek,'sea');
+const ownerCode42=(await social()).code;
+const visitor42=crypto.randomUUID();
+await db.exec('reset role');
+await db.query('insert into auth.users values($1)',[visitor42]);
+await login(visitor42);
+await call();
+const visitorCode42=(await social()).code;
+await social('invite',ownerCode42);
+await login(buyer42);
+await social('accept',visitorCode42);
+await social('share',visitorCode42,'creek');
+await login(visitor42);
+const visit42=await social('read',ownerCode42);
+assert.equal(visit42.visit.theme,'sea');
+assert.equal(visit42.visit.design,'apartment');
+assert.equal(visit42.friends[0].invited,true);
+await login(buyer42);
+await homeCall('sellhome','creek');
+assert.equal((await social('read',visitorCode42)).shared,null);
+await login(visitor42);
+assert.equal((await social('read',ownerCode42)).visit,null);
+await login(buyer42);
+assert.equal(driver.balance,99826000);
+assert.ok(!driver.homes.includes('creek')&&!driver.estate.themes.creek&&!driver.estate.plots.creek);
+await db.exec('savepoint sold');
+await assert.rejects(homeCall('sellhome','creek'));
+await db.exec('rollback to sold');
+await homeCall('yard','tile:vf3:1');
+await assert.rejects(homeCall('sellhome','tile'));
+await db.exec('rollback;reset role');
 const members41=[crypto.randomUUID(),crypto.randomUUID()];
 for(const id of members41)await db.query('insert into auth.users values($1)',[id]);
 const [host41,guest41]=members41;
@@ -1038,7 +1093,7 @@ assert.ok(unlock41.board.some(row=>row.mine&&row.trips===1));
 // Only the third paid trip earns the weekly bonus, even on retry.
 await assert.rejects(guild36('unlock','vf3'));
 await assert.rejects(guild36('unlock','coach'));
-for(let i=2;i<=4;i++){
+for(let i=2;i<=6;i++){
  await db.exec('reset role');
  await db.query("update public.vdo_freight set paid=now()-interval '15 minutes' where members && $1::uuid[]",[members41]);
  await db.exec('set role service_role');
@@ -1047,7 +1102,8 @@ for(let i=2;i<=4;i++){
  await pay80(trip,members41);
  await login(host41);
  const result=await guild36();
- assert.equal(result.credits,[0,0,1,4,5][i]);
+ assert.equal(result.credits,[0,0,1,4,5,6,10][i]);
+ assert.ok(result.members.every(m=>m.deliveries===i));
  assert.equal(result.board.find(row=>row.mine).trips,i);
 }
 await assert.rejects(rpc('private',null,crypto.randomUUID(),{vehicle:'xforce',guildCar:true}),/Locked guild car/);
@@ -1106,6 +1162,38 @@ const action37=async (action,key='vf3')=>{
   await age();
   return call(action,key,crypto.randomUUID(),(await call()).revision);
 };
+await db.exec("begin;reset role;update public.vdo_profiles set xp=4000,vehicle='truck-c1',owned=array['xforce','truck-c1'],business='{\"transport\":{}}' where owner=auth.uid();set role authenticated");
+async function finish43(order){
+  const {id,start,end,status}=order.active;
+  await age();
+  const loaded=status==='accepted'?await call('pickup',null,id,order.revision,...stops[start],0,0,100):order;
+  await age();
+  await db.exec('reset role');
+  await db.query('update vdo_private.track set points=50,metres=5000,midway=true,x=$1,z=$2,stamp=clock_timestamp() where owner=auth.uid()',stops[end]);
+  await db.exec("update public.vdo_profiles set stage_at=now()-interval '115 seconds' where owner=auth.uid();set role authenticated");
+  return call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
+}
+const freight43=await action37('accept','container');
+assert.deepEqual([freight43.active.start,freight43.active.end],[2,3]);
+const unloaded43=await finish43(freight43);
+assert.equal(unloaded43.history[0].bonuses.quality,85000);
+await action37('select','xforce');
+let triple43=await action37('accept','food,parcel,express');
+for(let leg=1;leg<=3;leg++){
+  assert.equal(triple43.active.leg,leg);
+  triple43=await finish43(triple43);
+  assert.ok(!triple43.pending);
+}
+assert.equal(triple43.active,null);
+await action37('recruit','son');
+const port43=await action37('haul','son:truck-c1:port');
+assert.equal(port43.business.fleet_son.shift.net,460000);
+await db.exec("reset role;update public.vdo_profiles set owned=array_append(owned,'vf3') where owner=auth.uid();set role authenticated");
+const hire43=await action37('recruit','lan');
+assert.equal(port43.balance-hire43.balance,280000);
+const airport43=await action37('haul','lan:vf3:airport');
+assert.equal(airport43.business.fleet_lan.shift.net,265000);
+await db.exec('rollback');
 assert.equal((await action37('order')).balance,15000000);
 await market34('post','vf3:80');
 assert.equal((await call('market_read')).find(a=>a.mine).price,28000000);
@@ -1164,6 +1252,7 @@ for(let i=1;i<=5;i++){
   const done=await call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
   assert.equal(done.xp-order.xp,99);
   assert.equal(done.driver_life.contract,i===5?undefined:i);
+  assert.equal(done.history[0].bonuses.demand,order.active.demand||undefined);
   assert.equal(done.history[0].bonuses.tip,15000);
   assert.equal(done.history[0].bonuses.contract,i===5?100000:undefined);
 }
@@ -1212,6 +1301,19 @@ assert.equal(Number(verified41.ledger_mismatches),Number(releaseRow.ledger_misma
 await db.exec('begin; grant update(credits) on vdo_private.guilds to authenticated');
 assert.equal((await check41()).writes_protected,false);
 await db.exec('rollback');
+const audit18=fs.readFileSync('docs/sql/check-release-18.sql','utf8');
+const inspect18=async()=> (await db.query(audit18)).rows[0];
+const before18=await inspect18();
+assert.ok(before18.online_ready&&before18.writes_protected);
+assert.equal(Number(before18.unexpected_cloud_fields),0);
+assert.equal(Number(before18.excess_passengers),0);
+await db.exec('begin; grant update(value) on public.vdo_cloud to authenticated');
+assert.equal((await inspect18()).writes_protected,false);
+await db.exec('rollback');
+await db.exec('begin');
+await db.query('update public.vdo_profiles set balance=balance+1 where owner=$1',[driver83]);
+assert.equal(Number((await inspect18()).ledger_mismatches),Number(before18.ledger_mismatches)+1);
+await db.exec('rollback');
 const finalAudit=(await db.query(report83)).rows[0];
 for(const key of ['missing_rls','unexpected_table_access','unexpected_rpc_access'])
   assert.equal(Number(finalAudit[key]),0,key);
@@ -1234,5 +1336,60 @@ assert.notEqual(guests69[0].room,guests69[4].room);
 assert.equal(guests69[0].ranking,null);
 const anonymousPlate=await rpc('private',null,crypto.randomUUID(),{...opts,plate:'99AB-123.45'});
 assert.equal(anonymousPlate.team.members[0].plate,'');
+const pins=Array.from({length:4},()=>crypto.randomUUID());
+const lead=await rpc('private',null,pins[0],opts);
+const call44=(i,op,data={})=>rpc(op,lead.room,pins[i],data);
+const peers=[lead];
+for(let i=1;i<4;i++)peers.push(await call44(i,'link',{...opts,invite:lead.invite}));
+const move44=async x=>db.exec("reset role;update public.vdo_seats set x="+x+" where id='"+peers[3].me+"';set role anon");
+await move44(150);
+await call44(0,'nearChat',{text:'Xin chào'});
+const near=await call44(1,'resume');
+assert.equal(near.chat[0].nearby,true);
+assert.equal(near.chat[0].audience,undefined);
+await move44(7);
+assert.equal((await call44(3,'resume')).chat.length,0);
+await db.exec("reset role;update public.vdo_seats set x=7,last_chat=null where room='"+lead.room+"';set role anon");
+for(let i=1;i<=2;i++){
+ await call44(i,'askRide',{id:lead.me});
+ await call44(0,'allowRide',{id:peers[i].me});
+}
+await assert.rejects(call44(0,'askRide',{id:peers[3].me}));
+await call44(0,'inviteRide',{id:peers[3].me});
+const full44=await call44(3,'takeSeat',{id:lead.me});
+assert.equal(full44.team.members.filter(m=>m.riding===lead.me).length,3);
+assert.equal((await call44(1,'unseat')).team.members.filter(m=>m.riding===lead.me).length,2);
+assert.ok((await call44(0,'unseat')).team.members.every(m=>!m.riding));
+// Isolated capacity experiment. No changes to the deployed migration or room limits.
+if(process.env.VDO_LOAD_TEST==='1'){
+ const {drivingMs}=await import('../../src/game/poll.js');
+ await db.exec(`reset role;begin;
+  alter table public.vdo_seats drop constraint vdo_seats_slot_check;
+  do $$begin execute replace(pg_get_functiondef('public.vdo_convoy'::regproc),'generate_series(0,3)','generate_series(0,11)');end$$;
+  set role anon;`);
+ for(const size of [4,8,12]){
+   const keys=Array.from({length:size},()=>crypto.randomUUID());
+   const start=await rpc('private',null,keys[0],opts);
+   for(const key of keys.slice(1))await rpc('link',start.room,key,{...opts,invite:start.invite});
+   const times=[];
+
+
+   let bytes=0;
+   for(let n=0;n<10;n++){
+     await new Promise(resolve=>setTimeout(resolve,3));
+     const before=performance.now();
+     for(const [slot,key] of keys.entries()){
+       const result=await rpc('sync',start.room,key,{x:7+slot*8,z:2,speed:0,yaw:0});
+       assert.equal(result.team.members.length,size);
+       bytes+=Buffer.byteLength(JSON.stringify(result));
+     }
+     times.push(performance.now()-before);
+   }
+   console.log('room benchmark',size,'median batch ms',times.sort((a,b)=>a-b)[5].toFixed(1),
+    'bytes per batch',Math.round(bytes/10),'max pose deliveries/sec',size*(size-1)*1000/drivingMs.pose,
+    'heartbeat RPC/hour',size*3600000/drivingMs.heartbeat);
+ }
+ await db.exec('rollback');
+}
 console.log('SQL passed');
 await db.close();

@@ -1,3 +1,4 @@
+import {lakeActivities,lakeSites} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
 import {advanceWalkerReaction,walkerFootprint} from '../dat-impact.js';
 import {carFootprint,overlapsFootprint} from '../driving.js';
@@ -8,6 +9,7 @@ const half=Math.PI/2;
 export const crowdLimit={low:8,normal:16,high:24,ultra:32,off:0};
 export function activities(site,hour,weather){
   const wet=weather==='rain'||weather==='snow';
+  if(site.lake)return lakeActivities(site,hour,wet);
   const roles=[];
   const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
   const commute=hour>=6&&hour<9||hour>=16&&hour<19;
@@ -83,6 +85,15 @@ export function activities(site,hour,weather){
 }
 
 function location(site,job,clock){
+  if(site.lake && (job.role==='jog'||job.role==='commuter')){
+    const run=job.role==='jog',duration=run?7:10;
+    const u=clock%(2*duration),leg=u%duration;
+    const progress=Math.min(1,leg/(duration-.6));
+    const sign=u<duration?1:-1;
+    const x=sign*(progress*2-1)*(run?8:5);
+    const turn=Math.max(0,(leg-duration+.6)/.6);
+    return {x:site.x+x,z:site.z,angle:(sign<0?Math.PI:0)+Math.PI*turn};
+  }
   if(job.role==='commuter'){
     const t=clock%22;
     return {...parkPoint(site,(Math.min(t,22-t)-5.5)*.88,job.z),angle:site.angle+(t<11?0:Math.PI)};
@@ -107,7 +118,7 @@ function refresh(route,car,limit){
   const next=[];
   const radius=limit<=8?48:76;
   const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
-  const sites=[...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
+  const sites=[...(route.district?lakeSites:[]),...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
     .sort((a,b)=>distance(a)-distance(b));
   for(const site of sites){
     const jobs=activities(site,hour,car.drivingWeather);
@@ -122,7 +133,7 @@ function refresh(route,car,limit){
       const pose=mobile?location(site,job,clock):{...parkPoint(site,job.x,job.z),angle:site.angle+job.angle};
       if(occupied(car,pose))continue;
       next.push({id,site,job,style,clock,mobile,pose,distance:0,person:{cross:false},
-        ground:route.heightAt(site.x,site.z)+(site.type ? .04:.05)});
+        ground:route.heightAt(site.x,site.z)+(site.lake ? (site.type==='garden'?.1:.15) : site.type ? .04:.05)});
     }
   }
   car.neighbors=next;
@@ -139,7 +150,7 @@ function occupied(car,pose){
 
 export function advanceNeighbors(route,car,dt,online){
   const limit=online?0:crowdLimit[car.trafficQuality]??16;
-  if(!limit||!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
+  if(!limit||!route.district&&!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
     if(car.neighbors?.length)car.neighbors=[];
     car.nextNeighbors=0;
     return;

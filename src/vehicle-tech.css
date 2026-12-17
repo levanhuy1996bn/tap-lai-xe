@@ -1,0 +1,37 @@
+.vehicle-remote {display:grid;gap:10px;min-width:0;background:#eaf1e9;color:#183b32;padding:14px;border-radius:14px}
+.vehicle-remote :is(button,select,input) {width:100%;min-width:0;min-height:44px;margin:0;accent-color:#17614e}
+.vehicle-remote :is(button,select) {background:#fffdf8;color:inherit;border:1px solid #c4d2c6;border-radius:10px;font:inherit;padding:8px;cursor:pointer}
+.vehicle-remote button:disabled {opacity:.6;cursor:default}
+.vehicle-remote button:first-of-type:not(:disabled) {background:#ffda77;border-color:#efc563;font-weight:700}
+.vehicle-remote canvas {display:block;width:100%;height:clamp(100px,32dvh,260px);object-fit:contain;background:#102b26;border-radius:10px}
+.gps-distance[data-stop-now=true] {background:#972c1f;color:white}
+.sensor[data-blind-left=true] {border-left:4px solid #ffad39;box-shadow:-4px 0 10px #ffad3988}
+.sensor[data-blind-right=true] {border-right:4px solid #ffad39;box-shadow:4px 0 10px #ffad3988}
+.sim .compact-drive[data-layout=left] {direction:rtl}
+.sim .compact-drive[data-layout=left]>div {direction:ltr}
+.sim .compact-drive[data-layout=left] .compact-pedals {justify-self:left}
+@media(orientation:portrait){
+  .sim .compact-drive[data-layout=left] .compact-shift {justify-self:right}
+  .sim .compact-drive[data-layout=left] .compact-shift .gears {left:auto;right:0}
+}
+@media(orientation:landscape){
+  .sim .compact-drive[data-layout=left] .compact-steering {justify-self:right}
+}
+.sim .compact-drive[data-control-size="90"] .drive-pedals .foot-pedal[data-pedal] {min-height:75px;height:75px}
+.sim .compact-drive[data-control-size="90"] .touch-wheel {scale:.9;transform-origin:bottom center}
+@media(min-height:420px) and (min-width:375px){
+  .sim .compact-drive[data-control-size="110"] .drive-pedals .foot-pedal[data-pedal] {min-height:91px;height:91px}
+  .sim .compact-drive[data-control-size="110"] .touch-wheel {width:clamp(94px,32vw,134px)}
+}
+@media(orientation:landscape) and (max-height:360px){
+  .compact-sim.dat-sim:has(.compact-drive[data-layout=left]) .dat-viewport:not(:has(.foot-pad)) .dat-map {
+    top:calc(var(--drive-top) + 48px);width:72px
+  }
+  .compact-sim.dat-sim:has(.compact-drive[data-layout=left]) .dat-viewport:not(:has(.foot-pad)) .frame-stats {
+    right:calc(var(--drive-right) + 78px)
+  }
+  .compact-sim.dat-sim:has(.compact-drive[data-layout=left]) .dat-viewport:not(:has(.foot-pad)) .gps-distance {
+    right:calc(var(--drive-right) + 178px);
+    max-width:calc(100% - min(245px,40%) - var(--drive-left) - var(--drive-right) - 182px)
+  }
+}

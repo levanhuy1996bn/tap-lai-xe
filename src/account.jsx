@@ -76,6 +76,7 @@ export function AccountProvider({ children }) {
 
     async function sync() {
       if (stopped) return;
+      if(!navigator.onLine){setStatus('error');return}
       if (working) {
         queued = true;
         return;

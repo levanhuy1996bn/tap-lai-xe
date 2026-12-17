@@ -10,6 +10,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Cockpit, Exterior } from './vehicle-model.jsx';
 import { FLEET_GALLERY, SELECTABLE_VEHICLES } from './vehicles.js';
 import './fleet-gallery.css';
+import './home-interior.css';
+import WalkGarage from './walk-garage.jsx';
+
+const displayProfile={displayOnly:true};
+const catalog=SELECTABLE_VEHICLES.filter(v=>!v.commercial);
 
 const {prices}=market(initialProfile());
 const models=[...FLEET_GALLERY,...SELECTABLE_VEHICLES.filter(v=>!FLEET_GALLERY.some(m=>m.id===v.id))];
@@ -148,6 +153,12 @@ export default function FleetGallery({model,embedded=false}) {
   const gears = vehicle.design === 'isuzu' || vehicle.transmission==='manual' ? ['1', '2', '3', '4', '5', 'N', 'R']
     : vehicle.design === 'volvo' ? ['R', 'N', 'D', 'M'] : ['P', 'R', 'N', 'D'];
   const trial=vehicle.id;
+  const [walking,walk]=useState(false);
+  function inspect(model){
+    setDoor(false);setPaint('');setVehicle(model);
+    setPreviewGear(model.commercial || model.transmission==='manual' ? 'N' : 'P');
+    walk(false);
+  }
   const [door,setDoor]=useState(false);
   const [paint,setPaint]=useState('');
   const preview=React.useMemo(()=>paint ? {...vehicle,paint} : vehicle,[vehicle,paint]);
@@ -155,14 +166,16 @@ export default function FleetGallery({model,embedded=false}) {
   return <main className="shell fleet-shell">
     <header className="fleet-heading">
       <h1>Showroom<span>.</span></h1>
-      <p>Kéo để xoay xe, cuộn để thu phóng. Màu xem thử chỉ áp dụng tại Showroom.</p>
+      <p>{walking?'Chọn phòng, đi đến cạnh xe rồi bấm Lái thử. Chuyến thử trên sân không dùng xe cá nhân.':'Kéo để xoay xe, cuộn để thu phóng. Màu xem thử chỉ áp dụng tại Showroom.'}</p>
     </header>
+    {!embedded&&walking?<div className="apt"><WalkGarage catalog={catalog} p={displayProfile} inspect={inspect} close={()=>walk(false)}/></div>:<>
+    {!embedded&&<button className="button exam-primary" onClick={()=>walk(true)}>Đi bộ trong showroom</button>}
     <div className="fleet-layout">
       <div className="fleet-list" role="group" aria-label="Chọn mẫu xe">
         {models.map(model => {
           const Icon = model.commercial ? Truck : CarFront;
           return <button key={model.id} type="button" aria-pressed={vehicle.id === model.id} data-model={model.id}
-            onClick={() => { setDoor(false);setPaint('');setVehicle(model); setPreviewGear(model.commercial || model.transmission==='manual' ? 'N' : 'P'); }}><Icon size={21} aria-hidden="true" /><span>{model.label}</span></button>;
+            onClick={()=>inspect(model)}><Icon size={21} aria-hidden="true" /><span>{model.label}</span></button>;
         })}
       </div>
       <section className="fleet-stage" aria-label={vehicle.label}>
@@ -198,5 +211,5 @@ export default function FleetGallery({model,embedded=false}) {
         </div>}
       </section>
     </div>
-  </main>;
+  </>}</main>;
 }

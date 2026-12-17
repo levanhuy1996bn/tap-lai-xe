@@ -44,7 +44,7 @@ function PanelScreen({ gps,turn,signal,hazards,belt,size, position, accent, sess
     const left=flash&&(hazards!=null||signal?.direction==='left');
     const right=flash&&(hazards!=null||signal?.direction==='right');
     const active = mode !== 'gauge' || car?.engineOn !== false;
-    const state = [speed, gear, active, car?.handbrake, mode,accent,name,info.status,info.route,info.heading,left,right,belt].join('|');
+    const state = [speed, gear, active, car?.handbrake, mode,accent,name,info.status,info.route,info.heading,car.gear==="R"?Math.round(car.steer*35):0,left,right,belt].join('|');
     if (state === display.last&&gps===display.gps) return;
     display.gps=gps;
     display.last = state;

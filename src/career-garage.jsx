@@ -1,4 +1,4 @@
-import {buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
+import {packages,buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
 import {purchasePlan,jobList} from './game/work-plan.js';
 import {assigned} from './game/business.js';
 import React,{useMemo,useRef,useState} from 'react';
@@ -46,6 +46,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
   const model=fleet.find(v=>v.id===profile.vehicle);
   const [local,set]=useState(()=>online?null:condition(careKey));
   const state=online?{dirt:0,tyres:0,pads:0,...profile.care?.[profile.vehicle]}:local;
+  const [clean,showClean]=useState(false);
   const [preview,tryFinish]=useState(null);
   const [book,setBook]=useState(()=>readBuilds(careKey,model,profile));
   const [slot,selectSlot]=useState(0);
@@ -70,9 +71,9 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
       value.paint=preview.paint;
       if(!model.transitId)Object.assign(value,{rim:rims[preview.rim],stripe:preview.stripe});
     }
-    if(state.dirt&&value.paint)value.paint='#'+new Color(value.paint).lerp(new Color('#987758'),state.dirt*.0046).getHexString();
+    if(!clean&&state.dirt&&value.paint)value.paint='#'+new Color(value.paint).lerp(new Color('#987758'),state.dirt*.0046).getHexString();
     return configure(value,preview??book.active);
-  },[model,profile,state.dirt,preview,book.active]);
+  },[model,profile,clean,state.dirt,preview,book.active]);
   const kit=equipment(profile);
   const locked=busy||!!profile.active;
   const electric=model.motor==='electric';
@@ -107,6 +108,15 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
         <h3>{model.label}</h3>
         <fieldset className="build-editor" disabled={locked}>
           <legend>Phối thử 3D</legend>
+          <div className="garage-finish">
+            {packages.map(pack=><button key={pack.label} className="button button-light" onClick={()=>{
+              const next=buildFor(model,profile,pack);
+              tryFinish(next);setView('side');
+              say(pack.label+' · Dự toán phụ tùng '+money(quote(profile,next).price)+' · Chưa mua hoặc lưu thay đổi.');
+            }}>{pack.label}</button>)}
+            {state.dirt>0&&<button className="button button-light" aria-pressed={clean} onClick={()=>showClean(!clean)}>
+              {clean?'Xem lại bụi hiện tại':'Xem thử sau rửa'}</button>}
+          </div>
           <div className="garage-finish">
             <label>Mẫu có sẵn<select aria-label="Phối thử 3D" value={preview?.label??''}
               onChange={e=>{const item=liveries.find(v=>v.label===e.target.value);tryFinish(item?{...active,...item}:null);say('');setView('side')}}>
@@ -199,7 +209,7 @@ export default function Garage({selection,profile,busy,act,careKey,online}){
       const goal=id===plan.target?.id;
       return <article key={id} className={goal?'goal-vehicle':''}>{goal&&<small>MỤC TIÊU MUA XE</small>}<h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
         {Object.values(jobs).some(j=>j.vehicle===id)&&<p>Tự động · {Object.values(jobs).filter(j=>j.vehicle===id).map(j=>j.title).join(' · ')}</p>}
-        {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.reward)} chuyến nếu giữ mức cước {money(best.reward)}, chưa trừ chi phí.</p>}
+        {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.quoted)} chuyến nếu giữ mức cước {money(best.quoted)}, chưa trừ chi phí.</p>}
         {goal&&selection.temporary&&<small>Chỉ giữ mục tiêu trong phiên này.</small>}
         <div><button className="button button-light" disabled={locked||working||selected||(!own && (waiting||prices[id]>profile.balance))}
           onClick={()=>act(own?'select':'buy',id)}>{working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?

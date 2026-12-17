@@ -12,7 +12,7 @@ await p.route('**/src/game/career.js*',async r=>{
 const response=await r.fetch();
 await r.fulfill({response,body:(await response.text()).replace('coldStart(run.car);','Object.assign(run.car,{x:drop.x-2,z:drop.z,yaw:drop.yaw});coldStart(run.car);')});
 });
-await p.addInitScript(saver=>{localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',showFps:true,batterySaver:saver}));},process.env.SAVER!=='0');
+await p.addInitScript(saver=>{localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',showFps:true,batterySaver:saver,controlLayout:saver?'standard':'left',controlSize:saver?100:110}));},process.env.SAVER!=='0');
 const base=new URL(process.env.VDO_URL||'http://127.0.0.1:5197');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
 // Count allocations and disposals directly. Other textures stream in as the camera changes.
@@ -79,6 +79,8 @@ async function checkBrakes(){
    await p.waitForTimeout(350);
    if(process.env.VDO_SCREENSHOTS&&width>=390)
      await p.screenshot({path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
+   const pedalBox=await pedal.boundingBox();
+   assert(process.env.SAVER==='0'?pedalBox.x<width/2:pedalBox.x>width/2,'Pedal side '+width);
    const [home,meter]=await Promise.all(['.drive-home','.sensor'].map(sel=>p.locator(sel).boundingBox()));
    assert(home.width>=44&&home.height>=44&&home.x>=0&&home.y>=0&&home.x+home.width<=meter.x,JSON.stringify({home,meter}));
    for(const action of await p.locator('.sim-actions button:visible').all()){
@@ -103,7 +105,7 @@ async function checkBrakes(){
    }
    const [foot,hand]=await Promise.all([pedal.boundingBox(),parking.boundingBox()]);
    assert(hand.width>=44&&hand.height>=44&&hand.x>=0&&hand.y>=0&&hand.y+hand.height<=height);
-   assert(hand.x+hand.width<foot.x-65,JSON.stringify({width,foot,hand}));
+   assert(Math.max(foot.x-hand.x-hand.width,hand.x-foot.x-foot.width)>65,JSON.stringify({width,foot,hand}));
    const centre=({x,y,width:w,height:h},id)=>({x:x+w/2,y:y+h/2,id});
    const left=centre(hand,2),right=centre(foot,1);
    for(const other of await p.locator('.compact-drive button:visible:not(.compact-parking),.compact-drive .touch-wheel:visible').all()){
@@ -150,13 +152,43 @@ for(const [width,height] of [[320,640],[568,260]]){
    const box=await button.boundingBox();
    assert(box.width>=44&&box.height>=44&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify({close,width,box}));
    if(open==='Mở bản đồ khám phá'){
+     const book=p.locator('.journey-book');
+     await book.locator('summary').tap();
+     await book.getByLabel('Tìm địa điểm').fill('tram xang');
+     await book.getByText(/Trạm xăng/).first().waitFor();
+     assert.equal(await book.getByRole('button',{name:'Bắt đầu'}).count(),0);
+   }
+   if(open==='Cài đặt mô phỏng'){
+     const panel=p.locator('.driving-settings[open]');
+     await panel.getByRole('button',{name:'Hiển thị và âm thanh',exact:true}).tap();
+     await panel.locator('.device-summary').getByText(/GPU/).waitFor();
+     const auto=panel.getByLabel('Tự chọn cấu hình theo thiết bị và pin');
+     await auto.check();
+     assert.ok(await panel.getByLabel('Chất lượng đồ họa').isDisabled());
+     await auto.uncheck();
+     await panel.getByRole('button',{name:'Camera',exact:true}).tap();
+     const view=panel.getByLabel('Góc nhìn',{exact:true});
+     for(const mode of ['rear','surround','chase']){
+       await view.selectOption(mode);
+       await p.waitForTimeout(200);
+     }
+     await panel.getByRole('button',{name:'Tiện ích xe'}).tap();
+     const record=panel.getByLabel(/Camera hành trình/);
+     if(width===320)await record.check();
+     else{
+       await panel.getByRole('button',{name:'Phát lại'}).tap();
+       await panel.getByRole('button',{name:'Tạm dừng'}).tap();
+       await record.uncheck();
+     }
+   }
+   if(open==='Mở bản đồ khám phá'){
      assert.ok((await p.locator('.world-places').innerText()).includes('₫/1%'));
    }
    if(open==='Điện thoại'){
      const phone=p.locator('.career-phone[open]');
      const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
-     assert.equal(await phone.locator('.mobile-grid button').count(),14);
-     for(const name of ['Túi đồ','Nhận khách']){
+     assert.equal(await phone.locator('.mobile-grid button').count(),16);
+     for(const name of ['Túi đồ','Nhận khách','Giao thông']){
        assert.equal(await phone.getByRole('button',{name,exact:true}).count(),1);
      }
      assert.ok(await phone.locator('.mobile-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -166,6 +198,19 @@ for(const [width,height] of [[320,640],[568,260]]){
        await p.waitForTimeout(1150);
        assert.equal(await p.locator('.frame-stats').textContent(),'phone-paused');
      }
+     await tap('Ghim');
+     await tap('Ngân hàng');
+     await tap('Xong');
+     const search=phone.getByLabel('Tìm ứng dụng');
+     await search.fill('ngan hang');
+     assert.equal(await phone.locator('.mobile-grid button').count(),1);
+     await search.fill('');
+     if(width===320)assert.equal(await phone.locator('.mobile-grid button').first().getAttribute('aria-label'),'Ngân hàng');
+     await tap('Chìa khóa');
+     await phone.getByText('Nháy đèn tìm xe').tap();
+     await phone.locator('.vehicle-remote select').selectOption('jazz');
+     await phone.locator('.vehicle-remote select').selectOption('off');
+     await tap('Quay lại');
      await tap('Thời tiết');
      await phone.getByText('THỜI TIẾT TRONG GAME').waitFor();
      await tap('Quay lại');
@@ -175,10 +220,16 @@ for(const [width,height] of [[320,640],[568,260]]){
      await tap('Quay lại');
      await phone.getByText('Tin nhắn bạn bè').waitFor();
      await tap('Quay lại');
-     await tap('Cứu hộ');
      if(width===320){
+       await tap('Giao thông');
+       await phone.getByText('8/12 điểm').waitFor();
        await phone.getByText('Vượt đèn đỏ',{exact:true}).tap();
        await tap('Xác nhận');
+       await phone.getByText('12/12 điểm').waitFor();
+       await tap('Quay lại');
+     }
+     await tap('Cứu hộ');
+     if(width===320){
        await phone.getByText('Uy tín · 100/100').waitFor();
        await phone.getByText('Mua bảo hiểm',{exact:true}).tap();
        await tap('Xác nhận');
@@ -218,6 +269,19 @@ for(const [width,height] of [[320,640],[568,260]]){
 }
 await p.locator('.seat-button').tap();
 await p.locator('.foot-pad').waitFor();
+for(const label of ['Khóa xe','Mở khóa']){
+ await p.getByRole('button',{name:'Điện thoại',exact:true}).tap();
+ const phone=p.locator('.career-phone[open]');
+ await phone.getByRole('button',{name:'Chìa khóa',exact:true}).tap();
+ await phone.getByRole('button',{name:label,exact:true}).tap();
+ await phone.getByRole('button',{name:'Đóng điện thoại'}).tap();
+ if(label==='Khóa xe'){
+   await p.locator('.seat-button').tap();
+   await p.getByText(/Xe đang khóa/).waitFor();
+   assert(await p.locator('.foot-pad').isVisible());
+ }
+}
+console.log('Remote key passed');
 for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]]){
  await p.setViewportSize({width,height});
  await p.waitForTimeout(1800);

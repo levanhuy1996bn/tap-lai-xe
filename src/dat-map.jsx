@@ -1,3 +1,5 @@
+import JourneyBook from './journey-book.jsx';
+import {journeyKey} from './game/journeys.js';
 import {datPoint} from './dat-geometry.js';
 import {mapView} from './game/minimap.js';
 import {hours,cityOpen,schedule} from './game/city-lots.js';
@@ -44,7 +46,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     }
     const posts=route.exploration?route.junctions.filter((_,i)=>i%2===0)
       .map(j=>datPoint(route.main,j.at-14,j.width+1.2)):[];
-    const markers=[...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])];
+    const markers=[...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])];
     return {layer,scale,posts,markers};
   }, [route]);
   useEffect(() => {
@@ -184,7 +186,7 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+export function DatMapDialog({ startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview, setOverview] = useState(false);
@@ -261,7 +263,7 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
     if (drag.current?.id !== event.pointerId) return;
     if (!drag.current.moved && event.type === 'pointerup') {
       const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse());
-      const place = [...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
+      const place = [...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
       const index=events.findIndex(e=>Math.hypot(e.x-point.x,e.z-point.y)<16*markerScale);
       selectPoint(eventPlaces[index]?.stop ?? place?.stop ?? {x:point.x,z:point.y});
     }
@@ -279,7 +281,7 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
       <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
         <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
+        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...(route.district??[]),...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
         if (!place) return;
         selectPoint(place.stop);
         setOverview(false);
@@ -287,6 +289,7 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
         setOffset({x:place.stop.x-car.x,z:place.stop.z-car.z});
       }}>
         <option disabled value="">Chọn địa điểm</option>
+        {route.district&&<optgroup label="Đô thị Hồ Sen">{route.district.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>}
         {eventPlaces.length>0&&<optgroup label="Đang diễn ra">{eventPlaces.map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}</optgroup>}
         {!!courts.length&&<optgroup label="Thể thao · Đi bộ vào sân để chơi">
           {courts.map(({kind,name,metres})=><option key={name} value={'sport:'+name}>{car.sportBest?.[kind]>=3?'✓ ':''}{name} · {metres} m</option>)}
@@ -319,6 +322,9 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
       <button ref={close} type="button" className="button button-light" aria-label="Đóng bản đồ"
         aria-keyshortcuts="M Escape" onClick={() => dialog.current.close()}><X size={19} /></button>
     </header>
+    <JourneyBook storageKey={journeyKey(route)} origin={car} waypoint={waypoint} progress={progress}
+      places={[...eventPlaces,...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
+      select={p=>{selectPoint(p);dialog.current.close()}} start={startJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
         <span>Chọn vùng để dẫn đường. Dừng xe ở điểm ★ và nhận dấu trên thiết bị này.</span></div>
@@ -367,7 +373,7 @@ export function DatMapDialog({ profile,net, events=[],parked, stamps, dialog, op
           <polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           {gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
         </g>
-        {[...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
+        {[...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
           <title>{p.label}</title>
           {p.home && <text y="-19" textAnchor="middle" fontSize="14" fontWeight="700" fill="#ffdc82" stroke="#162f26" strokeWidth="4" paintOrder="stroke">{p.label}</text>}
           <circle r={p.home?14:11} fill={p.color} stroke="#fff" strokeWidth="1.4" />

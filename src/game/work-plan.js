@@ -4,9 +4,9 @@ export function jobList(profile,sort,readyOnly){
   if(profile.active)return [{...offer(profile,profile.active.kind),kind:profile.active.kind}];
   const rows=Object.keys(jobs).filter(k=>compatibleJob(profile,k)&&(!readyOnly||canDrive(profile,k)))
     .map(kind=>({...offer(profile,kind),kind}));
-  if(sort==='fare')rows.sort((a,b)=>b.reward-a.reward);
+  if(sort==='fare')rows.sort((a,b)=>b.quoted-a.quoted);
   if(sort==='distance')rows.sort((a,b)=>a.metres-b.metres);
-  if(sort==='rate')rows.sort((a,b)=>b.reward*a.metres-a.reward*b.metres);
+  if(sort==='rate')rows.sort((a,b)=>b.quoted*a.metres-a.quoted*b.metres);
   if(sort==='xp')rows.sort((a,b)=>b.xp-a.xp);
   return rows;
 }

@@ -56,7 +56,7 @@ function XforceDisplays({ gps,turn,session, inputs, rpm, autoGear, signal, hazar
       cluster.texture.needsUpdate = true;
     }
     const info=dashboard(car,gps,turn);
-    const centerKey = [info.heading,info.status,info.route,speed,data.distance,engineOn,data.handbrake,data.belt,exam,danger,data.hazards].join('/');
+    const centerKey = [info.heading,car.gear==="R"?Math.round(car.steer*35):0,info.status,info.route,speed,data.distance,engineOn,data.handbrake,data.belt,exam,danger,data.hazards].join('/');
     if (centerKey !== trip.centerKey||trip.gps!==gps) {
       trip.centerKey = centerKey;
       trip.gps=gps;

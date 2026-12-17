@@ -240,8 +240,10 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     atmosphere.drift.value = reduced?0:car.datClock * .012;
     atmosphere.lightLevel.value = THREE.MathUtils.smoothstep(hour, 5.5, 8) *
       (1 - THREE.MathUtils.smoothstep(hour, 17, 19)) * (1 - mist);
-    fog.current.near = 74 - 65 * (mist+bank);
-    fog.current.far = 180 - 132 * (mist+bank);
+    // Bound variation through fog banks so the nearest lane remains visible.
+    const density=Math.min(.98,Math.max(0,mist+bank));
+    fog.current.near = 74 - 65 * density;
+    fog.current.far = 180 - 132 * density;
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77);
     sun.current.color.copy(a.sun).lerp(b.sun, t);

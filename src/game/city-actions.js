@@ -1,3 +1,4 @@
+import {lakeSites,guests} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
 import {nearbyService} from './living-world.js';
 import {benches,parkPoint} from './parks.js';
@@ -52,6 +53,10 @@ export function cityAction(route,car){
       best={site,kind,label,point,...extra};
       range=gap;
     }
+  }
+  if(route.district&&!p.bike)for(const site of lakeSites){
+    if(!site.label)continue;
+    add(site,site.type,'Vào '+site.label,{x:site.x,z:260.8},3.6,{open:guests(site.type,hour)>0});
   }
   const vehicle=car.careerCycle?p:car;
   if(!p.bike||car.careerCycle&&p.bike.vehicle.motor){

@@ -18,10 +18,17 @@ export function roadEvent(car,key,source='camera'){
   const canStop=!!(patrol||checkpoint);
   const career=!!car.reports;
   const full=career&&((car.ticketCount??0)+car.reports.filter(v=>Object.hasOwn(offences,v)).length>=10||car.reports.length>=10);
-  if(career&&!full)car.reports.push(key);
+  const method=checkpoint?'Chốt CSGT':patrol?'Tuần tra':'Phạt nguội';
+  if(career&&!full){
+    car.reports.push(key);
+    const record={key,method,speed:Math.round(Math.abs(actor.bike?.speed??car.speed)*3.6),
+      limit:car.roadLimit,kg:car.freight?.kg??0,x:Math.round(actor.x),z:Math.round(actor.z)};
+    (car.evidence??=[]).push(record);
+    (car.pendingFrames??=[]).push(record);
+  }
   const text=title+(career?(full?' · Đã đủ 10 biên bản':' · '+amount.toLocaleString('vi-VN')+' ₫'):' · Cảnh báo');
-  car.roadAlert={text:text+(career?' · Xem Cứu hộ':''),until:car.datClock+6};
-  if(canStop){
+  car.roadAlert={text:method+' · '+text+(career?' · Giao thông':''),until:car.datClock+6};
+  if(canStop&&!car.police?.active){
     car.police={active:true,checkpoint,patrol,started:car.datClock,held:0,text};
   }
 }
@@ -29,7 +36,7 @@ export function trafficWarning(car){
   const order=car.police;
   if(order?.active){
     const message=order.held>0?'Giữ xe đứng yên '+Math.ceil(2-order.held)+' giây':
-      'Tấp phải, dừng ngoài giao lộ';
+      (order.guide??'Tấp phải ngoài giao lộ')+' · '+Math.max(0,Math.ceil(28-(car.datClock-order.started)))+' s';
     return 'CSGT · '+message+' · '+order.text;
   }
   return car.roadAlert?.until>car.datClock?car.roadAlert.text:null;
@@ -43,11 +50,12 @@ function checkStop(car,route,at,onRoad,offset,dir,dt,width){
   const right=offset*dir;
   const edge=onRoad?right>=Math.max(1.1,width-2.1):
     Math.abs(offset)<width+2?right>0:route.pavement&&!route.pavement(actor,{margin:-1.25})&&route.pavement(actor,{margin:1.6});
+  order.guide=!clear?'Ra khỏi giao lộ':!edge?'Tấp vào lề phải':'Dừng hẳn ở lề phải';
   order.held=Math.abs(actor.bike?.speed??car.speed)<.12&&clear&&edge?order.held+dt:0;
   if(order.held>=2||elapsed>28){
     order.active=false;
-    const outcome=order.held>=2?'Đã kiểm tra · Có thể đi tiếp':'Hết hiệu lệnh';
-    car.roadAlert={text:outcome+(car.reports?' · Xem biên bản trong Cứu hộ':''),until:car.datClock+5};
+    const outcome=order.held>=2?'Đã kiểm tra · Có thể đi tiếp':'Hết hiệu lệnh · Không dừng kịp';
+    car.roadAlert={text:outcome+(car.reports?' · Xem Giao thông':''),until:car.datClock+5};
   }
 }
 export function monitorRoad(car,route,at,onRoad,dt,width=route.width??3.35){
@@ -62,6 +70,7 @@ export function monitorRoad(car,route,at,onRoad,dt,width=route.width??3.35){
   const frontAt=at+nose*along,frontSide=offset+nose*cross;
   const moved=r.at!=null&&Math.hypot(at-r.at,offset-r.offset)<Math.max(3,speed*dt+1);
   let parked=false;
+  const previousPost=r.checkpoint;
   r.checkpoint=null;
   for(const [index,j] of route.junctions.entries()){
     if(Math.abs(at-j.at)>42)continue;
@@ -80,6 +89,9 @@ export function monitorRoad(car,route,at,onRoad,dt,width=route.width??3.35){
       (!route.pavement||route.pavement(actor,{ignore:route.main,margin:.4}))){
       roadEvent(car,'red','side'+j.at);
     }
+  }
+  if(r.checkpoint&&r.checkpoint!==previousPost&&car.freight?.limit&&!(car.roadAlert?.until>car.datClock)){
+    car.roadAlert={text:'Trạm cân · '+car.freight.kg+' kg · Tối đa '+car.roadLimit+' km/h',until:car.datClock+4};
   }
   Object.assign(r,{main:onRoad,at,offset,frontAt,frontSide});
   for(const [key,condition,seconds] of [['speed',speed*3.6>car.roadLimit+3,2],

@@ -66,6 +66,19 @@ function Roster({name,join,busy,borrow,selected}){
         {!data.board?.length&&<span>Chưa có chuyến chung trong tuần.</span>}
         {data.board?.map((g,i)=><div key={i} className="guild-line"><strong>{i+1}. {g.title}{g.mine?' · Hội mình':''}</strong>{g.trips} chuyến</div>)}
       </>}
+      {data.members.some(m=>m.deliveries!=null)&&<>
+        <div className="guild-week">
+          <b>{data.trips>=6?'Đã hoàn thành sự kiện tuần':'Sự kiện tuần · Chung sức giao hàng'}</b>
+          <progress aria-label="Chuyến giao hàng sự kiện" max="6" value={Math.min(data.trips,6)}/>
+          <span>{Math.min(data.trips,6)}/6 chuyến · Chuyến thứ sáu cộng thêm 3 điểm quỹ hội</span>
+        </div>
+        <h3>Xếp hạng tài xế giao hàng trong hội</h3>
+        <p>Tính chuyến chung có thưởng từ khi cập nhật. Tuần mới bắt đầu thứ Hai theo giờ Việt Nam.</p>
+        {[...data.members].sort((a,b)=>b.deliveries-a.deliveries).map(m=>
+          <div key={m.badge} className="guild-line"><b>
+            {m.deliveries>0?'#'+(1+data.members.filter(v=>v.deliveries>m.deliveries).length)+' · ':''}{m.name}{m.me?' (bạn)':''}
+          </b>{m.deliveries} chuyến</div>)}
+      </>}
       <h3>Thành viên · {data.members.length}/12</h3>
       {data.members.map(m=><div key={m.badge} className="guild-line">
         <span>{m.name}{m.me?' (bạn)':''}{m.captain?' · Hội trưởng':''}</span>

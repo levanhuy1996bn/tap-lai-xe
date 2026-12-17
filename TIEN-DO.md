@@ -1,6 +1,90 @@
 # Tiến độ Thế Giới Tài Xế
 
-Cập nhật ngày 16/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+Cập nhật ngày 17/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+
+## 17/12/2026 · Bản 18 · Phase 22.6–22.9 · Đã triển khai cục bộ
+
+- Tự chọn đồ họa và tiết kiệm pin theo thông tin thiết bị. Thêm chỉ số WebGL và FPS trong Cài đặt mô phỏng. Tải trước sảnh, Khám phá và Showroom trong Cài đặt sảnh trên bản phát hành. Giãn đồng bộ khi mạng lỗi và thông báo hồ sơ thay đổi.
+- Đạt 444 bài kiểm thử và SQL PGlite, gồm thử cấp nhầm quyền ghi và làm lệch số dư trong giao dịch đã hoàn tác. Sau khi sửa tra cứu tệp tĩnh ngoại tuyến, build và npm run test:browser đạt Chrome desktop, Khám phá và Showroom mất mạng, hai chế độ mobile dọc/ngang, đoàn xe. Đạt git diff --check.
+- Không thêm migration hoặc biến môi trường. [Kiểm tra sau SQL 044](docs/sql/check-release-18.sql) chỉ đọc. Chưa kiểm tra Supabase thật, mức tiêu thụ pin, cài đặt trên điện thoại thật hoặc triển khai Vercel. Phase 15 tên miền vẫn ở backlog.
+
+## 17/12/2026 · Bản 17 · Phase 22.1–22.5 · Đã triển khai cục bộ
+
+- Sảnh có chế độ ngày, đêm, tự động, đèn lồng theo mùa và phản chiếu vật liệu. Thêm dấu lễ hội theo quý, tìm và ghim ứng dụng, tìm địa điểm không dấu, lưu tối đa 6 tuyến mỗi thế giới với 5 điểm mỗi tuyến, HUD gọn và nút thu bản đồ.
+- Đạt npm run release:check gồm 441 bài, SQL cục bộ, build, Chrome desktop, mobile hai chế độ và đoàn xe. Đã sửa tìm trạm xăng theo tên gọi khác. Thử thêm ba chế độ ánh sáng, mô phỏng GPS chuyển chặng 2/2 và khôi phục tuyến khi tải lại cùng thế giới trên Chrome 390 px. Đạt git diff --check.
+- Ghim, tuyến và dấu mùa lưu trên trình duyệt. Không thêm SQL hoặc biến môi trường. Chưa thử trên điện thoại vật lý hoặc triển khai Vercel.
+
+## 17/12/2026 · Bản 16 · Trực tuyến · 21.1–21.8 cục bộ, 21.9 thử tải cục bộ
+
+- Thêm chat xe gần 50 m, tối đa ba khách mỗi xe, so giá và ví khi mua xe từ bạn, đồng hồ và hạng đua, thưởng chuyến thứ sáu và xếp hạng giao hàng trong bang hội.
+- Đạt 437 bài kiểm thử, SQL PGlite gồm chạy 044 hai lần, build, git diff --check. Lượt Chrome đầu treo sau desktop. Chạy lại npm run test:browser đạt desktop, hai chế độ mobile, đoàn xe và chat gần hai người.
+- Đã thử 4/8/12 chỗ tạm trong PGlite và ghi số đo vào kế hoạch. Giữ phòng thật ở 4 người, còn đo chi phí Supabase, mạng và FPS thực tế trước khi tăng.
+- Chưa triển khai. Chạy [SQL 044](supabase/migrations/202612170044_online.sql) sau 043, [kiểm tra](docs/sql/check-044.sql) rồi cập nhật Vercel. Không thêm biến môi trường.
+
+## 17/12/2026 · Bản 15 · Phase 20.1–20.8 · Đã triển khai cục bộ
+
+- Thêm ứng dụng Giao thông, điểm bằng lái theo lỗi chưa nộp, ảnh vi phạm theo phiên, hướng dẫn tấp lề kèm đếm ngược, kiểm tra tải hàng và tốc độ, dự toán bảo hiểm.
+- Đạt 437 bài kiểm thử, SQL cục bộ và build. Sau khi sửa kỳ vọng số ứng dụng từ 15 lên 16, chạy lại npm run test:browser đạt desktop, mobile hai chế độ và đoàn xe. Đã thử nộp phạt từ 8 lên 12 điểm, kiểm tra ảnh WebGL mẫu trên Chrome và git diff --check.
+- Ảnh chỉ lưu trong tab. Chưa thử Supabase thật hoặc triển khai Vercel. Không thêm SQL, biến môi trường. Phase 15 tên miền vẫn ở backlog.
+
+## 17/12/2026 · Bản 14 · Phase 19.1–19.6, 19.9 · Đã triển khai cục bộ
+
+- Showroom đi bộ ba phòng với bảy xe lái thử. Thêm đường về showroom từ sân. Gara có ba gói phối xe, dự toán nâng cấp và xem trước sau rửa. Chợ xe có lọc, sắp xếp, so giá xe mới. Tủ đồ có ba bộ kèm phụ kiện.
+- Đạt `npm run release:check` gồm 433 bài kiểm thử, SQL cục bộ, build, Chrome desktop, hai chế độ mobile và đoàn xe. Thử thêm trên Chrome rộng 390 px từ showroom đến sân VF 5, phối Xforce và xem sau rửa giữ nguyên bụi 84%. Đạt `git diff --check`.
+- Chưa thử mua bán giữa hai tài khoản trên Supabase thật. Chưa triển khai Vercel. Không thêm SQL hoặc biến môi trường.
+
+## 17/12/2026 · Bản 13 · Phase 18.1–18.9 · Đã triển khai cục bộ
+
+- Taxi chốt giá theo giờ và khu vực, ghép ba đơn, container trên C1, vé xe buýt theo nhóm và thưởng chất lượng cho container, buýt, VIP và cứu hộ.
+- Thêm tài xế Thu Lan, ca sân bay và container đường dài, ước tính lãi theo giờ và thời gian hoàn vốn.
+- Đạt `npm run release:check` gồm 430 bài kiểm thử, SQL cục bộ, build và Chrome trên desktop, mobile hai chế độ và đoàn xe. Đạt `git diff --check`.
+- Còn chạy [043](supabase/migrations/202612170043_transport.sql) sau 042 trên Supabase, [kiểm tra](docs/sql/check-043.sql) ba cột transport, triple, fleet đều true rồi triển khai Vercel.
+
+## 17/12/2026 · Bản 12 · Phase 19.7–19.8, 19.10–19.17 · Đã triển khai cục bộ
+
+- Nhà cấp 4, nhà phố, biệt thự, căn hộ. Thêm lựa chọn xây căn hộ trên đất, đổi màu nhà, phòng ngủ, bếp, sân vườn, ban công, hồ bơi theo loại nhà. Mở cửa chuyển cảnh, bước theo từng bậc, ngồi sofa, bật bếp và đi sang gara. Giữ đồ phòng khách. Phòng phụ dùng nội thất mẫu, chưa có bơi.
+- Bán lại 70% giá gốc nhà hoặc đất và xây dựng, không hoàn phí nội thất và gara. Mời bạn đã kết bạn thăm nhà 3D độc lập. SQL 042 kiểm tra quyền, tính giá, cập nhật sổ giao dịch và thu hồi quyền khi bán.
+- Đạt npm run release:check (426 bài kiểm thử, PGlite, build, Chrome desktop, mobile bật và tắt tiết kiệm, phòng đoàn xe) và git diff --check. Đã chạy SQL 042 hai lần trên PGlite, kiểm thử mời và thu hồi với hai tài khoản. Chrome kiểm tra đổi màu, chuyển phòng, bếp, sofa, hồ bơi, gara và bán biệt thự trên hồ sơ khách tạm. Không tràn ngang ở 360 × 720 và 710 × 340.
+- Cần áp dụng [SQL 042](supabase/migrations/202612170042_housing.sql) sau 041 và [kiểm tra 042](docs/sql/check-042.sql) trên Supabase thật. Không thêm biến môi trường. Chưa kiểm tra điện thoại thật, chưa push hay phát hành. Tiếp theo là Bản 13 · Kinh tế.
+
+## 17/12/2026 · Bản 11 · Phase 17.10–17.16, 17.18 · Đã triển khai cục bộ
+
+- Vào Hồ Sen Plaza, Karaoke Hồ Sen và Sen Bar theo giờ từ đường phố. Cửa trượt, quầy dịch vụ 3D, khách ngồi, nhân viên, hiệu ứng thanh toán và phục vụ. Gọi thử miễn phí trong Khám phá. Giữ nguyên giao dịch Nghề nghiệp. Quầy tải khi mở, có góc gần, ánh sáng và âm thanh riêng.
+- Nhà riêng có lối đi, cầu thang, thang máy và phòng đọc tầng 2. Phòng trọ vẫn một tầng. Tầng dưới dùng dữ liệu nội thất đã lưu. Bản 12 tiếp tục trang trí và phân loại nhà.
+- Đạt npm run release:check (424 bài, PGlite, build, Chrome desktop, mobile bật và tắt tiết kiệm, phòng đoàn xe) và git diff --check. Chrome đã kiểm tra vào quán từ xe, gọi thử, ra phố, di chuyển bằng thang máy, đổi góc nhìn quầy ở 360 × 730, 390 × 760 và 660 × 310. Kiểm thử logic đi lên và xuống khi phòng bày kín hàng trước.
+- Chưa thử trên điện thoại thật. Chưa push hay triển khai Vercel. Không cần SQL hoặc biến môi trường mới.
+
+## 17/12/2026 · Bản 10 · Phase 17.5–17.7, 17.9, 17.17 · Đã triển khai cục bộ
+
+- Thêm người chạy bộ, tập thể dục, đi làm, đón khách và mua sắm tại Hồ Sen. Đổi dáng người, tóc, trang phục, phụ kiện và động tác. Lịch sinh hoạt, lượng khách ngoài cửa và vị trí trú mưa theo giờ, thời tiết và mức giao thông.
+- Bổ sung hai vòng xe, làn ưu tiên trên cầu, giảm tốc khi xe cứu thương nhập làn, còi theo khoảng cách. Âm thanh công viên, đám đông và nhạc theo giờ ở karaoke và Sen Bar.
+- Đạt npm run release:check (421 bài kiểm thử, PGlite, build, Chrome desktop, mobile bật và tắt tiết kiệm, phòng đoàn xe) và git diff --check. Mô phỏng 80 giây cao điểm với 12 xe, kiểm tra khoảng cách người đi bộ và kiểm tra hình ảnh Chrome buổi sáng. Đo tín hiệu Web Audio lúc 21h, 3h và khi tắt âm lượng.
+- Chưa đo hiệu năng hoặc nghe trực tiếp trên điện thoại thật. Không cần SQL hay biến môi trường mới. Chưa phát hành. Bản 11 tiếp tục nội thất và NPC bên trong.
+
+## 17/12/2026 · Bản 9 · Phase 17.1–17.4, 17.8 · Đã triển khai cục bộ
+
+- Khám phá có lối vào phố Hồ Sen và nhóm 7 điểm GPS. Bổ sung nhà phố, biệt thự, chung cư, vỉa hè, dây điện, hồ nước, vòng quay chuyển động và mặt tiền khu giải trí.
+- Nối khu mới với đường phía tây, thêm vòng xuyến, hầm, cầu trên đoạn cao tốc 90 km/h và bãi xe 10 km/h. Hai tầng dùng làn lệch nhau có đường vòng ra riêng. Có va chạm với đảo, hồ, nhà, cột và lan can.
+- Đạt npm run release:check (418 bài, PGlite, build, Chrome desktop, mobile ở cả hai chế độ tiết kiệm và phòng đoàn xe) và git diff --check. Kiểm tra thêm trên Chrome ở 940 × 610 và 390 × 780, chọn GPS tầng 2. Ba mã thế giới abc, urban0 và ho-sen đều khôi phục chuyến trên tầng 2, tìm được 7 đích và không có vật cản giữa làn.
+- Chưa kiểm tra trên điện thoại thật. Chưa phát hành. Không cần SQL hoặc biến môi trường mới. Bản 10 bổ sung sinh hoạt NPC, Bản 11 làm nội thất.
+
+## 17/12/2026 · Bản 8 · Phase 16.5–16.12 · Đã triển khai cục bộ
+
+- 16.5–16.6. Đồng hồ cảnh báo thời tiết, màn hình cabin vẽ vạch lùi theo góc lái. Thêm camera sau tự động khi vào R và góc 360° từ trên cho thế giới và sân tập. Cảm biến khoảng cách theo hướng số trong thế giới.
+- 16.7–16.9. Gạt mưa theo tốc độ, giảm bám khi chạy nhanh lúc đường đẫm nước, giới hạn sương. Đổi bên bàn đạp và 3 cỡ điều khiển. Sửa chồng bản đồ với nút cảnh báo ở 568 × 260. Viền vàng báo điểm mù bên có xe NPC.
+- 16.10–16.12. Jazz, Acoustic, điều khiển radio qua Chìa khóa. Ghi hình tùy chọn 15 giây ở 4 hình/giây, giữ đoạn trước va chạm trong RAM, tua và xóa. Khóa, mở và nháy đèn xe riêng trong phiên.
+- Đạt npm test (416 bài), npm run test:db trên PGlite, npm run build, npm run test:browser và git diff --check. Chrome kiểm tra điều khiển trái/phải trên 7 kích thước, đổi camera, phát lại, radio, khóa xe và phòng hai người. Chưa đo trên điện thoại thật.
+- Không cần SQL hay biến môi trường mới. Chưa push hoặc phát hành. Kế tiếp Bản 9 · Thành phố Việt Nam.
+
+## 17/12/2026 · Bản 7 · Phase 16.0–16.4 · Đã triển khai cục bộ
+
+- Ghi lộ trình Bản 7–18 vào kế hoạch tổng thể. Phase 15 về tên miền vẫn trong backlog.
+- 16.0. Menu trượt cho sảnh và trang con tới 1020 px. Đóng bằng nút, Escape, vuốt trái, chạm nền hoặc chọn trang. Sảnh chuyển thông báo và cài đặt vào menu.
+- 16.1–16.2. Dùng khối lượng ước tính chung cho va chạm, gia tốc và hệ thống treo. Thêm nén thân xe theo tải cầu và hồi chậm hơn. Giữ giới hạn tốc độ.
+- 16.3. Phản ứng theo hướng tiếp xúc, trầy theo bề mặt thân xe có body-shell, dấu đèn hỏng trước/sau. Vết trầy bám mức hư hỏng và phía va chạm hiện có. Không lưu lịch sử từng vết.
+- 16.4. Điều chỉnh âm khi nhả ga, sang số, phanh xe điện và ghìm máy diesel.
+- Đạt npm run release:check gồm 411 bài logic, PGlite, build, Chrome desktop, mobile dọc/ngang và hai người trong đoàn. Kiểm tra thêm menu 320 px, đóng bằng chạm ngoài và vào Gara. Sau bộ kiểm thử đã sửa thứ tự gắn thân xe khi mở lại xe hỏng, kiểm tra Xforce mô phỏng mức hỏng 40 trên Chrome từ chưa có thân xe đến có 160 đỉnh vết trầy. Đã chạy lại npm run build và git diff --check.
+- Không cần SQL hay biến mới. Còn kiểm tra cảm giác lái và nghe âm trên điện thoại thật. Chưa phát hành. Bản tiếp theo là Bản 8.
 
 ## 16/12/2026 · Phase 14 · Bản 6 · Đã triển khai cục bộ
 

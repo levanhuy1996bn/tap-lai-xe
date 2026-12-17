@@ -1,6 +1,8 @@
 import {blockPriority} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
-import { DAT_CARS } from '../dat-vehicle-types.js';
+import {datHour} from '../dat-clock.js';
+import {lakeLanes,lakeTrafficCount} from './lake-life.js';
+import { DAT_CARS, ambulance } from '../dat-vehicle-types.js';
 import { carFootprint, rectangleFootprint, overlapsFootprint, moveTowards, blockingFootprintContact } from '../driving.js';
 import { advanceTrafficRecoil } from '../dat-impact.js';
 import { locationOnPath, pathPoint } from '../exam-layout.js';
@@ -49,6 +51,19 @@ export function blockCars(route, previous=[]) {
     cars.push({id:key,road,at:random()*road.length,speed:0,travel:0,visible:false,
       vehicle:fleet[Math.floor(random()*fleet.length)],direction:1,cruising:7+random()*3});
   }
+  const {i,j}=route.frontier;
+  if(route.district && i>=-2 && i<=0 && j>=0 && j<=2){
+    for(let rank=0;rank<12;rank++){
+      const id='sen-traffic-'+rank;
+      if(known.has(id)){cars.push(known.get(id));continue}
+      const priority=rank===2;
+      const road=lakeLanes[priority?2:rank%2];
+      // Distribute the first few vehicles around both loops even at low density.
+      const fraction=(.15+Math.floor(rank/2)*.382+(rank%2)*.27)%1;
+      cars.push({id,road,rank,at:fraction*road.length,speed:0,travel:0,visible:false,
+        vehicle:priority?ambulance:fleet[rank%fleet.length],direction:1,cruising:priority?13:8+rank%3});
+    }
+  }
   return cars;
 }
 
@@ -74,8 +89,12 @@ export function advanceBlockCars(route,car,dt,quiet) {
   }
   for(const event of car.streetEvents??[])if(event.footprint)walkers.push(event);
   const traffic=[...car.datTraffic,...car.blockCars];
+  const count=lakeTrafficCount(datHour(car),car.trafficQuality);
   for(const bot of car.blockCars) {
-    if (car.trafficQuality==='off') {
+    // Retire surplus traffic out of sight, keeping visible collision bodies intact.
+    const retire=bot.rank>=count&&(!bot.visible||Math.hypot(bot.x-car.x,bot.z-car.z)>165);
+    if (car.trafficQuality==='off'||retire) {
+      bot.speed=0;
       bot.visible=false;
       bot.footprint=null;
       bot.bump=bot.recoil=null;
@@ -135,6 +154,11 @@ export function advanceBlockCars(route,car,dt,quiet) {
       if(Math.abs(person.x-here.x)>32 || Math.abs(person.z-here.z)>32)continue;
       nearby.push(person);
       limit=Math.min(limit,followingLimit(bot,person,slow));
+    }
+    // Give an approaching ambulance the inside lane before the bridge merges.
+    if(bot.rank!==undefined&&!bot.vehicle.emergency&&here.z>380&&here.x< -360){
+      const priority=nearby.find(o=>o.vehicle?.emergency&&o.x>here.x&&o.z>380&&o.x-here.x<26);
+      if(priority&&here.x> -398)limit=Math.min(limit,3);
     }
     const target=bot.yieldUntil>car.datClock ? 0 : Math.min(limit,turn ? 4 : bot.cruising*(slow ? .72 : 1));
     bot.braking=target<bot.speed-.1 || target===0;

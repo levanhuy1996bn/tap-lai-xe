@@ -50,8 +50,17 @@ export function engineFrame(car,input,examRpm){
     rpm=1450+4800*Math.min(1,speed/gearLimit)+load*1050;
   }else rpm=engineRpm(car,input,examRpm);
   const hz=Math.max(26,Math.min(voice.electric?1450:320,rpm*voice.order/60));
-  const level=voice.level*(voice.electric?Math.min(1,speed/4):1)*(1+.38*load);
-  return {voice,hz,level,cutoff:voice.cutoff+load*220+hz*.6,blend:voice.electric ? .08 : .12+load*.23};
+  const rolling=Math.min(1,speed/14);
+  const coupled=bike||!['P','N',0].includes(car.gear);
+  const overrun=coupled&&!load?rolling:0;
+  const diesel=voice.accent===1.5;
+  const regen=voice.electric?overrun*(input.brake ? .9:.5):0;
+  const shift=car.shiftTime>0&&!voice.electric?Math.sin(Math.PI*Math.min(1,car.shiftTime/.24)):0;
+  const level=voice.level*(voice.electric?Math.min(1,speed/4):1)
+    *(1+.38*load-.22*shift-.14*overrun+.18*regen);
+  const blend=voice.electric ? .08+.19*regen:.12+load*.23+overrun*(diesel ? .18:.075);
+  return {voice,hz,level,cutoff:voice.cutoff+load*220+hz*.6+regen*310,blend,
+    accentHz:hz*voice.accent*(1+regen*.18)};
 }
 
 export function roadSound(car,rain=false){

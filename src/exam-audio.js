@@ -131,7 +131,7 @@ export function createExamAudio(folder = 'sa-hinh') {
     }
     motor.running=true;
     motor.oscillator.frequency.setTargetAtTime(hz,now,voice.response);
-    motor.overtone.frequency.setTargetAtTime(hz*voice.accent,now,voice.response*.8);
+    motor.overtone.frequency.setTargetAtTime(frame.accentHz??hz*voice.accent,now,voice.response*.8);
     motor.accent.gain.setTargetAtTime(blend,now,.06);
     motor.filter.frequency.setTargetAtTime(cutoff,now,.08);
     motor.gain.gain.setTargetAtTime(level,now,.06);

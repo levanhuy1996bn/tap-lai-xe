@@ -5,7 +5,7 @@ import {Copy,Users,RefreshCw} from 'lucide-react';
 import {socialRpc,useProgress} from './account.jsx';
 import {market,money} from './game/career.js';
 import {assigned} from './game/business.js';
-import {Room} from './home-interior.jsx';
+import {HomeView} from './interior.jsx';
 import './friends.css';
 
 function Message({body}){
@@ -78,7 +78,7 @@ function Contacts({compact,trading}){
         <button disabled={busy||offline}>Kết bạn</button></form>
         {!data.friends.length&&<p>Gửi mã của bạn cho người muốn kết bạn. Chỉ hai bên đã đồng ý mới nhắn tin được.</p>}
         {data.friends.map(f=><button key={f.code} disabled={busy} aria-pressed={f.code===peer} onClick={()=>send('read',f.code)}>
-          {f.code} · {labels[f.state]}</button>)}</div>
+          {f.code} · {labels[f.state]}{f.invited?' · Mời thăm nhà':''}</button>)}</div>
       <div>{!friend?<p>Chọn một người để xem lời mời hoặc trò chuyện.</p>:<>
         <header><strong>{peer}</strong>
           {friend.state==='received'&&<button disabled={busy||offline} onClick={()=>send('accept')}>Đồng ý</button>}
@@ -98,12 +98,14 @@ function Contacts({compact,trading}){
             <label>Cho bạn này xem nội thất<select disabled={busy} value={data.shared??''} onChange={e=>send('share',peer,e.target.value||null)}>
               <option value="">Không cho phép</option>
               {p.homes.map(id=><option key={id} value={id} disabled={!!p.estate?.leases?.[id]}>{home(id)}</option>)}</select></label>
-            {data.visit?<><h3>{home(data.visit.home)} · Chỉ xem</h3><Room room={data.visit.room} busy/></>:<p>Bạn này chưa mở cửa hoặc nhà đang cho thuê.</p>}
+            {data.visit?<><h3>{home(data.visit.home)} · Chỉ xem</h3><HomeView key={peer+data.visit.home} {...data.visit} guest/></>:<p>Bạn này chưa mở cửa hoặc nhà đang cho thuê.</p>}
           </>}
           {tab==='Mua bán xe'&&<>
             <p>Ví · {money(p.balance)}. Giá bán bằng 75% giá mua mới, gồm màu sơn và nâng cấp. Hai bên cần cùng bảng giá và không có chuyến đang làm.</p>
             {buy&&<article><strong>{car(buy.model)} · {money(buy.price)}</strong>
               <p>{buy.xp} XP · Năng lượng {Math.round(buy.energy)}% · Hư hỏng {Math.round(buy.damage)}%</p>
+              <p>{p.balance>=buy.price?'Sau khi mua còn '+money(p.balance-buy.price):'Cần thêm '+money(buy.price-p.balance)}
+                {shop.prices[buy.model]>buy.price?' · Tiết kiệm '+money(shop.prices[buy.model]-buy.price)+' so với xe mới':''}</p>
               <button disabled={busy||!!p.active||p.xp<buy.xp||p.balance<buy.price||p.owned.includes(buy.model)}
                 onClick={()=>{if(confirm('Mua '+car(buy.model)+' với giá '+money(buy.price)+'?'))send('purchase',peer,buy.id)}}>Mua xe</button></article>}
             {sell?<p>Đang chào bán {car(sell.model)} · {money(sell.price)} {p.revision!==sell.revision&&'· Hồ sơ đã đổi, cần gửi lại.'}

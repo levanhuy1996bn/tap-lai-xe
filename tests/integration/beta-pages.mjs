@@ -33,6 +33,23 @@ try{
       await page.waitForFunction(()=>!document.querySelector('.loading-state')&&document.querySelector('#root')?.innerText.length>25,null,{timeout:15000});
       await page.waitForTimeout(450);
       assert.equal(new URL(page.url()).pathname,name==='sanh'?'/':'/'+name);
+      if(['sanh','huong-dan'].includes(name)){
+        const menu=page.locator('.mobile-menu');
+        assert.equal(await menu.isVisible(),width===360);
+        if(width===360){
+          await menu.tap();
+          const drawer=page.locator('#game-menu[open]');
+          await drawer.waitFor({timeout:4000});
+          assert.equal(await drawer.getByRole('link',{name:'Gara'}).count(),1);
+          assert.equal(await drawer.getByText('Trường lái').count(),0);
+          await page.keyboard.press('Escape');
+          await drawer.waitFor({state:'hidden'});
+          await page.setViewportSize({width:800,height:360});
+          await menu.tap();
+          await drawer.getByRole('button',{name:'Đóng menu'}).tap();
+          await page.setViewportSize({width,height:800});
+        }
+      }
       if(name==='huong-dan'){
         const guide=page.locator('.guide-activities');
         assert.ok(build.startsWith((await guide.locator('small').innerText()).slice(1)+'.'));
@@ -72,4 +89,27 @@ try{
     await page.close();
   }
   assert.deepEqual(problems,[]);
+  const ctx=await browser.newContext();
+  const app=await ctx.newPage();
+  app.setDefaultTimeout(15000);
+  await app.goto(base.href);
+  await app.locator('.lobby-tools [aria-label="Cài đặt sảnh"]').click();
+  await app.getByText('Tải bản chơi ngoại tuyến',{exact:true}).click();
+  await app.getByText(/Đã tải\. Bạn có thể mở Khám phá/).waitFor();
+  await app.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const files=await app.evaluate(async()=>{
+    const key=(await caches.keys()).find(k=>k.startsWith('vdo-offline-'));
+    return (await (await caches.open(key)).keys()).map(req=>new URL(req.url).pathname);
+  });
+  assert.ok(files.includes('/')&&files.some(path=>path.endsWith('.css')));
+  assert.ok(files.every(path=>path==='/'||path.startsWith('/assets/')||/\.(webmanifest|ico|png|svg)$/.test(path)));
+  await ctx.setOffline(true);
+  await app.goto(new URL('/kham-pha',base).href);
+  await app.getByText('Bắt đầu khám phá',{exact:true}).click();
+  await app.locator('.dat-map').waitFor();
+  await app.goto(new URL('/xem-xe',base).href);
+  await app.getByText('Đi bộ trong showroom',{exact:true}).waitFor();
+  assert.equal(await app.evaluate(()=>fetch('/version.json',{cache:'no-store'}).then(()=>true,()=>false)),false);
+  await ctx.close();
+  console.log('Offline exploration and showroom passed');
 }finally{await browser.close()}

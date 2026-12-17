@@ -41,9 +41,9 @@ function painter(){
   function actor(n,t){
     const role=n.job.role,s=n.style;
     const hit=n.reaction,lean=hit?.lean??0;
-    const sitting=role==='rest'||role==='coffee',run=role==='jog';
+    const sitting=role==='rest'||role==='coffee'||role==='diner',run=role==='jog';
     const seller=role==='seller'||role==='vendor';
-    const shirt=shirts[s%shirts.length],trouser=pants[s%4],skin=skins[(s>>2)%4];
+    const shirt=role==='host'?'#20404b':shirts[s%shirts.length],trouser=pants[s%4],skin=skins[(s>>2)%4];
     const phase=t+s%17,step=n.distance*(run?4:5.3),pace=n.moving?Math.sin(step):0;
     const bounce=(phase*1.65)%1;
     const ball=.13+.83*4*bounce*(1-bounce);
@@ -53,7 +53,7 @@ function painter(){
     const facing=n.gaze?.until>t?n.gaze.angle:n.pose.angle;
     root.rotation.set(lean,-Math.PI/2-facing,0,'YXZ');
     const child=role==='child';
-    root.scale.setScalar(child?.72:1);
+    root.scale.setScalar(child?.72:.96+.02*(s%5));
     root.updateMatrix();
     if(child){
       const u=(phase*1.22)%1;
@@ -84,6 +84,15 @@ function painter(){
     shape(true,hair[s%3],0,shoulder+.324,.006,.247,.183,.228);
     shape(true,skin,0,shoulder+.215,-.145,.034,.043,.032);
     shape(false,'#823d37',0,shoulder+.173,-.131,.053,.009,.014);
+    if(role==='host'){
+      shape(false,white,0,shoulder-.12,-.14,.11,.28,.025);
+      shape(false,'#e74339',0,shoulder-.04,-.16,.14,.06,.02);
+    }else if(role==='commuter'){
+      shape(false,'#654b38',0,hip+.26,.169,.32,.42,.16);
+      for(const side of [-1,1])shape(false,trouser,side*.127,hip+.36,-.14,.044,.32,.025);
+    }else if(s%3===1&&!child&&!seller){
+      shape(true,hair[s%3],0,shoulder+.275,.155,.143,.19,.15);
+    }
     if(seller){
       shape(true,white,0,shoulder+.37,0,.29,.14,.31);
       shape(false,white,0,hip+.18,-.147,.26,.41,.03);
@@ -110,10 +119,26 @@ function painter(){
       if(child&&side===1){
         handZ=-.44;handX=.32;handY=1.19+.22*Math.sin(phase*1.22*Math.PI*2-Math.PI/2);
       }
-      if((seller||role==='chat'||role==='shopper')&&side===1){
+      if((seller||role==='diner'||role==='chat'||role==='shopper')&&side===1){
         const gesture=.5+.5*Math.sin(phase*2);
         handY=shoulder-.48+.31*gesture;
         handZ=-.13-.26*gesture;
+      }
+      if(role==='buyer'&&side===1){
+        const reach=Math.max(0,Math.sin(phase*2.5));
+        handZ=-.18-.37*reach;
+        handY=shoulder-.26+.22*reach;
+        shape(false,'#eec66c',handX,handY+.035,handZ,.16,.025,.09);
+      }
+      if(role==='host'&&side===1){
+        const welcome=Math.max(0,Math.sin(phase*1.45));
+        handX+=.32*welcome;
+        handY+=.65*welcome;
+        handZ-=.18*welcome;
+      }
+      if(role==='shopper'&&side===-1){
+        shape(false,'#ce8746',handX,handY-.22,handZ,.19,.28,.28);
+        shape(false,white,handX,handY-.06,handZ,.035,.12,.14);
       }
       if(role==='reader'){
         handX=side*.118;handZ=-.315;handY=shoulder-.18+.025*Math.sin(phase);
@@ -156,14 +181,15 @@ function painter(){
   };
 }
 
-export default function Neighbors({session,low}){
+export default function Neighbors({session,low,indoor=false}){
   const boxes=useRef(),round=useRef(),ball=useRef(),shuttle=useRef();
   const draw=useMemo(painter,[]);
   const capacity=low?crowdLimit.low:max;
   const rounded=useMemo(()=>new RoundedBoxGeometry(1,1,1,1,.16),[]);
   React.useEffect(()=>()=>rounded.dispose(),[rounded]);
-  useFrame(()=>{
+  useFrame((_,dt)=>{
     const car=session.current;
+    if(indoor)car.datClock+=Math.min(dt,.1);
     const point=car.shot&&ballAt(car.shot,car.datClock);
     const serving=car.shot?.kind==='badminton';
     ball.current.visible=!!point&&!serving;

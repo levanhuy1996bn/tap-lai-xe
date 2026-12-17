@@ -27,11 +27,25 @@ export const furnishings={
 };
 export const layout=(p,home)=>p.estate?.rooms?.[home]??{bed:0};
 export const rentRate=(prices,home)=>Math.floor(prices[home].price*.05);
-export const designs={modern:{name:'Nhà mái bằng',cost:240000},duplex:{name:'Nhà hai tầng',cost:350000}};
+export const designs={modern:{name:'Nhà cấp 4',cost:240000},duplex:{name:'Nhà phố hai tầng',cost:350000},apartment:{name:'Căn hộ chung cư',cost:420000}};
 export const housingScale=p=>p.owned.includes('dat-city-bike')?100:1;
 export const capacity=(p,home)=>p.estate?.capacity?.[home]??3;
 export const expansionFee=(p,home)=>capacity(p,home)===9?null:(capacity(p,home)===3?90000:160000)*housingScale(p);
-export const homeActions=['build','expand','furnish','sleep','yard','driveout','lease','collect'];
+export const themes={
+  oak:['Gỗ ấm','#ce995f','#f3d6a0','#92ac9c'],
+  sea:['Ven biển','#d2c7ac','#dce7e8','#438796'],
+  rose:['Đất nung','#a56850','#f2d2bb','#bc7770']
+};
+export function homeType(home,design){
+  return designs[design]?.name??({room:'Phòng trọ',tile:'Nhà phố mái ngói',garden:'Biệt thự sân vườn'}[home]??'Nhà riêng');
+}
+export function resale(p,key,prices){
+  const h=prices[key],design=designs[p.estate?.plots?.[key]];
+  if(!h||!p.homes?.includes(key)||p.home===key||p.active||p.estate?.leases?.[key]||
+     Object.values(p.estate?.yard??{}).some(v=>v.startsWith(key+':'))||h.land&&!design)return 0;
+  return Math.floor((h.land?h.land+design.cost*housingScale(p):h.price)*7/10);
+}
+export const homeActions=['decorate','sellhome','build','expand','furnish','sleep','yard','driveout','lease','collect'];
 export function estateAction(p,action,key,prices,now=Date.now()){
   const [home,item,cell,...extra]=key.split(':');
   const e={...p.estate};
@@ -46,7 +60,18 @@ export function estateAction(p,action,key,prices,now=Date.now()){
   if(p.active||!p.homes?.includes(home)||extra.length||!!lease!==(action==='collect'))throw Error('Unavailable home');
   const yard={...e.yard};
   const next={...p,estate:e};
-  if(action==='expand'&&home!=='room'&&item===undefined){
+  if(action==='sellhome'){
+    const price=resale(p,home,prices);
+    if(!price||item!==undefined)throw Error('Unavailable home');
+    next.homes=p.homes.filter(id=>id!==home);
+    next.balance+=price;
+    for(const name of ['rooms','capacity','plots','themes'])if(e[name]){
+      e[name]={...e[name]};
+      delete e[name][home];
+    }
+  }else if(action==='decorate'&&Object.hasOwn(themes,item)&&cell===undefined){
+    e.themes={...e.themes,[home]:item};
+  }else if(action==='expand'&&home!=='room'&&item===undefined){
     const fee=expansionFee(p,home);
     if(!fee||p.balance<fee)throw Error('Cannot expand');
     next.balance-=fee;

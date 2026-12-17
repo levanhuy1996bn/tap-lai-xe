@@ -1,4 +1,4 @@
-import {rideProfile,nearbyFeature,roadOffset} from './game/ride.js';
+import {inertiaFactor,rideProfile,nearbyFeature,roadOffset} from './game/ride.js';
 const SURFACES = {
   paved: { clear: .96, rain: .66, snow: .34, roughness: .008 },
   trail: { clear: .68, rain: .48, snow: .31, roughness: .032 },
@@ -10,6 +10,11 @@ export function datGrip(surface, weather, vehicle, car, dt = 0) {
   const truck = Boolean(vehicle.commercial || vehicle.serviceBus || vehicle.licence === 'C1');
   // Surface changes take effect immediately. Wetness develops over several seconds.
   let factor = weather === 'fog' ? .88 : (ground[weather] ?? ground.clear) / ground.clear;
+  // Tread loses a little extra grip in standing water at highway speed.
+  if(weather==='rain'&&car?.roadWet>.7){
+    const fast=Math.min(1,Math.max(0,(Math.abs(car.speed)-15)/15));
+    factor*=1-.08*fast*car.roadWet;
+  }
   // Use the same drying curve as the renderer after a shower.
   if(car?.roadWet>0 && weather!=='rain' && weather!=='snow'){
     factor=Math.min(factor,1-car.roadWet*(1-ground.rain/ground.clear));
@@ -43,7 +48,7 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
   const shake = (car.vehicle.swayFactor ?? 1) * Math.min(1, Math.abs(car.speed) / 5) * grip.roughness;
   const profile=rideProfile(car.vehicle);
   const sway = (car.vehicle.swayFactor ?? 1)*profile.sway;
-  const rate = profile.rate*(car.vehicle.springRate??1)/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
+  const rate = inertiaFactor(car.vehicle)*profile.rate*(car.vehicle.springRate??1)/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
   // Approximate load transfer from centre-of-mass height and axle spacing.
   const height=grip.truck?1.12:car.vehicle.motor==='electric' ? .48 : profile.sway>.95 ? .69:.55;
   const transfer=height/(9.81*car.vehicle.wheelbase);
@@ -71,7 +76,10 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
     + (front - rear) / car.vehicle.wheelbase, rate, dt);
   spring(body, 'roll', sway * (body.leftLoad-.5) * (grip.truck ? .17 : .19)
     + crossSlope, rate, dt);
-  spring(body, 'heave', (front + rear) / 2, rate * 1.5, dt);
+  // Short compression on the loaded axle, followed by a slower rebound.
+  const compression=Math.abs(body.frontLoad-.54)*(grip.truck ? .085:.06);
+  const target=(front+rear)/2-compression;
+  spring(body,'heave',target,rate*(target<body.heave?1.55:1.16),dt);
 }
 
 export function datGlancingMotion(previous, car, normal) {
@@ -131,7 +139,8 @@ export function suspensionImpulse(car, strength, normal) {
   const impulse=strength*((car.vehicle.commercial||car.vehicle.licence==='C1') ? .72 : 1);
   body.heaveVelocity = impulse * .58;
   body.rollVelocity = side * impulse * .82;
-  body.pitchVelocity = -Math.sign(car.speed) * (1 - Math.abs(side)) * impulse * .74;
+  const forward=normal?-normal.x*Math.sin(car.yaw)-normal.z*Math.cos(car.yaw):Math.sign(car.speed);
+  body.pitchVelocity=-forward*impulse*.74;
 }
 
 export function automaticSoundRpm(speed, gear, throttle, electric) {

@@ -61,3 +61,10 @@ export function readBuilds(key,model,p){
 export function saveBuilds(key,data){
   localStorage.setItem('vdo:builds:1:'+key,JSON.stringify(data));
 }
+
+// Suggestions are previews only. Purchased parts always set the minimum tier.
+export const packages=[
+  {label:'Đường phố',paint:'#174840',rim:'silver',stripe:'ice',skirts:1,trim:2,spokes:2,shift:1,suspension:1,tyres:1,brakes:1},
+  {label:'Thể thao',paint:'#b33035',rim:'black',stripe:'gold',wing:2,skirts:2,stance:1,light:2,shift:2,suspension:2,engine:2,tyres:2,brakes:2,springs:1},
+  {label:'Đường dài',paint:'#304965',rim:'bronze',stripe:'stock',stance:2,trim:1,light:1,suspension:1,tyres:2,brakes:2,springs:2}
+];

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {supabase} from './account.jsx';
+import {pollVisible} from './game/poll.js';
 import {syncCloud,importDevice} from './game/cloud.js';
 
 import {choices,lookIndex} from './game/appearance.js';
@@ -18,6 +19,7 @@ export function CloudStatus({id,page}){
   const active=useRef(false),mounted=useRef(false),dialog=useRef();
   async function run(resolution={},restore=false){
     if(active.current)return;
+    if(!navigator.onLine&&!restore){show('Ngoại tuyến · Chờ kết nối');return false}
     active.current=true;lock(true);
     try{
       if(restore)importDevice(localStorage,id);
@@ -26,8 +28,10 @@ export function CloudStatus({id,page}){
       set(result.conflicts);
       show(Object.keys(result.conflicts).length?'Cần chọn bản lưu':'Đã đồng bộ');
       if(result.changed||restore)window.dispatchEvent(new Event('vdo-cloud'));
+      return true;
     }catch(e){
       if(mounted.current)show(e?.code==='PGRST202'?'Cần cập nhật SQL 023':'Chờ đồng bộ');
+      return false;
     }finally{
       active.current=false;
       if(mounted.current)lock(false);
@@ -35,14 +39,15 @@ export function CloudStatus({id,page}){
   }
   useEffect(()=>{
     mounted.current=true;
-    const refresh=()=>{if(!document.hidden)run()};
-    const timer=setInterval(refresh,30000);
-    window.addEventListener('online',refresh);
+    const refresh=()=>{if(!document.hidden&&navigator.onLine)run()};
+    const offline=()=>show('Ngoại tuyến · Chờ kết nối');
+    const stop=pollVisible(()=>run(),30000,{immediate:false});
+    window.addEventListener('offline',offline);
     window.addEventListener('focus',refresh);
     return ()=>{
       mounted.current=false;
-      clearInterval(timer);
-      window.removeEventListener('online',refresh);
+      stop();
+      window.removeEventListener('offline',offline);
       window.removeEventListener('focus',refresh);
     };
   },[id]);

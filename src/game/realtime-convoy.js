@@ -199,7 +199,7 @@ export function createConvoy(client,events){
     }
     events.status('');
     if(['freight','tour','crossCountry'].includes(op))data={stops:routeStops(net.run,op)};
-    if(['freight','tour','crossCountry','parking','timed','score','inviteRide','takeSeat','askRide','allowRide','unseat','rescue'].includes(op))sync();
+    if(['nearChat','freight','tour','crossCountry','parking','timed','score','inviteRide','takeSeat','askRide','allowRide','unseat','rescue'].includes(op))sync();
     enqueue(op,data);
   };
   net.join=async(mode,id,options)=>{

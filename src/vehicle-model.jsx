@@ -258,23 +258,29 @@ function BrakeLamps({ signals, x, y, z, width, height, angle = 0 }) {
   </group>;
 }
 
-function TruckExterior({ vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
+function TruckExterior({ service, vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
   const { body, paint, mirror } = vehicle;
   const rear = body.rear;
   const front = body.front;
+  const container=service==='container';
   return <group>
+    {container&&<>
+      {[-1,1].map(side=><Sign key={side} text="HỒ SEN LOGISTICS" position={[side*1.07,2,-.5]}
+        width={3} height={.58} rotation={side*Math.PI/2} color="#153945" ink="#ffe2a1" post={false}/>)}
+      <Sign text="CẢNG · 13" position={[0,2.46,rear+.11]} width={1.42} height={.34} rotation={0} post={false} color="#163945" ink="#fff2bf"/>
+    </>}
 
     <Box position={[0, .58, -1.36]} size={[1.46, .27, 5.62]} color="#3d4441" />
-    <RoundedPart position={[0, 2.00, -.50]} size={[2.05, 1.95, 4.07]} radius={.05} color="#a7aba6" metalness={.23} />
+    <RoundedPart position={[0, 2.00, -.50]} size={[2.05, 1.95, 4.07]} radius={.05} color={container?"#176874":"#a7aba6"} metalness={.23} />
     {vehicle.stripe && vehicle.stripe!=='stock' && [-1,1].map(side=><Box key={side}
       position={[side*1.045,1.69,-.50]} size={[.018,.19,4.02]} color={vehicle.stripe==='gold'?'#ffaa38':'#44dfff'}/>)}
     <Box position={[0, 1.07, -.49]} size={[2.08, .17, 4.04]} color="#4b574e" />
     {Array.from({ length: 11 }, (_, i) => [-1, 1].map(side => <Box key={side + ':' + i}
       position={[side * 1.028, 2.00, -2.34 + i * .35]} size={[.023, 1.74, .041]}
-      color={i % 3 ? '#b9bdb9' : '#8b938e'} metalness={.25} />))}
+      color={container?'#235260':i % 3 ? '#b9bdb9' : '#8b938e'} metalness={.25} />))}
     <Box position={[0, 1.99, rear + .001]} size={[1.94, 1.81, .05]} color="#89918b" />
     {[-.47, .47].map(x => <group key={x} position={[x, 1.99, rear + .03]}>
-      <Box position={[0, 0, 0]} size={[.91, 1.66, .04]} color="#b6bbb4" metalness={.18} />
+      <Box position={[0, 0, 0]} size={[.91, 1.66, .04]} color={container?"#176874":"#b6bbb4"} metalness={.18} />
       <Box position={[x < 0 ? .22 : -.22, 0, .036]} size={[.042, 1.53, .035]} color="#626e68" />
       <Box position={[0, -.36, .046]} size={[.31, .055, .04]} color="#58635b" />
     </group>)}

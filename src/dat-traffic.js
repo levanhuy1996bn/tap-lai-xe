@@ -5,7 +5,7 @@ import { locationOnPath, pathPoint } from './exam-layout.js';
 import { datPoint, DAT_TRUNK_LANES } from './dat-geometry.js';
 import { datSignal, datWalker } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
-import { DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from './dat-vehicle-types.js';
+import { ambulance, DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from './dat-vehicle-types.js';
 import { DAT_TRUNK_HALF_WIDTH, datHighway, datRoadWidth, datTrunkAt } from './dat.js';
 import { advanceWalkerReaction, advanceCrashedTraffic, advanceTrafficRecoil } from './dat-impact.js';
 const SPAWN_GAP = 9;
@@ -67,7 +67,6 @@ export function datTrafficPlan(route, random) {
   }));
 }
 
-const ambulance={...DAT_CARS.find(v=>v.id==='dat-van'),paint:'#f5faf9',label:'Xe cấp cứu',emergency:true};
 export function newDatTraffic(route, progress, quiet) {
   const responder=route.exploration && route.trafficPlan.find(b=>b.vehicle.id==='dat-van'&&Math.abs(b.at-progress)>14);
   const patrol=route.exploration&&route.trafficPlan.find(b=>b.vehicle.kind==='car'&&b!==responder&&

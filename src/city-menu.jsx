@@ -6,11 +6,13 @@ import {schedule} from './game/city-lots.js';
 import {effectSeconds,supplies} from './game/supplies.js';
 import {serviceDesk} from './game/service-desks.js';
 import {sportChallenge,sports,shoot,startActivity} from './game/city-actions.js';
-import {CounterRoom} from './interior.jsx';
+const CounterRoom=React.lazy(()=>import('./venue.jsx').then(m=>({default:m.CounterRoom})));
 import {datHour} from './dat-clock.js';
 import './city-menu.css';
 
 const counters={
+  bar:['Sen Bar · Nước mát tại quầy.', 'water',[]],
+  karaoke:['Karaoke Hồ Sen · Trà sữa tại quầy.', 'milkTea',[]],
   night:['Sạp bánh mì đêm đang nhận đơn giao tận nơi.', 'bread',['bread','food','tea']],
   mall:['Quầy dịch vụ Vịnh Sao · Nhận đơn tại sảnh.', 'coffee',['parcel','express','tea']],
   hospital:['Quầy nước khu chờ · Mở cửa cả ngày.', 'water',['taxi','parcel']],
@@ -51,6 +53,7 @@ function ThrowMeter({car,site,kind,close}){
 export default function CityMenu({action,car,mission,close,refuel}){
   const {site,kind,seat}=action;
   const [result,show]=useState('');
+  const [order,serve]=useState(0);
   const phone=mission?.phone,p=phone?.profile;
   const lunch=kind==='cafe'&&datHour(car)>=11&&datHour(car)<13;
   const [line,key,jobs]=lunch?['Suất trưa · Bánh mì nóng, phục vụ từ 11–13h.','bread',['food','bread']]:counters[kind]??[];
@@ -64,7 +67,10 @@ export default function CityMenu({action,car,mission,close,refuel}){
   async function transact(op,id){
     const next=await phone.act(op,id);
     if(!next)return;
-    if(op==='supply')show('Đã cất '+supplies[id].label.toLowerCase()+' vào túi.');
+    if(op==='supply'){
+      serve(n=>n+1);
+      show('Đã cất '+supplies[id].label.toLowerCase()+' vào túi.');
+    }
     else close();
   }
   const cost=kind==='garage'?mission?.repairCost?.(car):null;
@@ -75,8 +81,8 @@ export default function CityMenu({action,car,mission,close,refuel}){
       <button className="leave" onClick={close}>Quay lại</button>
     </header>
     <h2>{kind==='cafe'?'Bánh mì & cà phê Vòm Lá':site.label}</h2>
-    {(kind==='energy'||kind==='garage'||action.open&&['mall','mart','cafe'].includes(kind))&&
-      <CounterRoom kind={kind} night={hour>=18||hour<6}/>}
+    {(kind==='energy'||kind==='garage'||action.open&&item)&&
+      <React.Suspense fallback={<p>Đang mở cửa…</p>}><CounterRoom kind={kind} hour={hour} order={order}/></React.Suspense>}
     {kind==='garage'&&<>
       <p>Kiểm tra xe · Độ bền {Math.floor(100-car.damage)}%</p>
       <button disabled={!car.damage||mission&&(mission.busy||!cost||cost>mission.balance)}
@@ -91,7 +97,8 @@ export default function CityMenu({action,car,mission,close,refuel}){
       <button disabled={car.energy>=100||mission?.busy||p&&price>p.balance} onClick={()=>p?transact('fuel',quote.key):refuel()}>
         {car.energy>=100?'Xe đã đầy':action.label+' · '+(p?money(price):'Miễn phí')}</button>
     </>}
-    {item&&(action.open?<><p>{line}</p>
+    {item&&(action.open?<><p>{site.lake&&kind==='mall'?'Quầy dịch vụ Hồ Sen Plaza':line}</p>
+      {!p&&<button onClick={()=>{serve(n=>n+1);show('Đã phục vụ tại chỗ · Không trừ tiền hoặc thêm vào túi.')}}>Gọi thử · {item.label} miễn phí</button>}
       {seat&&<button onClick={()=>{startActivity(car,{kind:'rest',seat});close()}}>Ngồi nghỉ</button>}
       {!p?<p>Vào Nghề nghiệp → Hành trình để mua đồ và nhận việc.</p>:<>
         {menu.map(id=>{
@@ -118,12 +125,12 @@ export default function CityMenu({action,car,mission,close,refuel}){
         {available?.map(k=>{
           const j=offer(p,k);
           return <button key={k} disabled={mission.busy} onClick={()=>transact('accept',k)}>
-            {j.title} · {money(j.reward)}<small>{j.from} → {j.to} · {j.metres} m</small>
+            {j.title} · {money(j.quoted)}<small>{j.from} → {j.to} · {j.metres} m</small>
           </button>;
         })}
         {jobs.length>0&&mission.free&&!desk&&!available.length&&<p>Chưa có đơn phù hợp với xe và cấp hiện tại.</p>}
       </>}
-    </>:<p>Đã đóng cửa · {kind==='walk'?'15–23h khi trời khô':schedule(kind)}</p>)}
+    </>:<p>Đã đóng cửa · {kind==='walk'?'15–23h khi trời khô':site.hours??schedule(kind)}</p>)}
     {(result||mission?.error)&&<p role="status">{mission?.error||result}</p>}
 
   </section>;

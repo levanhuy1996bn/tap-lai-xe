@@ -1,7 +1,7 @@
 import {beadOpacity,wipeAngle,wipePass} from './game/storm.js';
 import {engineFrame} from './game/engine-sound.js';
 import React, { useId, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Object3D } from 'three';
+import { Object3D, Mesh, Raycaster, Vector3, BufferGeometry, LineSegments, LineBasicMaterial } from 'three';
 import { createExamAudio } from './exam-audio.js';
 import { datHour } from './dat-clock.js';
 
@@ -75,9 +75,11 @@ export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volu
   return { lit, wiping, options, buttons, toggleLights, toggleWipe };
 }
 
-export function Windshield({ wiping, damage, cabin, wet,film=false }) {
+export function Windshield({ speed=0,wiping, damage, cabin, wet,film=false }) {
   const dropId=useId().replaceAll(':','');
   const glass=useRef();
+  const velocity=useRef(0);
+  velocity.current=speed;
   const drops=useMemo(()=>Array.from({length:film?118:60},(_,i)=>{
     const x=film?24+(i*137+i*i*3)%957:100+i*137%800;
     const y=film?25+(i*73+i*i*7)%440:85+i*73%355;
@@ -87,13 +89,12 @@ export function Windshield({ wiping, damage, cabin, wet,film=false }) {
     if(!wiping||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const blades=glass.current.querySelectorAll('.road-blade');
     const beads=Array.from(glass.current.querySelectorAll('.road-drop'));
-    const start=performance.now();
-    let frame,last=-100;
+    let frame,last=performance.now(),phase=0;
     function sweep(now){
       frame=requestAnimationFrame(sweep);
       if(now-last<32||document.querySelector('dialog[open]'))return;
+      phase=(phase+Math.min(100,now-last)/(1650-Math.min(620,velocity.current*24)))%1;
       last=now;
-      const phase=((now-start)/1650)%1;
       for(const blade of blades)blade.setAttribute('transform','rotate('+wipeAngle(phase)+')');
       beads.forEach((bead,i)=>{
         const pass=drops[i].pass;
@@ -130,6 +131,27 @@ export function Windshield({ wiping, damage, cabin, wet,film=false }) {
   </svg>;
 }
 
+// Trace paint chips on the deformed shell once per damage band, in local space.
+function paintScuffs(shell,geometry,x,z,side,level){
+  const surface=new Mesh(geometry,shell.material);
+  const ray=new Raycaster(),points=[];
+  const outward=side?new Vector3(Math.sign(x),0,0):new Vector3(0,0,Math.sign(z));
+  ray.ray.direction.copy(outward).negate();
+  for(let row=0;row<Math.min(level+1,5);row++){
+    let last;
+    for(let i=0;i<=16;i++){
+      const t=(i/16-.5)*(.24+.05*level)*(1-row*.1);
+      ray.ray.origin.set(x+(side?0:t),.56+row*.034+t*.14+.004*Math.sin(i*4+row),z+(side?t:0)).add(outward);
+      const point=ray.intersectObject(surface,false)[0]?.point.addScaledVector(outward,.006);
+      if(last&&point&&last.distanceTo(point)<.13)points.push(last,point);
+      last=point;
+    }
+  }
+  const lines=new LineSegments(new BufferGeometry().setFromPoints(points),new LineBasicMaterial({color:'#b3aca0'}));
+  shell.add(lines);
+  return ()=>{shell.remove(lines);lines.geometry.dispose();lines.material.dispose()};
+}
+
 export function VehicleLights({ vehicle, lit, reverse, exterior, damage, hit='front' }) {
   const aim = useMemo(() => new Object3D(), []);
   const { front, rear, halfWidth } = vehicle.body;
@@ -151,13 +173,21 @@ export function VehicleLights({ vehicle, lit, reverse, exterior, damage, hit='fr
     }
     dent.computeVertexNormals();
     shell.geometry = dent;
-    return () => { shell.geometry = original; dent.dispose(); };
-  }, [level, exterior, front, rear, halfWidth, hit]);
+    const clear=paintScuffs(shell,dent,x,z,side,level);
+    return () => { clear();shell.geometry = original; dent.dispose(); };
+  }, [level, exterior, front, rear, halfWidth, hit, vehicle]);
   return <>
     <primitive object={aim} position={[0, -.25, front - 13]}/>
     <spotLight position={[0, .81, front - .22]} target={aim} intensity={lit ? hit==='front'&&level>=3?170:340 : 0}
       angle={.52} penumbra={.72} distance={38} color="#fff6df"/>
     {[-1,1].map(side => <group key={side}>
+      {level>=3&&side===1&&(hit==='front'||hit==='rear')&&
+        <group position={[halfWidth*.68,hit==='front' ? .73:.76,hit==='front'?front-.055:rear+.065]}>
+          <mesh><boxGeometry args={[.24,.08,.065]}/><meshStandardMaterial color="#282726"/></mesh>
+          {[-1,1].map(k=><mesh key={k} rotation-z={k*.53}>
+            <boxGeometry args={[.13,.009,.069]}/><meshBasicMaterial color="#a79e90"/>
+          </mesh>)}
+        </group>}
       {lit && !(level>=3&&side===1&&hit==='front') && <mesh position={[side * halfWidth * .68, .73, front - .04]}>
         <boxGeometry args={[.23,.066,.05]}/><meshBasicMaterial color="#fff9db" toneMapped={false}/>
       </mesh>}

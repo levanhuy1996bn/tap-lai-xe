@@ -560,3 +560,125 @@ Lịch tháng có hình minh họa, quà theo ngày và thưởng bổ sung cho 
 - Phương án thử cho người mới gồm 20.000 ₫, xe đạp cũ, phòng trọ và điện thoại nhận việc cơ bản. Giữ bảng việc hiện có cho đến khi điện thoại đầy đủ ở 6.4. Không cấp lại hoặc thu hồi tài sản của người chơi cũ.
 - Giá thử theo cấp trong game gồm xe đạp thể thao cấp 2 giá 300.000 ₫, xe đạp điện cấp 3 giá 1 triệu, xe số cấp 5 giá 3 triệu, tay ga cấp 8 giá 6 triệu, ô tô cũ cấp 12 giá 20 triệu, VF3 cấp 15 giá 35 triệu, Xforce cấp 20 giá 65 triệu, xe tải cấp 25 giá 100 triệu, BMW cấp 35 giá 250 triệu và siêu xe cấp 50 giá 1 tỷ. Đo số chuyến cần để đổi xe và cân bằng đồng thời thu nhập, chi phí, giá nhà trước khi áp dụng.
 - Mở rộng dần khu dân cư và điểm đến theo vùng. Ưu tiên làng có chợ, đình và trường học, phố có bệnh viện và quán cà phê, cảng cá ven biển, đồi chè vùng cao, đồng hoa thảo nguyên, ốc đảo sa mạc, kho xưởng công nghiệp và phà miền sông nước. Kiểm tra hiệu năng từng phase trên cùng tuyến đông dân, đặc biệt khi tải thêm ô bản đồ.
+
+## Lộ trình Bản 7–18 · 17/12/2026
+
+12 bản, 83 phase nhỏ. Phase 15 chuyển tên miền vẫn ở backlog, độc lập với Bản 15. Các mục trong mỗi hàng theo thứ tự mã phase. Mở rộng chức năng sẵn có, giữ ăn uống và nghỉ ngơi tự nguyện. Dùng Vercel và Supabase. Mỗi bản kiểm tra desktop, mobile dọc và ngang, logic, build production, ghi tiến độ và yêu cầu SQL hoặc biến môi trường.
+
+| Bản | Phase | Phạm vi | Trạng thái |
+|---|---|---|---|
+| 7 · Lái xe và mobile | 16.0–16.4 | Menu hamburger, trọng lượng và quán tính, hệ thống treo, va chạm và hư hỏng, âm thanh động cơ | Đã triển khai cục bộ 17/12/2026 |
+| 8 · Công nghệ trên xe | 16.5–16.12 | Nội thất và đồng hồ, camera lùi/360° và cảm biến, thời tiết, tùy chỉnh điều khiển, điểm mù, radio, camera hành trình, chìa khóa thông minh | Đã triển khai cục bộ 17/12/2026 |
+| 9 · Thành phố Việt Nam | 17.1–17.4, 17.8 | Nhà phố và chung cư, hạ tầng vỉa hè, công viên và hồ, khu giải trí, cầu vượt/hầm/vòng xuyến/cao tốc và bãi đỗ nhiều tầng | Đã triển khai cục bộ · Hồ Sen |
+| 10 · Thành phố sống động | 17.5–17.7, 17.9, 17.17 | Ngoại hình và chuyển động NPC, lịch sinh hoạt, giao thông giờ cao điểm và xe ưu tiên, âm thanh theo khu vực, mật độ khách theo giờ | Đã triển khai cục bộ · Hồ Sen |
+| 11 · Nội thất và NPC | 17.10–17.16, 17.18 | Nội thất riêng, nhân viên đứng quầy, khách ngồi ăn uống và trò chuyện, động tác gọi món/trả tiền, cầu thang/thang máy/cửa, âm thanh, ánh sáng, tải chi tiết theo khoảng cách | Đã triển khai cục bộ |
+| 12 · Nhà ở | 19.7–19.8, 19.10–19.17 | Mua bán, trang trí, nhà cấp 4/nhà phố/biệt thự/chung cư, các phòng sinh hoạt, nhiều tầng, bước từng bậc và mở cửa, ban công/vườn/hồ bơi, nội thất tương tác, gara liên thông, mời bạn | Đã triển khai cục bộ · SQL 042 |
+| 13 · Kinh tế | 18.1–18.9 | Taxi giá động, giao nhiều đơn, container, xe buýt, cứu hộ, khách VIP, thuê NPC, công ty vận tải, cân bằng giá và thu nhập | Đã triển khai cục bộ · SQL 043 |
+| 14 · Cá nhân hóa | 19.1–19.6, 19.9 | Showroom đi bộ, lái thử, độ ngoại thất, sơn và decal kèm bụi/rửa xe, nâng cấp cơ khí, chợ xe cũ, trang phục và phụ kiện | Đã triển khai cục bộ |
+| 15 · Luật giao thông | 20.1–20.8 | Tuần tra, phạt nguội, tấp lề, biên bản hình ảnh, điểm bằng lái, bảo hiểm, kiểm soát tải trọng và tốc độ, thanh toán qua điện thoại | Đã triển khai cục bộ |
+| 16 · Trực tuyến | 21.1–21.9 | Tương tác, nhiều hành khách, chat gần, giao dịch, đua có tổ chức, sự kiện tuần, công ty chung, xếp hạng nghề, thử 8–12 người sau đo tải và chi phí | 21.1–21.8 cục bộ · SQL 044 · 21.9 thử tải cục bộ |
+| 17 · Giao diện và đồ họa | 22.1–22.5 | Sảnh 3D, smartphone, tìm kiếm và lưu hành trình, HUD tùy chỉnh, vật liệu/ánh sáng/phản chiếu và sự kiện theo mùa | Đã triển khai cục bộ |
+| 18 · Hoàn thiện | 22.6–22.9 | Cấu hình tự động, RAM/GPU/FPS/pin, PWA, kiểm tra gian lận và đồng bộ cùng các luồng chơi | Triển khai cục bộ |
+
+Bản 11 áp dụng cho quán cà phê, quán ăn, bar, siêu thị, ngân hàng, khách sạn, showroom, gara, trạm xăng và bệnh viện. NPC đến, tìm chỗ, sử dụng dịch vụ và rời đi. Bản 12 dùng lại cơ chế đi cầu thang cho nhà riêng.
+
+### Bản 8 · Công nghệ trên xe · 17/12/2026
+
+- 16.5–16.6. Đồng hồ cảnh báo đường ướt và sương mù. Khi giữ góc cabin ở số R, màn hình dẫn đường hiển thị vệt lùi theo góc lái. Tại Cài đặt → Camera có camera sau tự động và 360° nhìn từ trên theo hướng xe. Chế độ 360° dùng cảnh 3D, không ghép bốn luồng video.
+- 16.7–16.8. Điều chỉnh tốc độ gạt mưa theo vận tốc, giới hạn mật độ sương và giảm bám ở tốc độ cao trên đường đẫm nước. Cài đặt → Điều khiển cho chọn bên bàn đạp và ba cỡ vô lăng, bàn đạp. Cỡ lớn tự giới hạn trên màn hình hẹp.
+- 16.9. Trong thế giới mở, viền vàng bên đồng hồ báo xe NPC ở điểm mù. Dưới 3 m/s hiện khoảng cách đến vật cản có dữ liệu va chạm trong 3 m theo hướng số, báo dừng dưới 35 cm. Điều chỉnh tại Tiện ích xe.
+- 16.10. Radio thêm Jazz và Acoustic. Đổi đài và âm lượng trong xe qua Tiện ích xe hoặc ứng dụng Chìa khóa của Nghề nghiệp.
+- 16.11. Camera hành trình trong Tiện ích xe mặc định tắt. Khi bật giữ tối đa 60 khung hình không tiếng trong RAM, 4 hình/giây, cạnh dài 288 px. Khóa đoạn khi va chạm, có tua, phát và xóa để ghi tiếp. Không ghi giao diện điện thoại, không tải lên máy chủ.
+- 16.12. Chìa khóa cho phép nháy đèn và xem khoảng cách khi đi bộ, khóa và mở xe riêng trong phiên. Không điều khiển khóa của xe trong phòng trực tuyến.
+
+### Bản 9 · Thành phố Việt Nam · 17/12/2026
+
+- 17.1–17.2. Khám phá → Chuyến mới · Vào phố Hồ Sen bắt đầu ở phía tây vòng xuyến. Có thể lái từ đường phía tây trong vùng đầu của bản đồ có Đô thị. Hai bên phố có biệt thự mái ngói, nhà ống, chung cư, vỉa hè, cột và dây điện.
+- 17.3–17.4. Công viên có hồ, đường dạo và vòng quay chuyển động. Phố giải trí có mặt tiền Hồ Sen Plaza, karaoke và Sen Bar. Hoạt động của NPC thuộc Bản 10, nội thất thuộc Bản 11.
+- 17.8. Bản đồ → Đô thị Hồ Sen có 7 đích GPS. Vòng xuyến có đảo nước, đường hầm phía đông, đoạn cao tốc ngắn qua cầu và bãi xe hai cao độ với lối vào và đường vòng ra riêng. Bãi xe sử dụng hai tuyến lệch nhau vì tại mỗi tọa độ game chỉ tính một mặt đường.
+- Khung cảnh được dựng khi vùng quan sát giao với khu phố. Việc chọn chuyến mới dùng cơ chế tự lưu Khám phá hiện có. Không cần thay đổi Supabase.
+
+### Bản 10 · Thành phố sống động · 17/12/2026
+
+- 17.5–17.6. Thêm biến thể chiều cao, tóc, ba lô, túi mua sắm và trang phục đón khách. Ở Hồ Sen, người đi làm và chạy bộ quay người cuối lối đi, nhân viên vẫy chào trước cửa. Trời mưa hoặc tuyết giảm người đi bộ và khách đứng sát mái hiên.
+- 17.7. Hai vòng xe chạy qua khu dân cư và phố giải trí. Tối đa 12 xe giờ cao điểm, 8 ở mức đồ họa giao thông thấp. Trên cầu, xe cứu thương dùng làn trong, xe thường giảm tốc khi xe ưu tiên sắp nhập làn. Chuyến trực tuyến vẫn tắt mô phỏng NPC cục bộ.
+- 17.9. Công viên có tiếng nước và chim, karaoke có nhạc Chill, Sen Bar chuyển từ Jazz sang EDM lúc 20h. Nhạc quán phát trong bán kính 38 m khi tắt radio, giảm dần theo khoảng cách. Còi cứu thương theo âm lượng giao thông trong phạm vi 58 m.
+- 17.17. Khách ngoài cửa thay đổi theo giờ trong game. Hồ Sen Plaza từ 9h đến 22h, karaoke từ 14h đến nửa đêm, Sen Bar từ 18h đến 2h hôm sau. Bản 11 phụ trách bên trong các địa điểm.
+
+### Bản 11 · Nội thất và NPC · 17/12/2026
+
+- 17.10–17.12. Trong Khám phá → Hồ Sen, đi bộ đến cửa Plaza, karaoke hoặc Sen Bar theo giờ mở cửa rồi bấm F hoặc chạm nút vào quán. Cửa trượt tự mở khi đến gần. Các quầy dùng chung khung cảnh 3D với màu sắc, kệ đồ và vật dụng theo loại dịch vụ. Nhân viên, khách trả tiền và khách ngồi uống nước, trò chuyện dùng chung bộ hoạt ảnh với NPC ngoài phố.
+- 17.13–17.14. Chọn Gọi thử trong Khám phá để xem thanh toán, nhận món và nghe âm báo. Giao dịch thử không thay đổi túi hay ví. Ở quầy trong Nghề nghiệp, hiệu ứng nhận món chỉ chạy khi lệnh mua vật phẩm thành công. Ăn uống vẫn tự nguyện. Nhạc và âm thanh quầy theo âm lượng môi trường và đường phố.
+- 17.15–17.16. Trong Xem nhà 3D của nhà riêng, đi D đến bậc gỗ bên phải rồi W để lên, S để xuống. Đến góc phải phía trước để dùng thang máy. Phòng trọ một tầng. Tầng trên là phòng đọc mẫu, tầng dưới giữ bố trí đã lưu. Bản 12 tiếp tục các loại nhà và trang trí từng phòng.
+- 17.18. Chỉ tải mô-đun quầy khi mở, gộp hình học đồ đạc tĩnh, thêm vật dụng khi nhìn gần và giới hạn khách ở chất lượng thấp. Khi đóng quán, dừng bộ phát âm thanh và giải phóng cảnh quầy.
+
+### Bản 12 · Nhà ở · 17/12/2026
+
+- 19.7–19.8. Nghề nghiệp → Nhà ở. Mua nhà hoặc đất qua bản đồ như trước. Thêm căn hộ chung cư tại Bến Suối và Vườn Trúc. Màu tường, sàn chọn miễn phí theo nhà. Nội thất phòng khách giữ sơ đồ 12 ô. Các phòng phụ dùng bố trí mẫu.
+- Khi bán, nhận 70% giá mua hoặc 70% tổng giá đất và mẫu xây dựng theo bảng giá của hồ sơ. Không hoàn tiền nội thất hay mở rộng gara. Chặn bán phòng trọ, nhà xuất phát, nhà đang cho thuê, còn xe hoặc đang làm nhiệm vụ. Xóa quyền thăm, đồ đạc, mẫu nhà và số chỗ gara của nhà đã bán. Không chuyển nhượng giữa người chơi.
+- 19.10–19.13. Nhà cấp 4 có sân vườn, nhà phố có ban công, biệt thự có vườn và hồ bơi, căn hộ có ban công. Phòng trọ một phòng. Bấm tên phòng để mở cửa và đi bộ trong cảnh mới. Nhà phố và biệt thự có cầu thang 15 bậc và thang máy lên phòng đọc. Căn hộ và nhà cấp 4 dùng một tầng sinh hoạt.
+- 19.14–19.17. Ngồi sofa, bật bếp, đổi đèn, ngủ và sang gara. Hồ bơi là cảnh quan có chặn mép nước. Mời bạn theo mã đã kết bạn, người nhận vào Bạn bè → Thăm nhà để tham quan 3D độc lập. Chủ nhà thu hồi quyền trong cùng mục. Không đồng bộ vị trí hai người trong nhà.
+- Trước khi phát hành chạy [SQL 042](supabase/migrations/202612170042_housing.sql) sau 041, sau đó [kiểm tra](docs/sql/check-042.sql). Kết quả mong đợi là version 042 và cả housing, visits đều true. Giữ giao dịch trong RPC hiện có.
+
+## 17/12/2026 · Bản 13 · Kinh tế vận tải · Phase 18.1–18.9
+
+- Taxi và xe ôm chốt phụ phí theo giờ Việt Nam và điểm đến lúc nhận chuyến. Báo giá gồm cả phụ phí giờ cao điểm.
+- Ghép ba đơn đồ ăn, bưu kiện và chuyển phát nhanh từ 100 XP. Lấy một lần, giao ba điểm theo thứ tự và quyết toán từng chặng.
+- Container kho – cảng dùng xe C1 hiện có từ 350 XP. Xe buýt bán 10 vé theo ba nhóm. Thưởng chất lượng áp dụng cho container, xe buýt, VIP và cứu hộ khi đúng giờ, không tăng hư hỏng và dừng trong 3 m.
+- Công ty vận tải có thêm Thu Lan chạy sân bay 5 giờ và tuyến container 8 giờ của Hoàng Sơn. Hiển thị lãi theo giờ và thời gian thu hồi phí tuyển.
+- Chạy [SQL 043](supabase/migrations/202612170043_transport.sql) sau 042 rồi [kiểm tra](docs/sql/check-043.sql) trước khi phát hành giao diện.
+
+## 17/12/2026 · Bản 14 · Cá nhân hóa · Phase 19.1–19.6, 19.9
+
+- 19.1–19.2. Từ trang Showroom chọn Đi bộ trong showroom. Bảy xe có thể lái thử chia thành ba phòng. Đi bằng WASD hoặc nút cảm ứng, đến gần để xem chi tiết hoặc lái thử trên sân B và C1. Trên điện thoại mở Cài đặt mô phỏng để về showroom. Xe thương mại cỡ lớn vẫn xem riêng ở danh sách.
+- 19.3–19.5. Trong Gara cá nhân chọn Phối thử 3D. Đường phố, Thể thao và Đường dài gợi ý màu sơn, tem, mâm, phụ kiện và bậc cơ khí theo mẫu xe. Dự toán chỉ tính phụ tùng còn thiếu. Sơn, mâm, tem và nâng cấp vẫn xác nhận riêng. Cấu hình lái và bản phối lưu trên máy. Khi xe bẩn, có thể xem trước sau rửa. Chọn Rửa xe trong Chăm sóc xe để thực hiện.
+- 19.6. Chợ xe người chơi so giá tin rao với xe mới, sắp theo giá hoặc độ bền, lọc theo ví và XP. Tin của chính mình vẫn hiện để gỡ.
+- 19.9. Tủ đồ có ba bộ mặc thử kèm phụ kiện. Giữ màu da, khuôn mặt và tóc. Vẫn dùng các ô lưu cũ.
+- Dùng các giao dịch hiện có. Không thêm migration hay biến môi trường.
+
+## 17/12/2026 · Bản cập nhật 15 · Luật giao thông trong game · Phase 20.1–20.8
+
+- 20.1–20.3. Khi vi phạm gần chốt hoặc xe tuần tra, ra khỏi giao lộ, tấp phải và đứng yên 2 giây trong thời hạn 28 giây. Lỗi mới không đặt lại đồng hồ. Xa chốt và tuần tra thì ghi phạt nguội. Khám phá chỉ cảnh báo, Nghề nghiệp mới ghi biên bản.
+- 20.4. Điện thoại → Giao thông → Lịch sử vi phạm. Ảnh góc nhìn người lái, nguồn ghi nhận, tọa độ, tốc độ và tải hàng lưu tối đa 10 mục trên tab theo tài khoản. Không tải ảnh lên Supabase. Nếu thiếu ảnh vẫn có thể nộp phạt. Dữ liệu ảnh không xác thực giao dịch.
+- 20.5. Bằng lái trong game có 12 điểm. Mỗi biên bản chưa thanh toán trừ 1 điểm khi đỗ trong giao lộ, 2 khi quá tốc độ, 4 khi vượt đèn đỏ hoặc ngược chiều. Nộp phạt tính lại điểm. Không khóa xe. Uy tín nhận khách VIP theo quy tắc cũ.
+- 20.6. Cứu hộ hiển thị số tiền bảo hiểm chi trả dự kiến nếu sửa ngay. Không thay phí hoặc quyền lợi.
+- 20.7. Cộng khối lượng hàng đã nhận còn trên xe, kể cả đơn ghép. Từ 1.500 kg giới hạn 60 km/h, từ 3.000 kg giới hạn 50 km/h, ưu tiên biển thấp hơn. Chốt báo tải, tốc độ và xử lý theo lỗi quá tốc độ hiện có. Không tự ghìm ga hoặc thêm phí quá tải.
+- 20.8. Dừng xe, mở Giao thông hoặc Cứu hộ, chọn lỗi và xác nhận. Giữ nguyên giao dịch báo lỗi và nộp phạt của SQL 038. Không thêm migration. Phase 15 về tên miền vẫn ở backlog.
+
+## 17/12/2026 · Bản cập nhật 16 · Trực tuyến · Phase 21.1–21.9
+
+- 21.1–21.2. Dừng hai xe trong 15 m khi chưa có chuyến nhóm. Mời lên xe hoặc xin đi cùng và đợi xác nhận. Một tài xế chở tối đa 3 người. Khách có thể xuống riêng hoặc tài xế trả tất cả khi dừng. Giữ thao tác bắt tay và vẫy tay.
+- 21.3. Chọn Cả đoàn hoặc Xe gần trước khi gửi tin, kể cả lời chào và tin nhanh. Supabase chốt người nhận trong 50 m theo vị trí xe đã đồng bộ lúc gửi, loại tài khoản chặn nhau. Tin gần có nhãn [50 m]. Người đến sau không nhận lại tin gần.
+- 21.4. Mua bán xe với bạn bè hiển thị số tiền thiếu hoặc dư và chênh lệch với giá mới. Giữ kiểm tra quyền sở hữu và xác nhận chuyển xe hiện có.
+- 21.5. Đua tính giờ có đồng hồ tạm tính, xếp hạng đồng hạng và khoảng cách thời gian với người dẫn đầu. Máy chủ chốt điểm.
+- 21.6–21.8. Dùng bang hội vận tải làm công ty chung, giữ đội xe và quỹ điểm của hội. Chuyến chung có thưởng thứ sáu mỗi tuần thêm 3 điểm quỹ. Xếp hạng tài xế giao hàng trong hội từ SQL 044, không truy tính chuyến cũ. Tuần bắt đầu thứ Hai giờ Việt Nam.
+- Chạy [SQL 044](supabase/migrations/202612170044_online.sql) sau 043 và [kiểm tra 044](docs/sql/check-044.sql) trước khi triển khai giao diện.
+
+### 21.9 · Đo tải trước khi mở thêm chỗ
+
+Chạy `VDO_LOAD_TEST=1 npm run test:db` trên PGlite. Thử trong giao dịch tạm, 10 vòng đồng bộ tuần tự với xe đứng yên, không chat. Sau đó rollback. Kích thước là JSON trả về cho cả phòng mỗi vòng. Hai cột cuối dự tính 1 lần đồng bộ mỗi 3 giây và tối đa 5 lần phát vị trí/giây/xe tới các xe khác lúc di chuyển.
+
+| Người | Trung vị mỗi vòng | Byte/vòng | RPC đồng bộ/giờ | Lượt nhận vị trí/giây |
+|---|---:|---:|---:|---:|
+| 4 | 0,9 ms | 5.618 | 4.800 | 60 |
+| 8 | 2,4 ms | 19.412 | 9.600 | 280 |
+| 12 | 4,1 ms | 41.420 | 14.400 | 660 |
+
+Giữ 4 người trong phòng thật. Còn đo tranh chấp khóa, độ trễ mạng, FPS điện thoại và chi phí theo gói Supabase thật. Các lượt nhận trên chưa gồm lượt gửi, presence, đồng bộ khi có thao tác và phần dữ liệu giao thức.
+
+## 17/12/2026 · Bản cập nhật 17 · Giao diện và đồ họa · Phase 22.1–22.5
+
+- 22.1. Cài đặt sảnh cho phép chọn ngày, đêm hoặc theo giờ Việt Nam. Sảnh có đèn lồng đổi màu theo mùa, nền phản sáng và dải sáng trong bản đồ phản chiếu của vật liệu.
+- 22.2. Điện thoại nghề nghiệp tìm ứng dụng không dấu. Bấm Ghim, chọn tối đa 4 ứng dụng để đưa lên đầu rồi bấm Xong.
+- 22.3. Mở bản đồ, chọn Tìm địa điểm. Kết quả tính theo khoảng cách thẳng trong vùng đã tải. Khi khám phá một mình hoặc lái tự do trong Nghề nghiệp, chọn Thêm ở các điểm, đặt tên rồi Lưu. Tối đa 6 tuyến mỗi thế giới, mỗi tuyến từ 1 đến 5 điểm. Bấm Bắt đầu để GPS dẫn lần lượt. Chọn đích riêng sẽ kết thúc tuyến đang dẫn. Không chạy tuyến đã lưu khi giao hàng hoặc đi đoàn.
+- 22.4. Trong phần hiển thị có thể thu bản đồ nhỏ thành nút và bật HUD gọn. Vẫn hiện giới hạn tốc độ, cảnh báo nguy hiểm, năng lượng dưới 15% và hư hỏng trên 65%.
+- 22.5. Mỗi quý có một lễ hội theo lịch Việt Nam. Trong Khám phá một người, tìm sự kiện lúc 18–20 giờ trong game ở nơi có lễ hội. Dừng xe trong 12 m tính từ điểm GPS lễ hội để tự nhận dấu. Xem bộ sưu tập tại Tin tức trong sảnh.
+- Ghim, hành trình và dấu mùa lưu trên trình duyệt theo tài khoản hoặc khách. Không thưởng tiền, XP hay ghi thêm dữ liệu Supabase.
+
+## 17/12/2026 · Bản cập nhật 18 · Hoàn thiện · Phase 22.6–22.9
+
+- 22.6. Tự chọn chất lượng cho lượt cài mới theo thiết bị cảm ứng, RAM ước tính, số luồng CPU và giới hạn kích thước kết cấu WebGL. Hồ sơ đã chọn chất lượng trước đây giữ chế độ thủ công. Có thể đổi trong Cài đặt mô phỏng → Hiển thị và âm thanh.
+- 22.7. Hiển thị FPS, số điểm ảnh, kết cấu, khối hình và thông tin thiết bị mà trình duyệt cung cấp. Chế độ tự động ưu tiên 30 FPS, hạ chất lượng và giới hạn tỉ lệ điểm ảnh khi bật tiết kiệm dữ liệu, RAM tối đa 2 GB hoặc pin còn tối đa 20% mà không sạc. Giữ cơ chế điều chỉnh theo FPS khi thiếu thông tin thiết bị. Đây là chỉ báo tải, không đo trực tiếp VRAM hoặc điện năng.
+- 22.8. Trên bản phát hành qua HTTPS hoặc localhost, mở Cài đặt sảnh → Tải bản chơi ngoại tuyến. Tài nguyên tĩnh lưu theo phiên bản khi người dùng chủ động tải. Có thể mở lại /, /kham-pha và /xem-xe không cần mạng. Đề nghị cài ứng dụng khi trình duyệt hỗ trợ. Không ghi bộ nhớ đệm cho API, hồ sơ, giao dịch, phản hồi hay liên kết có tham số.
+- 22.9. Giảm truy vấn đồng bộ khi tab ẩn hoặc mất kết nối, giãn thời gian thử lại khi có lỗi. Cảnh báo giao dịch tài khoản ngoại tuyến và xung đột phiên bản. Sau SQL 044 có thể chạy [kiểm tra chỉ đọc](docs/sql/check-release-18.sql) để rà quyền ghi, chênh lệch sổ cái, hồ sơ, trường đồng bộ và số khách. Hai cờ đầu cần true, các số đếm lỗi cần 0. alerts_24h là số cảnh báo để rà soát, không tự kết luận gian lận.
+- Không có migration mới. Cần đo trên thiết bị thật, kiểm tra dữ liệu Supabase thật và trải nghiệm cài đặt sau triển khai.

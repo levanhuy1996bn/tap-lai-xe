@@ -30,8 +30,8 @@ test('vehicle goals use current market, separate XP and cash, and only ten recen
   assert.equal(purchasePlan(p,'vf3').target,undefined);
 });
 test('job comparisons preserve quotes and never hide an active job',()=>{
-  const p=legacy();
-  for(const [sort,score] of Object.entries({rate:j=>j.reward/j.metres,xp:j=>j.xp,fare:j=>j.reward,distance:j=>-j.metres})){
+  const p={...legacy(),xp:500};
+  for(const [sort,score] of Object.entries({rate:j=>j.quoted/j.metres,xp:j=>j.xp,fare:j=>j.quoted,distance:j=>-j.metres})){
     const list=jobList(p,sort,true);
     assert.ok(list.length>1);
     list.forEach((j,i)=>{

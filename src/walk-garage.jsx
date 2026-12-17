@@ -79,7 +79,7 @@ function Hall({wing,bays,p,keys,walker,open,select}){
       <Box at={[0,-2.23,.12]} size={[6,.2,.04]} color="#ffbd42"/>
     </group>
     {bays.map((v,i)=><group key={i} position={[stallX(i),0,stallZ]}>
-      <Sign position={[0,3.55,-7.43]} text={'0'+(wing*3+i+1)} post={false} width={2.12} height={1.35} color="#123430" ink="#ffda80"/>
+      <Sign position={[0,3.55,-7.43]} text={p.displayOnly&&v?v.label:'0'+(wing*3+i+1)} post={false} width={p.displayOnly?4.3:2.12} height={p.displayOnly ? .78 : 1.35} color="#123430" ink="#ffda80"/>
       {[-1,1].map(s=><group key={s}>
         <Box at={[s*1.92,2.6,-7.42]} size={[.12,5.2,.19]} color="#72958f"/>
         <Box at={[s*1.27,3.55,-7.4]} size={[.04,1.21,.12]} color="#f7d777" light/>
@@ -97,17 +97,22 @@ function Hall({wing,bays,p,keys,walker,open,select}){
 const directions=[['q','Xoay trái',RotateCcw],['w','Tiến',ArrowUp],['e','Xoay phải',RotateCw],
   ['a','Sang trái',ArrowLeft],['s','Lùi',ArrowDown],['d','Sang phải',ArrowRight]];
 const codes={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-export default function WalkGarage({p,home,busy,send,drive,back,close,error}){
-  const [open,setOpen]=useState(false),[wing,setWing]=useState(0),[near,select]=useState(-1);
+export default function WalkGarage({p,home,busy,send,drive,back,close,error,catalog,inspect}){
+  const [open,setOpen]=useState(!!catalog),[wing,setWing]=useState(0),[near,select]=useState(-1);
   const walker=useRef(resetWalker()),keys=useRef(new Set()),drag=useRef(null);
   const bays=useMemo(()=>Array.from({length:3},(_,i)=>{
+    if(catalog){
+      const offset=wing*3;
+      return catalog.length-offset===1 ? (i===1?catalog[offset]:null) : catalog[offset+i]??null;
+    }
     const model=market(p).fleet.find(v=>p.owned.includes(v.id)&&p.estate?.yard?.[v.id]===home+':'+(wing*3+i+1));
     return model&&!assigned(p,model.id)?tuned(model,p):null;
-  }),[p,home,wing]);
+  }),[p,home,wing,catalog]);
   const chosen=bays[near],kit=chosen&&equipment(p,chosen.id);
   const ready=kit&&kit.energy>0&&kit.damage<100;
   const launch=async()=>{
     if(!ready||busy)return;
+    if(catalog)return inspect(chosen);
     keys.current.clear();
     const next=await send('driveout',chosen.id);
     if(next)drive(next);
@@ -130,12 +135,12 @@ export default function WalkGarage({p,home,busy,send,drive,back,close,error}){
   });
   return <section className="walk-hall">
     <div className="hall-head">
-      {Array.from({length:capacity(p,home)/3},(_,i)=><button key={i} aria-pressed={wing===i} onClick={()=>{
+      {Array.from({length:catalog?Math.ceil(catalog.length/3):capacity(p,home)/3},(_,i)=><button key={i} aria-pressed={wing===i} onClick={()=>{
         if(i===wing)return;
-        setWing(i);select(-1);keys.current.clear();walker.current=resetWalker();setOpen(false);
-      }}>Ô {i*3+1}–{i*3+3}</button>)}
-      <button disabled={busy} onClick={back}>Xếp xe</button>
-      <button disabled={busy} onClick={close}>Ra ngoài</button>
+        setWing(i);select(-1);keys.current.clear();walker.current=resetWalker();setOpen(!!catalog);
+      }}>{catalog?'Phòng '+(i+1):'Ô '+(i*3+1)+'–'+(i*3+3)}</button>)}
+      {!catalog&&<button disabled={busy} onClick={back}>Xếp xe</button>}
+      <button disabled={busy} onClick={close}>{catalog?'Về danh sách':'Ra ngoài'}</button>
     </div>
     <div className="hall-scene" onPointerDown={e=>{drag.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}}
       onPointerMove={e=>{if(drag.current!=null){walker.current.yaw-=(e.clientX-drag.current)*.007;drag.current=e.clientX}}}
@@ -148,11 +153,13 @@ export default function WalkGarage({p,home,busy,send,drive,back,close,error}){
       <div className="hall-pad">{directions.map(([key,label,Icon])=><button key={key} aria-label={label}
         onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key)}}
         onLostPointerCapture={()=>keys.current.delete(key)}><Icon size={18}/></button>)}</div>
-      <div>{!open?<button className="hall-drive" onClick={()=>setOpen(true)}>Mở cửa gara</button>:
+      <div>{catalog?<>{chosen?<><strong>{chosen.label}</strong>
+          <button className="hall-drive" onClick={launch}>Xem chi tiết</button>
+          <a className="button exam-primary" href={'/lai-tu-do/'+chosen.id}>Lái thử</a></>:<strong>Đi đến gần xe để lái thử</strong>}</>:!open?<button className="hall-drive" onClick={()=>setOpen(true)}>Mở cửa gara</button>:
         chosen?<><strong>{chosen.label}</strong><button className="hall-drive" disabled={!ready||busy} onClick={launch}>
           {!ready?'Cần bảo dưỡng':'Lái xe này'}</button></>:<strong>{bays.some(Boolean)?near<0?'Đi đến gần xe':'Ô trống · '+(wing*3+near+1):'Chưa có xe sẵn sàng. Chọn Xếp xe.'}</strong>}</div>
     </div>
     {error&&<p role="alert">{error}</p>}
-    <small>WASD hoặc phím mũi tên để đi, Q/E hoặc kéo để xoay. Xe đang chạy ca sẽ vắng mặt.</small>
+    <small>WASD hoặc phím mũi tên để đi, Q/E hoặc kéo để xoay. {catalog?'Enter để xem mẫu xe bên cạnh.':'Xe đang chạy ca sẽ vắng mặt.'}</small>
   </section>;
 }

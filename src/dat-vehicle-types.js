@@ -41,3 +41,5 @@ export const DAT_BICYCLES = [
 export function datPedalPosition(angle, side, crankY, crankZ) {
   return [side * .128, crankY + Math.cos(angle) * .142, crankZ + Math.sin(angle) * .142];
 }
+
+export const ambulance={...DAT_CARS.find(v=>v.id==='dat-van'),paint:'#f5faf9',label:'Xe cấp cứu',emergency:true};

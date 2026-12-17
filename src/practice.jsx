@@ -1,3 +1,4 @@
+import {useGraphics} from './use-graphics.js';
 import {engineFrame} from './game/engine-sound.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
@@ -390,7 +391,8 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const audio = useRef(null);
   const heard = useRef(0);
   const [muted, setMuted] = useState(false);
-  const [settings, setSettings] = useState(loadDrivingSettings);
+  const [preferences,setSettings]=useState(loadDrivingSettings);
+  const settings=useGraphics(preferences);
   const settingsDialog = useRef(null);
   const historyDialog = useRef(null);
   const yardGuide = useRef(null);
@@ -412,7 +414,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
     }
     setSettings(current => ({ ...current, [key]: value }));
   }, [audioFolder]);
-  useEffect(() => saveDrivingSettings(settings), [settings]);
+  useEffect(() => saveDrivingSettings(preferences), [preferences]);
   const [result, setResult] = useState(() => road ? roadSnapshot(run.current) : exam ? examSnapshot(run.current) : null);
   useEffect(() => {
     mounted.current = true;
@@ -456,6 +458,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const truck = car.vehicle.licence === 'C1';
   const transmissionLabel = truck ? 'C1 số sàn' : manual ? 'B số sàn' : 'B tự động';
   const [view, setView] = useState('chase');
+  const activeView=settings.autoReverse&&car.gear==='R'&&view!=='surround'?'rear':view;
   const surveyStart = useRef(performance.now());
   const [signal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);
@@ -803,6 +806,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
           <p>{road ? 'Lái tuyến ' + ROAD_DISTANCE + ' m và thực hiện bốn hiệu lệnh của sát hạch viên.' : exam ? result.profile.courses.length + ' bài liên hoàn, dùng chung thời gian và điểm.' : tour
             ? 'Chọn xe và luyện lái trên sân sa hình theo ý bạn.' : course.summary}</p>
         </div>
+        {tour&&trial&&<a className="button button-light" href={'/xem-xe/'+trial}>Về showroom</a>}
         <button className="button button-light keyboard-help" onClick={() => { clearInputs(); help.current.showModal(); }}>
           <Keyboard size={19} /> Phím điều khiển
         </button>
@@ -871,11 +875,11 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
           </section>}
 
           {!examReady && <div className="viewport">
-            <Simulator course={course} session={session} inputs={inputs} view={view} signal={signal} hazards={hazards}
+            <Simulator course={course} session={session} inputs={inputs} view={activeView} signal={signal} hazards={hazards}
               vehicle={car.vehicle} guides={showGuides} onFrame={reportFrame} mirrorRefs={mirrorRefs}
               settings={settings} handbrake={car.handbrake} belt={belt} exam={exam} road={road} tour={tour}
               result={sceneResult} traffic={traffic} showBots={bots.length > 0} tickExam={tickExam} stepExam={stepExam} />
-            <DriveMirrors view={view} settings={settings} xforce={car.vehicle.id === 'xforce'} truck={truck} mirrorRefs={mirrorRefs} />
+            <DriveMirrors view={activeView} settings={settings} xforce={car.vehicle.id === 'xforce'} truck={truck} mirrorRefs={mirrorRefs} />
             {guide && <div className={'waypoint' + (guide.highlight ? ' reached' : '')}><Crosshair size={15} />{guide.text}</div>}
             <DriveHud car={car} autoGear={autoGear} rpm={car.engineOn ? result?.rpm : (result?.rpm == null ? null : 0)} signal={signal} hazards={hazards}
               onSignal={toggleSignal} onHazards={toggleHazards} />
@@ -894,7 +898,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
                   parkingBay={result.parkingBay} profile={result.profile} />}
               </div>
             </div>}
-            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href="/truong-lai">Thoát lái tự do</a>}
+            {tour && expanded && !compact && <a className="free-drive-exit button button-light" href={trial?'/xem-xe/'+trial:'/truong-lai'}>{trial?'Về showroom':'Thoát lái tự do'}</a>}
             {car.notice && !finished && <div className="notice" role="status"><CircleAlert size={16} />{car.notice}</div>}
             {road && result.status === 'running' && <div className="road-cue" role="status" aria-label="Hiệu lệnh sát hạch viên">
               <small>Sát hạch viên</small><strong>{result.cue.message}</strong>{examNote && <span>{examNote}</span>}
@@ -1035,7 +1039,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       {examReady && exam && <YardGuide examProfile={result.profile} previewRef={yardGuide} />}
     </main>
 
-    <DrivingSettingsPanel dialog={settingsDialog} settings={settings} vehicle={car.vehicle} update={updateSetting} views={viewsFor(car.vehicle)} view={view}
+    <DrivingSettingsPanel tripAction={compact&&tour&&trial&&<a className="button button-light" href={'/xem-xe/'+trial}>Về showroom</a>} dialog={settingsDialog} graphics={settings} settings={preferences} vehicle={car.vehicle} update={updateSetting} views={viewsFor(car.vehicle)} view={view}
       setView={setView} expanded={expanded} toggleExpanded={toggleExpanded} exam={assessed} muted={muted} toggleSound={toggleSound} />
     {assessed && <dialog ref={historyDialog} className="help exam-history">
       <div className="help-heading"><h2>Lịch sử thi</h2>

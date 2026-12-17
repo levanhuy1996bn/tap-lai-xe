@@ -1,3 +1,4 @@
+import {inertiaFactor} from './game/ride.js';
 import {brakeDemand,manualTop,roadBrakes,roadGear} from './game/drivetrain.js';
 import {cornerForce, roadDrag, roadSteering, updateDatBody} from './dat-physics.js';
 import { courseForVehicle, DEFAULT_COURSE, LINE_WIDTH, roadHeight } from './courses.js';
@@ -239,7 +240,7 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
     ? headroom*2+throttle*Math.max(0,resistance+direction*9.81*grade) : headroom;
   // Preserve full throttle while allowing finer low-speed parking inputs.
   const gas=input.openRoad&&direction<0?throttle*(.7+.3*throttle):throttle;
-  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration*rpmPull*ratio,
+  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration*rpmPull*ratio*inertiaFactor(car.vehicle),
     governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));
@@ -314,7 +315,7 @@ function moveVehicle(car, input, dt) {
   const speedBefore = car.speed;
   car.speed = input.pedalPressure
     ? speedWithPedalPressure(car, input, dt, grade, gearDirection, manual)
-    : moveTowards(car.speed, targetSpeed, dt * Math.min(acceleration,input.longitudinalGrip??Infinity));
+    : moveTowards(car.speed, targetSpeed, dt * Math.min(acceleration*(input.throttle&&!input.brake&&!input.handbrake?inertiaFactor(car.vehicle):1),input.longitudinalGrip??Infinity));
 
   const previousForce = car.lateralAcceleration ?? 0;
   if (grip) car.lateralAcceleration = 0;

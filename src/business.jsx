@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {fleetCareCost,routes,vehicleClass,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
 const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
@@ -21,7 +21,7 @@ function FleetDriver({id,p,now,act,busy}){
   const [route,routeTo]=useState(haulRoutes(id)[0]);
   const [chosen,choose]=useState('');
   const fleet=market(p).fleet;
-  const options=fleet.filter(v=>vehicleClass(v.id)===driver.specialty&&canAssign(p,v.id));
+  const options=fleet.filter(v=>haulVehicle(id,route,v.id)&&canAssign(p,v.id));
   const vehicle=options.find(v=>v.id===chosen)??options[0];
   const name=id=>fleet.find(v=>v.id===id)?.label??id;
   const quote=shift??transportQuote(p,id,route);
@@ -37,10 +37,10 @@ function FleetDriver({id,p,now,act,busy}){
       action==='recruit'?'Đã tuyển '+driver.name+'.':'Đã giao xe cho '+driver.name+'.');
   }
   return <article className="fleet-driver">
-    <header><div><small>{classNames[driver.specialty]}</small><h3>{driver.name}</h3></div>
+    <header><div><small>{route==='port'?'Chỉ xe tải C1':classNames[driver.specialty]}</small><h3>{driver.name}</h3></div>
       <strong>{shift?due?'Chờ nhận lãi':'Đang chạy':elsewhere?'Bận tại cơ sở khác':job?'Sẵn sàng':'Ứng viên'}</strong></header>
     {note&&<p role="status">{note}</p>}
-    {!job?<><p>{haulRoutes(id).map(r=>routes[r].label).join(' · ')}<br/>{options.length?'Có '+options.length+' xe phù hợp':'Cần thêm xe dự phòng phù hợp để chạy ca'}</p>
+    {!job?<><p>Hoàn phí tuyển sau khoảng {Math.ceil(cost/Math.max(...haulRoutes(id).map(r=>transportQuote(p,id,r).net)))} ca lãi cao nhất ở bậc đầu, chưa tính vốn xe.</p><p>{haulRoutes(id).map(r=>routes[r].label).join(' · ')}<br/>{options.length?'Có '+options.length+' xe phù hợp':'Cần thêm xe dự phòng phù hợp để chạy ca'}</p>
       <button className="biz-action" disabled={busy||elsewhere||p.balance<cost} onClick={()=>{
         if(window.confirm('Tuyển '+driver.name+' với phí một lần '+money(cost)+'?'))send('recruit',id);
       }}>{p.balance<cost?'Thiếu '+money(cost-p.balance):'Tuyển · '+money(cost)}</button></>:<>
@@ -58,6 +58,7 @@ function FleetDriver({id,p,now,act,busy}){
           </select></label>
         </div>}
       {breakdown(quote)}
+      <p>Lãi mỗi giờ · {money(Math.floor(quote.net/plan.hours))}</p>
       {shift?<button className="biz-action" disabled={busy||!due} onClick={()=>send('payout',id+':'+shift.id)}>
         {due?'Nhận lãi · '+money(quote.net):'Còn '+Math.min(plan.hours*60,Math.ceil((shift.due-now)/60000))+' phút'}</button>:
         <button className="biz-action" disabled={busy||!vehicle||elsewhere} onClick={()=>{
@@ -80,14 +81,14 @@ function Transport({p,busy,act,now}){
   },-cost);
   return <section className="biz-main">
     <header><div><small>ĐIỀU HÀNH ĐỘI XE</small><h2>Công ty vận tải</h2></div><Truck size={32}/></header>
-    <p>Tuyển tối đa 3 tài xế. Mỗi người chạy một tuyến từ 2 đến 6 giờ thực, kể cả khi bạn thoát game.</p>
+    <p>Tuyển tối đa 4 tài xế. Mỗi người chạy một tuyến từ 2 đến 8 giờ thực, kể cả khi bạn thoát game.</p>
     {!open?<><div className="biz-row">Vốn thành lập <b>{money(cost)}</b></div>
       <p>Cần 1.000 XP. Chi phí tuyển riêng từ {money(hiringCost(p,'an'))}. Chuẩn bị xe dự phòng trước khi phân công.</p>
       <h3>Ví dụ · Tuyến nội thành 2 giờ</h3>{breakdown(transportQuote(p,'an','local'))}
       <button className="biz-action" disabled={busy||p.xp<1000||p.balance<cost} onClick={()=>{
         if(window.confirm('Mở công ty vận tải với '+money(cost)+'?'))act('invest','transport');
       }}>{p.xp<1000?'Cần thêm '+(1000-p.xp)+' XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
-      <div className="biz-row"><b>{team.length}/3 tài xế</b><span>Sau vốn và phí tuyển · {money(profit)}</span></div>
+      <div className="biz-row"><b>{team.length}/4 tài xế</b><span>Sau vốn và phí tuyển · {money(profit)}</span></div>
       {shifts.length>0&&<details open><summary>Dự toán {shifts.length} ca đang giao</summary>
         {breakdown(Object.fromEntries(['gross','expenses','wage','travel','net'].map(k=>[k,total(k)])))}</details>}
       {service.length>0&&<details><summary>Bảo dưỡng xe dự phòng · {service.length} xe</summary>
@@ -149,7 +150,7 @@ function Operation({p,kind,busy,act,now}){
             <option value="">{required?'Chọn tài xế':'Tự vận hành'}</option>
             {!required&&<optgroup label="Nhân viên tại chỗ">{Object.entries(staff).map(([id,s])=>
               <option key={id} value={id} disabled={hired(p,id)}>{s.name} · {hired(p,id)?'Đang làm việc':s.role}</option>)}</optgroup>}
-            {Object.entries(drivers).map(([id,d])=><option key={id} value={id} disabled={hired(p,id)}>
+            {Object.entries(drivers).filter(([,d])=>!d.carrierOnly).map(([id,d])=><option key={id} value={id} disabled={hired(p,id)}>
               {d.name} · {hired(p,id)?'Đang chạy ca':classNames[d.specialty]}</option>)}
           </select></label>
           {team&&<label>Xe dự phòng<select aria-label="Xe dự phòng" value={vehicle} disabled={busy||!driver} onChange={e=>chooseVehicle(e.target.value)}>
@@ -198,7 +199,7 @@ export default function Business({p,busy,act,error,close,retry}){
       <div><small>Lãi đã nhận</small><strong>{money(total)}</strong></div>
     </div>
     {error&&<p role="alert">{error} {retry}</p>}
-    <details className="staff-list"><summary>Nhân sự · {Object.keys({...staff,...drivers}).filter(id=>hired(p,id)).length}/6 đang làm việc</summary>
+    <details className="staff-list"><summary>Nhân sự · {Object.keys({...staff,...drivers}).filter(id=>hired(p,id)).length}/7 đang làm việc</summary>
       {Object.entries({...staff,...drivers}).map(([id,person])=>{
         const active=p.business?.[fleetSlot(id)]?.shift?['transport',companies.transport]:entries.find(([k])=>p.business?.[k]?.shift?.driver===id);
         return <div key={id}><span>{person.name}<small>{person.role??'Tài xế'} · {person.role?person.specialty.map(k=>companies[k].name).join(', '):classNames[person.specialty]}</small></span>

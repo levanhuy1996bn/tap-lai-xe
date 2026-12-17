@@ -66,6 +66,7 @@ function accessible(route,car,door) {
 
 export function toggleOnFoot(run, outfit, carrying=null) {
   const {route,car} = run;
+  if(car.onFoot&&car.locked){car.notice='Xe đang khóa. Mở khóa trong Tiện ích xe.';return false}
   if (car.onFoot?.bike || (run.online&&!car.convoy) || run.completed) return false;
   if (Math.abs(car.speed)>.05 || run.recoil) {
     car.notice = 'Dừng hẳn xe để xuống.';

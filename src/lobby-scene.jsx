@@ -16,6 +16,13 @@ function Lighting({night}){
   const {scene,gl}=useThree();
   useLayoutEffect(()=>{
     const gen=new THREE.PMREMGenerator(gl),room=new RoomEnvironment();
+    // Bake two strip lights into the existing reflection map once per lighting change.
+    for(const side of [-1,1]){
+      const color=new THREE.Color(side<0?(night?'#66bfff':'#deefff'):'#ffcb82').multiplyScalar(night?5:3);
+      const strip=new THREE.Mesh(new THREE.BoxGeometry(.12,.44,5),new THREE.MeshBasicMaterial({color}));
+      strip.position.set(side*3,1.4,-.5);
+      room.add(strip);
+    }
     const env=gen.fromScene(room,.04);
     scene.environment=env.texture;
     scene.environmentIntensity=night?.44:.78;
@@ -50,9 +57,23 @@ function RepeatedBoxes({count,size,color,position}){
     <boxGeometry args={size}/><meshStandardMaterial color={color}/>
   </instancedMesh>;
 }
-const Street=React.memo(function Street({night}){
+const Street=React.memo(function Street({night,season}){
   return <>
-    <Box position={[0,-.108,0]} size={[130,.2,100]} color={night?'#424e67':'#c6b9a4'}/>
+    <mesh rotation-x={-Math.PI/2} position-y={-.008} receiveShadow>
+      <planeGeometry args={[130,100]}/>
+      <meshStandardMaterial color={night?'#465474':'#c6b9a4'} metalness={night?.32:.09} roughness={night?.31:.54}/>
+    </mesh>
+    {[-1,1].map(side=><group key={side} position={[side*4.8,0,5]}>
+      <Box position={[0,1.8,0]} size={[.08,3.6,.08]} color="#29473d"/>
+      <Box position={[0,3.55,0]} size={[2.2,.07,.08]} color="#29473d"/>
+      {season.colors.map((color,i)=><group key={i} position={[(i-1)*.76,i===1?2.85:3.08,0]}>
+        <Box position={[0,.36,0]} size={[.025,.68,.025]} color="#7a5326"/>
+        <mesh scale={[1,1.3,1]}><sphereGeometry args={[.26,12,8]}/>
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={night?1.4:.18}/></mesh>
+        <Box position={[0,-.44,0]} size={[.06,.23,.06]} color="#fcc765"/>
+      </group>)}
+      {night&&<pointLight position={[0,2.6,-.4]} color={season.colors[0]} intensity={10} distance={7}/>}
+    </group>)}
     <RepeatedBoxes count={28} position="grid" size={[.012,.004,25]} color="#847f79"/>
     <Box position={[0,0,10]} size={[120,.025,7]} color="#505867"/>
     <RepeatedBoxes count={19} position="lane" size={[1.55,.008,.09]} color="#ffdf78"/>
@@ -142,7 +163,7 @@ function Display({vehicle,outfit}){
   </>;
 }
 
-export default function LobbyScene({vehicle,outfit,paused,night}){
+export default function LobbyScene({season,vehicle,outfit,paused,night}){
   const angle=useRef(0),drag=useRef(null),invalidate=useRef();
   const mobile=matchMedia('(pointer: coarse)').matches;
   React.useEffect(()=>{
@@ -158,7 +179,7 @@ export default function LobbyScene({vehicle,outfit,paused,night}){
     onLostPointerCapture={()=>{drag.current=null}}>
     <Canvas camera={{fov:40,near:.06,far:100}} shadows={!mobile} dpr={mobile?1:[1,1.35]} gl={{alpha:true,antialias:!mobile}}
       frameloop={paused||mobile?'demand':'always'} onCreated={state=>{invalidate.current=state.invalidate}}>
-      <Lighting night={night}/><Street night={night}/>
+      <Lighting night={night}/><Street night={night} season={season}/>
       <Motion angle={angle} paused={paused} truck={(vehicle.licence==='C1'||vehicle.commercial)}/>
       <Display vehicle={vehicle} outfit={outfit}/>
     </Canvas>

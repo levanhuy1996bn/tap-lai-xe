@@ -98,8 +98,8 @@ export function DriveMirrors({ view, settings, truck, xforce, mirrorRefs }) {
 
 const preventControlMenu = event => event.preventDefault();
 
-export function DriveHud({ car, autoGear, rpm, signal, hazards, onSignal, onHazards }) {
-  return <div className="sensor" onContextMenu={preventControlMenu}>
+export function DriveHud({ assist,car, autoGear, rpm, signal, hazards, onSignal, onHazards }) {
+  return <div className="sensor" data-blind-left={assist?.left} data-blind-right={assist?.right} onContextMenu={preventControlMenu}>
     <HoldCompatibleButton className="signal-btn" aria-label="Xi nhan trái" aria-keyshortcuts="1"
       aria-pressed={signal?.direction === 'left'} title="Xi nhan trái (1)" onActivate={() => onSignal('left')}><ArrowLeft size={17} /></HoldCompatibleButton>
     <span className="hud-gear">{car.gear === 'D' && autoGear ? 'D' + autoGear : car.gear}</span>
@@ -253,7 +253,7 @@ export function DriveControls({
     </label>}
   </div>;
 
-  if (compact && !hidden) return <div className="compact-drive" aria-label="Điều khiển cảm ứng" onContextMenu={preventControlMenu}>
+  if (compact && !hidden) return <div className="compact-drive" data-layout={settings.controlLayout} data-control-size={settings.controlSize} aria-label="Điều khiển cảm ứng" onContextMenu={preventControlMenu}>
     <div className="compact-shift">
       <div className="compact-shift-controls">
         <HoldCompatibleButton className="compact-key compact-gear-toggle" aria-label={'Chọn số · ' + car.gear}

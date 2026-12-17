@@ -1,3 +1,4 @@
+import {captureTrafficFrame} from './game/traffic-records.js';
 import {tyreCompression} from './game/instruments.js';
 import {chasePose} from './game/ride.js';
 import {photoPose,photoSession} from './game/photo.js';
@@ -266,7 +267,7 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
 
 import {RoadGrime} from './wash.jsx';
 import {RoadEffects} from './road-effects.jsx';
-function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
+function DriveScene({ recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
   settings, handbrake, belt, exam, tour, road, datRoute, result, traffic, showBots, stepExam, tickExam }) {
   const body = useRef(null);
   const localPlate=usePlate(vehicle.id);
@@ -374,10 +375,11 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       }
       wheel.position.y=suspension?wheelTravel(wheel.userData,tire,car,heightAt,ground,pitch,delta):0;
     });
-    const period = hazards ?? signal?.since;
+    const finding=car.datClock<car.flashUntil;
+    const period = finding?0:hazards ?? signal?.since;
     const lit = period != null && (performance.now() - period) % 760 < 380;
-    if(signals.current.left)signals.current.left.visible = lit && (hazards != null || signal?.direction === 'left');
-    if(signals.current.right)signals.current.right.visible = lit && (hazards != null || signal?.direction === 'right');
+    if(signals.current.left)signals.current.left.visible = lit && (finding || hazards != null || signal?.direction === 'left');
+    if(signals.current.right)signals.current.right.visible = lit && (finding || hazards != null || signal?.direction === 'right');
     if (signals.current.brake) signals.current.brake.visible = !car.onFoot && Boolean(control.brake) && !car.done;
     const driver = view === 'driver';
     camera.near = driver || view === 'cabin' ? .045 : .38;
@@ -415,6 +417,22 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       camera.lookAt(focus.x, eyeHeight + (cabin ? cabinTarget[1] : (xforce ? -.36 : .43) + datSeatLift * 1.4 + 6 * Math.sin(pitch)), focus.z);
       // The short dash sits below the driver's sightline in compact EVs.
       if(driver&&vehicle.design==='vf3'&&datRoute)camera.rotateX(-.135);
+    } else if(view==='rear'){
+      const eye=worldPoint(car,0,vehicle.body.rear+.09);
+      const target=worldPoint(car,0,vehicle.body.rear+3.2);
+      camera.up.set(0,1,0);
+      camera.fov=size.width<size.height?102:76;
+      camera.near=.06;
+      camera.position.set(eye.x,heightAt(eye.x,eye.z)+1.24,eye.z);
+      camera.lookAt(target.x,heightAt(target.x,target.z)+.12,target.z);
+    } else if(view==='surround'){
+      const {front,rear,halfWidth}=vehicle.body;
+      const at=worldPoint(car,0,(front+rear)/2);
+      camera.fov=48;
+      camera.up.set(-Math.sin(car.yaw),0,-Math.cos(car.yaw));
+      const height=Math.max(rear-front+5,(halfWidth*2+4)*size.height/size.width);
+      camera.position.set(at.x,ground+height*1.16,at.z);
+      camera.lookAt(at.x,ground,at.z);
     } else if (view === 'front') {
       const eye = worldPoint(car, .66, vehicle.body.front - 5.6);
       const target = worldPoint(car, 0, (vehicle.body.front + vehicle.body.rear) / 2);
@@ -574,7 +592,7 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
     }
 
     cockpit.current.visible = !photo&&!mission?.exchange && (driver || cabin);
-    exterior.current.visible = !!photo||!!mission?.exchange || (!driver && !cabin);
+    exterior.current.visible = !!photo||!!mission?.exchange || (!driver && !cabin && view!=='rear');
     gl.setRenderTarget(null);
     gl.setViewport(0, 0, size.width, size.height);
     if(!reducedDetail && quality!=='low' && film.current==null)film.current=createDriveFilm(gl,quality)??false;
@@ -615,6 +633,8 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       gl.autoClear = formerAutoClear;
     }
 
+    if(car.pendingFrames)captureTrafficFrame(car,gl.domElement);
+    if(recorder&&!photo&&!car.onFoot&&!usingPhone)recorder.sample(gl.domElement,now,car.impact,view==='rear');
     onReady();
     if(capture?.current){
       const take=capture.current;
@@ -651,13 +671,14 @@ function DriveScene({ photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDeta
       <group ref={cockpit}>{showCockpit&&<Cockpit gps={gps} turn={turn} wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
         inputs={inputs} rpm={result?.rpm} autoGear={result?.autoGear} signal={signal} hazards={hazards}
         handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} />}</group>
-      {datRoute && <VehicleLights hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
       <group ref={exterior}>
         {datRoute?.exploration&&!session.current.careerCycle&&<RoadGrime session={session} vehicle={vehicle}/>}
         {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
         {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
         {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior service={mission?.kind} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+      {/* Apply damage only after the exterior ref has mounted. */}
+      {datRoute && <VehicleLights hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>
   </>;
 }
@@ -677,15 +698,17 @@ function BatteryLoop(){
   return null;
 }
 
-function FrameMonitor({sample,output,onResolution,detail,onDetail}){
+function FrameMonitor({telemetry,sample,output,onResolution,detail,onDetail}){
   useFrame(({viewport,gl},delta)=>{
     const stats=sample(delta);
     if(!stats)return;
     recordFps(stats.fps);
     onDetail(detail(stats.fps));
     if(viewport.dpr!==stats.dpr)onResolution(stats.dpr);
+    const {textures,geometries}=gl.info.memory;
+    if(telemetry)telemetry.current={fps:stats.fps,dpr:viewport.dpr,textures,geometries,
+      pixels:gl.domElement.width*gl.domElement.height};
     if(output.current){
-      const {textures,geometries}=gl.info.memory;
       Object.assign(output.current.dataset,{textures,geometries,pixels:gl.domElement.width*gl.domElement.height});
       output.current.textContent=stats.fps+' FPS · '+stats.dpr.toFixed(2)+'×';
     }
@@ -722,11 +745,11 @@ export const Simulator = memo(function Simulator(props) {
   }
   const [dpr,setDpr]=React.useState(limit);
   useLayoutEffect(()=>{setDpr(limit);setReduced(false)},[sample,limit]);
-  return <><Canvas onCreated={()=>{if(!ready.current)setStage(1)}} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
+  return <><Canvas style={props.view==='rear'&&!props.photo?{transform:'scaleX(-1)'}:{transform:'none'}} onCreated={({gl})=>{props.settings.onGpu?.(gl.capabilities.maxTextureSize);if(!ready.current)setStage(1)}} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows} camera={{ near: 0.045, far: 190 }}
     gl={{ antialias: props.settings.quality!=='low', powerPreference: saver?'low-power':'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
     {saver&&!suspended&&!props.photo&&<BatteryLoop/>}
-    {!props.photo&&<FrameMonitor detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>}
+    {!props.photo&&<FrameMonitor telemetry={props.settings.telemetry} detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>}
     <DriveScene {...props} reducedDetail={saver||(adaptive&&reduced)} hidden={suspended} onReady={onReady} />
   </Canvas>
     {stage<2&&<div className="drive-loading" role="status">

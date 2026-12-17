@@ -20,7 +20,20 @@ export function EnvironmentOptions({ settings, update }) {
   </>;
 }
 
-export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
+function DeviceSummary({graphics}){
+  const {device,telemetry,quality,batterySaver}=graphics;
+  const sample=telemetry.current;
+  return <div className="device-summary">
+    <b>Đang dùng · {QUALITY[quality].label}{batterySaver?' · Tiết kiệm pin 30 FPS':''}</b>
+    <div>{[device.memory&&'RAM khoảng '+device.memory+' GB',device.cores&&device.cores+' luồng CPU',
+      device.maxTexture&&'GPU · kết cấu tối đa '+device.maxTexture+' px',
+      device.battery&&'Pin '+Math.round(device.battery.level*100)+'%'+(device.battery.charging?' (sạc)':'')].filter(Boolean).join(' · ')}</div>
+    {sample&&<div>Lần đo gần nhất · {sample.fps} FPS · {(sample.pixels/1e6).toFixed(2)} MP · {sample.textures} kết cấu · {sample.geometries} khối hình</div>}
+    {graphics.autoGraphics&&<small>Chuyển sang tiết kiệm khi pin còn tối đa 20% và không sạc nếu máy hỗ trợ đo pin. Tắt tự chọn để chỉnh tay.</small>}
+  </div>;
+}
+
+export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
   const [section, setSection] = useState('controls');
   const check = (key, label) => <label className="setting-check">
     <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
@@ -29,16 +42,29 @@ export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClos
     <span>{label} <output>{settings[key]}{unit}</output></span>
     <input type="range" min={min} max={max} step={step} value={settings[key]} onChange={event => update(key, Number(event.target.value))} />
   </label>;
-  return <dialog ref={dialog} onClose={onClose} className="help driving-settings" aria-labelledby="driving-settings-title">
+  return <dialog ref={dialog} onClose={onClose} onToggle={e=>{if(!e.currentTarget.open)setSection("controls")}} className="help driving-settings" aria-labelledby="driving-settings-title">
     <header><h2 id="driving-settings-title">Cài đặt mô phỏng</h2>
       <form method="dialog"><button className="button button-light" aria-label="Đóng cài đặt"><X size={18} /></button></form>
     </header>
     <div className="setting-tabs" aria-label="Nhóm cài đặt">
       {Object.entries({ controls: 'Điều khiển', cameras: 'Camera', display: 'Hiển thị và âm thanh',
-        ...(dataSources && { sources: 'Nguồn dữ liệu' }) }).map(([id, label]) =>
+        ...(tech&&{tech:'Tiện ích xe'}),...(dataSources && { sources: 'Nguồn dữ liệu' }) }).map(([id, label]) =>
         <button key={id} type="button" className="button button-light" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
     </div>
+    {section==='tech'&&<div className="setting-options">
+      {check('parkingAssist','Cảm biến đỗ xe và điểm mù')}
+      {check('recordDrive','Camera hành trình · 15 giây')}
+      <small>Ghi góc đang xem, không tiếng, 4 hình/giây. Tự giữ đoạn khi va chạm. Tắt hoặc rời chuyến để xóa.</small>
+      {tech}
+    </div>}
     {section === 'controls' && <div className="setting-options">
+      <label>Vị trí bàn đạp<select value={settings.controlLayout} onChange={e=>update('controlLayout',e.target.value)}>
+        <option value="standard">Bên phải</option><option value="left">Bên trái</option>
+      </select></label>
+      <label>Cỡ vô lăng và chiều cao bàn đạp<select value={settings.controlSize} onChange={e=>update('controlSize',Number(e.target.value))}>
+        {[90,100,110].map(n=><option key={n} value={n}>{n}%</option>)}
+      </select></label>
+      <small>Kích thước tự giới hạn khi màn hình hẹp.</small>
       <label>Đánh lái trên điện thoại
         <select value={settings.steerMode} onChange={event => update('steerMode', event.target.value)}>
           <option value="wheel">Vô lăng</option><option value="buttons">Nút trái và phải</option>
@@ -60,10 +86,12 @@ export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClos
     </div>}
     {section === 'cameras' && <div className="setting-options">
       <label>Góc nhìn
-        <select value={view} onChange={event => setView(event.target.value)}>
+        <select aria-label="Góc nhìn" value={view} onChange={event => setView(event.target.value)}>
+          <option value="rear">Camera sau</option><option value="surround">360° · Nhìn từ trên</option>
           {views.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
+      {check('autoReverse','Tự mở camera sau khi vào số R')}
       {check('mirrors', 'Gương chiếu hậu')}{check('shoulders', 'Camera qua vai trái và phải')}{check('secondView', 'Khung phụ từ trên cao')}
       {!exam && !dat && check('tireGuide', 'Vệt dự đoán đường bánh xe')}
       {!dat && check('pathGuide', 'Dải dự báo hướng xe trên sân sa hình')}
@@ -83,14 +111,20 @@ export default function DrivingSettingsPanel({ startPhoto,online, dialog, onClos
     </div>}
     {section === 'display' && <div className="setting-options">
       {dat ? datWeatherControl : <EnvironmentOptions settings={settings} update={update} />}
+      {dat&&<>
+        {check('smallMap','Thu bản đồ nhỏ thành nút mở')}
+        {check('quietHud','HUD gọn · Chỉ hiện nhiên liệu, độ bền khi cần chú ý')}
+      </>}
       <label>Vị trí cụm điều khiển
         <select value={settings.hud} onChange={event => update('hud', event.target.value)}>
           <option value="split">Chia đều</option><option value="left">Trái</option>
           <option value="center">Giữa</option><option value="right">Phải</option>
         </select>
       </label>
+      {check('autoGraphics','Tự chọn cấu hình theo thiết bị và pin')}
+      {graphics&&<DeviceSummary graphics={graphics}/>}
       <label>Chất lượng đồ họa
-        <select value={settings.quality} onChange={event => update('quality', event.target.value)}>
+        <select disabled={settings.autoGraphics} value={settings.autoGraphics?graphics?.quality??settings.quality:settings.quality} onChange={event => update('quality', event.target.value)}>
           {Object.entries(QUALITY).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>

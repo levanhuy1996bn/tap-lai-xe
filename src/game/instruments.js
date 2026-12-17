@@ -18,10 +18,11 @@ export function dashboard(car,gps,turn){
   const warning=car.damage>=75?(car.hitSide?'KIỂM TRA LỐP':'KIỂM TRA XE'):energy!=null&&energy<15?fuel:
     limit>0&&speed>limit?'QUÁ TỐC ĐỘ':'';
   const distance=gps?.metres;
-  const route=Number.isFinite(distance)?distance<10?'Gần điểm đến':turn?
+  const route=car.gear==='R'?'LÙI · QUAN SÁT':Number.isFinite(distance)?distance<10?'Gần điểm đến':turn?
     'Rẽ '+turn.side+' · '+turn.metres+' m':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m':'';
   const heading=(Math.round(-car.yaw*180/Math.PI)%360+360)%360;
-  const status=warning||[time,fuel,limit>0?limit+' km/h':''].filter(Boolean).join('   ·   ');
+  const road=car.drivingWeather==='fog'?'SƯƠNG MÙ':car.roadWet>.45?'ĐƯỜNG ƯỚT':'';
+  const status=warning||[time,fuel,road||(limit>0?limit+' km/h':'')].filter(Boolean).join('   ·   ');
   return {status,warning,route,heading};
 }
 
@@ -29,6 +30,30 @@ export function dashboard(car,gps,turn){
 // the entire route whenever the destination changes.
 export function drawNavigation(ctx,car,gps,box,color){
   const {x,y,w,h}=box;
+  if(car.gear==='R'){
+    // Rear axle path at 0.5 m intervals, projected in the car's ground plane.
+    const half=car.vehicle.body?.halfWidth??.9;
+    const k=Math.tan(car.steer||0)/(car.vehicle.wheelbase||2.6);
+    const scale=Math.min(h/4.5,w/(2*half+3));
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    ctx.translate(x+w/2,y+h*.92);
+    ctx.lineWidth=Math.max(2,h*.023);
+    const point=(s,d)=>[scale*(s*half*Math.cos(k*d)+(k?(1-Math.cos(k*d))/k:0)),
+      -scale*(k?Math.sin(k*d)/k:d)];
+    for(let i=1;i<=8;i++){
+      const d=i*.5;
+      ctx.strokeStyle=i<=2?'#ff695b':i<=4?'#ffd262':'#68e8bd';
+      ctx.beginPath();
+      for(const s of [-1,1]){
+        ctx.moveTo(...point(s,d-.5));ctx.lineTo(...point(s,d));
+        if(i%2===0)ctx.lineTo(...point(s*.62,d));
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  if(!gps?.points)return;
   // See more of the road at speed and zoom in again on the final approach.
   const range=Number.isFinite(gps.metres)&&gps.metres<45?62:105+Math.min(90,Math.abs(car.speed??0)*3);
   const scale=Math.min(w,h)/range;

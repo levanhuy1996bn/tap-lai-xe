@@ -54,6 +54,7 @@ export default function Convoy({route}){
   const [status,setStatus]=useState('');
   const [team,setTeam]=useState(null);
   useEffect(()=>{track(null)},[team?.goal?.x,team?.goal?.z,team?.trip?.id]);
+  const [nearby,setNearby]=useState(false);
   const [chat,setChat]=useState([]);
   const [blocked,setBlocked]=useState([]);
   const [muted,setMuted]=useState([]);
@@ -64,7 +65,7 @@ export default function Convoy({route}){
     live.current=null;share(false);
     net?.close();
     setTeam(null);setRun(null);setBusy(false);setStatus(message);
-    track(null);setChat([]);setBlocked([]);setMuted([]);expand(false);
+    track(null);setNearby(false);setChat([]);setBlocked([]);setMuted([]);expand(false);
   }
   useEffect(()=>()=>leave(),[]);
   async function join(mode,member){
@@ -142,7 +143,8 @@ export default function Convoy({route}){
   const target=guide&&(net.peers.get(guide.id)??guide);
   const self=team.members.find(m=>m.id===me);
   const seat=team.members.find(m=>m.id===self?.riding);
-  const rider=team.members.find(m=>m.riding===me);
+  const riders=team.members.filter(m=>m.riding===me);
+  const message=text=>{if(text.trim())send(nearby?'nearChat':'chat',{text:text.trim()})};
   const trip=team.trip;
   const group=rally(team);
   const stopped=Math.abs(run.car.speed)<.1&&!run.car.onFoot&&!seat;
@@ -169,7 +171,8 @@ export default function Convoy({route}){
       </div>}
       <div className="crew-actions"><button onClick={async()=>{try{await navigator.clipboard.writeText(net.link);setStatus('Đã sao chép link mời.')}catch{prompt('Link mời',net.link)}}}><Link2 size={14}/> Mời bạn</button>
       <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
-      {(seat||rider)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả khách'} · Dừng trước</button>}
+      {!!riders.length&&<div>Đang chở {riders.length}/3 · {riders.map(m=>m.name).join(', ')}</div>}
+      {(seat||!!riders.length)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả tất cả khách'} · Dừng trước</button>}
       {!trip&&<section className="rally-board">
         <strong>{group.ready}/{group.count} tài xế sẵn sàng</strong>
         <progress value={group.ready} max={group.count||1} aria-label="Tài xế sẵn sàng"/>
@@ -195,9 +198,14 @@ export default function Convoy({route}){
         </>}
       </section>}
       {trip?.scores&&<Contest {...{team,me,stopped,send}}/>}
+      <div className="crew-actions" aria-label="Phạm vi trò chuyện">
+        <button aria-pressed={!nearby} onClick={()=>setNearby(false)}>Cả đoàn</button>
+        <button aria-pressed={nearby} onClick={()=>setNearby(true)}>Xe gần · 50 m</button>
+      </div>
+      {nearby&&<p>Tính theo vị trí xe đã đồng bộ khi gửi. Người tới sau không nhận tin cũ.</p>}
       <div className="crew-actions" aria-label="Tin nhắn nhanh">
         {['Đợi tôi','Đi trước nhé','Dừng nghỉ'].map(text=><button key={text} disabled={!net.connected}
-          onClick={()=>send('chat',{text})}>{text}</button>)}
+          onClick={()=>message(text)}>{text}</button>)}
       </div>
       {trip?.stage==='driving'&&<p>Các tài xế cùng dừng trong 12 m tại điểm hẹn. {trip.type==='freight'&&!trip.share?'Chuyến thử không thưởng.':''}</p>}
       {host&&['done','driving','contest'].includes(trip?.stage)&&<button onClick={()=>{if(trip.stage==='done'||confirm('Hủy chuyến nhóm?'))send('endTrip')}}>{trip.stage==='done'?'Đóng kết quả':'Hủy chuyến nhóm'}</button>}
@@ -209,17 +217,17 @@ export default function Convoy({route}){
         {!hidden.includes(m.id)&&<div>{rallyDistance(m,team)}</div>}
         <div>{m.riding?'Đi cùng '+team.members.find(v=>v.id===m.riding)?.name:models.find(v=>v.id===m.vehicle)?.label+' '+(m.plate??'')}</div>
         {m.id!==me&&<>
-          {!m.away&&!m.riding&&!seat&&!rider&&!hidden.includes(m.id)&&<>
-            {!trip&&<Invitation {...{m,me,self,net,run,send,stopped}}/>}
+          {!m.away&&!m.riding&&!seat&&riders.length<3&&!hidden.includes(m.id)&&<>
+            {!trip&&(!riders.length||!run.car.onFoot)&&<Invitation {...{m,me,self,net,run,send,stopped}}/>}
             {m.request===me?<button onClick={()=>send('allowRide',{id:m.id})}>Đồng ý chở</button>:
             self?.request===m.id?<button onClick={()=>send('cancelRide')}>Hủy xin đi cùng</button>:
-            !trip?.ids.includes(me)&&<button onClick={()=>send('askRide',{id:m.id})}>Xin đi cùng</button>}
+            !trip&&!riders.length&&<button onClick={()=>send('askRide',{id:m.id})}>Xin đi cùng</button>}
           </>}
           {!m.away&&!m.riding&&!hidden.includes(m.id)&&!trip&&<>
             <button aria-pressed={follow===m.id} onClick={()=>track(follow===m.id?null:m.id)}>
               {follow===m.id?'Ngừng dẫn':'GPS tới xe'} · {Math.round(Math.hypot(m.x-run.car.x,m.z-run.car.z))} m
             </button>
-            <button onClick={()=>send('chat',{text:'Chào '+m.name+'! Hẹn gặp trên đường nhé.'})}>Chào</button>
+            <button onClick={()=>message('Chào '+m.name+'! Hẹn gặp trên đường nhé.')}>Chào</button>
           </>}
           <button onClick={()=>toggle(setMuted,m.id)}>{muted.includes(m.id)?'Bật chat':'Tắt chat'}</button>
           {m.avoided?<span>Đã chặn · Bỏ chặn ở sảnh</span>:<>
@@ -230,9 +238,9 @@ export default function Convoy({route}){
           {host&&<button onClick={()=>send('kick',{id:m.id})}>Mời ra</button>}
         </>}
       </div>)}
-      {chat.filter(m=>!hidden.includes(m.id)&&!muted.includes(m.id)).slice(-5).map((m,i)=><p key={i}><b>{m.name}</b> {m.text}</p>)}
-      <form onSubmit={e=>{e.preventDefault();send('chat',{text:e.target.elements.message.value});e.target.reset()}}>
-        <input name="message" placeholder="Nhắn cho đoàn" maxLength={160}/><button>Gửi</button>
+      {chat.filter(m=>!hidden.includes(m.id)&&!muted.includes(m.id)).slice(-5).map((m,i)=><p key={i}><b>{m.nearby?'[50 m] ':''}{m.name}</b> {m.text}</p>)}
+      <form onSubmit={e=>{e.preventDefault();message(e.target.elements.message.value);e.target.reset()}}>
+        <input name="message" placeholder={nearby?'Nhắn xe trong 50 m':'Nhắn cho đoàn'} maxLength={160}/><button>Gửi</button>
       </form>
       <button className="crew-leave" onClick={()=>leave()}>Rời phòng</button>
     </>}
@@ -270,6 +278,15 @@ function Invitation({m,me,self,net,run,send,stopped}){
   return <button disabled={!stopped} onClick={()=>act('inviteRide')}>Mời lên xe</button>;
 }
 
+function RaceClock({since}){
+  const [now,tick]=useState(Date.now);
+  useEffect(()=>{
+    const timer=setInterval(()=>tick(Date.now()),250);
+    return ()=>clearInterval(timer);
+  },[]);
+  return <span>Đồng hồ tạm tính · {Math.max(0,(now-Date.parse(since))/1000).toFixed(1)} s</span>;
+}
+
 function Contest({team,me,stopped,send}){
   const {scores,type,ids,stage}=team.trip;
   const vote=type==='expo',park=type==='parking';
@@ -280,7 +297,10 @@ function Contest({team,me,stopped,send}){
   return <section className="rally-board">
     <strong>{vote?'Chọn xe bạn yêu thích':park?'Đỗ gần tâm nhất':'Thời gian ngắn nhất'}</strong>
     <span>{vote?'Mỗi người một phiếu cho xe khác.':park?'Dừng trong 6 m rồi chốt một lần.':'Đi ít nhất 160 m trong tối thiểu 8 giây rồi dừng trong 12 m ở đích.'}</span>
-    {results.map(({id,name,value})=><div key={id}>{name} · {value==null?'Chưa về đích':value+(vote?' phiếu':park?' cm':' giây')}
+    {type==='timed'&&stage==='contest'&&<RaceClock since={team.trip.since}/>}
+    {results.map(({id,name,value})=><div key={id}>
+      {type==='timed'&&value!=null&&'#'+(results.findIndex(v=>v.value===value)+1)+' · '}{name} · {value==null?'Chưa về đích':value+(vote?' phiếu':park?' cm':' giây')}
+      {type==='timed'&&value>results[0].value&&' (+'+(value-results[0].value).toFixed(2)+' s)'}
       {pending&&vote&&id!==me&&<button onClick={()=>send('score',{id})}>Bình chọn</button>}</div>)}
     {pending&&!vote&&<button disabled={!stopped} onClick={()=>send('score')}>{park?'Chốt vị trí':'Về đích'}</button>}
   </section>;

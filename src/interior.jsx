@@ -1,13 +1,16 @@
+import {themes} from "./game/homes.js";
+import {roomsFor,roomNames,fixedRooms,furniturePoint,stepHeight,newResident,atLift,stepResident,callLift,upstairsRoom} from './game/indoor-walk.js';
 import {personal} from './game/cloud.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
+import {outfitsByRole} from './game/outfits.js';
 import {choices,lookIndex,readLook,loadOutfits} from './game/appearance.js';
 import './interior.css';
 
-function Block({at,size,tint}){
-  return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={tint}/></mesh>;
+function Block({at,size,tint,tilt=0}){
+  return <mesh position={at} rotation-x={tilt}><boxGeometry args={size}/><meshStandardMaterial color={tint}/></mesh>;
 }
 function Plant({x=0,z=0}){
   return <group position={[x,0,z]}>
@@ -48,19 +51,34 @@ function Portrait({zoom}){
   });
   return null;
 }
-function Room({children,night=false,close=false}){
+function Room({children,night=false,close=false,floor=0,resident,theme='oak',area}){
+  const [,wood,wall,accent]=themes[theme]??themes.oak;
+  const open=['balcony','garden','pool'].includes(area);
   return <div className="inside-scene"><Canvas dpr={[1,1.3]} camera={{position:close?[0,1.1,3.2]:[4.7,5.9,8.8],fov:close?37:39}}
     onCreated={({camera})=>camera.lookAt(0,close ? .88 : .65,0)}>
     <color attach="background" args={[night?'#24304a':'#e6dbc6']}/>
     <hemisphereLight intensity={night ? .86 : 2.15} groundColor="#b49076"/>
     <directionalLight position={[3,7,5]} intensity={night ? .54 : 2.1}/>
-    <Block at={[0,-.12,0]} size={[7.6,.24,5.9]} tint="#ce995f"/>
-    {Array.from({length:10},(_,i)=><Block key={i} at={[0,.002,i*.57-2.65]} size={[7.6,.005,.012]} tint="#ab774c"/>)}
-    <Block at={[0,1.45,-2.95]} size={[7.6,2.9,.12]} tint="#f3d6a0"/>
-    <Block at={[-3.8,1.45,0]} size={[.12,2.9,5.9]} tint="#92ac9c"/>
+    <group position-y={floor*3}>
+    {resident&&!open&&<>
+      <Block at={[0,-.1,3.3]} size={[7.6,.19,.84]} tint="#b57949"/>
+      <Block at={[-.1,1.62,-2.84]} size={[.82,1.24,.09]} tint="#36675d"/>
+      <Block at={[-.1,1.62,-2.78]} size={[.65,1.05,.05]} tint="#edab5e"/>
+      <Block at={[-3.65,1.85,.2]} size={[.12,.95,2.1]} tint="#68452e"/>
+      {[-.5,-.15,.2,.55,.9].map(z=><Block key={z} at={[-3.51,1.85,z]} size={[.22,.69,.26]} tint={z>0?'#dc9358':'#79ae89'}/>)}
+      <pointLight position={[-.6,2.7,1]} color="#ffd7a4" intensity={night?1:4} distance={5}/>
+    </>}
+    <Block at={[0,-.12,0]} size={[7.6,.24,5.9]} tint={open&&area!=="balcony"?"#88ac63":wood}/>
+    {!open&&Array.from({length:10},(_,i)=><Block key={i} at={[0,.002,i*.57-2.65]} size={[7.6,.005,.012]} tint="#ab774c"/>)}
+    {!open&&<>
+    <Block at={[0,1.45,-2.95]} size={[7.6,2.9,.12]} tint={wall}/>
+    <Block at={[-3.8,1.45,0]} size={[.12,2.9,5.9]} tint={accent}/>
     <Block at={[-1.8,1.74,-2.86]} size={[2.25,1.45,.08]} tint={night?'#283c64':'#89c6db'}/>
     {[-2.9,-1.8,-.7].map(x=><Block key={x} at={[x,1.74,-2.79]} size={[.08,1.52,.09]} tint="#72432c"/>)}
+    </>}
     {children}
+    </group>
+    {resident}
   </Canvas></div>
 }
 function Avatar({look,shirt,spin=0,action='idle',at=[0,0,0]}){
@@ -73,7 +91,90 @@ function Avatar({look,shirt,spin=0,action='idle',at=[0,0,0]}){
     <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} state={()=>pose.current} look={look}/>
   </group>
 }
-function Resident({room,look,shirt,wave,controls}){
+function StairWing({person,floor}){
+  const platform=useRef();
+  useFrame(()=>{platform.current.position.y=person.current.lift?person.current.y:floor*3});
+  return <>
+    <group position-y={floor*3}>
+      <Block at={[4.52,-.1,floor? -2.6:2.98]} size={[1.48,.2,floor?.7:1.46]} tint="#945330"/>
+      <Block at={[6,-.1,-.3]} size={[1.56,.2,5.3]} tint="#be895e"/>
+      <Block at={[6.72,1,0]} size={[.08,2,6.8]} tint="#78a99a"/>
+      {floor>0&&<Block at={[4.52,-.1,3.27]} size={[1.48,.2,.88]} tint="#945330"/>}
+    </group>
+    {Array.from({length:15},(_,i)=><group key={i} position={[4.5,.2*i,2.1-.3*i]}>
+      <Block at={[0,.1,0]} size={[1.46,.2,.3]} tint={i%2?'#bf7842':'#db995c'}/>
+      {i%2===0&&<Block at={[.69,.61,0]} size={[.055,.92,.06]} tint="#21483f"/>}
+    </group>)}
+    <Block tilt={Math.atan2(3,4.5)} at={[5.19,2.5,0]} size={[.09,.1,5.41]} tint="#28443d" />
+    <group ref={platform}>
+      <Block at={[6,-.08,3.04]} size={[1.53,.16,1.38]} tint="#254e59"/>
+      <Block at={[6,1.13,2.36]} size={[1.53,2.26,.08]} tint="#447280"/>
+      <Block at={[6,1.83,2.42]} size={[.7,.12,.04]} tint="#ffdb72"/>
+    </group>
+  </>;
+}
+function RoomDetails({area,opening,water}){
+  const door=useRef(),pool=useRef();
+  useFrame(({clock},dt)=>{
+    door.current.rotation.y+=((opening?-1.48:0)-door.current.rotation.y)*(1-Math.exp(-12*dt));
+    if(pool.current)pool.current.position.y=.13+.014*Math.sin(clock.elapsedTime*2);
+  });
+  return <>
+    <group position={[-3.65,0,2.42]} rotation-y={Math.PI/2}>
+      <group ref={door}>
+        <Block at={[.58,1.12,0]} size={[1.16,2.24,.09]} tint="#865539"/>
+        <Block at={[.58,1.45,.06]} size={[.94,1.17,.05]} tint="#a2c9c7"/>
+        <Block at={[1,.97,.13]} size={[.09,.16,.13]} tint="#ffd46a"/>
+      </group>
+    </group>
+    {area==='kitchen'&&<>
+      <Block at={[.67,.5,-2.39]} size={[4.72,1,1]} tint="#38756e"/>
+      <Block at={[.67,1.02,-2.39]} size={[4.8,.09,1.05]} tint="#f6eed8"/>
+      {[-1,0,1,2].map(x=><group key={x} position={[x,0,-1.85]}>
+        <Block at={[0,.5,0]} size={[.94,.87,.06]} tint="#579187"/>
+        <Block at={[0,.77,.05]} size={[.43,.05,.07]} tint="#e9bb68"/>
+      </group>)}
+      <Block at={[.35,1.08,-2.36]} size={[1.15,.05,.8]} tint="#29343a"/>
+      <mesh position={[.35,1.29,-2.36]}><cylinderGeometry args={[.3,.26,.4,16]}/><meshStandardMaterial color="#c35d34"/></mesh>
+      {water&&<pointLight position={[.35,1.2,-2.04]} intensity={2} distance={2} color="#ff9834"/>}
+    </>}
+    {['pool','garden','balcony'].includes(area)&&<>
+      <Block at={[-3.75,1.26,0]} size={[.14,2.52,5.9]} tint="#e9d4ae"/>
+      <Block at={[0,-.07,3.77]} size={[7.6,.14,1.69]} tint="#b77a49"/>
+      {[-3,3].map(x=><Plant key={x} x={x} z={3.46}/>)}
+      {area!=='balcony'&&<>
+        <Block at={[0,.31,-2.97]} size={[7.6,.62,.48]} tint="#46734e"/>
+        <Block at={[0,-.1,-3.44]} size={[7.6,.2,1.15]} tint="#6b994b"/>
+        <Block at={[3.73,.24,-.2]} size={[.23,.48,5.46]} tint="#457a4b"/>
+        {[-2.3,-1.6,-.9,-.2,.5,1.2,1.9,2.6].map((z,i)=><group key={z} position={[3.7,.56,z]}>
+          <mesh><dodecahedronGeometry args={[.22]}/><meshStandardMaterial color={i%2?'#ed8057':'#efb542'}/></mesh>
+        </group>)}
+      </>}
+    </>}
+    {area==='pool'&&<>
+      {[-1.9,-1.25].map(x=><group key={x} position={[x,.3,2]}>
+        <mesh rotation-y={Math.PI/2}><torusGeometry args={[.26,.035,6,16,Math.PI]}/><meshStandardMaterial color="#eae9dc"/></mesh>
+        {[-1,1].map(s=><Block key={s} at={[0,-.1,s*.26]} size={[.065,.34,.065]} tint="#eae9dc"/>)}
+      </group>)}
+      {[0,1,2,3,4,5].map(i=><Block key={i} at={[1.84,.03,2.38-i*.9]} size={[.57,.05,.77]} tint="#e8d6b9"/>)}
+      <Block at={[-1.1,.045,-.22]} size={[4.8,.09,4.6]} tint="#fff2d1"/>
+      <group ref={pool}>
+        <Block at={[-1.1,0,-.22]} size={[4.48,.08,4.26]} tint="#279db8"/>
+        {[-1.6,-.9,.5,1.2].map((z,i)=><Block key={z} at={[-2+i%2*1.5,.047,z]} size={[1.25,.01,.06]} tint="#9de5e7"/>)}
+      </group>
+    </>}
+    {area==='balcony'&&<>
+      <Block at={[0,1,-2.87]} size={[7.5,.1,.1]} tint="#314353"/>
+      {Array.from({length:16},(_,i)=><Block key={i} at={[-3.6+i*.48,.5,-2.87]} size={[.04,1,.05]} tint="#314353"/>)}
+      {[-3,-1,1,3].map((x,i)=><Block key={x} at={[x,-1,-7]} size={[1.88,3+i%3,1.7]} tint={i%2?'#a7b7c6':'#dbb79e'}/>)}
+    </>}
+    {['garden','pool'].includes(area)&&[-3,-1.5,0,1.5,3].map(x=><group key={x} position={[x,0,-3.15]}>
+      <Block at={[0,.65,0]} size={[.16,1.3,.16]} tint="#71412d"/>
+      <mesh position-y={1.6}><dodecahedronGeometry args={[.8]}/><meshStandardMaterial color="#49865a"/></mesh>
+    </group>)}
+  </>;
+}
+function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
   const node=useRef(),pose=useRef({stride:0});
   useEffect(()=>{
     const reset=()=>controls.current.clear();
@@ -92,31 +193,48 @@ function Resident({room,look,shirt,wave,controls}){
       window.removeEventListener('blur',reset);
     };
   },[]);
-  useFrame((_,dt)=>{
+  useFrame((state,dt)=>{
     const root=node.current,keys=controls.current;
     const x=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     const z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'));
-    const step=Math.min(.05,dt)*1.8/Math.max(1,Math.hypot(x,z));
-    const free=(a,b)=>Math.abs(a)<3.44&&Math.abs(b)<2.68&&
-      Object.entries(room).every(([id,slot])=>id==='rug'||slot==null||
-        Math.abs(a-(slot%4-1.5)*1.8)>(id==='plant'||id==='lamp'?.5:.97)||
-        Math.abs(b-(Math.floor(slot/4)-1)*1.85)>(id==='bed'?1.04:.63));
-    const p=root.position;
+    const p=person.current;
     const prevX=p.x,prevZ=p.z;
-    if(x&&free(p.x+step*x,p.z))p.x+=step*x;
-    if(z&&free(p.x,p.z+step*z))p.z+=step*z;
+    if(!seated)stepResident(p,x,z,dt,room,multi);
+    pose.current.activity=seated?{seat:true}:null;
+    root.position.set(seated?.x??p.x,p.stairs?stepHeight(p.z):p.y,seated?.z??p.z);
+    if(seated)root.rotation.y=Math.PI;
+    onChange(p);
+    const zoom=Math.max(1,1.25/state.camera.aspect);
+    const blend=1-Math.exp(-dt*7);
+    const focus=Math.max(-1.8,Math.min(4.8,(seated?.x??p.x)*.85));
+    state.camera.position.lerp({x:focus+2.35*zoom,y:p.y+6.4*zoom,z:8.1*zoom},blend);
+    state.camera.lookAt(focus,p.y+.6,.6);
     const d=Math.hypot(p.x-prevX,p.z-prevZ);
     if(d)root.rotation.y=Math.atan2(-x,-z);
     pose.current.moving=d>0;
     pose.current.stride+=d*4;
     pose.current.waving=wave;
   });
-  return <group ref={node} position={[room.bed===9?.5:room.bed===10?-.5:0,0,2.62]} rotation-y={Math.PI}>
+  return <group ref={node} position={[0,0,3.33]} rotation-y={Math.PI}>
     <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} look={look} state={()=>pose.current}/>
   </group>;
 }
 
-export function HomeView({room,night,sleep,busy}){
+export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=false}){
+  const [area,choose]=useState('living');
+  const [opening,open]=useState('');
+  const [seated,sit]=useState(null);
+  const [water,boil]=useState(false);
+  const multi=area==='living'&&home!=='room'&&design!=='modern'&&design!=='apartment';
+  const furnished=fixedRooms[area]??room;
+  const person=useRef(newResident());
+  const [status,change]=useState('0');
+  const floor=Number(status[0]);
+  const display=floor?upstairsRoom:furnished;
+  const onChange=p=>{
+    const next=String(p.floor)+(p.lift?'lift':p.stairs?'stairs':atLift(p)?'ready':'');
+    if(next!==status)change(next);
+  };
   const [light,toggle]=useState(true);
   const [wave,rest]=useState(false);
   const [look,setLook]=useState(readLook);
@@ -125,6 +243,20 @@ export function HomeView({room,night,sleep,busy}){
   const [notice,inform]=useState('');
   const [book]=useState(readBook);
   const [shirt,dress]=useState(()=>{try{return Number(localStorage.getItem(personal('vdo:outfit')))||0}catch{return 0}});
+  useEffect(()=>{
+    if(!opening)return;
+    const timer=setTimeout(()=>{
+      controls.current.clear();
+      sit(null);
+      person.current=newResident();
+      change('0');
+      open('');
+      if(opening==='garage')garage();
+      else choose(opening);
+    },420);
+    return ()=>clearTimeout(timer);
+  },[opening]);
+  const locked=!!opening||status.endsWith('lift')||status.endsWith('stairs');
   if(closet)return <Visit site="wardrobe" look={look} outfit={shirt} close={()=>openCloset(false)}
     apply={(style,index)=>{
       setLook(style);dress(index);
@@ -136,23 +268,38 @@ export function HomeView({room,night,sleep,busy}){
     }}/>;
   return <section className="visit-view">
     {notice&&<p role="status">{notice}</p>}
-    <Room night={night&&(!light||room.lamp==null)}>{Object.entries(room).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
-      <Shelf book={book}/>
-      <Resident controls={controls} room={room} shirt={shirt} look={look} wave={wave}/>
+    <div className="room-links" aria-label="Chuyển phòng">
+      {roomsFor(home,design).map(id=><button key={id} disabled={locked} aria-pressed={area===id}
+        onClick={()=>{if(id!==area)open(id)}}>{roomNames[id]}</button>)}
+      {!guest&&garage&&<button disabled={locked} onClick={()=>open('garage')}>Sang gara</button>}
+    </div>
+    {multi&&<div className="level-info">
+      <strong>{status.endsWith('lift')?'Thang máy đang chạy':status.endsWith('stairs')?'Cầu thang':floor?'Tầng 2 · Phòng đọc':'Tầng 1 · Phòng khách'}</strong>
+      <small>{floor?'Cầu thang phía sau bên phải · Đi S để xuống':'Đi sang phải tới bậc gỗ rồi đi W để lên tầng'}</small>
+      <button disabled={locked||!!seated||!status.endsWith('ready')} onClick={()=>callLift(person.current)}>Thang máy góc phải · {floor?'Xuống':'Lên'}</button>
+    </div>}
+    <Room theme={theme} area={area} night={night&&!light} floor={floor} resident={<>
+      {multi&&<StairWing person={person} floor={floor}/>}
+      <Resident seated={seated} controls={controls} room={furnished} shirt={shirt} look={look} wave={wave} person={person} multi={multi} onChange={onChange}/>
+    </>}>{Object.entries(display).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
+      {area==='living'&&!guest&&<Shelf book={book}/>}
+      <RoomDetails area={area} opening={opening} water={water}/>
     </Room>
     <div className="home-move" aria-label="Đi lại trong nhà bằng WASD">
       {Object.entries({A:'←',W:'↑',S:'↓',D:'→'}).map(([code,arrow])=>
-        <button key={code} onPointerDown={e=>{
+        <button key={code} disabled={!!seated||!!opening} onPointerDown={e=>{
           e.currentTarget.setPointerCapture(e.pointerId);
           controls.current.add('Key'+code);
         }} onLostPointerCapture={()=>controls.current.delete('Key'+code)}>{arrow} {code}</button>)}
     </div>
-    {Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
+    {!guest&&area==="living"&&Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
     <div className="visit-actions">
-      <button onClick={()=>openCloset(true)}>Thay đồ</button>
+      {!guest&&<button disabled={locked} onClick={()=>openCloset(true)}>Thay đồ</button>}
+      {display.sofa!=null&&<button disabled={locked} onClick={()=>sit(seated?null:furniturePoint(display.sofa))}>{seated?'Đứng dậy':'Ngồi sofa'}</button>}
+      {area==='kitchen'&&<button onClick={()=>boil(!water)}>{water?'Tắt bếp':'Bật bếp'}</button>}
       <button onClick={()=>rest(!wave)}>{wave?'Đứng yên':'Vẫy tay'}</button>
-      {room.lamp!=null&&<button onClick={()=>toggle(!light)}>{light?'Tắt đèn':'Bật đèn'}</button>}
-      {room.bed!=null&&<button disabled={busy} onClick={sleep}>Ngủ tới 6h</button>}
+      {display.lamp!=null&&<button onClick={()=>toggle(!light)}>{light?'Tắt đèn':'Bật đèn'}</button>}
+      {!guest&&!floor&&display.bed!=null&&<button disabled={busy||locked} onClick={sleep}>Ngủ tới 6h</button>}
     </div>
   </section>
 }
@@ -205,6 +352,11 @@ export function Visit({site,look,outfit,close,apply}){
         </div>
       </div>
       <div className="visit-controls">
+        <div className="outfit-actions">
+          {outfitsByRole.map(({label,shirt:color,...clothes})=><button key={label} onClick={()=>{
+            dress(color);set({...style,...clothes});notice('Đang mặc thử · '+label);
+          }}>{label}</button>)}
+        </div>
         <label>Bộ đồ<select value={slot} onChange={e=>{selectSlot(+e.target.value);notice('')}}>
           {slots.map((v,i)=><option key={i} value={i}>{i+1} · {v?outfits[v.shirt][0]:'Ô trống'}</option>)}
         </select></label>
@@ -246,25 +398,4 @@ export function Visit({site,look,outfit,close,apply}){
       <p role="status">{error||Object.keys(souvenirs).filter(k=>book[k]).map(k=>souvenirs[k]).join(' · ')}</p>
     </>}
   </section>;
-}
-
-// Reuse the same room and lighting as home visits. Mount only while the counter is open.
-export function CounterRoom({kind,night}){
-  const food=kind==='cafe',service=kind==='energy'||kind==='garage';
-  const color=food?'#a44a32':service?'#255078':kind==='mall'?'#864372':'#237260';
-  return <Room night={night}>
-    <Plant x={-3} z={-2}/>
-    <Block at={[.5,.52,-1.3]} size={[4.9,1.04,.82]} tint={color}/>
-    <Block at={[.5,1.07,-1.3]} size={[5.05,.09,.94]} tint="#fff2ce"/>
-    <Block at={[1.7,1.36,-1.35]} size={[.73,.49,.11]} tint="#203436"/>
-    {[0,1,2].map(row=><group key={row} position={[1.6,1.3+row*.55,-2.62]}>
-      <Block at={[0,0,0]} size={[3.4,.08,.5]} tint={color}/>
-      {Array.from({length:7},(_,i)=><Block key={i} at={[(i-3)*.45,.21,0]}
-        size={[.31,.34,.23]} tint={['#fda948','#d75342','#f9e6bb','#498f90'][(i+row)%4]}/>)}
-    </group>)}
-    {service?[0,1,2].map(i=><mesh key={i} position={[-2.6,.15+i*.3,1]} rotation-x={Math.PI/2}>
-      <torusGeometry args={[.46,.145,8,20]}/><meshStandardMaterial color="#232631"/></mesh>):
-      food?<><Item id="table" slot={9}/><Item id="table" slot={11}/></>:
-      <><Plant x={3} z={1.8}/><Item id="rug" slot={9}/></>}
-  </Room>;
 }

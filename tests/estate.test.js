@@ -88,3 +88,24 @@ test('garage door gates walking and nearby selection respects vehicle geometry',
  assert.ok(walker.z>=-2.22);
  assert.equal(stepGarage(walker,keys,.04,1,boxes),1);
 });
+
+test('apartment construction, decor and sale use original costs and clear property only',()=>{
+  let p={...owner(),balance:100000000,estate:{plots:{creek:'land'},rooms:{tile:{bed:3}},capacity:{creek:6}}};
+  p=act(p,'build','creek:apartment');
+  assert.equal(p.balance,58000000);
+  p=act(p,'decorate','creek:sea');
+  assert.equal(p.estate.themes.creek,'sea');
+  assert.throws(()=>act(p,'decorate','creek:invalid'));
+  assert.throws(()=>act(p,'sellhome','room'));
+  assert.throws(()=>act(p,'sellhome','creek:fake'));
+  assert.throws(()=>act({...p,home:'creek'},'sellhome','creek'));
+  assert.throws(()=>act(act(p,'lease','creek'),'sellhome','creek'));
+  assert.throws(()=>act(act(p,'yard','creek:vf3:1'),'sellhome','creek'));
+  const sold=act(p,'sellhome','creek');
+  assert.equal(sold.balance,98600000);
+  assert.equal(sold.transactions[0].amount,40600000);
+  assert.ok(!sold.homes.includes('creek'));
+  for(const key of ['themes','plots','capacity'])assert.equal(sold.estate[key].creek,undefined);
+  assert.equal(sold.estate.rooms.tile.bed,3);
+  assert.throws(()=>act(sold,'sellhome','creek'));
+});

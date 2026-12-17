@@ -1,3 +1,4 @@
+import {operatingMass as mass} from './game/ride.js';
 import { blockingFootprintContact, carFootprint, moveTowards, rectangleFootprint } from './driving.js';
 
 const COLLISION_MESSAGES = {
@@ -20,15 +21,6 @@ function slidePose(bot, normal, speed, lateral, side) {
   const z = normal.z - Math.sin(bot.yaw) * side * lateral;
   const length = Math.hypot(x, z);
   return { x: bot.x, z: bot.z, yaw: bot.yaw, vx: x * speed / length, vz: z * speed / length, roll: 0 };
-}
-
-// Approximate operating masses in kg for the arcade contact response.
-function mass(v){
-  if(v.kind==='bicycle')return 95;
-  if(v.kind==='motorcycle')return 210;
-  if(v.serviceBus||v.id==='coach'||v.id==='dat-bus')return 9500;
-  if(v.commercial||v.licence==='C1'||v.wheelbase>3.4)return 4500;
-  return v.id==='vf3'?900:1500;
 }
 
 export function contactResponse(vehicle,other,closing){

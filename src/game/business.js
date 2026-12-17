@@ -12,6 +12,7 @@ export const companies={
 export const drivers={
   an:{name:'Minh An',specialty:'bike'},
   vy:{name:'Thảo Vy',specialty:'car'},
+  lan:{name:'Thu Lan',specialty:'car',carrierOnly:true},
   son:{name:'Hoàng Sơn',specialty:'truck'}
 };
 export const staff={
@@ -73,7 +74,7 @@ export function businessAction(p,action,key,now=Date.now()){
     if(args.length===2&&kind!=='delivery'){
       if(!Object.hasOwn(staff,driver)||hired(p,driver))throw Error('Unavailable staff');
     }else if(args.length===3){
-      if(!Object.hasOwn(drivers,driver)||hired(p,driver)||!canAssign(p,vehicle))throw Error('Unavailable team');
+      if(!Object.hasOwn(drivers,driver)||drivers[driver].carrierOnly||hired(p,driver)||!canAssign(p,vehicle))throw Error('Unavailable team');
     }else if(args.length!==1||kind==='delivery')throw Error('Team required');
     const shift={...forecast(p,kind,driver,vehicle),id:p.revision,due:now+shiftMs,driver:driver??null,vehicle:vehicle??null};
     business[kind]={...old,shift};
@@ -93,11 +94,14 @@ export function businessAction(p,action,key,now=Date.now()){
 export const routes={
   local:{label:'Nội thành',hours:2,gross:170000,expenses:55000,wage:30000,travel:15000},
   regional:{label:'Liên tỉnh',hours:4,gross:410000,expenses:130000,wage:60000,travel:40000},
+  airport:{label:'Đón khách sân bay',hours:5,gross:560000,expenses:155000,wage:85000,travel:55000},
+  port:{label:'Container đường dài',hours:8,gross:990000,expenses:290000,wage:135000,travel:105000},
   depot:{label:'Cảng và kho vận',hours:6,gross:690000,expenses:205000,wage:95000,travel:70000}
 };
-export const haulRoutes=id=>id==='an'?['local']:id==='vy'?['local','regional']:['regional','depot'];
+export const haulVehicle=(id,route,vehicle)=>route==='port'?vehicle==='truck-c1':vehicleClass(vehicle)===drivers[id].specialty;
+export const haulRoutes=id=>id==='lan'?['airport']:id==='an'?['local']:id==='vy'?['local','regional']:['regional','depot','port'];
 export const fleetSlot=id=>'fleet_'+id;
-export const hiringCost=(p,id)=>({an:120000,vy:200000,son:320000})[id]*scale(p);
+export const hiringCost=(p,id)=>({an:120000,vy:200000,lan:280000,son:320000})[id]*scale(p);
 export function transportQuote(p,id,route){
   const plan=routes[route],level=Math.min(5,Math.floor((p.business?.[fleetSlot(id)]?.count??0)/3));
   const m=scale(p);
@@ -116,7 +120,7 @@ export function transportAction(p,action,key,now){
     return {...p,business,balance:p.balance-cost};
   }
   if(action==='haul'&&job&&!shift&&!hired(p,id)&&haulRoutes(id).includes(route)&&
-     canAssign(p,vehicle)&&vehicleClass(vehicle)===drivers[id].specialty){
+     canAssign(p,vehicle)&&haulVehicle(id,route,vehicle)){
     business[slot]={...job,shift:{...transportQuote(p,id,route),id:p.revision,vehicle,driver:id,route,
       due:now+routes[route].hours*3600000}};
     return {...p,business};

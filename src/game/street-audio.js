@@ -1,6 +1,7 @@
+import {guests,lakeSites} from './lake-life.js';
 import {cityOpen} from './city-lots.js';
 
-export const stations={off:'Tắt radio',lofi:'Tài Xế · Lofi',chill:'Tài Xế · Chill',dance:'Tài Xế · EDM',piano:'Tài Xế · Không lời'};
+export const stations={off:'Tắt radio',jazz:'Tài Xế · Jazz',acoustic:'Tài Xế · Acoustic',lofi:'Tài Xế · Lofi',chill:'Tài Xế · Chill',dance:'Tài Xế · EDM',piano:'Tài Xế · Không lời'};
 const scores={
   jazz:[94,[46,43,48,41],[14,15,19,22,21,17,12,10]],
   acoustic:[82,[48,43,45,41],[0,7,12,16,19,16,12,7]],
@@ -13,15 +14,26 @@ const calls=['Mời cô chú ghé xem nào!','Bánh mì nóng giòn đây!','Hô
 const chat=['Chiều nay mình đi đâu nhỉ?', 'Đợi mình một chút nhé!', 'Hẹn gặp lại ngày mai nhé!', 'Cho mình một ly cà phê sữa.'];
 
 export function venueMusic(type,hour){
+  if(type==='bar'&&guests(type,hour))return hour>=20||hour<2?'dance':'jazz';
+  if(type==='karaoke'&&guests(type,hour))return 'chill';
   if(type==='cafe'&&cityOpen(type,hour))return hour<11?'acoustic':hour<17?'lofi':'jazz';
   if((type==='walk'||type==='night')&&hour>=20&&hour<23)return 'dance';
 }
 export function soundPlace(route,ear,hour){
   let best=null,range=38;
+  if(route.district)for(const site of lakeSites){
+    if(site.type==='promenade')continue;
+    const d=Math.hypot(site.x-ear.x,site.z-ear.z);
+    if(d>=range)continue;
+    const crowd=guests(site.type,hour);
+    if(!crowd&&site.type!=='garden')continue;
+    range=d;
+    best={site,type:site.type==='garden'?'park':site.type,level:(1-d/38)**1.3*(.55+.075*crowd)};
+  }
   for(const sites of [route.parks,route.cityLots]){
     for(const site of sites??[]){
       const type=site.feature?'park':site.type;
-      if(!['park','cafe','market','night','walk','mall'].includes(type))continue;
+      if(!['park','cafe','market','night','walk','mall','karaoke','bar'].includes(type))continue;
       const d=Math.hypot(site.x-ear.x,site.z-ear.z);
       if(d>=range||!cityOpen(type,hour)||(type==='walk'&&(hour<15||hour>=23)))continue;
       range=d;
@@ -37,7 +49,7 @@ export function streetAudio(ctx,master,ambient){
   radio.connect(master);
   shop.connect(local);
   local.connect(ambient);
-  let siren=0, regional=0;
+  let siren=0, regional=0, nextAmbulance=0;
   let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
   const speech=globalThis.speechSynthesis;
   function quiet(){
@@ -87,6 +99,18 @@ export function streetAudio(ctx,master,ambient){
     const venue=!station&&s.ambientVolume>0&&venueMusic(place?.type,hour);
     shop.gain.setTargetAtTime(venue?place.level*(alert?.18:.95):0,now,.1);
     if(station||venue)music(station?radio:shop,station||venue,now);
+    if(now>=nextAmbulance&&s.trafficVolume>0){
+      nextAmbulance=now+.24;
+      for(const lane of [car.blockCars,car.datTraffic]){
+        const bot=lane?.find(b=>b.visible&&b.vehicle?.emergency&&Math.hypot(b.x-ear.x,b.z-ear.z)<58);
+        if(!bot)continue;
+        const gain=(1-Math.hypot(bot.x-ear.x,bot.z-ear.z)/58)*.12*s.trafficVolume/100;
+        tone(master,now,660,1040,.38,gain);
+        tone(master,now+.38,1040,660,.38,gain);
+        nextAmbulance=now+.95;
+        break;
+      }
+    }
     if(car.police?.active&&now>=siren&&s.trafficVolume>0){
       siren=now+6;
       for(let i=0;i<2;i++)tone(master,now+i*.26,760,1190,.24,.07*s.trafficVolume/100);
@@ -118,6 +142,7 @@ export function streetAudio(ctx,master,ambient){
     if(now>=nextFx){
       nextFx=now+.7+Math.random()*1.8;
       if(type==='park'){
+        if(site.lake)tone(local,now,430,170,.35,.063*level,'triangle');
         if(site.court&&hour<22)for(let i=0;i<3;i++)tone(local,now+i*.38,160,65,.14,.18*level);
         else if(hour>5&&hour<19)tone(local,now,1640,2980,.19,.08*level);
       }else{

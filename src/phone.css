@@ -63,3 +63,13 @@
   .career-phone .mobile-body:has(.mobile-grid){grid-template-columns:minmax(0,1fr);padding:6px 10px}
   .career-phone .mobile-body .mobile-grid{grid-template-columns:repeat(6,minmax(0,1fr));grid-row:1}
 }
+.mobile-card meter{width:100%;height:14px;accent-color:#ffd369}
+.ticket-entry{padding:12px;margin:8px 0;border-radius:14px;background:#fffdf7;border:1px solid #d1ddd5}
+.ticket-entry strong{display:inline-block;margin-bottom:4px}
+.traffic-proof img{margin-top:8px;max-height:240px;object-fit:contain;background:#183732}
+.phone-launcher{min-width:0}
+.phone-search{display:flex;gap:6px;margin-top:8px}
+.phone-search input{font:inherit;font-size:16px;min-width:0;flex:1;min-height:44px;border-radius:12px;border:1px solid #bdcfc4;padding:6px 10px;color:#163f34;background:white}
+.phone-search button{min-width:60px;border-radius:12px;background:#dcebe1;font-weight:700}
+.phone-launcher .mobile-grid span{position:relative}
+.phone-launcher i{position:absolute;right:-6px;top:-5px;border-radius:50%;background:#ffdb79;color:#473513;font:14px/20px sans-serif;width:20px}
