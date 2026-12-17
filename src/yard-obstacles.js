@@ -315,7 +315,7 @@ const hillExitKerbs = [-1, 1].map(side => {
   const center = toWorld(hill.frame, edge.x, hill.course.start.z + edge.z);
   return rectangle(center.x, center.z, hill.frame.angle + edge.angle, edge.length / 2, HILL_RAIL_WIDTH / 2);
 });
-const kerbs = [
+export const kerbs = [
   ...ROAD_KERBS, ...hillKerbs, ...hillExitKerbs,
   ...parking.flatMap(stage => parkingKerbs(stage).map(({ x, z, angle, length }) => {
     const center = toWorld(stage.frame, x, z);
@@ -324,7 +324,7 @@ const kerbs = [
   ...INTERSECTION_CURBS.map(({ x, z, halfSize }) => rectangle(x, z, 0, halfSize, halfSize)),
 ];
 
-const YARD_OBJECTS = [
+export const YARD_OBJECTS = [
   ...hillKerbs.map(rail => ({ ...rail, name: 'lan can' })),
   rectangle(TRAINING_OFFICE.x, TRAINING_OFFICE.z, 0, TRAINING_OFFICE.halfLength, TRAINING_OFFICE.halfWidth),
   rectangle(-81.4, 32.75, 0, .07, .07),

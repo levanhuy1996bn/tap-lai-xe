@@ -1,3 +1,5 @@
+import {trailerBox} from './game/semi.js';
+import {railGap,trainState} from './game/railway.js';
 import { mergeSpace, priorityNearby, crossingSpeed, approachingCrosswalk, signalReady, motorcycleOffset, crossesLane, passingDistance, queueSpeed, mergeClear, followingSpeed, exitBlocked } from './game/traffic-decisions.js';
 import { passengerGap, rushLevel, transitKind } from './game/street-life.js';
 import { blockingFootprintContact, carFootprint, moveTowards, overlapsFootprint, rectangleFootprint } from './driving.js';
@@ -252,6 +254,8 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
   const lateral = -(car.x - lane.x) * Math.sin(lane.angle) + (car.z - lane.z) * Math.cos(lane.angle);
   const length = road.length;
   const playerBody = carFootprint(car);
+  const trailer=car.semi&&trailerBox(car.semi);
+  const rail=route.railway?.length?trainState(car):null;
   const responders=cars.filter(o=>o.vehicle.emergency);
   const fallen = cars.filter(bot => bot.crash);
   const pedestrianStations = [...car.datWalkers.values()].filter(walker => walker.pose && walker.person.cross).map(walker =>
@@ -320,6 +324,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     }
 
     const front = -vehicle.body.front;
+    const railStop=railGap(route.railway,rail,bot,front);
     const yielding=priorityNearby(bot,responders);
     const crossingNear=pedestrianStations.some(w=>(w.at-bot.at)*direction>=-3&&(w.at-bot.at)*direction<45);
     const stopGap = passengerGap(bot,route.places,car.datClock);
@@ -352,7 +357,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
       // Avoid weaving around a queue if the destination lane also backs up.
       const jammed = rush>.5 && same.some(o=>!!o.outerLane!==!!bot.outerLane &&
         (o.at-bot.at)*direction>0 && (o.at-bot.at)*direction<55 && o.speed<4);
-      const canPass = !jammed && !yielding && !Number.isFinite(stopGap) && slow && bot.outerLane && !transitKind(vehicle)
+      const canPass = railStop>65 && !jammed && !yielding && !Number.isFinite(stopGap) && slow && bot.outerLane && !transitKind(vehicle)
         && visibility>=.8 && !slow.braking && !crossingNear;
       const targetBusy = same.some(o=>o.vehicle.kind!=='bicycle' &&
         (!!o.outerLane!==!!bot.outerLane || o.laneShift) &&
@@ -414,7 +419,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     const leavingStop=transitKind(vehicle)==='station'&&bot.boardUntil&&car.datClock>=bot.boardUntil-1&&car.datClock<bot.boardUntil+2;
     bot.indicator = bot.intent || (leavingStop?-1:shiftDelta&&!edging ? Math.sign(shiftDelta) : 0);
 
-    let gap = stopGap;
+    let gap = Math.min(stopGap,railStop);
     let follow = Infinity;
     let queueDistance = Infinity;
     for (const other of cars) {
@@ -481,7 +486,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         || car.blockCars?.some(other=>other.footprint && nearby(other) && blocks(other.footprint))
         || pedestrianStations.some(({ pose: person }) => nearby(person)
           && blocks(rectangleFootprint(person.x, person.z, person.angle, PED_WIDTH, PED_WIDTH)));
-      if (blockedAside || blocks(car.onFoot?.footprint) || blocks(playerBody) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
+      if (blockedAside || blocks(car.onFoot?.footprint) || blocks(playerBody) || blocks(trailer) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
         bot.speed = 0;
         bot.braking = true;
         continue;

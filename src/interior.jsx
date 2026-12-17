@@ -1,3 +1,4 @@
+import {prizes} from './game/arcade.js';
 import {lighting} from './game/decor.js';
 import {themes} from "./game/homes.js";
 import {roomsFor,roomNames,fixedRooms,furniturePoint,stepHeight,newResident,atLift,stepResident,callLift,upstairsRoom} from './game/indoor-walk.js';
@@ -313,8 +314,8 @@ export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=f
     </div>
   </section>
 }
-const souvenirs={city:'Phin cà phê',plains:'Tranh mái đình',coast:'Vỏ ốc',industry:'Mô hình bánh răng',highlands:'Trà xanh',desert:'Lọ cát đỏ',steppe:'Hoa ép',shop:'Túi vải',market:'Nón lá'};
-function readBook(){
+const souvenirs={...Object.fromEntries(Object.entries(prizes).map(([id,[name]])=>[id,name])),city:'Phin cà phê',plains:'Tranh mái đình',coast:'Vỏ ốc',industry:'Mô hình bánh răng',highlands:'Trà xanh',desert:'Lọ cát đỏ',steppe:'Hoa ép',shop:'Túi vải',market:'Nón lá'};
+export function readBook(){
   try{
     const raw=JSON.parse(localStorage.getItem(personal('vdo:souvenirs')));
     return Object.fromEntries(Object.keys(souvenirs).filter(k=>raw?.[k]===true).map(k=>[k,true]));
@@ -322,9 +323,15 @@ function readBook(){
 }
 function Shelf({book}){
   return <group position={[1.68,1.58,-2.62]}>
-    {[0,.6].map(y=><Block key={y} at={[0,y,0]} size={[3.28,.08,.48]} tint="#805538"/>)}
-    {Object.keys(book).map((id,i)=><group key={id} position={[(i%5-2)*.62,.2+Math.floor(i/5)*.6,0]}>
-      <mesh><cylinderGeometry args={[id==='market'?0:.14,.19,.32,8]}/><meshToonMaterial color={['#e3a83b','#e3e5e6','#629880','#b66552'][i%4]}/></mesh>
+    {(Object.keys(book).length>10?[-.6,0,.6]:[0,.6]).map(y=><Block key={y} at={[0,y,0]} size={[3.28,.08,.48]} tint="#805538"/>)}
+    {Object.keys(book).map((id,i)=><group key={id} position={[(i%5-2)*.62,.2+Math.floor(i/5)*.6-(Object.keys(book).length>10?.6:0),0]}>
+      {prizes[id]?<>
+        <mesh>{id==='strike'?<cylinderGeometry args={[.18,.07,.28,12]}/>:<sphereGeometry args={[.17,12,10]}/>}<meshToonMaterial color={prizes[id][1]}/></mesh>
+        {id==='strike'?<Block at={[0,-.13,0]} size={[.32,.09,.26]} tint="#51331d"/>:id==='eight'?
+          <Block at={[0,0,.16]} size={[.1,.1,.02]} tint="#fff"/>:
+          [-1,1].map(x=><group key={x}><mesh position={[x*.12,.12,0]}><sphereGeometry args={[.075,8,6]}/><meshToonMaterial color={prizes[id][1]}/></mesh>
+            <Block at={[x*.06,.015,.157]} size={[.035,.04,.02]} tint="#392a21"/></group>)}
+      </>:<mesh><cylinderGeometry args={[id==='market'?0:.14,.19,.32,8]}/><meshToonMaterial color={['#e3a83b','#e3e5e6','#629880','#b66552'][i%4]}/></mesh>}
     </group>)}
   </group>
 }
@@ -347,7 +354,7 @@ export function Visit({site,look,outfit,close,apply,collectOrder}){
   const [book,collect]=useState(readBook);
   const [error,notice]=useState('');
   function take(){
-    const next={...book,[site.kind]:true};
+    const next={...readBook(),...book,[site.kind]:true};
     try{localStorage.setItem(personal('vdo:souvenirs'),JSON.stringify(next));collect(next);pose('wave')}
     catch{notice('Không lưu được kỷ vật trên máy này.')}
   }
@@ -415,7 +422,7 @@ export function Visit({site,look,outfit,close,apply,collectOrder}){
       </div>:<>
       <div className="visit-actions"><button className="visit-save" disabled={book[site.kind]} onClick={take}>
         {book[site.kind]?'Đã nhận':'Nhận miễn phí'} · {souvenirs[site.kind]}</button>
-        <strong>Kỷ vật trên máy · {Object.keys(souvenirs).filter(k=>book[k]).length}/9</strong></div>
+        <strong>Kỷ vật trên máy · {Object.keys(souvenirs).filter(k=>book[k]).length}/{Object.keys(souvenirs).length}</strong></div>
       <p role="status">{error||Object.keys(souvenirs).filter(k=>book[k]).map(k=>souvenirs[k]).join(' · ')}</p>
       </>}
     </>}

@@ -225,3 +225,30 @@ for(const model of [3,4]){
     assert.equal(loaded.b.energy,100);
   });
 }
+
+test('e-bike keeps rolling past a short right rail after Z then X without crossing it',()=>{
+  const rail=rectangleFootprint(.355,0,0,.1,3);
+  const {b,p,step,car}=ride(0,2,[{footprint:rail}]);
+  bikeControl(b,'KeyZ');
+  bikeControl(b,'KeyX');
+  assert.equal(b.signal,1);
+  for(let i=0;i<480;i++){
+    step({throttle:true,right:true},1/120);
+    assert.equal(overlapsFootprint(p.footprint,rail),false);
+    if(p.yaw<-.2)break;
+  }
+  assert.ok(p.z< -1.5&&p.yaw<-.2,JSON.stringify([p.x,p.z,p.yaw,b.speed,car.notice]));
+});
+
+test('Z then X and right still stop at a wall ahead and allow backing away',()=>{
+  const wall=rectangleFootprint(0,-2,0,10,.15);
+  const {b,p,step}=ride(0,2,[{footprint:wall}]);
+  bikeControl(b,'KeyZ');
+  bikeControl(b,'KeyX');
+  step({throttle:true,right:true},2);
+  assert.equal(b.speed,0);
+  assert.equal(overlapsFootprint(p.footprint,wall),false);
+  const z=p.z;
+  step({pushBack:true},1);
+  assert.ok(p.z>z);
+});

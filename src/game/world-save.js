@@ -32,9 +32,12 @@ export function saveWorld({route,car}, weather, storage) {
     firstSector:route.firstSector, origin:{x,z}, x:car.x, z:car.z, yaw:car.yaw,
     vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, dust:car.dust, weather };
   const p=car.onFoot;
+  const safe=car.ferry?.safe;
+  if(safe&&!p?.bike)Object.assign(data,safe);
   if(p?.bike) data.bike={id:p.bike.vehicle.id,x:p.x,z:p.z,yaw:p.yaw,
     energy:p.bike.energy,stamina:p.bike.stamina,travel:p.bike.travel,
     frontTravel:p.bike.frontTravel,metres:p.bike.metres,pushing:!!p.bike.side};
+  if(data.bike&&safe)Object.assign(data.bike,safe);
   try {
     (storage ?? localStorage).setItem(key,JSON.stringify(data));
     return true;

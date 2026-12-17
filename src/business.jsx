@@ -1,20 +1,74 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {renters,rentQuote,fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
 const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
 const entries=Object.entries(companies).sort(([,a],[,b])=>a.xp-b.xp);
 const displayTime=ms=>new Date(ms).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-function breakdown(row){
+function breakdown(row,costLabel='Chi phí vận hành'){
   return <dl className="biz-figures">
     <div><dt>Doanh thu</dt><dd>{money(row.gross)}</dd></div>
-    <div><dt>Chi phí vận hành</dt><dd>−{money(row.expenses)}</dd></div>
+    <div><dt>{costLabel}</dt><dd>−{money(row.expenses)}</dd></div>
     {row.wage>0&&<><div><dt>Lương nhân viên</dt><dd>−{money(row.wage)}</dd></div>
       {row.travel>0&&<div><dt>Chi phí xe</dt><dd>−{money(row.travel)}</dd></div>}</>}
     <div><dt>Lãi ròng</dt><dd>+{money(row.net)}</dd></div>
   </dl>;
+}
+function Rentals({p,busy,act,now,leases}){
+  const fleet=market(p).fleet;
+  const options=fleet.filter(v=>canAssign(p,v.id));
+  const [chosen,choose]=useState('');
+  const [term,setTerm]=useState('2');
+  const [note,setNote]=useState('');
+  const vehicle=options.find(v=>v.id===chosen)??options[0];
+  const quote=vehicle&&rentQuote(p,vehicle.id,term);
+  const name=id=>fleet.find(v=>v.id===id)?.label??id;
+  async function send(action,key){
+    setNote('');
+    const next=await act(action,key);
+    if(next)setNote(action==='rent_out'?'Đã bàn giao xe cho '+renters[term].name+'.':
+      'Đã nhận lại xe, hoàn cọc cho khách và cộng '+money(next.balance-p.balance)+' vào ví.');
+  }
+  return <section className="biz-main">
+    <header><h2>Cho thuê xe</h2><span>{leases.length} hợp đồng</span></header>
+    <p>Khách đặt cọc riêng. Khi hết hạn, nhận lại xe để hoàn cọc và thu lãi. Xe sẽ bị khóa đến khi bạn nhận lại.</p>
+    {note&&<p role="status">{note}</p>}
+    {leases.map(s=><article className="fleet-driver" key={s.vehicle}>
+      <header><h3>{name(s.vehicle)}</h3><strong>{now>=s.due?'Chờ nhận xe':'Đang cho thuê'}</strong></header>
+      <b>{renters[s.hours].name} · {s.hours} giờ</b>
+      <small>Hẹn trả lúc {displayTime(s.due)} · Giờ Việt Nam</small>
+      <progress max={s.hours*3600000} value={Math.max(0,Math.min(s.hours*3600000,s.hours*3600000+now-s.due))}/>
+      <div className="biz-row">Cọc giữ hộ <b>{money(s.deposit)}</b></div>
+      {breakdown(s,'Khấu hao')}
+      <button disabled={busy||now<s.due} className="biz-action" onClick={()=>send('rent_return',s.vehicle+':'+s.id)}>
+        {now<s.due?'Còn '+Math.ceil((s.due-now)/60000)+' phút':'Nhận lại xe và lãi '+money(s.net)}</button>
+    </article>)}
+    <h3>Hợp đồng mới</h3>
+    {vehicle?<><div className="biz-team">
+      <label>Xe dự phòng<select value={vehicle.id} disabled={busy} onChange={e=>choose(e.target.value)}>
+        {options.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}
+      </select></label>
+      <label>Khách thuê<select value={term} disabled={busy} onChange={e=>setTerm(e.target.value)}>
+        {Object.entries(renters).map(([hours,r])=><option key={hours} value={hours}>{r.name} · {hours} giờ · {r.trip}</option>)}
+      </select></label>
+    </div>
+    <div className="biz-row">Cọc khách gửi <b>{money(quote.deposit)}</b></div>
+    {breakdown(quote,'Khấu hao')}
+    <small>Khấu hao 20% tiền thuê. Nếu xe đang rao bán, tin sẽ được gỡ khi cho thuê.</small>
+    <button className="biz-action" disabled={busy} onClick={()=>{
+      if(window.confirm('Cho '+renters[term].name+' thuê '+vehicle.label+' trong '+term+' giờ thực với lãi '+money(quote.net)+'?'))
+        send('rent_out',vehicle.id+':'+term);
+    }}>Cho thuê · {term} giờ</button></>:<p>Cần xe dự phòng còn năng lượng và sử dụng được. Xe khởi đầu, xe đang lái hoặc đang chạy ca không thể cho thuê.</p>}
+    <h3>Sổ cho thuê</h3>
+    {Object.entries(p.business??{}).filter(([key,s])=>key.startsWith('rental_')&&s.count).map(([key,s])=>
+      <details key={key}><summary>{name(s.last.vehicle)} · {s.count} lượt · Lãi {money(s.gross-s.expenses)}</summary>
+        <p>Gần nhất · {renters[s.last.hours].name} · {displayTime(s.last.due)} · Đã hoàn cọc {money(s.last.deposit)}</p>
+        {breakdown(s.last,'Khấu hao')}
+      </details>)}
+    {!Object.entries(p.business??{}).some(([key,s])=>key.startsWith('rental_')&&s.count>0)&&<small>Chưa có hợp đồng đã tất toán.</small>}
+  </section>;
 }
 function FleetDriver({id,p,now,act,busy}){
   const driver=drivers[id],job=p.business[fleetSlot(id)],shift=job?.shift;
@@ -182,7 +236,10 @@ export default function Business({p,busy,act,error,close,retry}){
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
   const routesInUse=Object.keys(drivers).map(id=>p.business?.[fleetSlot(id)]?.shift).filter(Boolean);
   const pending=routesInUse.filter(s=>s.due<=now).length;
-  const [kind,select]=useState(()=>pending?'transport':entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{}).find(k=>companies[k])??'cafe');
+  const leases=Object.entries(p.business??{}).filter(([key,s])=>key.startsWith('rental_')&&s.shift)
+    .map(([,s])=>s.shift).sort((a,b)=>a.due-b.due);
+  const due=leases.filter(s=>s.due<=now).length;
+  const [kind,select]=useState(()=>due?'rentals':pending?'transport':entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{}).find(k=>companies[k])??'cafe');
   useEffect(()=>{
     const nav=document.querySelector('.biz nav');
     const selected=nav?.querySelector('[aria-pressed="true"]');
@@ -206,12 +263,16 @@ export default function Business({p,busy,act,error,close,retry}){
           {active?<button onClick={()=>select(active[0])}>{active[1].name} ↗</button>:<strong>Rảnh</strong>}</div>;
       })}
     </details>
-    <div className="biz-grid"><nav aria-label="Cơ sở kinh doanh">{entries.map(([id,c])=>{
+    <div className="biz-grid"><nav aria-label="Cơ sở kinh doanh">
+      <button aria-pressed={kind==='rentals'} disabled={busy} onClick={()=>select('rentals')}><Clock/>
+        <span>Cho thuê xe<small>{due?due+' xe chờ nhận':leases.length?leases.length+' xe đang thuê':'Giao xe dự phòng'}</small></span>
+      </button>
+      {entries.map(([id,c])=>{
       const Icon=icons[id],shop=p.business?.[id],shift=shop?.shift;
       return <button key={id} aria-pressed={kind===id} disabled={busy} onClick={()=>select(id)}><Icon/>
         <span>{c.name}<small>{id==='transport'&&shop?(pending?pending+' ca chờ nhận':routesInUse.length+' xe đang chạy'):shift?shift.due<=now?'Chờ nhận lãi':'Đang chạy ca':shop?'Sẵn sàng':money(capital(p,id))}</small></span></button>;
     })}</nav>
-    {kind==='transport'?<Transport {...{p,busy,act,now}}/>:<Operation key={kind} p={p} kind={kind} busy={busy} act={act} now={now}/>}
+    {kind==='rentals'?<Rentals {...{p,busy,act,now,leases}}/>:kind==='transport'?<Transport {...{p,busy,act,now}}/>:<Operation key={kind} p={p} kind={kind} busy={busy} act={act} now={now}/>}
     </div>
   </main>;
 }

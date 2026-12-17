@@ -1,3 +1,7 @@
+import {ahead,nextCell,batchCells} from './game/streaming.js';
+import Expressway from './expressway.jsx';
+import Ferry from './ferry.jsx';
+import Railway from './railway.jsx';
 import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
 import CityLot from './city-lot.jsx';
@@ -129,6 +133,9 @@ const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, s
     }
     // Teleports need the near ground immediately. Spread the rest over frames.
     const count=Math.max(1,missing.filter(t=>t.distance<200).length);
+    const q=ahead(car);
+    const priority=t=>Math.hypot(t.left+TILE/2-q.x,t.top+TILE/2-q.z);
+    missing.sort((a,b)=>Number(b.distance<200)-Number(a.distance<200)||priority(a)-priority(b));
     setTiles(kept.concat(missing.slice(0,count)));
   });
   return tiles.map(tile => <Terrain key={tile.key} tile={tile} route={route} texture={texture} snow={snow}/>);
@@ -1248,9 +1255,9 @@ function ExplorationScenery({ route, session, reduced }) {
     const next=Math.round(streetLightLevel(hour)*4);
     if(next!==level)setLevel(next);
     const focus = session.current.onFoot ?? session.current;
-    const x=sceneCell(focus.x),z=sceneCell(focus.z);
-    if (x === currentChunk.current.x && z === currentChunk.current.z) return;
-    currentChunk.current = {x,z};
+    const cell=nextCell(focus,currentChunk.current);
+    if(cell===currentChunk.current)return;
+    currentChunk.current=cell;
     setChunk(currentChunk.current);
   });
   const [objectsByChunk,railsByChunk]=useMemo(()=>[
@@ -1258,7 +1265,11 @@ function ExplorationScenery({ route, session, reduced }) {
   ],[route]);
   const area=useMemo(()=>sceneWindow(chunk.x,chunk.z),[chunk]);
   const {left,right}=area;
-  const neighborhood=Array.from(area.ids);
+  const [neighborhood,showCells]=useState(()=>[...area.ids]);
+  useFrame(()=>{
+    if(neighborhood.length===area.ids.size&&neighborhood.every(id=>area.ids.has(id)))return;
+    showCells(batchCells(neighborhood,area,session.current.onFoot??session.current));
+  });
   return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
     <DatSidewalks route={route} area={area}/>
     {route.district && area.intersects({minX:-550,maxX:-180,minZ:200,maxZ:410}) && <LakeDistrict evening={evening} session={session}/>}
@@ -1287,7 +1298,7 @@ function useLocalWorld(source, session) {
   useFrame(() => {
     if (!source.continuous && !source.exploration) return;
     const { x, z } = session.current.onFoot ?? session.current;
-    if (Math.abs(center.x - x) > 85 || Math.abs(center.z - z) > 85) setCenter({ x, z });
+    if (Math.abs(center.x - x) > 85 || Math.abs(center.z - z) > 85) setCenter(ahead(session.current.onFoot??session.current));
   });
   return useMemo(() => {
     if (!source.continuous && !source.exploration) return source;
@@ -1354,6 +1365,9 @@ export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, w
   const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
+    {route.expressway&&<Expressway session={session}/>}
+    {route.ports&&<Ferry session={session}/>}
+    {route.railway?.length>0&&<Railway route={route} session={session}/>}
     <DatEnvironment quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <mesh position={[(x0 + x1) / 2, -3, (z0 + z1) / 2]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[x1 - x0 + 150, z1 - z0 + 120]} />

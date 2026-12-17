@@ -3,7 +3,7 @@ import React from 'react';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Footprints} from 'lucide-react';
 import {outfits} from './game/on-foot.js';
 
-export default function FootControls({trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
+export default function FootControls({input,trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
   const drag = React.useRef(null);
   const p = car.onFoot;
   const b=p.bike;
@@ -15,7 +15,7 @@ export default function FootControls({trigger,car,focusDriving,choose,update,can
   const bearing = Math.atan2(dx,-dz)+p.yaw;
   const hold = (action,label,icon) => {
     const release = event => update('foot'+event.pointerId,action,false);
-    return <button type="button" aria-label={label} title={label}
+    return <button type="button" data-pressed={!!input[action]} aria-label={label} title={label}
       onContextMenu={event=>event.preventDefault()}
       onPointerDown={event=>{
         event.preventDefault();

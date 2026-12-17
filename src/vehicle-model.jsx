@@ -1,3 +1,5 @@
+import {WorkBody} from './municipal.jsx';
+import {municipal} from './game/municipal.js';
 import {TransitBody} from './transit-model.jsx';
 import { stripeMaterial } from './vehicle-stripe.js';
 import React, { useEffect, useMemo } from 'react';
@@ -258,19 +260,19 @@ function BrakeLamps({ signals, x, y, z, width, height, angle = 0 }) {
   </group>;
 }
 
-function TruckExterior({ service, vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
+function TruckExterior({ session, service, vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
   const { body, paint, mirror } = vehicle;
   const rear = body.rear;
   const front = body.front;
   const container=service==='container';
   return <group>
-    {container&&<>
-      {[-1,1].map(side=><Sign key={side} text="HỒ SEN LOGISTICS" position={[side*1.07,2,-.5]}
-        width={3} height={.58} rotation={side*Math.PI/2} color="#153945" ink="#ffe2a1" post={false}/>)}
-      <Sign text="CẢNG · 13" position={[0,2.46,rear+.11]} width={1.42} height={.34} rotation={0} post={false} color="#163945" ink="#fff2bf"/>
-    </>}
-
     <Box position={[0, .58, -1.36]} size={[1.46, .27, 5.62]} color="#3d4441" />
+    {municipal[service]?<WorkBody kind={service} session={session}/>:container?<group>
+      <RoundedPart position={[0,2.58,-3.46]} size={[1.92,.65,1.56]} radius={.17} color="#176874"/>
+      <Box position={[0,1.88,-2.54]} size={[1.88,1.94,.28]} color="#176874"/>
+      <Box position={[0,.97,.32]} size={[1.36,.19,1.12]} color="#252c32"/>
+      {[-1,1].map(d=><RoundedPart key={d} position={[d*.85,.7,-1.6]} size={[.42,.59,1.25]} radius={.12} color="#8496a2"/>)}
+    </group>:<>
     <RoundedPart position={[0, 2.00, -.50]} size={[2.05, 1.95, 4.07]} radius={.05} color={container?"#176874":"#a7aba6"} metalness={.23} />
     {vehicle.stripe && vehicle.stripe!=='stock' && [-1,1].map(side=><Box key={side}
       position={[side*1.045,1.69,-.50]} size={[.018,.19,4.02]} color={vehicle.stripe==='gold'?'#ffaa38':'#44dfff'}/>)}
@@ -284,6 +286,7 @@ function TruckExterior({ service, vehicle, frontWheels, spinningWheels, signals,
       <Box position={[x < 0 ? .22 : -.22, 0, .036]} size={[.042, 1.53, .035]} color="#626e68" />
       <Box position={[0, -.36, .046]} size={[.31, .055, .04]} color="#58635b" />
     </group>)}
+    </>}
     <RoundedPart position={[0, 1.38, -3.51]} size={[1.98, 1.05, 1.68]} radius={.14} color={paint} />
     <RoundedPart position={[0, 2.14, -3.49]} size={[1.87, .82, 1.48]} radius={.16} color="#294452" metalness={.18} roughness={.25} />
     <RoundedPart position={[0, 2.54, -3.48]} size={[1.89, .19, 1.50]} radius={.086} color={paint} />

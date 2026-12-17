@@ -1,0 +1,11 @@
+.depot svg{width:100%;display:block;fill:#243733;font:bold 15px system-ui;text-anchor:middle}
+.depot-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.depot-pad button{min-height:44px;touch-action:manipulation}
+.depot-pad .visit-save{grid-column:1/-1}
+.depot p{min-height:2.8em;font-size:14px;margin:8px 0}
+@media(orientation:landscape) and (max-height:540px){
+ .depot{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;align-items:center}
+ .depot header{grid-column:1/-1;margin:0}
+ .depot svg{max-height:calc(92dvh - 86px)}
+ .depot-pad button{padding:5px}
+}

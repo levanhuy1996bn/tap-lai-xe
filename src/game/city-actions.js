@@ -1,3 +1,4 @@
+import {benches as highwayBenches} from './expressway.js';
 import {marketFair} from './neighborhood.js';
 import {lakeSites,guests} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
@@ -55,6 +56,8 @@ export function cityAction(route,car){
       range=gap;
     }
   }
+  if(route.expressway&&!p.bike)for(const seat of highwayBenches)
+    add(seat,'rest','Ngồi nghỉ tại trạm',seat,2.1,{seat});
   if(route.district&&!p.bike)for(const site of lakeSites){
     if(!site.label)continue;
     add(site,site.type,'Vào '+site.label,{x:site.x,z:260.8},3.6,{open:guests(site.type,hour)>0});

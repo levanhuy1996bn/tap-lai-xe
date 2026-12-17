@@ -1,3 +1,5 @@
+import {Cabinet} from './arcade.jsx';
+import {readBook} from './interior.jsx';
 import {readDecor,presets} from './game/decor.js';
 import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
@@ -111,9 +113,10 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
     {lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
-    <nav>{['Phòng','Trang trí','Xem nhà 3D','Sân xe','Gara 3D','Mời bạn','Cho thuê','Bán nhà'].filter(t=>home!=='room'||!['Cho thuê','Bán nhà'].includes(t)).map(t=>
+    <nav>{['Phòng','Tủ trưng bày','Trang trí','Xem nhà 3D','Sân xe','Gara 3D','Mời bạn','Cho thuê','Bán nhà'].filter(t=>home!=='room'||!['Cho thuê','Bán nhà'].includes(t)).map(t=>
       <button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}<strong>{clock} · Giờ game</strong></nav>
     {notice&&<p role="status">{notice}</p>}
+    {tab==='Tủ trưng bày'&&<Cabinet book={readBook()}/>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
     {tab==='Xem nhà 3D'&&<HomeView lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={()=>setTab('Gara 3D')} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
     {tab==='Mời bạn'&&<InviteHome home={home}/>}

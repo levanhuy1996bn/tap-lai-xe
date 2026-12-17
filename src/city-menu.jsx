@@ -1,3 +1,4 @@
+import Arcade from './arcade.jsx';
 import {tiles,newBoard,flip} from './game/neighborhood.js';
 import React,{useState,useRef} from 'react';
 import {canDrive,money,offer} from './game/career.js';
@@ -75,6 +76,7 @@ function PairGame(){
 
 export default function CityMenu({action,car,mission,close,refuel}){
   const {site,kind,seat}=action;
+  const [playing,play]=useState(false);
   const [result,show]=useState('');
   const [order,serve]=useState(0);
   const phone=mission?.phone,p=phone?.profile;
@@ -98,12 +100,14 @@ export default function CityMenu({action,car,mission,close,refuel}){
   }
   const cost=kind==='garage'?mission?.repairCost?.(car):null;
   const hour=datHour(car);
+  if(playing)return <Arcade close={()=>play(false)}/>;
   return <section className="city-menu">
     <header>
       <small>{p?'Ví · '+money(p.balance):'Khám phá'}</small>
       <button className="leave" onClick={close}>Quay lại</button>
     </header>
     <h2>{kind==='pairs'?'Lật ô tìm cặp':action.fair?'Chợ cuối tuần · Hoa Nắng':kind==='cafe'?'Bánh mì & cà phê Vòm Lá':site.label}</h2>
+    {(kind==='pairs'||kind==='mall'&&action.open)&&<button onClick={()=>play(true)}>Khu vui chơi · Bowling, bi-a, gắp thú</button>}
     {kind==='pairs'&&<PairGame/>}
     {kind==='market'&&<small>Chợ phiên thứ Bảy và Chủ nhật · 6–12h</small>}
     {(kind==='energy'||kind==='garage'||action.open&&item)&&

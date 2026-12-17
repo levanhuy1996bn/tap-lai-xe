@@ -1,3 +1,4 @@
+import {tyre,hub} from './game/model-parts.js';
 import {transitStyles} from './transit-body.js';
 import {TransitBody,Light} from './transit-model.jsx';
 import React, { useRef } from 'react';
@@ -13,14 +14,14 @@ const RUBBER = '#232529';
 
 function Wheel({ position, radius, width, spinRef, narrow = false }) {
   return <group position={position} ref={spinRef}>
-    <mesh rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]} castShadow>
+    <mesh geometry={narrow?undefined:tyre} scale={narrow?1:[radius,width,radius]} rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]} castShadow>
       {narrow ? <torusGeometry args={[radius - width / 2, width / 2, 8, 26]} />
-        : <cylinderGeometry args={[radius, radius, width, 24]} />}
+        : null}
       <meshStandardMaterial color={RUBBER} roughness={.91} />
     </mesh>
-    <mesh rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]}>
+    <mesh geometry={narrow?undefined:hub} scale={narrow?1:[radius,width+.012,radius]} rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]}>
       {narrow ? <torusGeometry args={[radius * .85, radius * .028, 6, 23]} />
-        : <cylinderGeometry args={[radius * .69, radius * .69, width + .012, 14]} />}
+        : null}
       <meshStandardMaterial color="#a1a9ac" metalness={.35} roughness={.44} />
     </mesh>
     {narrow && Array.from({ length: 6 }, (_, i) =>

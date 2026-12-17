@@ -1,3 +1,5 @@
+import {installExpressway} from './game/expressway.js';
+import {ports,inRiver} from './game/ferry.js';
 import {path} from './exam-layout.js';
 import {rectangleFootprint} from './driving.js';
 import {datPavementIndex} from './dat-streets.js';
@@ -39,11 +41,19 @@ export function installDistrict(world,width){
     road([[-415,z],[-270,z]],6);
     road([[-270,z],[-251,z],[-251,exit],[-270,exit],[-415,exit]],6);
   }
+  world.ports=ports;
+  road([[-415,390],[-415,460],[-415,480],[-380,480]],5);
+  road([[-205,390],[-205,460],[-205,480],[-270,480]],5);
+  for(const x of [-388,-262]){
+    road([[x-8,480],[x-8,498],[x+8,498],[x+8,480]],4);
+  }
+  installExpressway(world,road,block);
   world.pavement=datPavementIndex(world,width);
   for(const key of ['heightAt','terrainAt']){
     const base=world[key];
     world[key]=(x,z)=>{
-      const mix=smooth(Math.min((x+570)/20,(-155-x)/25,(z-150)/50,(460-z)/40));
+      if(key==='terrainAt'&&inRiver(world,{x,z}))return -2;
+      const mix=smooth(Math.min((x+570)/20,(-155-x)/25,(z-150)/50,(925-z)/40));
       if(!mix)return base(x,z);
       const deck=key==='terrainAt' ? smooth((16-Math.abs(x+325))/5)*smooth((10-Math.abs(z-390))/3) : 0;
       return (1-mix)*base(x,z)+mix*districtLevel(x,z)*(1-deck);
@@ -65,6 +75,10 @@ export function installDistrict(world,width){
   for(let i=-4;i<=4;i++)block('Đảo tròn',-415,250+i*2,2*Math.sqrt(100-4*i*i),2);
   for(const s of [-1,1])for(let i=0;i<10;i++)block('Cây xanh',-480+36*s,276+i*10,.46,.46);
   for(const x of [-477,-448])block('Cây xanh',x,241,.46,.46);
+  for(const side of [-1,1]){
+    block('Nhà vé',-325+side*51,471,6,5);
+    for(const z of [475,485])block('Lan can bến phà',-325+side*45,z,10,.3);
+  }
   block('Hồ Sen',-480,326,56,48);
   block('Vòng quay',-480,281,19,4);
   for(const s of [-1,1]){

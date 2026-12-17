@@ -49,6 +49,7 @@ export function streetAudio(ctx,master,ambient){
   radio.connect(master);
   shop.connect(local);
   local.connect(ambient);
+  let bell=0,clack=0,whistle=0;
   let siren=0, regional=0, nextAmbulance=0;
   let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
   const speech=globalThis.speechSynthesis;
@@ -116,6 +117,24 @@ export function streetAudio(ctx,master,ambient){
       for(let i=0;i<2;i++)tone(master,now+i*.26,760,1190,.24,.07*s.trafficVolume/100);
     }
     if(!s.ambientVolume||!s.roadVolume)return;
+    if(car.rail?.warning){
+      const {distance,phase,passing}=car.rail;
+      const level=Math.max(0,1-distance/80);
+      if(level&&now>=bell){
+        tone(ambient,now,945,930,.41,.16*level);
+        tone(ambient,now,1890,1860,.22,.05*level);
+        bell=now+.48;
+      }
+      if(level&&phase>6&&phase<9&&now>=whistle){
+        for(const hz of [311,370,466])tone(ambient,now,hz,hz*.97,1.65,.09*level,'triangle');
+        whistle=now+4;
+      }
+      if(level&&passing&&now>=clack){
+        tone(ambient,now,105,38,.31,.35*level,'triangle');
+        tone(ambient,now+.12,190,70,.11,.1*level,'triangle');
+        clack=now+.34;
+      }
+    }
     if(car.onFoot?.moving&&!car.onFoot.bike&&now>=nextFoot){
       tone(ambient,now,155,55,.092,.09,'triangle');
       nextFoot=now+(ear.running?.27:.43);

@@ -1,3 +1,4 @@
+import {limb,oval} from './game/model-parts.js';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -22,15 +23,13 @@ export function useLimbPose() {
 }
 
 export function DatLimb({ partRef, width, color }) {
-  return <mesh ref={partRef} castShadow>
-    <cylinderGeometry args={[width * .82, width, 1, 8]} />
+  return <mesh ref={partRef} geometry={limb} scale={[width,1,width]} castShadow>
     <meshStandardMaterial color={color} roughness={.88} />
   </mesh>;
 }
 
 function Oval({ position, scale, color }) {
-  return <mesh position={position} scale={scale} castShadow>
-    <sphereGeometry args={[1, 12, 8]} />
+  return <mesh position={position} scale={scale} geometry={oval} castShadow>
     <meshStandardMaterial color={color} roughness={.85} />
   </mesh>;
 }
@@ -138,7 +137,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
     hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
       (breathing?Math.sin(time*2.4)*.007:0);
     head.current.rotation.y=-twist*.8+(breathing ? .105*Math.sin(time*.85):0);
-    head.current.rotation.x=raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0;
+    head.current.rotation.x=visual?.current.nod??(raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0);
     const blink=look&&time%4.6<.115 ? .08:1;
     for(const eye of eyes.current)if(eye)eye.scale.y=blink;
     for (let i = 0; i < 2; i++) {

@@ -1,7 +1,7 @@
 import GarageTools from './garage-tools.jsx';
 import {packages,buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
 import {purchasePlan,jobList} from './game/work-plan.js';
-import {assigned} from './game/business.js';
+import {assigned,rentalSlot} from './game/business.js';
 import React,{useMemo,useRef,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {Gauge,Disc3,Settings2,CircleStop} from 'lucide-react';
@@ -215,7 +215,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
         {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.quoted)} chuyến nếu giữ mức cước {money(best.quoted)}, chưa trừ chi phí.</p>}
         {goal&&selection.temporary&&<small>Chỉ giữ mục tiêu trong phiên này.</small>}
         <div><button className="button button-light" disabled={locked||working||selected||(!own && (waiting||prices[id]>profile.balance))}
-          onClick={()=>act(own?'select':'buy',id)}>{working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
+          onClick={()=>act(own?'select':'buy',id)}>{profile.business?.[rentalSlot(id)]?.shift?'Đang cho thuê':working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
             xp<100?'Mở ở '+xp+' XP':'Mở ở cấp '+(1+xp/100):prices[id]>profile.balance?'Thiếu '+money(prices[id]-profile.balance):'Mua xe'}</button>
         {!own&&!goal&&<button className="button button-light" onClick={()=>selection.choose(id)}>Đặt mục tiêu</button>}
         {own && prices[id]>0 && <button className="button button-light" disabled={locked||working}

@@ -141,7 +141,7 @@ export function cycle(route,car,input,dt) {
     b.lean=moveTowards(b.lean,b.speed<0?0:Math.atan(b.speed*omega/9.81),dt*(bicycle?1.25:1.9));
   }
   b.look=Math.max(-2.5,Math.min(2.5,b.look+dt*2*(Number(!!input.lookLeft)-Number(!!input.lookRight))));
-  const step=b.speed*dt;
+  let step=b.speed*dt;
   if(!step && yaw===p.yaw){p.moving=false;return;}
   // Roll the rear contact patch along the frame, then recover the centre.
   const axle=bicycle&&!b.side?rear:p;
@@ -149,6 +149,26 @@ export function cycle(route,car,input,dt) {
   let next={...(axle===rear?worldPoint({...rolled,yaw},0,-v.wheelbase/2):rolled),yaw};
   let box=bikeBox(next,v,b.side);
   let clear=fits(route,car,next,box);
+  // A glancing contact should not pin a bicycle to the end of a fence.
+  // Keep the old heading and allow only a small lateral deflection away
+  // from the requested turn. A head-on obstruction still blocks both paths.
+  let gliding=false;
+  if(!clear&&bicycle&&!b.side&&step>0&&turn&&yaw!==p.yaw){
+    const crawl=Math.min(step,1.6*dt);
+    for(const offset of [0,Math.sign(turn)*.09]){
+      const candidate={...worldPoint(p,crawl*offset,-crawl),yaw:p.yaw};
+      const footprint=bikeBox(candidate,v,0);
+      if(!fits(route,car,candidate,footprint))continue;
+      next=candidate;
+      box=footprint;
+      step=crawl;
+      b.speed=step/dt;
+      b.lean=moveTowards(b.lean,0,dt*2);
+      clear=true;
+      gliding=true;
+      break;
+    }
+  }
   // A turned front end can swing into a rail even with room directly behind.
   if(!clear && step<0 && yaw!==p.yaw){
     next={...worldPoint(p,0,-step),yaw:p.yaw};
@@ -173,7 +193,7 @@ export function cycle(route,car,input,dt) {
     if(car.careerCycle)car.energy=b.energy;
   }
   if(!v.motor&&pedal&&!b.side)b.crank+=Math.min(11,Math.abs(b.speed)/(v.wheelRadius*v.gear))*dt;
-  car.notice='';
+  car.notice=gliding?(turn<0?'Vướng bên phải · Đang đi chậm':'Vướng bên trái · Đang đi chậm'):'';
 }
 
 // The loan leaves the player's own vehicle at the beginning of the ride.

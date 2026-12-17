@@ -21,7 +21,7 @@ export const staff={
   bao:{name:'Quốc Bảo',role:'Kỹ thuật',specialty:['garage','fuel']}
 };
 export const shiftMs=4*3600000;
-export const businessActions=['fleetcare','invest','dispatch','settle','recruit','haul','payout'];
+export const businessActions=['rent_out','rent_return','fleetcare','invest','dispatch','settle','recruit','haul','payout'];
 export const assigned=(p,vehicle)=>Object.values(p.business??{}).some(b=>b.shift?.vehicle===vehicle);
 export const hired=(p,driver)=>Object.values(p.business??{}).some(b=>b.shift?.driver===driver);
 export const vehicleClass=id=>['truck-c1','tipper','coach'].includes(id)?'truck':id.startsWith('dat-')?'bike':'car';
@@ -54,6 +54,7 @@ export function fleetCareCost(p,id){
     (['vf3','dat-ebike'].includes(id)?120:200));
 }
 export function businessAction(p,action,key,now=Date.now()){
+  if(action==='rent_out'||action==='rent_return')return rentalAction(p,action,key,now);
   if(action==='fleetcare'){
     const cost=fleetCareCost(p,key);
     if(!cost||cost>p.balance)throw Error('Vehicle unavailable');
@@ -131,4 +132,33 @@ export function transportAction(p,action,key,now){
     return {...p,business,balance:p.balance+shift.net};
   }
   throw Error('Invalid fleet action');
+}
+
+export const renters={
+  2:{name:'Khánh An',trip:'Đi nội thành'},
+  6:{name:'Hải Nam',trip:'Làm việc ngoại thành'},
+  12:{name:'Bảo Trâm',trip:'Đi liên tỉnh'}
+};
+export const rentalSlot=id=>'rental_'+id;
+export function rentQuote(p,vehicle,hours){
+  if(!Object.hasOwn(renters,hours))throw Error('Invalid rental term');
+  const rate=scale(p)*{bike:4000,car:20000,truck:36000}[vehicleClass(vehicle)];
+  const gross=rate*Number(hours),expenses=gross/5;
+  return {vehicle,hours:Number(hours),deposit:rate*4,gross,expenses,net:gross-expenses};
+}
+function rentalAction(p,action,key,now){
+  const [id,arg,...extra]=key.split(':');
+  if(p.active||extra.length||!p.owned.includes(id)||p.vehicle===id)throw Error('Unavailable rental');
+  const slot=rentalSlot(id),shop=p.business?.[slot]??{cost:0,count:0,gross:0,expenses:0};
+  const business={...p.business};
+  if(action==='rent_out'){
+    if(!canAssign(p,id))throw Error('Unavailable rental');
+    const quote=rentQuote(p,id,arg);
+    business[slot]={...shop,shift:{...quote,id:p.revision,due:now+quote.hours*3600000}};
+    return {...p,business};
+  }
+  const s=shop.shift;
+  if(s?.vehicle!==id||arg!==String(s.id)||!(now>=s.due))throw Error('Rental not due');
+  business[slot]={...shop,shift:null,last:s,count:shop.count+1,gross:shop.gross+s.gross,expenses:shop.expenses+s.expenses};
+  return {...p,balance:p.balance+s.net,business};
 }

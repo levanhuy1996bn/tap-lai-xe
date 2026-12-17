@@ -1,3 +1,7 @@
+import {municipal,finishSite,workSite} from './municipal.js';
+import {worldPoint} from '../driving.js';
+import {setupSemi} from './semi.js';
+import {parkingAction} from './smart-parking.js';
 import {freightLoad} from './traffic-records.js';
 import {roadAction,reputation} from './road-care.js';
 import {changeSupply} from './supplies.js';
@@ -5,6 +9,8 @@ import {newId} from '../uuid.js';
 import {assigned,businessActions,businessAction} from './business.js';
 import {DAT_CARS} from '../dat-vehicle-types.js';
 import {claimAttendance} from './attendance.js';
+import {payToll} from './expressway.js';
+import {buyTicket} from './ferry.js';
 import {bicycles,poweredBikes,twoWheelers,startBike} from './bicycle.js';
 import {homeActions,estateAction,homes,homeBay,inHomeBay} from './homes.js';
 import {unlockXP, tuned, garageAction, equipment, recordWear} from './garage.js';
@@ -32,6 +38,7 @@ const starterMarket={
 // The unsellable starter identifies the economy, even after buying a car.
 export const market=p=>p.owned.includes(starter)?starterMarket:legacyMarket;
 export const jobs = {
+  ...municipal,
   shuttle:{title:'Đưa đón công nhân',vehicle:'minibus',reward:245000,xp:95,level:150,item:'Ca làm tại nhà máy',offset:1,passenger:true},
   transfer:{title:'Trung chuyển khách cảng',vehicle:'minibus',reward:275000,xp:105,level:150,item:'Hành khách xuống tàu',offset:2,passenger:true},
   sand:{title:'Chở cát san lấp',vehicle:'tipper',reward:345000,xp:125,level:250,item:'Cát xây dựng',offset:3},
@@ -57,7 +64,7 @@ export const jobs = {
   farm:{title:'Chở nông sản',reward:155000,xp:75,level:100,item:'Sọt rau củ',handoff:true,offset:3},
   container:{title:'Container kho – cảng',reward:440000,xp:145,level:350,item:'Container niêm phong',truck:true},
   material:{title:'Chở vật liệu',reward:310000,xp:120,level:200,item:'Kiện vật liệu',truck:true,handoff:true,offset:2},
-  waste:{title:'Thu gom rác',reward:275000,xp:105,level:150,item:'Bao rác phân loại',truck:true,handoff:true,offset:5},
+  waste:{title:'Giao rác phân loại',reward:275000,xp:105,level:150,item:'Bao rác phân loại',truck:true,handoff:true,offset:5},
   bus:{title:'Lái xe buýt',reward:295000,xp:115,level:250,item:'Khách đi tuyến',truck:true,passenger:true,offset:6},
   vip:{title:'Khách VIP',reward:260000,xp:110,level:300,item:'Khách dự hội nghị',offset:5,passenger:true},
 };
@@ -116,8 +123,8 @@ export function taxiRequest(profile,index=0){
 }
 export function offer(profile,kind){
   const active=profile.active, job=jobs[kind];
-  const start=active?.start??(kind==='container'?(profile.station===3?3:2):profile.station??(kind==='taxi'?1:0));
-  const end=active?.end??(kind==='container'?5-start:active?start+1:nextStop(profile,kind,start));
+  const start=active?.start??municipal[kind]?.start??(kind==='container'?(profile.station===3?3:2):profile.station??(kind==='taxi'?1:0));
+  const end=active?.end??(municipal[kind]?start+1:undefined)??(kind==='container'?5-start:active?start+1:nextStop(profile,kind,start));
   const [pickup,from]=stations[start], [drop,to]=stations[end];
   const metres=distances[start][end];
   const seed=profile.xp+start*7+end;
@@ -276,6 +283,10 @@ function transition(profile,action,key,id,car,goal) {
   car=careerPosition(car);
   const p={...profile, revision:profile.revision+1};
   const {prices,unlockXP,homes,base}=market(p);
+  if(action==='work_site')return finishSite(p,key,car);
+  if(action==='parking_start'||action==='parking_pay')return parkingAction(p,action,key,car);
+  if(action==='toll')return payToll(p,key,car);
+  if(action==='ferry')return buyTicket(p,key,car);
   if(['report','fine','fuel','insure','roadfix','tow'].includes(action))return roadAction(p,action,key,car);
   if(['supply','consume'].includes(action))return changeSupply(p,action,key);
   if(businessActions.includes(action))return businessAction(p,action,key);
@@ -360,11 +371,12 @@ function transition(profile,action,key,id,car,goal) {
   }
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
-    const extra=key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
+    const extra=municipal[key]?{completed:0}:key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
     return {...p,active:{kind:key,id,status:'accepted',start,end,...extra}};
   }
   if (p.active && p.active.id===id) {
     const job=jobs[p.active.kind];
+    if(action==='deliver'&&workSite(p.active))throw Error('Incomplete municipal route');
     if (action==='cancel') return {...p,active:null};
     if(!goal || !readyForJob(car,goal,action==='deliver' && job.handoff && !cycle)) throw Error('Invalid stop');
     if(action==='pickup'&&p.active.pickupAt>Date.now())throw Error('Passenger not ready');
@@ -429,7 +441,12 @@ export function careerRun(profile,previous,arrival=false) {
   const destination=contract?find(contract.drop):null;
   const drop=contract?.handoff&&!careerBike(profile)?handoffBay(destination):destination;
   const pickupBay=contract?.passenger&&profile.active.kind!=='ambulance'?handoffBay(pickup):null;
-  if(previous)return Object.assign(previous,{pickup,drop,pickupBay});
+  function prepare(run){
+    if(profile.active?.kind==='container')setupSemi(run.car,pickup,drop,profile.active.status==='picked_up');
+    else delete run.car.semi;
+    return run;
+  }
+  if(previous)return prepare(Object.assign(previous,{pickup,drop,pickupBay}));
   const cycle=careerBike(profile);
   const model=cycle?fleet[0]:market(profile).fleet.find(v=>v.id===profile.vehicle);
   const vehicle=tuned(model,profile);
@@ -462,6 +479,11 @@ export function careerRun(profile,previous,arrival=false) {
     const mid=(model.body.front+model.body.rear)/2;
     Object.assign(run.car,bay,{z:bay.z-mid*Math.cos(bay.yaw)});
     run.progress=locationOnPath(route.main,run.car).at;
+  }
+  prepare(run);
+  if(run.car.semi&&!run.car.semi.attached&&profile.station!=null){
+    const origin=run.car.semi.origin;
+    Object.assign(run.car,worldPoint(origin,0,-3),{yaw:origin.yaw});
   }
   coldStart(run.car);
   if(cycle){

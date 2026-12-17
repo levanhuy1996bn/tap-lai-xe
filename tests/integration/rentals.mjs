@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+const server=await createServer({server:{host:'127.0.0.1',port:5252,open:false}});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
+  const p=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+  const errors=[];
+  p.on('pageerror',e=>{if(!errors.length)console.log(e.stack);errors.push(e.message)});
+  p.setDefaultTimeout(26000);
+  await p.addInitScript(()=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:74040,owned:['xforce','vf3'],xp:900,station:0,vehicle:'xforce',paints:{},active:null,revision:2,history:[],homes:['room'],home:'room'})));
+  await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',batterySaver:true})));
+  p.on('dialog',d=>d.accept());
+  await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
+  await p.getByRole('button',{name:'Kinh doanh',exact:true}).click();
+  await p.getByRole('button',{name:/Cho thuê xe/}).click();
+  await p.getByText('Cho thuê · 2 giờ',{exact:true}).click();
+  await p.getByText('Đang cho thuê',{exact:true}).waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.evaluate(()=>{const now=Date.now()+7201000;Date.now=()=>now});
+  await p.getByRole('button',{name:/Nhận lại xe và lãi/}).click();
+  await p.getByText(/Đã nhận lại xe/).waitFor();
+  const account=await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')));
+  assert.equal(account.balance,106040);
+  assert.equal(account.business.rental_vf3.count,1);
+  assert.deepEqual(errors,[]);
+  console.log('rentals ok');
+}finally{await browser?.close();await server.close()}

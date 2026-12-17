@@ -779,3 +779,71 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 - 28.5 Kiểm tra gửi lặp yêu cầu mua xe đạp, sửa xe và đổi bố cục nhà. Mỗi mã yêu cầu chỉ tạo một dòng sổ giao dịch, giữ nguyên số dư và phiên bản hồ sơ khi thử lại. Gửi lại yêu cầu cũ sau giao dịch khác phải trả hồ sơ mới nhất.
 - 28.6 Khám phá lưu ngay lúc tab bị ẩn. Thử tải lại khi ngoại tuyến, nối lại ghế đoàn còn hiệu lực và vào lại phòng bằng phiên mới khi ghế cũ hết hạn.
 - Chạy lại bằng `CHROME_CHANNEL=chrome npm run release:check` sau khi nạp môi trường Node. Lệnh dùng PGlite và máy chủ cục bộ. So sánh các dòng `Scene check` cùng thiết bị và cấu hình. Mốc 15 giây dùng để phát hiện cảnh treo trong kiểm thử, không phải cam kết tốc độ trên máy người chơi.
+
+## 17/12/2026 · Kế hoạch Bản 31–42 · Phase 29.1–34.8
+
+**Đã triển khai cục bộ Bản 31–42. Bản 42 còn kiểm tra WebGL dài hạn trên thiết bị thật.** Bốn đợt gồm 12 bản, 43 phase nhỏ. Tiếp tục dùng Vercel và Supabase, ưu tiên điện thoại và máy tính cấu hình thấp. Phase 15 chuyển tên miền riêng vẫn ở backlog, ngoài bốn đợt này.
+
+### Đợt 1 · Bản 31–34 · Mở rộng thế giới
+
+| Bản | Các phase dự kiến |
+|---|---|
+| 31 · Đường sắt và tàu hỏa · Đã triển khai 17/12/2026 | 29.1 Dựng đường ray và nhà ga<br>29.2 Tàu chạy theo lịch, có âm thanh và rung nhẹ khi đi qua<br>29.3 Đèn đỏ nhấp nháy, chuông cảnh báo và barie nâng hạ tại đường ngang<br>29.4 Xe NPC xếp hàng chờ và đi tiếp khi barie mở |
+| 32 · Bến phà và đường thủy · Đã triển khai 17/12/2026 · SQL 050 | 29.5 Bến phà hai bên sông<br>29.6 Mua vé, lái xe lên phà và qua sông<br>29.7 Thuyền đánh cá và tàu hàng hoạt động |
+| 33 · Cao tốc chuyên sâu · Đã triển khai 17/12/2026 · SQL 051 | 30.1 Trạm thu phí ETC và thủ công<br>30.2 Ghi nhận điểm vào, tính phí theo quãng đường khi ra<br>30.3 Trạm dừng nghỉ lớn<br>30.4 Làn khẩn cấp và xe tuần tra cao tốc |
+| 34 · Bãi đỗ xe thông minh · Đã triển khai 17/12/2026 · SQL 052 | 30.5 Lấy vé và thanh toán theo thời gian<br>30.6 Đèn báo ô trống và bảng số chỗ còn lại<br>30.7 Ghi nhớ vị trí đỗ và tìm xe qua điện thoại trong game |
+
+### Đợt 2 · Bản 35–38 · Phương tiện và nghề nghiệp mới
+
+| Bản | Các phase dự kiến |
+|---|---|
+| 35 · Xe đầu kéo và rơ-moóc · Đã triển khai cục bộ 17/12/2026 | 31.1 Mô hình đầu kéo mới<br>31.2 Khớp nối vật lý, góc quay độc lập, bánh moóc cắt vào trong khi ôm cua, tải trọng theo container<br>31.3 Ghép, tháo, xuống xe kiểm tra khớp nối và đánh lái khi lùi moóc<br>31.4 Điểm giao container chuyên dụng |
+| 36 · Kho vận và xe nâng · Đã triển khai cục bộ 17/12/2026 | 31.5 Kho hàng có thể đi bộ vào<br>31.6 Điều khiển xe nâng và nâng hạ càng<br>31.7 Xếp pallet lên xe và kiểm tra tải trọng |
+| 37 · Nghề dịch vụ đô thị · Đã triển khai cục bộ 17/12/2026 · SQL 053 | 32.1 Xe thu gom rác<br>32.2 Xe quét và rửa đường<br>32.3 Xe bảo trì đèn đường<br>32.4 Nhiệm vụ theo tuyến và khu vực |
+| 38 · Sự cố và sửa xe · Đã triển khai cục bộ 17/12/2026 | 32.5 Thủng lốp, hết ắc quy và quá nhiệt động cơ, có tùy chọn bật hoặc tắt sự cố<br>32.6 Xuống xe thay lốp dự phòng<br>32.7 Mở nắp capo, kích bình và kiểm tra xe |
+
+### Đợt 3 · Bản 39–41 · Kinh tế, giải trí và cạnh tranh
+
+| Bản | Các phase dự kiến |
+|---|---|
+| 39 · Kinh doanh cho thuê xe · Đã triển khai cục bộ 17/12/2026 · SQL 054 | 33.1 Đưa xe cá nhân vào dịch vụ cho thuê<br>33.2 Khách NPC thuê theo thời hạn<br>33.3 Tiền cọc, khấu hao và lợi nhuận. Supabase xác nhận thời gian thuê, doanh thu và quyền sử dụng xe |
+| 40 · Khu vui chơi · Đã triển khai cục bộ 17/12/2026 · SQL 055 | 33.4 Bowling<br>33.5 Bi-a<br>33.6 Máy gắp thú và quà lưu niệm<br>33.7 Tủ trưng bày phần thưởng tại nhà |
+| 41 · Giải đua cá nhân · 17/12/2026 · Đã triển khai cục bộ, mùa theo tháng trên trình duyệt | 34.1 Xe bóng ma tái hiện thành tích tốt nhất<br>34.2 So sánh thời gian từng đoạn đường<br>34.3 Thử thách theo dòng xe<br>34.4 Bảng thành tích theo mùa |
+
+**Giá thuê tham khảo cho Bản 39** tính theo ngày trong game. Cần cân đối với giá mua xe, thu nhập từ công việc và khấu hao trước khi áp dụng.
+
+| Xe | Giá thuê dự kiến mỗi ngày |
+|---|---:|
+| Xe đạp điện | 30.000 ₫ |
+| Xe máy | 70.000 ₫ |
+| VinFast VF3 | 350.000 ₫ |
+| Mitsubishi Xforce | 650.000 ₫ |
+| BMW 330i | 1.500.000 ₫ |
+| Xe tải | 1.200.000 ₫ |
+
+### Đợt 4 · Bản 42 · Tối ưu thế giới lớn
+
+17/12/2026 · Đã dùng chung hình học, tải cảnh theo hướng chạy và chia nhỏ việc thêm ô cảnh. Đã đo heap Node trong 60 phút mô phỏng. Còn đo khung hình và bộ nhớ WebGL trên thiết bị thật.
+
+- 34.5 Tái sử dụng mô hình NPC và phương tiện.
+- 34.6 Tải trước cảnh theo hướng di chuyển.
+- 34.7 Giảm giật khi chuyển vùng ở tốc độ cao.
+- 34.8 Kiểm tra rò rỉ bộ nhớ khi chơi liên tục 30–60 phút.
+
+## 17/12/2026 · Hai phase bổ sung theo phản hồi người chơi
+
+Đã triển khai riêng cả hai phase ngày 17/12/2026 và kiểm tra cục bộ. Giữ nguyên thứ tự Bản 31–42 và Phase 15 trong backlog. Xem kết quả và phạm vi kiểm tra trong [tiến độ](TIEN-DO.md).
+
+### Phase 35.1 · Bàn giao hàng tận tay trước khi hiện việc tiếp theo
+
+- Hiện trạng trong `src/career.jsx` là cả cảnh giao từ xe và động tác trao hàng khi đi bộ đều có điều kiện loại xe hai bánh. Kiểm tra trước với đơn giao trà sữa bằng xe đạp điện.
+- Khi đủ điều kiện giao, giữ cảnh 3D và chọn góc thấy cả người giao, người nhận và món hàng. Người giao đưa hàng ra, khách đưa tay nhận, món hàng chuyển sang tay khách rồi khách gật đầu. Với xe hai bánh, thể hiện động tác lấy hàng từ giỏ hoặc thùng nếu có.
+- Chỉ hiện biên nhận sau khi cảnh trao nhận kết thúc và giao dịch được xác nhận. Để người chơi chủ động bấm **Giao đơn tiếp** hoặc **Về bảng việc**. Giữ đúng thứ tự này cả với đơn ghép.
+- Kiểm tra ô tô, xe đạp điện và xe máy trên máy tính, điện thoại dọc và ngang. Khi mạng chậm, giữ cảnh và báo đang xác nhận. Nếu thử lại, không trả thưởng hai lần hoặc tự chuyển đơn khi giao thất bại.
+
+### Phase 35.2 · Quan sát đầu xe khi lùi
+
+- Khi vào số R, giữ camera phía sau làm khung chính và bổ sung ô nhìn từ trên xuống thấy toàn bộ thân xe, hai góc đầu xe và vật cản xung quanh. Giữ quy ước trái phải rõ ràng giữa ảnh lùi và sơ đồ.
+- Vẽ vùng đầu xe quét qua theo góc lái và kích thước từng xe. Làm nổi bật góc trước có nguy cơ va chạm, kể cả khi phía sau vẫn trống.
+- Cho phép phóng to hoặc thu gọn ô phụ. Không che vô lăng, ga, phanh hay cần số khi xoay điện thoại. Trả lại góc nhìn trước đó khi ra khỏi R nếu camera lùi bật tự động.
+- Kiểm tra ở Nghề nghiệp, Khám phá và Trường lái với xe ngắn và xe dài. Khi lùi đánh lái sát cột hoặc tường ở cả hai phía, người chơi phải thấy đầu xe văng về bên nào trước khi chạm. Kiểm tra cả chế độ tiết kiệm pin.

@@ -1,3 +1,5 @@
+import {Color,Matrix4} from 'three';
+import {floors,occupied} from './game/smart-parking.js';
 import {lakeSites,guests} from './game/lake-life.js';
 import {datHour} from './dat-clock.js';
 import React,{useMemo,useRef} from 'react';
@@ -111,6 +113,35 @@ function Entrance({x,session,type}){
   </group>;
 }
 
+function ParkingLights({floor,session}){
+  const lamps=useRef(),last=useRef(null),elapsed=useRef(1);
+  const [count,setCount]=React.useState(floor.bays.length);
+  useFrame((_,dt)=>{
+    elapsed.current+=dt;
+    if(elapsed.current<.25)return;
+    elapsed.current=0;
+    const busy=occupied(floor,session.current),key=busy.map(b=>b.id).join();
+    if(last.current===key)return;
+    last.current=key;
+    const mesh=lamps.current;
+    floor.bays.forEach((bay,i)=>{
+      mesh.setMatrixAt(i,new Matrix4().makeTranslation(bay.x,floor.y+1.15,floor.z+bay.side*6.35));
+      mesh.setColorAt(i,new Color(busy.includes(bay)?'#ff3636':'#29ff9c'));
+    });
+    mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
+    mesh.computeBoundingSphere();
+    setCount(floor.bays.length-busy.length);
+  });
+  return <>
+    <instancedMesh ref={lamps} args={[null,null,floor.bays.length]}>
+      <boxGeometry args={[.85,.22,.25]}/><meshBasicMaterial toneMapped={false}/>
+    </instancedMesh>
+    {[-1,1].map(side=><Sign key={side} text={floor.id+' · Trống '+count}
+      position={[side<0?-302:-258,floor.y+2,floor.z+5.8]} rotation={side*Math.PI/2}
+      color="#123b37" ink="#85ffd0" width={4} height={1.35}/>)}
+  </>;
+}
+
 export function LakeDistrict({evening,session}){
   const geometry=useMemo(streets,[]),ride=useMemo(wheel,[]);
   const rotor=useRef(),roof=useRef(),deck=useRef();
@@ -129,7 +160,7 @@ export function LakeDistrict({evening,session}){
     {facades.filter(f=>f[4]).map(([x,z,,,name])=><Sign key={name} text={name} position={[x,5,z-7.6]} rotation={Math.PI}
       post={false} color="#402250" ink={evening?'#ff8fcb':'#ffe6a5'} width={12} height={2.1} fontSize={116}/>)}
     <Sign text="HỒ SEN" position={[-415,2,250]} rotation={-Math.PI/2} width={6} height={1.6} post={false}/>
-    {[[315,4.2,'P2'],[343,0,'P1']].map(([z,y,text])=><Sign key={text} text={text+' · 10'} position={[-244,y+2,z]} rotation={-Math.PI/2} width={4} height={1.4}/>)}
+    {floors.map(floor=><ParkingLights key={floor.id} floor={floor} session={session}/>)}
     <Sign text="CAO TỐC · 90" position={[-403,2,399]} rotation={-Math.PI/2} width={6} height={1.4} color="#175947" ink="white"/>
   </group>;
 }

@@ -1,3 +1,7 @@
+import {trailerStep} from './game/semi.js';
+import {tollStep} from './game/expressway.js';
+import {advanceFerry,offDeck} from './game/ferry.js';
+import {installRailway,nearbyRail} from './game/railway.js';
 import {advanceNeighbors} from './game/neighbors.js';
 import {installDistrict} from './lake-district.js';
 import {addCityLots} from './game/city-lots.js';
@@ -811,6 +815,7 @@ function* connectSteps(routes, seed, exploration = null) {
     yield;
     yield* addCityLots(world);
     if(world.firstSector===0 && (!world.regions||world.regions.includes('city')))installDistrict(world,datRoadWidth);
+    installRailway(world,datRoadWidth);
   }
   return world;
 }
@@ -1201,6 +1206,7 @@ export function advanceDat(run, input, dt) {
   }
   const { route, car } = run;
   car.datClock += dt;
+  car.rail=nearbyRail(route,car);
   if (run.trafficNotice && car.datClock >= run.trafficNotice.until) {
     if (car.notice === run.trafficNotice.text) car.notice = '';
     run.trafficNotice = null;
@@ -1215,6 +1221,7 @@ export function advanceDat(run, input, dt) {
     car.datWalkers.clear();
   } else advanceDatTraffic(route, car, before.at, dt);
   if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
+  if(advanceFerry(car,dt))return;
   const wet=input.weather==='rain'?1:0;
   car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
   advanceNeighbors(route,car,dt,run.online);
@@ -1238,13 +1245,16 @@ export function advanceDat(run, input, dt) {
   const onRoad = before.distance < datRoadWidth(route, before.at) + 0.15;
   const inDeliveryApron = route.delivery && car.x >= DELIVERY_APRON.left && car.x <= DELIVERY_APRON.right
     && car.z >= DELIVERY_APRON.top && car.z <= DELIVERY_APRON.bottom;
-  const surface = inDeliveryApron || onRoad || route.pavement?.(car, { surface: 'paved' }) ? 'paved'
+  car.highway=tollStep(route,car);
+  const apron=route.ports&&Math.abs(car.z-480)<5&&Math.abs(car.x+325)<60;
+  const surface = apron || inDeliveryApron || onRoad || route.pavement?.(car, { surface: 'paved' }) ? 'paved'
     : route.pavement?.(car, { surface: 'trail' }) ? 'trail' : 'grass';
   run.surface = surface;
   const grip = datGrip(surface, input.weather, car.vehicle, car, dt);
   car.roadSurface = surface;
   let speedLimit = onRoad ? postedSpeedLimit(route,before.at,car.yaw) : 50;
   if(route.district && surface==="paved"){
+    if(car.highway)speedLimit=car.highway.limit;
     if(car.x>-405 && car.x< -215 && Math.abs(car.z-390)<7.5)speedLimit=90;
     if(car.x>-408 && car.x< -244 && Math.min(Math.abs(car.z-308),Math.abs(car.z-350))<13.5)speedLimit=10;
   }
@@ -1282,6 +1292,11 @@ export function advanceDat(run, input, dt) {
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
     driveSpeed: limit, datGrip: grip, openRoad: !!route.exploration,
   }, dt);
+  const toll=car.tollApproach;
+  if(toll&&!car.tollPass&&toll.remaining<=-car.vehicle.body.front+1+Math.max(0,car.speed*dt)){
+    Object.assign(car,previous,{speed:Math.min(0,car.speed)});
+    pedalPressure.throttle=0;
+  }
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
   if(flooded)car.speed*=Math.exp(-.55*dt);
   maintain(car,surface,input.weather,dt,input.brake||input.handbrake||input.pedalPressure?.brake>0);
@@ -1312,7 +1327,7 @@ export function advanceDat(run, input, dt) {
     const blocksObject = object => Math.abs(object.x - car.x) <= reach
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
-    let obstacle = car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    let obstacle = car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
     if (!obstacle && route.places) {
       for (const place of route.places) {
         if (!place.obstacles || Math.abs(place.x-car.x)>reach) continue;
@@ -1338,7 +1353,7 @@ export function advanceDat(run, input, dt) {
         walkerNormal = blocking(walkerFootprint(pose));
         return walkerNormal;
       });
-    const water = route.inBay?.(car) && !route.pavement(car,{margin:.35}) &&
+    const water = offDeck(route,car,car) || route.inBay?.(car) && !route.pavement(car,{margin:.35}) &&
       !(route.inBay(previous) && !route.pavement(previous,{margin:.35}));
     if (water || hitRidge || obstacle || traffic || pedestrian) {
       if (run.delivery) run.delivery.contact = true;
@@ -1350,11 +1365,12 @@ export function advanceDat(run, input, dt) {
       run.recoil = null;
       const solidNormal = obstacle && !water && !hitRidge && blocking(obstacle.footprint);
       const contactNormal = fixed ? solidNormal : normal ?? walkerNormal;
-      let slide = contactNormal && !pedestrian && datGlancingMotion(previous, car, contactNormal);
+      let slide = !car.semi && contactNormal && !pedestrian && datGlancingMotion(previous, car, contactNormal);
       if (slide) {
         const candidate = carFootprint({ ...slide, vehicle: car.vehicle });
         const blocksSlide = other => other && blockingFootprintContact(previousFootprint, candidate, other);
         if (vehicles.some(bot => blocksSlide(bot.footprint) || blocksSlide(bot.crash?.riderFootprint))
+          || car.rail?.obstacles.some(o=>blocksSlide(o.footprint))
           || car.streetEvents?.some(e=>blocksSlide(e.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))
           || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
@@ -1407,6 +1423,15 @@ export function advanceDat(run, input, dt) {
       if (slide && (route.continuous || route.exploration)) run.distanceDriven += Math.abs(slide.travel - previous.travel);
       Object.assign(car, previous, slide || { speed: rebound }, { notice });
       return;
+    }
+    if(car.semi){
+      const reason=trailerStep(car,previous,route,vehicles,nearbyPeople);
+      if(reason){
+        Object.assign(car,previous,{speed:0,notice:reason});
+        car.semi.warning=reason;
+        return;
+      }
+      if(car.notice===car.semi.warning)car.notice='';
     }
     if (run.blockedBy && car.notice !== run.trafficNotice?.text
       && (car.notice === MOUNTAIN_STOP || car.notice.startsWith('Xe chạm ') ||

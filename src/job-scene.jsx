@@ -1,3 +1,6 @@
+import {onPavement,pavementLift} from './game/road-joins.js';
+import {deliveryPose} from './game/delivery-scene.js';
+import {outfits} from './game/outfits.js';
 import React,{useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {WalkerModel,DatHead} from './dat-people.jsx';
@@ -297,4 +300,31 @@ export function JobScene({mission,car,route}){
       <group ref={box}><Parcel kind={mission.kind}/></group>
     </>}
   </>;
+}
+
+export function DeliveryScene({mission,route,person,outfit}){
+  const courier=useRef(),parcel=useRef(),sender=useRef({carrying:true}),receiver=useRef({});
+  const e=mission.exchange;
+  const kerb=route.kerbs.find(k=>Math.abs(k.x-e.x)<3&&Math.abs(k.z-e.z)<3&&onPavement(k,e));
+  const lift=kerb?pavementLift(kerb,e):.035;
+  const elapsed=useRef(0);
+  useFrame((_,delta)=>{
+    if(elapsed.current>=e.duration)return;
+    elapsed.current+=Math.min(delta,.1)*1000;
+    const t=elapsed.current/e.duration;
+    if(t>=1)e.finish();
+    const pose=deliveryPose(t,e.collect);
+    courier.current.rotation.y=pose.turn;
+    parcel.current.position.set(pose.x,pose.y,pose.z);
+    parcel.current.rotation.y=pose.turn;
+    Object.assign(sender.current,{reach:pose.reach,carrying:t<.72,bend:.09*(1-Math.min(1,t*7))*Number(!!e.collect)});
+    Object.assign(receiver.current,{reach:pose.receive,carrying:t>.38,nod:pose.nod});
+  });
+  return <group position={[e.x,route.heightAt(e.x,e.z)+lift,e.z]} rotation-y={e.yaw}>
+    <group ref={courier}><WalkerModel color={outfits[outfit][1]} index={outfit} look={person.look}
+      visual={sender} state={()=>sender.current}/></group>
+    <group position-z={-1.16} rotation-y={Math.PI}><WalkerModel color="#a573d2" index={3}
+      visual={receiver} state={()=>receiver.current}/></group>
+    <group ref={parcel}><Parcel kind={mission.kind}/></group>
+  </group>;
 }

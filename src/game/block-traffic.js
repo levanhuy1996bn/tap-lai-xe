@@ -1,3 +1,4 @@
+import {patrolRoad} from './expressway.js';
 import {blockPriority,crossingLimit} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
 import {datHour} from '../dat-clock.js';
@@ -52,6 +53,11 @@ export function blockCars(route, previous=[]) {
       vehicle:fleet[Math.floor(random()*fleet.length)],direction:1,cruising:7+random()*3});
   }
   const {i,j}=route.frontier;
+  if(route.expressway&&i>=-2&&i<=0&&j>=1&&j<=3){
+    const id='sen-patrol';
+    cars.push(known.get(id)??{id,patrol:true,road:patrolRoad,at:20,speed:0,travel:0,visible:false,
+      vehicle:{...DAT_CARS.find(v=>v.existing),paint:'#f8fafc'},direction:1,cruising:14});
+  }
   if(route.district && i>=-2 && i<=0 && j>=0 && j<=2){
     for(let rank=0;rank<12;rank++){
       const id='sen-traffic-'+rank;

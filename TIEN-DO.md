@@ -2,6 +2,94 @@
 
 Cập nhật ngày 17/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 17/12/2026 · Bản 41–42 · Phase 34.1–34.8
+
+- Bản 41 đã triển khai cục bộ. Nghề nghiệp → Giải đua cá nhân, tuyến 900 m chia ba đoạn. VF 3, Xforce và BMW 330i có mục tiêu riêng. Lưu tối đa sáu tháng theo hồ sơ trên trình duyệt, giữ đường chạy tốt nhất của tháng hiện tại cho xe bóng ma.
+- Bản 42 đã triển khai dùng chung hình học người và bánh xe, ưu tiên cảnh phía trước theo hướng tiến/lùi, giảm đổi ô liên tục ở ranh giới và thêm dần ô cảnh theo khung hình.
+- Build đạt, npm test đạt 529/529, Chrome tests/integration/sprint.mjs đạt với tiến độ lái mô phỏng qua các cổng, lưu kỷ lục và đua lại. node --expose-gc tools/soak-world.mjs chạy 60 phút mô phỏng với 1.693 lần chuyển ô. Heap Node sau thu gom từ 54,69 MiB ở phút 10 lên 54,80 MiB ở phút 60.
+- Còn đo FPS và bộ nhớ GPU trong phiên WebGL 30–60 phút trên thiết bị thật. Không cần SQL mới. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 40 · Phase 33.4–33.7 · Đã triển khai cục bộ
+
+- **33.4–33.5** Mở Khu vui chơi từ Nghề nghiệp, Hồ Sen Plaza khi mở cửa hoặc bàn lật ô ở công viên. Hai trò 2D nhìn từ trên xuống hỗ trợ chạm để ngắm và chỉnh góc, lực. Bowling hạ 10 ky trong 2 lượt nhận cúp. Bi-a đưa 3 bi màu vào lỗ trong 10 lượt nhận bi số 8.
+- **33.6** Máy gắp thú có 3 lượt mỗi ván, thưởng gấu mật ong, dâu hoặc bạc hà theo vị trí gắp. Các trò miễn phí, mỗi mẫu giữ một món, không cộng tiền hoặc XP.
+- **33.7** Nhà và phòng trọ có Tủ trưng bày với 5 mẫu, điều kiện nhận và kệ trong phòng khách 3D. Giữ 9 kỷ vật cũ. Chơi khách lưu trên trình duyệt, tài khoản đồng bộ theo cơ chế kỷ vật. Máy chủ chỉ kiểm tra mã quà và giá trị hợp lệ, không xác minh kết quả chơi.
+- **Kiểm tra** Build, kiểm thử vật lý, tính điểm, tách tài khoản và test:db trên PGlite. Đã chạy 055 hai lần, kiểm tra gộp kỷ vật, chặn mã quà trong dấu khám phá và giá trị sai. Chrome giả lập cảm ứng dọc và ngang đã thử ngắm, chơi cả ba trò, tải lại, xem cúp trong tủ và phòng khách 3D.
+- **Còn lại** Sau 054 chạy [SQL 055](supabase/migrations/202612170055_arcade.sql) và [kiểm tra 055](docs/sql/check-055.sql) trên Supabase trước khi triển khai. Cần thấy arcade bằng true. Chưa triển khai Vercel hoặc thử đồng bộ tài khoản thật trên hai thiết bị. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 39 · Phase 33.1–33.3 · Đã triển khai cục bộ
+
+- **33.1** Nghề nghiệp → Kinh doanh → Cho thuê xe. Chọn một hoặc nhiều xe dự phòng, mỗi xe một hợp đồng. Loại xe khởi đầu, xe đang lái, đang chạy ca, hết năng lượng hoặc hỏng hoàn toàn. Xe cho thuê được khóa đến khi chủ xe nhận lại. Dùng chung cơ chế giữ xe với đội vận tải và gỡ tin rao bán.
+- **33.2** Khách NPC được thể hiện qua hợp đồng 2, 6 hoặc 12 giờ thực. Hiển thị giờ trả theo giờ Việt Nam, thời gian còn lại và số xe chờ nhận. Không tự gia hạn.
+- **33.3** Cọc bằng 4 giờ tiền thuê, giữ riêng và hoàn đủ cho khách khi tất toán. Khấu hao 20% tính vào chi phí, không trừ thêm độ bền. Thu lãi một lần, xem sổ theo xe và giao dịch trong ví. Supabase kiểm tra quyền sở hữu, thời hạn và số tiền cho tài khoản online. Chơi khách vẫn dựa vào đồng hồ và dữ liệu trình duyệt.
+- **Kiểm tra** Build, kiểm thử hợp đồng và test:db trên PGlite gồm chạy migration hai lần, khóa chọn và bán xe, từ chối nhận sớm, chống trả tiền lặp. Chrome 375 × 812 giả lập cảm ứng đã thử thuê VF 3, giả lập hết hạn trong phiên khách, nhận xe và kiểm tra số dư, bố cục không tràn ngang.
+- **Còn lại** Sau 053 chạy [SQL 054](supabase/migrations/202612170054_rentals.sql) rồi [kiểm tra 054](docs/sql/check-054.sql) trên Supabase. Cần thấy rentals bằng true. Chưa triển khai Vercel hoặc thử trên tài khoản thật. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 37 và 38 · Đã triển khai cục bộ
+
+- **32.1–32.4** Chọn xe tải C1 trong Nghề nghiệp, nhận ca xe ép rác khu dân cư (150 XP), quét rửa đường khu thương mại (200 XP) hoặc bảo trì đèn tuyến cảng (250 XP). Thùng ép, chổi và vòi phun, cần nâng hoạt động khi dừng trong 7 m, kéo phanh tay rồi bấm nút tác nghiệp. GPS lần lượt chỉ 2 điểm, sau đó về đích kết ca. Đơn giao rác phân loại cũ vẫn riêng. Tài khoản lưu số điểm hoàn thành trên máy chủ, khách lưu trên trình duyệt.
+- **SQL Bản 37** Sau 052 chạy [SQL 053](supabase/migrations/202612170053_municipal.sql) rồi [kiểm tra 053](docs/sql/check-053.sql). Cần thấy municipal bằng true trước khi triển khai. RPC kiểm tra ca, thứ tự, vị trí, tốc độ và điều kiện kết ca. Phanh tay và hoạt cảnh được kiểm tra phía game.
+- **32.5–32.7** Cài đặt mô phỏng → Tiện ích xe → Sự cố xe trên đường, mặc định tắt. Hỗ trợ ô tô chơi đơn trong Khám phá và Nghề nghiệp, trừ xe buýt mượn theo ca, lái thử và hướng dẫn. Sau 3 km hoặc thử khi dừng, xe có thể thủng lốp trước phải, hết ắc quy 12 V hoặc quá nhiệt (trừ xe điện). Xuống xe, đến vòng vàng, kiểm tra và thay lốp hoặc mở ca-pô, kiểm tra rồi kích bình hay làm mát. Có thể xuống sửa khi chưa lấy vé hoặc chưa đỗ tại điểm giao. Tùy chọn lưu trên trình duyệt, sự cố chỉ trong phiên và không thay đổi độ bền hay số dư. Bản 38 không cần SQL.
+- **Kiểm tra** Build, 520/520 kiểm thử, test:db trên PGlite gồm chạy 053 hai lần, từ chối sai vị trí, sai thứ tự, kết ca sớm và kiểm tra gửi lại. Chrome giả lập cảm ứng 844 × 390 đã thử ca quét đường qua cả hai điểm và kích bình tại bãi Hồ Sen chưa lấy vé. Kịch bản đặt xe và nhân vật tại điểm kiểm tra. Còn thử toàn tuyến trên điện thoại thật, chạy SQL trên Supabase và triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 35 và 36 · Đã triển khai cục bộ
+
+- **31.1–31.4** Đơn Container kho – cảng dùng đầu kéo cải biến từ xe tải C1. Lùi vào chốt ở ô vàng, kéo phanh tay và ghép. Moóc 3.200 kg có trục bánh riêng, cắt góc khi cua, giảm gia tốc và chặn gập quá mức. Có thể tháo tạm, xuống kiểm tra chốt trong 3 m, tìm và ghép lại. Góc nhìn lùi trên cao cho thấy toàn bộ xe. Giao khi căn thẳng trong ô và kéo phanh tay.
+- **31.5–31.7** Đơn Chở vật liệu có cửa kho ở điểm lấy hàng. Dừng trong 10 m, xuống xe, đến cửa trong 3 m và vào kho. Trong kho 2D nhìn từ trên xuống, đi sang phải, Enter lên xe nâng, WASD hoặc phím mũi tên di chuyển, Space nâng hạ. Có nút cảm ứng. Xếp A và C đúng ô, đủ 2.600 kg, ra kho và lên xe tải xác nhận. Có thể trả pallet nhầm về kệ.
+- **Lưu trữ** Không có SQL mới. Dùng đơn, tải và tiền thưởng hiện có. Trạng thái kiểm tra chốt, tháo tạm và xếp từng pallet chỉ trong phiên. Máy chủ vẫn xác thực giao dịch nhận và giao hàng hiện có, chưa kiểm chứng từng thao tác mô phỏng. Tiếp tục đơn container đã nhận sẽ ghép lại moóc ở đầu tuyến.
+- **Kiểm tra** Build thành công, 515/515 kiểm thử đạt, gồm vật lý, va chạm, ghép tháo, quá tải và trả pallet. Chrome 844 × 390 giả lập cảm ứng đã thử ghép, tháo tạm, ghép lại, giao container và vào kho, xếp hàng rồi lên xe xác nhận. Kịch bản đặt xe tại các điểm kiểm tra. Đã kiểm tra hai chiều khởi tạo kho và cảng. Còn lái trọn tuyến trên điện thoại thật và thử tài khoản Supabase. Chưa triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 34 · Phase 30.5–30.7 · Đã triển khai cục bộ
+
+- **30.5** Trong Hành trình của tôi, đỗ gọn ở Hồ Sen rồi lấy vé trước khi xuống xe trong ô. Phút thực đầu 1.000 ₫, mỗi phút tiếp theo 500 ₫, tối đa 5.000 ₫. Trả vé tại ô hoặc trong GPS, Chìa khóa. Vé vẫn tính giờ đến khi thanh toán kể cả khi thoát game. Khám phá miễn phí.
+- **30.6** P1 và P2 mỗi tầng 22 ô, đèn xanh khi trống và đỏ khi xe chiếm chỗ. Bảng và GPS đếm theo xe của người chơi trong phiên, chưa đồng bộ chỗ đỗ giữa người chơi.
+- **30.7** Ghi nhớ điểm xuống xe trong phiên. T → GPS → Tìm xe của tôi hiển thị hướng và khoảng cách, tìm lối đi bộ gần xe trong phạm vi 24 m.
+- Kiểm tra đạt build, 510/510 kiểm thử, test:db gồm chạy migration hai lần, từ chối sai vị trí và chống trừ tiền lặp. Chrome 844 × 390 giả lập cảm ứng kiểm tra lấy vé, xuống xe, trả vé qua GPS và tìm xe.
+- Còn chạy [SQL 052](supabase/migrations/202612170052_parking.sql) sau 051 trên Supabase và [kiểm tra](docs/sql/check-052.sql) để xác nhận parking bằng true. Chưa triển khai Vercel. Phase 15 vẫn ở backlog.
+
+## 17/12/2026 · Bản 33 · Phase 30.1–30.4 · Đã triển khai cục bộ
+
+- **30.1** Tuyến cao tốc phía nam Hồ Sen có trạm Tây, Đông và Nam. Dùng M → Cao tốc Hồ Sen để chọn trạm. Ô tô đi làn ETC phía trong hoặc dừng ở làn thủ công phía ngoài để nhận thẻ và xác nhận ra.
+- **30.2** Điểm vào được ghi khi xe qua trạm trong phiên lái. Nghề nghiệp tính 10 ₫/m theo chiều dài tim đường giữa các trạm. Tây–Đông 564 m, Tây–Nam 352 m, Đông–Nam 362 m. Quay ra cùng trạm và chơi Khám phá được miễn phí. Máy chủ kiểm tra cặp trạm, tọa độ ra do game gửi, số dư và mã giao dịch. Chưa xác thực độc lập hành trình vào trạm trên máy chủ.
+- **30.3** Trạm nghỉ có đường dẫn, bãi đỗ, nhà dịch vụ và ghế ngồi cho nhân vật đi bộ. Chưa có nội thất nhà dịch vụ.
+- **30.4** Làn khẩn cấp có vạch vàng và nhắc nhở. Xe CSGT chạy vòng trên tuyến khi bật giao thông NPC và tham gia kiểm tra vi phạm. Giới hạn trong game là 90 km/h trên tuyến và 40 km/h gần trạm.
+- Chạy [SQL 051](supabase/migrations/202612170051_expressway.sql) sau 050 và [kiểm tra](docs/sql/check-051.sql) trước khi triển khai. Kết quả mong đợi là 051 và expressway bằng true.
+- Kiểm tra cục bộ với `npm test`, `npm run build`, `npm run test:db`, `git diff --check`, Chrome `tests/integration/expressway.mjs` trên màn hình ngang 844×390. Kiểm tra nhận thẻ, trạm nghỉ, ETC và một lần trừ tiền khách bằng cách đặt xe ở từng vị trí. PGlite kiểm tra giao dịch lặp và sai cửa ra. Chưa chạy trên Supabase thật, điện thoại thật hoặc Vercel. Phase 15 vẫn trong backlog.
+
+## 17/12/2026 · Bản 32 · Phase 29.5–29.7 · Đã triển khai cục bộ
+
+- **29.5** Bến Tây và Đông tại Hồ Sen trong Nghề nghiệp và Khám phá có vùng Đô thị. Có đường dẫn, vòng quay đầu, quầy vé, ký hiệu trên bản đồ nhỏ và điểm GPS trên bản đồ M.
+- **29.6** Dừng tại quầy để mua vé 5.000 ₫ trong Nghề nghiệp hoặc lấy vé miễn phí ở Khám phá. Lái ô tô hoặc xe hai bánh vào ô vàng và dừng hẳn theo hướng qua sông. Phà tự chạy 14 giây rồi cho lái lên bờ. Không cộng quãng đường lái khi phà di chuyển. Khám phá khôi phục ở bờ an toàn khi đóng giữa chuyến. Chưa đồng bộ phà trong Đoàn xe.
+- **29.7** Có thuyền đánh cá, tàu hàng, gợn nước và góc nhìn rộng khi qua sông ở chế độ sau xe.
+- Trước khi deploy, chạy [migration 050](supabase/migrations/202612170050_ferry.sql) sau 049 rồi [kiểm tra](docs/sql/check-050.sql). Mong đợi phiên bản 050 và ferry bằng true. Dùng cơ chế khóa hồ sơ và sổ giao dịch hiện có để trừ vé một lần.
+- Kiểm tra cục bộ với `npm test`, `npm run build`, `npm run test:db`, `git diff --check` và Chrome `tests/integration/ferry.mjs` ở 844×390, tiết kiệm pin. Đã thử mua vé khách, lái lên, dừng và cập bến. PGlite kiểm tra mua lặp, sai bờ và xe chưa dừng. Chưa chạy trên Supabase thật, điện thoại thật hoặc Vercel. Phase 15 vẫn trong backlog.
+
+## 17/12/2026 · Bản 31 · Phase 29.1–29.4 · Đã triển khai cục bộ
+
+- **29.1** Đặt đường ray, sân ga và nhà ga trên đoạn đường phù hợp trong Nghề nghiệp và Khám phá. Mở bản đồ bằng M, chọn Đường sắt rồi chọn Ga Liên Vùng để đặt GPS tới điểm trước vạch dừng.
+- **29.2** Tàu ba toa qua đường ngang vào giờ chẵn trong game, khoảng 80 giây mô phỏng mỗi lượt. Có còi, tiếng bánh ray, rung camera nhẹ ở gần. Tôn trọng âm lượng môi trường và tùy chọn giảm chuyển động.
+- **29.3** Đèn đỏ luân phiên và chuông báo trước khi barie hạ. Xe, xe hai bánh và người đi bộ có kiểm tra va chạm. Barie nâng khi đuôi tàu đã qua.
+- **29.4** NPC hai chiều dùng cùng lịch tàu để chờ sau vạch rồi tiếp tục chạy. Giữ quy tắc phòng online hiện có về xe NPC.
+- Đã qua 499/499 kiểm thử với `npm test`. Đã chạy `node --test tests/railway.test.js`, `npm run build`, `git diff --check` và Chrome `tests/integration/railway.mjs` trên hồ sơ khách, màn hình ngang 844×390, tiết kiệm pin. Đã kiểm tra chọn ga, cảnh tàu và tín hiệu Web Audio. Còn kiểm tra trực tiếp âm lượng trên điện thoại thật và chơi cùng đoàn. Chưa deploy, không cần SQL. Phase 15 vẫn trong backlog.
+
+## 17/12/2026 · Phase 35.1 và 35.2 · Đã triển khai cục bộ
+
+- **35.1** Xe hai bánh giao hàng và tài xế ô tô giao tận tay dùng cảnh 3D có động tác lấy hàng khi có giỏ hoặc thùng, đưa hàng, nhận và gật đầu. Đợi cảnh kết thúc rồi xác nhận giao dịch bằng mã đơn hiện có. Giữ cảnh trong lúc xác nhận, sau đó mở biên nhận cho người chơi chọn tiếp. Giữ cảnh cốp xe và các nhiệm vụ chuyên dụng riêng.
+- **35.2** Sơ đồ nhìn từ trên xuống đi cùng camera lùi ở số R. Hai vệt dự báo góc trước trong 2,5 m lùi theo góc lái và kích thước xe. Đỏ khi gần vật cản. Chạm để phóng to, thu gọn hoặc mở lại. Dùng chung cho Nghề nghiệp, Khám phá và Trường lái.
+- Đã chạy 494 kiểm thử với `npm test`, `npm run build` và `git diff --check`. Chrome cục bộ với `tests/integration/delivery-reverse.mjs` kiểm tra giao trà sữa trên xe đạp điện, xe tay ga và VF3, biên nhận và lịch sử khách. `tests/integration/reverse-mobile.mjs` kiểm tra Khám phá và sân tập với tiết kiệm pin, các cỡ 390×844, 844×390 và 568×320.
+- Còn kiểm tra trên điện thoại thật, đơn ghép online, mất mạng và thử lại với Supabase. Chưa triển khai Vercel. Không đổi SQL. Giữ Phase 15 trong backlog.
+
+## 17/12/2026 · Sửa bổ sung Bản 19 · Rẽ phải xe đạp điện
+
+- Khi giữ hai hướng cùng lúc trên xe hai bánh, ưu tiên hướng vừa nhấn. Hiện nút được nhận trên màn hình. Xe đạp và xe đạp điện có thể đi chậm qua cạnh vật cản nếu còn lối trống, vẫn dừng khi bị chắn phía trước.
+- Thử vùng chạm trên Vercel bằng hồ sơ khách riêng. Cục bộ đã tái hiện kẹt sát lan can và hai hướng triệt tiêu nhau. Chưa thấy riêng xi nhan Z rồi X khóa phím trên đường trống.
+- Đã qua npm test (488), npm run build, git diff --check và Chrome tests/integration/ebike-turn.mjs với ↑, Z, X, →, chuyển hướng khi còn giữ ← và cảm ứng đa điểm. Chưa xác nhận trên đúng đoạn đường của người chơi. Chưa deploy, không cần SQL.
+
+## 17/12/2026 · Kế hoạch Bản 31–42 · Mốc lập kế hoạch
+
+- Đã ghi 4 đợt và 43 phase nhỏ vào [kế hoạch tổng thể](Vietnam-Driving-Online-Master-Plan.md). Đã kiểm tra thứ tự và tính đầy đủ của mã phase từ 29.1 đến 34.8.
+- Đã triển khai cục bộ Bản 31–42. Phase 15 chuyển tên miền vẫn ở backlog. Chỉ cập nhật tài liệu.
+
 ## 17/12/2026 · Bản 30 · Phase 28.4–28.6 · Đã kiểm tra cục bộ
 
 - Khám phá lưu khi tab chuyển sang nền. Kiểm thử khôi phục ngoại tuyến xác nhận cùng thế giới, vị trí, hướng xe, phương tiện, năng lượng, hư hỏng và thời tiết. Đoàn xe thử cả mất kết nối ngắn và ghế hết hạn sau 36 giây mô phỏng.

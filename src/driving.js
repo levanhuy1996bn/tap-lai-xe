@@ -158,6 +158,10 @@ export function shift(car, gear) {
 }
 
 export function toggleEngine(car) {
+  if(!car.engineOn&&car.failure&&car.failure.kind!=='puncture'){
+    car.notice='Xử lý sự cố trước khi khởi động.';
+    return;
+  }
   if (car.done) return;
   if (!car.engineOn && isManual(car.vehicle) && car.gear !== 'N' && car.clutch < CLUTCH_SHIFT_POINT) {
     car.notice = 'Đạp hết côn hoặc về N để nổ máy.';
@@ -240,7 +244,7 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
     ? headroom*2+throttle*Math.max(0,resistance+direction*9.81*grade) : headroom;
   // Preserve full throttle while allowing finer low-speed parking inputs.
   const gas=input.openRoad&&direction<0?throttle*(.7+.3*throttle):throttle;
-  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration*rpmPull*ratio*inertiaFactor(car.vehicle),
+  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration/(1+(car.semi?.attached?car.freight?.kg??0:0)/6000)*rpmPull*ratio*inertiaFactor(car.vehicle),
     governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));

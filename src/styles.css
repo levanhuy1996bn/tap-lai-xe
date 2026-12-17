@@ -1179,7 +1179,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .foot-info select { font:inherit; background:#32544c; color:white; padding:5px; border:none; border-radius:6px; }
 .foot-pad { display:grid; grid-template-columns:repeat(3,1fr); bottom:16px; left:14px; }
 .foot-pad button,.foot-run button { display:flex; align-items:center; justify-content:center; gap:6px; color:white; font:inherit; min-width:46px; height:46px; touch-action:none; }
-.foot-pad button:active,.foot-run button:active { background:#ffe099; color:#203429; }
+.foot-pad button:active,.foot-run button:active, :is(.foot-pad,.foot-run) button[data-pressed="true"] { background:#ffe099; color:#203429; }
 .foot-run { right:14px; bottom:16px; }
 .foot-tip { bottom:16px; left:50%; transform:translateX(-50%); pointer-events:none; white-space:nowrap; }
 .compact-sim .foot-info { top:60px; left:6px; }
@@ -1617,3 +1617,28 @@ body:has(#game-menu[open]) {overflow:hidden}
     max-width:calc(100% - var(--drive-left) - var(--drive-right) - 316px)
   }
 }
+
+.viewport .reverse-assist {
+  position:absolute; z-index:6; right:max(10px,env(safe-area-inset-right)); top:48%;
+  transform:translateY(-50%); display:grid; justify-items:stretch;
+  width:clamp(94px,20dvh,150px); padding:4px; border:1px solid #ffffff60;
+  border-radius:12px; background:#0b2928ed; color:#e5fff1;
+  font:700 12px/18px system-ui; touch-action:manipulation; cursor:pointer;
+}
+.reverse-assist svg { width:100%; height:auto; }
+.viewport .reverse-assist.size-1 { width:min(32dvh,44vw,236px); }
+.viewport .reverse-assist.size-2 { width:88px; min-height:44px; align-items:center; }
+.viewport .reverse-assist[data-danger=true] { border-color:#ff806b; color:#ffac94; }
+@media (max-height:520px) and (orientation:landscape) {
+  .viewport .reverse-assist { right:26%; top:40%; width:20dvh; font-size:10px; }
+  .viewport .reverse-assist.size-1 { width:29dvh; }
+}
+.dat-viewport[data-handoff=true] > :not(:first-child,.handoff-caption) { visibility:hidden; }
+.handoff-caption {
+  position:absolute; bottom:6%; left:50%; transform:translateX(-50%);
+  padding:8px 16px; background:#102e2ce8; color:white; border-radius:16px;
+  white-space:nowrap; font-size:14px;
+}
+
+.dat-viewport:has(.road-failure) .world-service:not(.road-failure){display:none}
+.dat-viewport .world-service.road-failure{background:#432d25;color:#fff2df;gap:6px;text-align:center}

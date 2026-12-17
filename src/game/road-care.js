@@ -13,7 +13,8 @@ export function roadEvent(car,key,source='camera'){
   state[id]=car.datClock+(key==='red'?4:15);
   const [title,amount]=offences[key];
   const actor=car.onFoot??car;
-  const patrol=car.datTraffic?.find(bot=>bot.patrol&&bot.visible&&bot.active!==false&&Math.hypot(bot.x-actor.x,bot.z-actor.z)<70);
+  const nearby=bot=>bot.patrol&&bot.visible&&bot.active!==false&&Math.hypot(bot.x-actor.x,bot.z-actor.z)<70;
+  const patrol=car.blockCars?.find(nearby)??car.datTraffic?.find(nearby);
   const checkpoint=state.checkpoint;
   const canStop=!!(patrol||checkpoint);
   const career=!!car.reports;
@@ -50,8 +51,8 @@ function checkStop(car,route,at,onRoad,offset,dir,dt,width){
   const right=offset*dir;
   const edge=onRoad?right>=Math.max(1.1,width-2.1):
     Math.abs(offset)<width+2?right>0:route.pavement&&!route.pavement(actor,{margin:-1.25})&&route.pavement(actor,{margin:1.6});
-  order.guide=!clear?'Ra khỏi giao lộ':!edge?'Tấp vào lề phải':'Dừng hẳn ở lề phải';
-  order.held=Math.abs(actor.bike?.speed??car.speed)<.12&&clear&&edge?order.held+dt:0;
+  order.guide=car.highway?'Tấp vào làn khẩn cấp':!clear?'Ra khỏi giao lộ':!edge?'Tấp vào lề phải':'Dừng hẳn ở lề phải';
+  order.held=Math.abs(actor.bike?.speed??car.speed)<.12&&clear&&(car.highway?car.highway.shoulder:edge)?order.held+dt:0;
   if(order.held>=2||elapsed>28){
     order.active=false;
     const outcome=order.held>=2?'Đã kiểm tra · Có thể đi tiếp':'Hết hiệu lệnh · Không dừng kịp';

@@ -1,3 +1,5 @@
+import {trailerBox} from './semi.js';
+import {offDeck} from './ferry.js';
 import {carFootprint, overlapsFootprint, rectangleFootprint, worldPoint} from '../driving.js';
 
 export {outfits} from './outfits.js';
@@ -31,10 +33,12 @@ function nearby(route, point) {
 export function clearForPlayer(route, car, point, door = false, box = bodyAt(point)) {
   const {left,right,top,bottom} = route.bounds;
   if (point.x<left+.3 || point.x>right-.3 || point.z<top+.3 || point.z>bottom-.3) return false;
+  if (offDeck(route,car,point))return false;
   if (route.inBay?.(point) && !route.pavement(point)) return false;
   if (route.ridges.some(r => ((point.x-r.x)/r.radiusX)**2 + ((point.z-r.z)/r.radiusZ)**2 < 1)) return false;
   const hits = other => other && overlapsFootprint(box, other);
-  if(car.streetEvents?.some(e=>hits(e.footprint)))return false;
+  if(car.semi&&hits(trailerBox(car.semi)))return false;
+  if(car.rail?.obstacles.some(o=>hits(o.footprint))||car.streetEvents?.some(e=>hits(e.footprint)))return false;
   if ((!door && !car.careerCycle && hits(carFootprint(car))) || nearby(route, point).some(hits)) return false;
   const vehicle = bot => hits(bot.footprint) || hits(bot.crash?.riderFootprint);
   if (car.datTraffic.some(vehicle) || car.blockCars?.some(vehicle)) return false;

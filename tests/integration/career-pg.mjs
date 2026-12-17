@@ -1051,6 +1051,80 @@ const sql49=fs.readFileSync('supabase/migrations/202612170049_shared_route.sql',
 await db.exec(sql49);
 await db.exec(sql49);
 assert.deepEqual((await db.query(fs.readFileSync('docs/sql/check-049.sql','utf8'))).rows[0],{version:'049',shared_route:true});
+const sql50=fs.readFileSync('supabase/migrations/202612170050_ferry.sql','utf8');
+await db.exec(sql50);
+await db.exec(sql50);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-050.sql','utf8'))).rows[0].ferry,true);
+const sql51=fs.readFileSync('supabase/migrations/202612170051_expressway.sql','utf8');
+await db.exec(sql51);
+await db.exec(sql51);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-051.sql','utf8'))).rows[0].expressway,true);
+const sql52=fs.readFileSync('supabase/migrations/202612170052_parking.sql','utf8');
+await db.exec(sql52);
+await db.exec(sql52);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-052.sql','utf8'))).rows[0].parking,true);
+const sql53=fs.readFileSync('supabase/migrations/202612170053_municipal.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql53);
+await db.exec(sql53);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-053.sql','utf8'))).rows[0].municipal,true);
+const sql54=fs.readFileSync('supabase/migrations/202612170054_rentals.sql','utf8');
+await db.exec(sql54);
+await db.exec(sql54);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-054.sql','utf8'))).rows[0].rentals,true);
+const sql55=fs.readFileSync('supabase/migrations/202612170055_arcade.sql','utf8');
+await db.exec(sql55);
+await db.exec(sql55);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-055.sql','utf8'))).rows[0].arcade,true);
+await login(alice);
+const gifts55={strike:true,eight:true,honey:true,berry:true,mint:true};
+const shelf55=(await cloud(write80('souvenirs',gifts55))).fields.souvenirs.value;
+assert.deepEqual(shelf55,{city:true,coast:true,...gifts55});
+await assert.rejects(cloud(write80('stamps',{mint:true})));
+await assert.rejects(cloud(write80('souvenirs',{strike:10})));
+await db.exec('reset role');
+await db.exec("begin; reset role");
+const driver50=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[driver50]);
+await login(driver50);
+await call();
+await db.exec("reset role; update public.vdo_profiles set active=null,balance=10000,changed_at=null where owner=auth.uid(); set role authenticated");
+const initial50=await call();
+const ticket50=['ferry','west',crypto.randomUUID(),initial50.revision,-376,480,0];
+for(const [x,speed] of [[-274,0],[-376,2],[null,0]]){
+  await db.exec('savepoint reject50');
+  await assert.rejects(call('ferry','west',crypto.randomUUID(),initial50.revision,x,480,speed),/Invalid ferry ticket/);
+  await db.exec('rollback to reject50');
+}
+assert.equal((await call(...ticket50)).balance,5000);
+assert.equal((await call(...ticket50)).replayed,true);
+await age();
+const toll51=['toll','west:south',crypto.randomUUID(),initial50.revision+1,-313,800,7];
+for(const key of ['west:east','west:west','west:south:0']){
+  await db.exec('savepoint reject51');
+  await assert.rejects(call('toll',key,...toll51.slice(2)),/Invalid toll/);
+  await db.exec('rollback to reject51');
+}
+assert.equal((await call(...toll51)).balance,1480);
+assert.equal((await call(...toll51)).replayed,true);
+await age();
+const open52=['parking_start','P1-01',crypto.randomUUID(),(await call()).revision,-298.25,339,0];
+for(const [x,speed] of [[0,0],[-298.25,2],[null,0]]){
+  await db.exec('savepoint reject52');
+  await assert.rejects(call(...open52.slice(0,4),x,339,speed),/Invalid parking/);
+  await db.exec('rollback to reject52');
+}
+const ticket52=await call(...open52);
+assert.equal(ticket52.road.parking.id,'P1-01');
+assert.equal((await call(...open52)).replayed,true);
+await age();
+const close52=['parking_pay','P1-01',crypto.randomUUID(),ticket52.revision,-298.25,339,0];
+const paid52=await call(...close52);
+assert.equal(paid52.balance,480);
+assert.equal(paid52.road.parking,undefined);
+assert.equal((await call(...close52)).replayed,true);
+
+await db.exec('rollback');
 await db.exec('begin; reset role;create or replace function auth.uid() returns uuid language sql as $$select null::uuid$$;set role anon');
 const lead49=crypto.randomUUID(),guest49=crypto.randomUUID();
 const room49=await rpc('private',null,lead49,opts);
@@ -1296,6 +1370,57 @@ async function finish43(order){
   await db.exec("update public.vdo_profiles set stage_at=now()-interval '115 seconds' where owner=auth.uid();set role authenticated");
   return call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
 }
+const {municipal}=await import('../../src/game/municipal.js');
+for(const [kind,job] of Object.entries(municipal)){
+  await db.exec('savepoint municipal');
+  const order=await action37('accept',kind);
+  const {id,start,end}=order.active;
+  await age();
+  let state=await call('pickup',null,id,order.revision,...stops[start],0,0,100);
+  await age();
+  await db.exec('savepoint early53');
+  await assert.rejects(finish43(state),/Incomplete municipal route/);
+  await db.exec('rollback to early53');
+  for(const [i,point] of job.sites.entries()){
+    await age();
+    const args=['work_site',String(i),crypto.randomUUID(),state.revision,point.x,point.z,0];
+    await db.exec('savepoint wrong_site');
+    await assert.rejects(call(...args.slice(0,4),0,0,0),/Invalid work site/);
+    await db.exec('rollback to wrong_site');
+    await assert.rejects(call('work_site',String(1-i),args[2],state.revision,job.sites[1-i].x,job.sites[1-i].z,0),/Invalid work site/);
+    await db.exec('rollback to wrong_site');
+    state=await call(...args);
+    assert.equal(state.active.completed,i+1);
+    assert.equal((await call(...args)).replayed,true);
+  }
+  const result=await finish43(state);
+  assert.ok(result.balance-order.balance>=job.reward);
+  assert.equal(result.active,null);
+  await db.exec('rollback to municipal');
+}
+await db.exec("savepoint rentals54; reset role; update public.vdo_profiles set vehicle='xforce' where owner=auth.uid();set role authenticated");
+await age();
+const start54=await call();
+const lease54=['rent_out','truck-c1:2',crypto.randomUUID(),start54.revision];
+const rented54=await call(...lease54);
+const shift54=rented54.business['rental_truck-c1'].shift;
+assert.equal(shift54.deposit,144000);
+assert.equal(rented54.balance,start54.balance);
+assert.equal((await call(...lease54)).replayed,true);
+const return54=['rent_return','truck-c1:'+shift54.id,crypto.randomUUID(),rented54.revision];
+await age();
+for(const args of [return54,['rent_out','truck-c1:6'],['select','truck-c1'],['sell','truck-c1'],['rent_out','xforce:2']]){
+  await db.exec('savepoint denied54');
+  await assert.rejects(args===return54?call(...args):action37(...args),/Rental not due|Unavailable rental|Vehicle on shift/);
+  await db.exec('rollback to denied54');
+}
+await db.exec("reset role;update public.vdo_profiles set business=jsonb_set(business,'{rental_truck-c1,shift,due}','1') where owner=auth.uid();set role authenticated");
+const returned54=await call(...return54);
+assert.equal(returned54.balance,start54.balance+57600);
+assert.equal(returned54.business['rental_truck-c1'].shift,null);
+assert.equal((await call(...return54)).replayed,true);
+assert.equal((await action37('select','truck-c1')).vehicle,'truck-c1');
+await db.exec('rollback to rentals54');
 const freight43=await action37('accept','container');
 assert.deepEqual([freight43.active.start,freight43.active.end],[2,3]);
 const unloaded43=await finish43(freight43);
