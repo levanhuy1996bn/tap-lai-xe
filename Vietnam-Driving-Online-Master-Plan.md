@@ -847,3 +847,57 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 - Vẽ vùng đầu xe quét qua theo góc lái và kích thước từng xe. Làm nổi bật góc trước có nguy cơ va chạm, kể cả khi phía sau vẫn trống.
 - Cho phép phóng to hoặc thu gọn ô phụ. Không che vô lăng, ga, phanh hay cần số khi xoay điện thoại. Trả lại góc nhìn trước đó khi ra khỏi R nếu camera lùi bật tự động.
 - Kiểm tra ở Nghề nghiệp, Khám phá và Trường lái với xe ngắn và xe dài. Khi lùi đánh lái sát cột hoặc tường ở cả hai phía, người chơi phải thấy đầu xe văng về bên nào trước khi chạm. Kiểm tra cả chế độ tiết kiệm pin.
+
+## 17/12/2026 · Kế hoạch Bản 43–55
+
+**Chưa triển khai.** 13 bản, 66 phase nhỏ. Phase 15 chuyển tên miền riêng tiếp tục ở backlog.
+
+### Đợt 1 · Giao thông và môi trường
+
+| Bản | Phạm vi dự kiến |
+|---|---|
+| 43 · Thời tiết | 36.1 Đường ngập theo lượng mưa và khoảng sáng gầm xe<br>36.2 Nước bắn theo tốc độ bánh<br>36.3 Gió ngang tác động xe tải và xe hai bánh<br>36.4 Cây đổ, sạt lở và đóng đường<br>36.5 GPS tìm đường tránh |
+| 44 · Giao thông thông minh | 36.6 Ùn tắc theo lưu lượng thực tế<br>36.7 NPC vượt xe chậm<br>36.8 Xe bị chắn bấm còi<br>36.9 NPC đi vòng nơi xảy ra tai nạn<br>36.10 Xe ưu tiên hú còi và các xe nhường đường |
+| 45 · Công trình giao thông | 37.1 Cầu nâng cho tàu thuyền<br>37.2 Ánh sáng chuyển tiếp ở cửa hầm<br>37.3 Điều tiết từng chiều ở đường thi công<br>37.4 Biển điện tử theo tình trạng đường<br>37.5 Đường cấm theo giờ và tải trọng |
+
+### Đợt 2 · Phương tiện và nghề nghiệp
+
+| Bản | Phạm vi dự kiến |
+|---|---|
+| 46 · Sân bay | 38.1 Nhà ga, đường băng và máy bay hoạt động<br>38.2 Đón khách theo lịch bay<br>38.3 Xe hành lý<br>38.4 Xe buýt ra máy bay<br>38.5 Vận chuyển hàng hóa hàng không |
+| 47 · Xây dựng | 38.6 Xe ben và xe trộn bê tông<br>38.7 Điều khiển máy xúc<br>38.8 Chở đất đá và vật liệu<br>38.9 Chuyển động nâng thùng và đổ hàng<br>38.10 Công trình thay đổi theo tiến độ giao vật liệu |
+| 48 · Nông nghiệp | 39.1 Ruộng, trang trại và vườn cây<br>39.2 Máy kéo và máy gặt<br>39.3 Thu hoạch<br>39.4 Chở nông sản đến chợ<br>39.5 Giá thu mua theo nguồn cung |
+| 49 · Cứu thương và cứu hỏa | 39.6 Xe chuyên dụng<br>39.7 Tổng đài khẩn cấp<br>39.8 Động tác đưa người lên cáng<br>39.9 Vòi phun chữa cháy<br>39.10 Đánh giá thời gian và độ an toàn |
+
+### Đợt 3 · Cuộc sống và kinh tế
+
+| Bản | Phạm vi dự kiến |
+|---|---|
+| 50 · Quan hệ NPC | 40.1 Tên, nghề và địa chỉ riêng<br>40.2 Khách quen nhớ tài xế<br>40.3 Hội thoại có lựa chọn<br>40.4 Khách gọi đặt xe trực tiếp<br>40.5 Hợp đồng theo độ thân thiết |
+| 51 · Công ty vận tải | 40.6 Tên và logo công ty<br>40.7 Tuyển tài xế NPC<br>40.8 Phân xe và tuyến<br>40.9 Quản lý lương, chi phí và doanh thu, xác thực trên Supabase và giới hạn thu nhập thụ động<br>40.10 Mở chi nhánh |
+| 52 · Đấu giá xe | 41.1 Phiên đấu giá giới hạn thời gian<br>41.2 Xe thanh lý theo tình trạng<br>41.3 Kiểm tra trước khi đấu<br>41.4 Phục chế để bán lại<br>41.5 Lịch sử sở hữu và giá trị xe |
+
+### Đợt 4 · Điều khiển, tài khoản và hiệu năng
+
+| Bản | Phạm vi dự kiến |
+|---|---|
+| 53 · Điều khiển và tài khoản | 42.1 Tay cầm Xbox và PlayStation<br>42.2 Vô lăng vật lý trên trình duyệt tương thích<br>42.3 Hiệu chỉnh vùng chết và độ nhạy<br>42.4 Nghiêng điện thoại để lái<br>42.5 Cấu hình theo thiết bị<br>42.5.1 Đăng nhập Facebook |
+| 54 · Tối ưu kỹ thuật | 42.6 Hoàn tất đo WebGL 30–60 phút trên thiết bị thật từ Bản 42<br>42.7 Khôi phục cảnh khi mất WebGL context<br>42.8 Chuyển một phần tính toán giao thông sang Web Worker<br>42.9 Giảm dữ liệu đồng bộ trong phòng<br>42.10 Đo thời gian từng khung hình để tìm nguyên nhân giật |
+
+#### Phase 42.5.1 · Đăng nhập Facebook
+
+- Dùng Supabase Auth trên máy tính và điện thoại. Cấu hình ứng dụng Meta, Facebook Login, URL chuyển hướng OAuth và App ID, App Secret trong Supabase.
+- Lấy tên và ảnh khi được cấp quyền. Xử lý trường hợp thiếu email. Chỉ liên kết từ tài khoản đã xác thực, bảo toàn tiền, xe, nhà và tiến độ.
+- Kiểm tra tài khoản trùng và ngăn nhận lại thưởng khởi đầu. Chỉ cho hủy liên kết nếu còn phương thức đăng nhập khác.
+
+### Đợt 5 · Bản 55 · Giải trí trên xe
+
+Giữ sáu kênh radio tổng hợp hiện có. Ưu tiên thử nhạc MP3 cá nhân trước khi tích hợp đài trực tuyến.
+
+- **43.1 · Màn hình giải trí.** Hiện ảnh bìa, tên bài, ca sĩ và các nút phát, tạm dừng, chuyển bài, chỉnh âm lượng.
+- **43.2 · Nhạc cá nhân.** Chọn nhiều file MP3 trên máy tính hoặc điện thoại, lập danh sách phát, phát ngẫu nhiên và lặp bài. Phát trực tiếp trên thiết bị, không tải nhạc lên Vercel hay Supabase.
+- **43.3 · Radio trực tuyến.** Chỉ tích hợp nguồn được phép phát. Lưu đài yêu thích và cho phép tự chuyển đài khi mất kết nối nếu người chơi bật tùy chọn.
+- **43.4 · Âm thanh theo vị trí.** Nghe rõ trong cabin. Khi xuống xe, âm thanh lọc qua cửa và nhỏ dần theo khoảng cách, mở cửa nghe rõ hơn. Hạ âm lượng lúc GPS chỉ đường hoặc có cuộc gọi rồi khôi phục.
+- **43.5 · Điều khiển.** Mở trình phát và chuyển bài bằng phím tắt, điều khiển qua điện thoại trong game và nút thu gọn trên mobile. Chọn phím còn trống khi triển khai vì J đang điều khiển gạt mưa.
+
+Kiểm tra chuyển nguồn không phát chồng, lên xuống xe, mở đóng cửa, cắt ngang bằng GPS và cuộc gọi, mất mạng khi nghe đài, bố cục điện thoại dọc và ngang.

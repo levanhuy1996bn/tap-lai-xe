@@ -2,6 +2,11 @@
 
 Cập nhật ngày 17/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 17/12/2026 · Kế hoạch Bản 43–55
+
+- Ghi 13 bản và 66 phase nhỏ vào [kế hoạch tổng thể](Vietnam-Driving-Online-Master-Plan.md), gồm Facebook ở 42.5.1 và giải trí trên xe ở 43.1–43.5. Phase 15 vẫn ở backlog.
+- Đối chiếu số phase, kiểm tra phím J đang dùng cho gạt mưa và chạy `git diff --check`. Chỉ cập nhật tài liệu. Các bản này chưa triển khai.
+
 ## 17/12/2026 · Bản 41–42 · Phase 34.1–34.8
 
 - Bản 41 đã triển khai cục bộ. Nghề nghiệp → Giải đua cá nhân, tuyến 900 m chia ba đoạn. VF 3, Xforce và BMW 330i có mục tiêu riêng. Lưu tối đa sáu tháng theo hồ sơ trên trình duyệt, giữ đường chạy tốt nhất của tháng hiện tại cho xe bóng ma.
