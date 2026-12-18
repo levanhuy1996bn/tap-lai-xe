@@ -1,0 +1,19 @@
+.regular-calls{background:#fffef9;border:1px solid #d3ded3;border-radius:15px;margin:12px 0;color:#193a31;overflow:hidden}
+.regular-calls summary,.regular-profile,.regular-booking label{display:flex;align-items:center;gap:10px}
+.regular-calls summary{padding:14px;cursor:pointer;font-weight:700;background:#e2efe6}
+.regular-calls summary::after{content:'+';margin-left:auto}
+.regular-calls[open] summary::after{content:'−'}
+.regular-calls select{margin:12px 14px 0;width:calc(100% - 28px);min-height:44px}
+.regular-booking{display:grid;gap:10px;padding:14px}
+.regular-profile>span{display:grid;place-items:center;border-radius:50%;width:42px;height:42px;flex:none;color:#fff;font-weight:800}
+.regular-booking small{display:block;color:#496359;line-height:1.5}
+.regular-booking p{background:#eff3ea;border-radius:4px 14px 14px;padding:10px 14px;margin:0;line-height:1.5}
+.regular-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
+.regular-booking button{background:#f3f5ef;border:1px solid #c7d7cb;border-radius:10px;padding:10px;min-height:44px;color:#183b32;cursor:pointer;font:inherit;font-weight:600}
+.regular-booking button[aria-pressed=true]{background:#1e5141;color:white}
+.regular-booking .regular-accept{background:#ffda77;border-color:#edc664}
+.regular-booking button:disabled{opacity:.65;cursor:default}
+.regular-booking label{cursor:pointer;min-height:44px}
+.regular-booking input[type=checkbox]{accent-color:#1e5141;width:20px;height:20px;flex:none}
+.regular-phone{position:relative;display:inline-flex}
+.regular-phone[data-ring=true]::after{content:'';position:absolute;right:-3px;top:-3px;width:8px;height:8px;border:1px solid #16362e;background:#ffda77;border-radius:50%;pointer-events:none}

@@ -113,6 +113,7 @@ export function* branchRailSteps(route, pavement) {
   const rails = [];
   for (const road of route.sideRoads) {
     yield;
+    if(road.kind==='airport')continue;
     for (const side of [-1, 1]) {
       const points = railEdge(road, side);
       const open = point => !pavement(point, { ignore: road, margin: 1.25 })

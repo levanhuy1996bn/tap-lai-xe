@@ -6,10 +6,11 @@ export function licencePoints(due=[]){
   return Math.max(0,12-due.reduce((n,key)=>n+(deductions[key]??0),0));
 }
 
-const weights={sand:3600,gravel:4000,container:3200,material:2600,waste:1800,farm:160,
+const weights={rice:2200,citrus:1600,tipper:3600,mixer:3000,aircargo:1800,baggage:440,sand:3600,gravel:4000,container:3200,material:2600,waste:1800,farm:160,
   parcel:18,express:12,food:7,tea:4};
 export function freightLoad(active){
   if(active?.status!=='picked_up')return null;
+  if(['tipper','mixer','rice','citrus'].includes(active.kind)&&active.completed!==1)return null;
   const kg=[active,active.next,active.next?.next].reduce((sum,item)=>sum+(weights[item?.kind]??0),0);
   if(!kg)return null;
   return {kg,limit:kg>=3000?50:kg>=1500?60:null};

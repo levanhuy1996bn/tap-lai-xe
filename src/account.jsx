@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { UserRound, X } from 'lucide-react';
 import { createProgressStore, readHistory } from './progress.js';
 
+const facebookEnabled = import.meta.env.VITE_SUPABASE_FACEBOOK_ENABLED === 'true';
+const callbackError = [location.search, location.hash.slice(1)].map(value=>new URLSearchParams(value))
+  .find(info=>info.has('error')||info.has('error_code'));
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const supabase = url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
@@ -146,7 +149,13 @@ function authError(error) {
   if (error?.message?.includes('truong_lai_google_account_exists')) {
     return 'Email này đã có tài khoản Google. Bấm Tiếp tục với Google để dùng lại tài khoản.';
   }
+  if (/existing_social_account/.test(error?.message)) return 'Email này đã dùng Google hoặc Facebook. Hãy đăng nhập bằng phương thức cũ.';
+  if (/existing_password_account/.test(error?.message)) return 'Đăng nhập bằng mật khẩu trước, sau đó liên kết Facebook trong Tài khoản.';
+  if (/facebook_email_required|email.*(missing|required|not found|not provided)/i.test(error?.message)) return 'Hãy xác nhận email trên Facebook và cho phép chia sẻ email, hoặc dùng phương thức đăng nhập khác.';
   const messages = {
+    manual_linking_disabled: 'Máy chủ chưa bật liên kết tài khoản.',
+    identity_already_exists: 'Facebook này đã liên kết với một tài khoản.',
+    access_denied: 'Bạn đã hủy đăng nhập.',
     invalid_credentials: 'Email hoặc mật khẩu chưa đúng.',
     user_already_exists: 'Email này đã có tài khoản mật khẩu. Hãy chọn Đăng nhập.',
     email_not_confirmed: 'Dự án Supabase đang yêu cầu xác nhận email.',
@@ -169,9 +178,9 @@ export function HistoryList({ entries, detail }) {
   </li>)}</ul>;
 }
 
-function googleAvatar(user) {
-  const identity = user.identities?.find(item => item.provider === 'google');
-  if (!identity && user.app_metadata?.provider !== 'google') return null;
+function socialAvatar(user) {
+  const identity = user.identities?.find(item => ['google','facebook'].includes(item.provider));
+  if (!identity && !['google','facebook'].includes(user.app_metadata?.provider)) return null;
 
   const candidates = [identity?.identity_data?.avatar_url, identity?.identity_data?.picture,
     user.user_metadata?.avatar_url, user.user_metadata?.picture];
@@ -179,13 +188,13 @@ function googleAvatar(user) {
     if (typeof candidate !== 'string' || !URL.canParse(candidate)) continue;
     const url = new URL(candidate);
     if (url.protocol === 'https:' &&
-      (url.hostname === 'googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com'))) return url.href;
+      (url.hostname === 'googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com') || url.hostname.endsWith('.fbcdn.net') || url.hostname === 'graph.facebook.com')) return url.href;
   }
   return null;
 }
 
 function AccountAvatar({ user }) {
-  const url = googleAvatar(user);
+  const url = socialAvatar(user);
   const [failedUrl, setFailedUrl] = useState(null);
   return <span className="account-avatar" aria-hidden="true">
     <svg viewBox="0 0 32 32" fill="currentColor">
@@ -210,7 +219,11 @@ export function AccountButton({ openRequest }) {
   const { user, records, store, guest, status, retry } = useProgress();
   const [creating, setCreating] = useState(() => new URLSearchParams(window.location.search).get('account') === 'register');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState(()=>callbackError ? {error:true,text:authError({
+    code:callbackError.get('error_code')||callbackError.get('error'),message:callbackError.get('error_description')
+  })}:null);
+  const facebook=user?.identities?.find(i=>i.provider==='facebook');
+  const canRemove=user?.identities?.some(i=>i.provider==='email'||(googleEnabled&&i.provider==='google'));
   const email = user?.email?.endsWith(PASSWORD_DOMAIN) ? user.user_metadata?.login_email : user?.email;
   const hasGuest = Object.keys(guest.getSnapshot()).some(record => !Object.hasOwn(records, record));
   const feedback = message && <p role={message.error ? 'alert' : 'status'}
@@ -218,7 +231,7 @@ export function AccountButton({ openRequest }) {
 
   useEffect(() => {
     const account = new URLSearchParams(window.location.search).get('account');
-    if ((openRequest || account === 'register' || account === 'login') && !dialog.current.open) dialog.current.showModal();
+    if ((openRequest || callbackError || account === 'register' || account === 'login') && !dialog.current.open) dialog.current.showModal();
   }, [openRequest]);
 
   async function withRequest(action) {
@@ -245,10 +258,23 @@ export function AccountButton({ openRequest }) {
     });
   }
 
-  function google() {
+  function unlinkFacebook(){
+    if(!facebook||!canRemove||!window.confirm('Hủy liên kết Facebook? Bạn cần dùng phương thức khác để đăng nhập.'))return;
+    withRequest(async()=>{
+      const {error}=await supabase.auth.unlinkIdentity(facebook);
+      if(error)throw error;
+      const refreshed=await supabase.auth.refreshSession();
+      if(refreshed.error)throw refreshed.error;
+      setMessage({text:'Đã hủy liên kết Facebook.'});
+    });
+  }
+
+  function socialLogin(provider, link=false) {
     withRequest(async () => {
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
+      const request={provider,options:{redirectTo,skipBrowserRedirect:true,
+        ...(provider==='facebook' && {scopes:'email,public_profile'})}};
+      const {data,error}=link ? await supabase.auth.linkIdentity(request) : await supabase.auth.signInWithOAuth(request);
       if (error) throw error;
       window.location.assign(data.url);
     });
@@ -256,8 +282,7 @@ export function AccountButton({ openRequest }) {
 
   return <>
     <button type="button" className="account-link" aria-label="Tài khoản" onClick={() => {
-      const info = new URLSearchParams(window.location.search);
-      setMessage(info.has('error') || info.has('error_code') ? { text: 'Đăng nhập Google chưa hoàn tất. Hãy thử lại.', error: true } : null);
+      if(!callbackError)setMessage(null);
       dialog.current.showModal();
     }}>
       {user ? <AccountAvatar key={user.id} user={user} /> : <UserRound size={17} aria-hidden="true" />}
@@ -270,10 +295,15 @@ export function AccountButton({ openRequest }) {
       {!supabase ? <p>Chưa cấu hình Supabase. Bạn vẫn có thể luyện và lưu trên thiết bị này.</p> : user ? <>
         <div className="account-profile">
           <AccountAvatar key={user.id} user={user} />
-          <p className="account-email">{email}</p>
+          <div>{user.user_metadata?.full_name && <strong>{String(user.user_metadata.full_name)}</strong>}
+          <p className="account-email">{email||'Chưa có email'}</p></div>
         </div>
         <p role="status">{status === 'error' ? NETWORK_ERROR : status === 'synced' ? 'Đã kết nối đồng bộ tiến độ.' : 'Đang tải tiến độ tài khoản…'}</p>
         <div className="account-actions">
+          {facebookEnabled && (facebook ? canRemove ?
+            <button className="button button-light" disabled={busy} onClick={unlinkFacebook}>Hủy liên kết Facebook</button>
+            : <small>Facebook là cách đăng nhập duy nhất đang bật.</small>
+            : <button className="button button-light" disabled={busy} onClick={()=>socialLogin('facebook',true)}>Liên kết Facebook</button>)}
           {status === 'error' && <button type="button" className="button button-light" onClick={retry}>Thử đồng bộ lại</button>}
           {status === 'synced' && hasGuest && <button type="button" className="button button-light" onClick={() => {
             const count = store.importMissing(guest.getSnapshot());
@@ -294,9 +324,14 @@ export function AccountButton({ openRequest }) {
         </form>
         {feedback}
         <div className="account-alternatives">
-          <button className="button button-light account-google" type="button" disabled={busy || !googleEnabled} onClick={google}>
+          <button className="button button-light account-google" type="button" disabled={busy || !googleEnabled} onClick={()=>socialLogin('google')}>
             <GoogleLogo /> Tiếp tục với Google
           </button>
+          {facebookEnabled&&<>
+            <button className="button account-google" style={{background:'#145bcc',color:'white'}} type="button"
+              disabled={busy} onClick={()=>socialLogin('facebook')}>Tiếp tục với Facebook</button>
+            <small>Đã chơi bằng mật khẩu? Đăng nhập trước rồi liên kết Facebook trong Tài khoản để giữ tiến độ.</small>
+          </>}
           <a className="account-mode-link" href={'?account=' + (creating ? 'login' : 'register') + window.location.hash} onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();

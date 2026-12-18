@@ -1,5 +1,5 @@
 import {patrolRoad} from './expressway.js';
-import {blockPriority,crossingLimit} from './traffic-decisions.js';
+import {blockedHorn,blockPriority,crossingLimit} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
 import {datHour} from '../dat-clock.js';
 import {lakeLanes,lakeTrafficCount} from './lake-life.js';
@@ -127,6 +127,8 @@ export function advanceBlockCars(route,car,dt,quiet) {
     const near=Math.hypot(here.x-car.x,here.z-car.z)<38;
     if (!bot.visible && Math.hypot(here.x-car.x,here.z-car.z)<24) continue;
     let limit=near ? followingLimit(bot,car,slow) : Infinity;
+    const stoppedBehindPlayer=limit===0&&!quiet&&!car.onFoot&&Math.abs(car.speed)<.25
+      &&Math.cos(car.yaw-bot.yaw)>.75&&!turn&&!(bot.yieldUntil>car.datClock);
     if((!car.onFoot||rider)&&Math.abs(driver.x-here.x)<55&&Math.abs(driver.z-here.z)<55){
       limit=Math.min(limit,crossingLimit(bot,here,driver,slow));
     }
@@ -153,7 +155,7 @@ export function advanceBlockCars(route,car,dt,quiet) {
           if(other.road&&blockPriority(bot,other,ours,theirs))continue;
           const eta=ours/Math.max(2,bot.speed);
           const otherEta=theirs/Math.max(2,other.speed);
-          if(Math.abs(eta-otherEta)<2.2){
+          if(Math.abs(eta-otherEta)<(other.vehicle?.emergency?3.5:2.2)){
             const room=ours+bot.vehicle.body.front-other.vehicle.body.halfWidth-1.4;
             limit=Math.min(limit,Math.sqrt((slow?5.6:8)*Math.max(0,room)));
           }
@@ -171,6 +173,7 @@ export function advanceBlockCars(route,car,dt,quiet) {
       const priority=nearby.find(o=>o.vehicle?.emergency&&o.x>here.x&&o.z>380&&o.x-here.x<26);
       if(priority&&here.x> -398)limit=Math.min(limit,3);
     }
+    blockedHorn(car,bot,stoppedBehindPlayer&&!nearby.some(o=>Math.hypot(o.x-here.x,o.z-here.z)<12));
     const target=bot.yieldUntil>car.datClock ? 0 : Math.min(limit,turn ? 4 : bot.cruising*(slow ? .72 : 1));
     bot.braking=target<bot.speed-.1 || target===0;
     bot.speed=moveTowards(bot.speed,target,dt*(target>bot.speed?2:5));

@@ -1642,3 +1642,24 @@ body:has(#game-menu[open]) {overflow:hidden}
 
 .dat-viewport:has(.road-failure) .world-service:not(.road-failure){display:none}
 .dat-viewport .world-service.road-failure{background:#432d25;color:#fff2df;gap:6px;text-align:center}
+
+.world-service[data-home=true] {
+  background:#102d26f5;border:1px solid #ffffff36;box-shadow:0 5px 18px #071c1933;
+  width:max-content;max-width:90%;padding:8px;gap:8px;border-radius:15px;
+}
+.home-caption {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 8px;padding:0 7px;font-size:13px}
+.home-caption>svg {grid-row:1 / span 2;color:#ffda80}
+.home-caption small {display:flex;align-items:center;gap:4px;font-size:11px;color:#bce9d3;font-weight:500}
+.world-service[data-home=true] button {min-height:40px;padding:8px 12px;font:inherit;border-radius:9px}
+.world-service[data-home=true] button:disabled {background:#ffffff14;color:#d6e3de}
+@media(max-width:600px),(max-height:480px) {
+  .world-service[data-home=true] {padding:5px;gap:5px}
+  .world-service[data-home=true] button {padding:6px 8px;min-height:36px;max-width:100%}
+  .home-caption {font-size:12px;gap:2px 5px}
+}
+
+.driving-settings .device-controls { min-width: 0; }
+.device-controls summary { cursor: pointer; font-weight: 700; padding: 5px 0; }
+.device-controls .setting-options { margin-top: 10px; grid-template-columns: minmax(0, 1fr); }
+.device-controls select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.device-controls b { font-variant-numeric: tabular-nums; }

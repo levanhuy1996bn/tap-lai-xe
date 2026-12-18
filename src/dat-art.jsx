@@ -95,22 +95,19 @@ export function TileRoof({width,depth,height,color}){
   const geometry=useMemo(()=>{
     const w=width+.54,d=depth+.54;
     const parts=[new THREE.CylinderGeometry(.1,.1,d+.12,8).rotateX(Math.PI/2).translate(0,1.35,0)];
-    const angle=Math.atan2(1.3,w/2);
-    for(const side of [-1,1]){
-      const steps=Math.ceil(w/.85);
-      for(let i=0;i<steps;i++){
-        const t=(i+.5)/steps;
-        parts.push(new THREE.BoxGeometry(Math.hypot(w/2,1.3)/steps+.07,.095,d)
-          .rotateZ(-side*angle).translate(side*t*w/2,1.33-t*1.3,0));
-      }
-    }
+    // A single gable replaces overlapping coplanar strips and their shadow seams.
     const shape=new THREE.Shape();
-    shape.moveTo(-w/2,0);shape.lineTo(0,1.3);shape.lineTo(w/2,0);shape.closePath();
-    parts.push(new THREE.ExtrudeGeometry(shape,{depth:d-.14,bevelEnabled:false}).translate(0,0,-d/2+.07));
+    shape.moveTo(-w/2,-.045);
+    shape.lineTo(-w/2,.085);
+    shape.lineTo(0,1.385);
+    shape.lineTo(w/2,.085);
+    shape.lineTo(w/2,-.045);
+    shape.closePath();
+    parts.push(new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}).translate(0,0,-d/2));
     return mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g));
   },[width,depth]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
-  return <mesh geometry={geometry} position={[0,height,0]} castShadow receiveShadow><meshToonMaterial color={color}/></mesh>;
+  return <mesh geometry={geometry} position={[0,height,0]} castShadow><meshStandardMaterial color={color} roughness={.84}/></mesh>;
 }
 
 export function Shutters({position,evening}){

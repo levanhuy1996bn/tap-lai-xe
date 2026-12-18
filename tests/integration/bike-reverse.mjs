@@ -17,7 +17,7 @@ try{
   })));
   page.on('pageerror',e=>console.error(e.message));
   await page.goto(new URL('/#nghe-nghiep',server.resolvedUrls.local[0]).href);
-  await page.getByText(/Vào thế giới · Hành trình của tôi/).first().click();
+  await page.getByText(/Hành trình của tôi/).first().click();
   const down=page.getByRole('button',{name:/Phanh rồi lùi/});
   await down.waitFor();
   assert.match(await page.locator('.foot-info').innerText(),/^0 km/);

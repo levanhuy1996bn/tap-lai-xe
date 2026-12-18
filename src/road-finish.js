@@ -33,9 +33,14 @@ export function roadFinish(){
       #include <roughnessmap_fragment>
       vec2 street=roadWorld.xz;
       float rangeFade=1.-smoothstep(9.,40.,distance(cameraPosition,roadWorld));
-      float fleck=asphalt(street*32.)-.5;
+      // Fade spatial frequencies too fine for the current pixel footprint,
+      // especially on wet roads viewed at a grazing angle.
+      vec2 footprint=fwidth(street);
+      float metresPerPixel=max(footprint.x,footprint.y);
+      float fleck=(asphalt(street*32.)-.5)*(1.-smoothstep(.35,1.3,metresPerPixel*32.));
       float basin=asphalt(street*.47)*.74+.26*asphalt(street*2.6);
-      float pool=roadWet*smoothstep(.68-.24*roadWet,.75-.16*roadWet,basin);
+      float bandWidth=min(.12,.55*fwidth(basin));
+      float pool=roadWet*smoothstep(.68-.24*roadWet-bandWidth,.75-.16*roadWet+bandWidth,basin);
       float lip=4.*pool*(1.-pool)*roadWet*rangeFade;
       // The shoulder follows curves and widening junctions in road coordinates.
       float shoulder=1.-smoothstep(.08,.85,roadEdge+fleck*.19*rangeFade);
@@ -52,7 +57,7 @@ export function roadFinish(){
         float phase=fract(grit(floor(cell))+roadClock*1.65);
         vec2 center=.25+.5*vec2(grit(floor(cell)+1.),grit(floor(cell)-1.));
         float radius=length(fract(cell)-center);
-        float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool;
+        float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool*(1.-smoothstep(.012,.045,metresPerPixel));
         float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6);
         float glint=smoothstep(.54,.66,sheen+fleck*.12)*pool*rangeFade;
         glint*=1.-.55*roadRain*ring;

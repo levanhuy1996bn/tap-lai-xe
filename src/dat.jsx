@@ -1,3 +1,6 @@
+import CarMusic from './car-music.jsx';
+import {Music2} from 'lucide-react';
+import {padInput} from './device-input.js';
 import {SprintHud} from './time-trial.jsx';
 import {updateRace} from './game/time-trial.js';
 import {breakdownStep} from './game/breakdowns.js';
@@ -27,7 +30,7 @@ import PhotoMode from './photo-mode.jsx';
 import {photoDefaults} from './game/photo.js';
 import CareerPhone from './career-phone.jsx';
 import {twoWheelers,bikeControl,borrowBike,changeBikeMode,startBike} from './game/bicycle.js';
-import {Smartphone,Bike,CarFront,MapPinned,Compass,CloudSun,Route,Building2,Trees,Wheat,Mountain,Waves,Factory,Sun,Layers,History} from 'lucide-react';
+import {House,CheckCircle2,Smartphone,Bike,CarFront,MapPinned,Compass,CloudSun,Route,Building2,Trees,Wheat,Mountain,Waves,Factory,Sun,Layers,History} from 'lucide-react';
 import {useProgress} from './account.jsx';
 import {saveLobby} from './game/lobby.js';
 import FootControls from './foot-controls.jsx';
@@ -43,6 +46,8 @@ import { useRoadEquipment, Windshield } from './road-equipment.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CornerUpLeft, CornerUpRight, ArrowLeft, ArrowRight, CircleAlert, Clock3, Flag, Maximize, Minimize, Settings } from 'lucide-react';
 import {locationOnPath} from './exam-layout.js';
+import {restricted} from './game/infrastructure.js';
+import {floodDepth} from './game/storm.js';
 import {activityAt,incidentAt,regionalEvents,safeEvents} from './game/region-events.js';
 import {datPoint} from './dat-geometry.js';
 import { datTrunkAt,datRoadWidth,advanceDat, resumeExploration, formatDatDistance as distance, newDatRun, generateDatExploration, prepareDatAhead } from './dat.js';
@@ -132,6 +137,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   }
   const [takingPhoto,setTakingPhoto]=useState(false);
   const [phonePage,setPhonePage]=useState(null);
+  const [seenCaller,markSeen]=useState(null);
   useEffect(()=>{
     if(car.towing&&phonePage){setView('chase');phoneDialog.current?.close();setPhonePage(null)}
   },[car.towing,phonePage]);
@@ -182,6 +188,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     car.streetEvents=next;
     showEvents(old=>old.length===next.length&&old.every((e,i)=>e===next[i])?old:next);
   },[car,planned,Math.floor(focus.x/24),Math.floor(focus.z/24)]);
+  const depthCm=Math.round(floodDepth(car.rainLevel??0)*100);
   const hazard=events.find(e=>e.hazard);
   const nearbyEvent=events.find(e=>Math.hypot(e.x-focus.x,e.z-focus.z)<120);
   const festival=events.find(e=>e.kind==='festival'&&Math.hypot(e.stop.x-focus.x,e.stop.z-focus.z)<=12);
@@ -198,8 +205,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     setDestination(snapDestination(graph,point)??point);
   }
   // Re-route only after moving into a different four-metre cell.
-  const roadGps = useMemo(() => waypoint && !walkingToCustomer ? navigate(graph, focus, waypoint,hazard) : null,
-    [graph, waypoint,walkingToCustomer,hazard, Math.floor(focus.x/4), Math.floor(focus.z/4)]);
+  const heavyBan=!walking&&!run.race&&!run.tutorial&&restricted(hour,car.vehicle);
+  const roadPlan = useMemo(() => waypoint && !walkingToCustomer ? navigate(graph, focus, waypoint,hazard,
+    heavyBan?route.infrastructure?.filter(s=>s.kind==='limit'):null) : null,
+    [graph, waypoint,walkingToCustomer,hazard,heavyBan,route.infrastructure, Math.floor(focus.x/4), Math.floor(focus.z/4)]);
+  const roadGps=roadPlan?.blocked?null:roadPlan;
   useEffect(() => {
     if (career || net || run.tutorial) return;
     const write = () => setSaveFailed(!saveWorld(run, mode));
@@ -252,7 +262,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const pendingGear = useRef(null);
   useEffect(() => saveDrivingSettings(preferences), [preferences]);
   const graphics=useGraphics(preferences);
-  const settings=useMemo(()=>({...graphics,weather}),[graphics,weather]);
+  const player=useRef(null);
+  const [musicOpen,setMusicOpen]=useState(false);
+  const musicState=useRef({duck:false});
+  const settings=useMemo(()=>({...graphics,weather,musicState}),[graphics,weather]);
   const [, render] = useState(0);
   const session = useRef(car);
   const inputs = useRef({ ...DEFAULT_INPUT });
@@ -314,15 +327,15 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     return () => orientation.removeEventListener('change', update);
   }, [clear]);
   const changeGear = useCallback(gear => {
-    pendingGear.current = requestDriveShift(car, gear, inputs.current);
+    pendingGear.current = requestDriveShift(car, gear, padInput(inputs.current));
     render(value => value + 1);
   }, [car]);
   const changeEngine = useCallback(() => {
-    toggleDriveEngine(car, inputs.current);
+    toggleDriveEngine(car, padInput(inputs.current));
     render(value => value + 1);
   }, [car]);
   const changeHandbrake = useCallback(() => {
-    toggleDriveHandbrake(car, inputs.current);
+    toggleDriveHandbrake(car, padInput(inputs.current));
     render(value => value + 1);
   }, [car]);
   const toggleSignal = useCallback(direction => {
@@ -372,9 +385,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     if(!phoneEnabled || mapDialog.current?.open || settingsDialog.current?.open || showroom.current?.open)return;
     clear();
     honk(false);
+    markSeen(mission?.caller?.id);
     setRaising(!!car.onFoot&&!car.onFoot.bike&&!car.onFoot.carrying);
     setPhonePage(page);
-  },[phoneEnabled,clear,honk,car]);
+  },[phoneEnabled,clear,honk,car,mission?.caller?.id]);
   const closePhone=useCallback(()=>{
     phoneDialog.current?.close();
     setTakingPhoto(false);
@@ -383,6 +397,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     focusDriving();
   },[focusDriving]);
 
+  const toggleMusic=useCallback(()=>{
+    if(!player.current.open){clear();honk(false);setMusicOpen(true)}
+    player.current.toggle();
+  },[clear,honk]);
   const openMap = useCallback(() => {
     if (run.completed || settingsDialog.current?.open || mapDialog.current?.open) return;
     clear();
@@ -394,6 +412,13 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     function keydown(event) {
       if(photoCanvas.current)return;
       if (event.ctrlKey || event.metaKey || event.altKey || car.done || visit.current?.open || showroom.current?.open || settingsDialog.current?.open) return;
+      if(!mapDialog.current?.open&&!phoneDialog.current?.open&&!event.repeat){
+        if(event.code==='KeyP'){event.preventDefault();toggleMusic();return}
+        if(['BracketLeft','BracketRight'].includes(event.code)){
+          event.preventDefault();player.current.step(event.code==='BracketLeft'?-1:1);return;
+        }
+      }
+      if(player.current?.open)return;
       if((mapDialog.current?.open||phoneDialog.current?.open)&&event.target.closest?.('input,textarea,select,[contenteditable]'))return;
       if(event.code==='KeyT' && phoneEnabled && !event.repeat){
         event.preventDefault();
@@ -486,7 +511,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       window.removeEventListener('keyup', keyup, true);
       window.removeEventListener('blur', clear);
     };
-  }, [phoneEnabled,openPhone,closePhone,changeSeat, canWalk, equipment, honk, car, changeEngine, changeGear, changeHandbrake, clear, manual, openMap, syncInputs, toggleBelt, toggleHazards, toggleSignal, updateControl]);
+  }, [toggleMusic,phoneEnabled,openPhone,closePhone,changeSeat, canWalk, equipment, honk, car, changeEngine, changeGear, changeHandbrake, clear, manual, openMap, syncInputs, toggleBelt, toggleHazards, toggleSignal, updateControl]);
   const toggleExpanded = useCallback(() => {
     clear();
     setExpanded(current => !current);
@@ -496,7 +521,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     function close(event) {
-      if (event.code === 'Escape' && !phoneDialog.current?.open && !showroom.current?.open && !settingsDialog.current?.open && !mapDialog.current?.open) toggleExpanded();
+      if (event.code === 'Escape' && !player.current?.open && !phoneDialog.current?.open && !showroom.current?.open && !settingsDialog.current?.open && !mapDialog.current?.open) toggleExpanded();
     }
     window.addEventListener('keydown', close);
     return () => {
@@ -538,7 +563,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     return ()=>clearInterval(timer);
   },[net,car,hazards,signal]);
   const step = useCallback((input, dt) => {
-    if (run.race?.finished||photoCanvas.current||visit.current?.open || frozen || phoneDialog.current?.open || showroom.current?.open || mapDialog.current?.open || settingsDialog.current?.open) return;
+    if (player.current?.open||run.race?.finished||photoCanvas.current||visit.current?.open || frozen || phoneDialog.current?.open || showroom.current?.open || mapDialog.current?.open || settingsDialog.current?.open) return;
     if(net){
       if(!net.connected||net.riding)return;
       net.input=input;
@@ -546,12 +571,12 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     run.car.trafficQuality = traffic ? settings.quality : 'off';
     run.car.drivingWeather = weather;
     const boarding=run.car.boardUntil>run.car.datClock;
-    const controls = boarding?{...input,throttle:false,brake:true,weather}:{ ...input, weather };
+    const controls = boarding?{...input,throttle:false,brake:true,brakeLevel:1,weather}:{ ...input, weather };
     const distance=run.distanceDriven;
     if(failuresOn&&car.failure){
       const limit=car.failure.kind==='puncture'?4:2;
       if(Math.abs(car.speed)>=limit)controls.throttle=false;
-      if(Math.abs(car.speed)>limit+1)controls.brake=true;
+      if(Math.abs(car.speed)>limit+1){controls.brake=true;controls.brakeLevel=1;}
     }
     advanceDat(run, controls, dt);
     if(run.race)updateRace(run,dt);
@@ -698,6 +723,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const sensorText=Number.isFinite(gap)?(car.gear==='R'?'Sau':'Trước')+' · '+(gap<.35?'DỪNG':gap.toFixed(1)+' m'):null;
   const showGps=(waypoint&&!walkingToCustomer)||sensorText;
   const maneuver=showGps&&!nearStop&&gps?.metres>=10&&turn;
+  const duckMusic=!!((maneuver&&turn.metres<=35)||(mission?.caller&&seenCaller!==mission.caller.id));
+  musicState.current.duck=duckMusic;
   const bay=(!walking&&mission?.recipient||mission?.boarding)&&waypoint===target;
   const approach=bay&&(nearStop||!turn||turn.metres>stopDistance+5)
     ? bayCue(position,target,stopDistance):null;
@@ -741,7 +768,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             {canWalk && <button type="button" className="seat-button" title={bike?'Dắt hoặc đạp xe (Enter)':'Lên hoặc xuống xe (Enter)'} onClick={changeSeat}>
               {bike ? bike.side?'Đạp xe':'Dắt xe' : walking ? 'Lên xe' : 'Xuống xe'} <kbd>Enter</kbd>
             </button>}
-            {mission?.phone && <button type="button" disabled={!phoneEnabled} aria-label="Điện thoại" title="Điện thoại (T)" onClick={()=>openPhone()}><Smartphone size={17}/><kbd>T</kbd></button>}
+            <button type="button" aria-label="Nhạc trên xe" title="Nhạc trên xe (P) · Bài trước [ · Bài tiếp ]" onClick={toggleMusic}><Music2 size={17}/><kbd>P</kbd></button>
+            {mission?.phone && <button type="button" disabled={!phoneEnabled} aria-label="Điện thoại" title={mission.caller?mission.caller.name+' gọi đặt xe (T)':'Điện thoại (T)'} onClick={()=>openPhone()}><span className="regular-phone" data-ring={!!mission.caller&&seenCaller!==mission.caller.id&&!phonePage}><Smartphone size={17}/></span><kbd>T</kbd></button>}
             <button type="button" aria-label="Cài đặt mô phỏng"  title="Cài đặt mô phỏng"
               onClick={() => { clear(); settingsDialog.current.showModal();render(n=>n+1); }}><Settings size={17} /></button>
             {compact&&!walking&&hornButton}
@@ -763,7 +791,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>
       </div>
       <div ref={drivingViewport} tabIndex={-1} className="viewport dat-viewport" data-handoff={mission?.exchange?.handoff}>
-        <Simulator recorder={!riding&&!settingsDialog.current?.open?recording:null} photo={photoMode} photoCanvas={photoCanvas} boarding={boarding} usingPhone={!!phonePage&&!photoMode} paused={!photoMode&&!net&&!!(mapOpen||visiting||inside||(phonePage&&!takingPhoto&&!raising))} gps={roadGps} turn={turn} events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={camera} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
+        <Simulator recorder={!riding&&!settingsDialog.current?.open?recording:null} photo={photoMode} photoCanvas={photoCanvas} boarding={boarding} usingPhone={!!phonePage&&!photoMode} paused={!photoMode&&!net&&!!(musicOpen||mapOpen||visiting||inside||(phonePage&&!takingPhoto&&!raising))} gps={roadGps} turn={turn} events={events} capture={capture} course={car.course} session={session} inputs={inputs} view={camera} bike={bike} avatar={walking ? outfit : null} signal={signal} hazards={hazards} belt={belt}
           vehicle={visibleModel} onFrame={report} mirrorRefs={mirrorRefs} settings={settings} handbrake={car.handbrake}
           lit={equipment.lit} reverse={car.gear === 'R' && car.engineOn} damage={car.damage ?? 0}
           mission={car.towing?null:mission} convoy={convoy} datRoute={route} stepExam={step} />
@@ -855,7 +883,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
               visit.current.showModal();
             }else{mission.stop();focusDriving()}
           }}>
-            {mission.exchange ? (mission.exchange.incident?(mission.kind==='fire'?'Đang dập lửa…':'Đang thay lốp…'):mission.taxi?(mission.pickup?'Khách đang lên xe…':'Khách đang xuống xe…'):'Đang bàn giao…') : mission.busy ? mission.site?'Đang vận hành…':'Đang lưu…' : mission.ready(car) ? (mission.depot&&walking?'Vào kho':mission.counter?'Vào quầy nhận hàng':mission.action) : mission.hint?mission.hint(car):bike?.side?'Lên xe để bàn giao':'Dừng trong phạm vi 10 m'}
+            {mission.exchange ? (mission.kind==='ambulance'?(mission.pickup?'Đang đưa cáng lên xe…':'Đang bàn giao bệnh nhân…'):mission.exchange.incident?(mission.kind==='fire'?'Đang dập lửa…':'Đang thay lốp…'):mission.taxi?(mission.pickup?'Khách đang lên xe…':'Khách đang xuống xe…'):'Đang bàn giao…') : mission.busy ? mission.site?'Đang vận hành…':'Đang lưu…' : mission.ready(car) ? (mission.depot&&walking?'Vào kho':mission.counter?'Vào quầy nhận hàng':mission.action) : mission.hint?mission.hint(car):bike?.side?'Lên xe để bàn giao':'Dừng trong phạm vi 10 m'}
           </button>
           {(warning||mission.error) && <span role="alert">{warning||mission.error}</span>}
         </div>}
@@ -870,8 +898,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             {Math.abs(car.speed)>.1?'Dừng xe để bảo dưỡng':'Về gara · '+service}
           </button>}
         </div>}
-        {(showPlace||disabled&&!frozen) && <div className="world-service">
-          {disabled ? car.energy <= 0 ? 'Hết năng lượng' : 'Xe hỏng' : place.label}
+        {(showPlace||disabled&&!frozen) && <div className="world-service" data-home={!!house&&!disabled}>
+          {disabled ? car.energy <= 0 ? 'Hết năng lượng' : 'Xe hỏng' : house ?
+            <span className="home-caption"><House size={18} aria-hidden="true"/>{place.label}
+              {mission.home===house.home&&<small><CheckCircle2 size={13} aria-hidden="true"/>Điểm xuất phát</small>}
+            </span> : place.label}
           {house?.home==='tile' && mission.homes.includes('room') && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome('room',walkHome?'door':false)}>Vào phòng</button>}
           {house && mission.homes.includes(house.home) && <button disabled={mission.busy||Math.abs(position.speed)>=.1} onClick={()=>mission.enterHome(house.home,walkHome?'door':false)}>
             {mission.leases?.[house.home]?'Hợp đồng thuê':'Vào nhà'}</button>}
@@ -879,9 +910,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             <button disabled={mission.busy} onClick={()=>mission.enterHome(house.home,true)}>Gara 3D</button>}
           {house&&mission.plots?.[house.home]==='land'?<button onClick={onExit}>Về bảng việc xây nhà</button>:
           house && !disabled && !mission.leases?.[house.home] && (mission.homes.includes(house.home) ?
-            <button disabled={mission.busy || !inHomeBay(position,house.home) || mission.home===house.home}
+            mission.home!==house.home && <button disabled={mission.busy || !inHomeBay(position,house.home)}
               onClick={()=>mission.parkHome(house.home)}>
-              {mission.home===house.home?'Đã đặt làm điểm xuất phát':inHomeBay(position,house.home)?'Lưu điểm đỗ tại nhà':'Đỗ gọn trong ô trắng để lưu'}
+              {inHomeBay(position,house.home)?'Lưu điểm đỗ tại nhà':'Đỗ gọn trong ô trắng để lưu'}
             </button> :
             <button disabled={mission.busy || Math.abs(position.speed)>=.1 || mission.balance<purchase}
               onClick={()=>mission.buyHome(house.home)}>
@@ -908,16 +939,17 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           }} disabled={Math.abs(car.speed) > .1}>{Math.abs(car.speed) > .1 ? 'Dừng xe để sử dụng' : service + ' miễn phí'}</button>}
           {disabled && <button onClick={rescue}>{career ? 'Về gara' : 'Cứu hộ về điểm đầu'}</button>}
         </div>}
-        {nearbyEvent&&(!settings.quietHud||nearbyEvent.hazard)&&!mission?.complete&&(!compact||!showGps)&&<div className="region-alert">{nearbyEvent.hazard?'⚠ ':''}{nearbyEvent.name} · {Math.round(Math.hypot(nearbyEvent.x-focus.x,nearbyEvent.z-focus.z))} m{nearbyEvent.hazard?' · Giảm tốc':nearbyEvent.kind==='festival'&&activity==='festival'?
+        {car.roads?.alert&&(!compact||!showGps)&&<div className="region-alert">⚠ {car.roads.alert}</div>}
+        {!car.roads?.alert&&nearbyEvent&&(!settings.quietHud||nearbyEvent.hazard)&&!mission?.complete&&(!compact||!showGps)&&<div className="region-alert">{nearbyEvent.hazard?'⚠ ':''}{nearbyEvent.name} · {Math.round(Math.hypot(nearbyEvent.x-focus.x,nearbyEvent.z-focus.z))} m{nearbyEvent.kind==='flood'?' · '+depthCm+' cm':nearbyEvent.closed?' · Đi vòng':nearbyEvent.hazard?' · Giảm tốc':nearbyEvent.kind==='festival'&&activity==='festival'?
             collected?' · Đã nhận dấu':atFestival?' · Chưa lưu được':' · Dừng xe nhận dấu':''}</div>}
         {showGps && <div className="gps-distance" data-stop-now={gap<.35} data-urgent={!!(sensorText||(maneuver&&turn.metres<=35))} data-stop={!!nearStop}>
           {maneuver&&!approach&&!sensorText&&<Direction className="gps-direction" aria-hidden="true" size={18}/>}
           <span>
           {journeyProgress&&!sensorText&&journeyProgress+' · '}
-          {compact&&nearbyEvent?.hazard&&<b className="gps-hazard">⚠ Giảm tốc </b>}
-          {sensorText || (car.semi&&car.gear==='R'?('Góc moóc · '+Math.round(hitchAngle(car,car.semi)*180/Math.PI)+'°'):null) || (mission?.depot&&walking?'Cửa kho · '+Math.ceil(Math.hypot(focus.x-mission.depot.x,focus.z-mission.depot.z))+' m':null) || (bay&&stopDistance<=3 ? (parkingHint(position,target)||'Đã đỗ đúng bên phải') :
+          {compact&&!car.roads?.alert&&nearbyEvent?.hazard&&<b className="gps-hazard">⚠ {nearbyEvent.closed?'Đi vòng':nearbyEvent.kind==='flood'?depthCm+' cm':'Giảm tốc'} </b>}
+          {sensorText || (compact&&car.roads?.alert) || (car.semi&&car.gear==='R'?('Góc moóc · '+Math.round(hitchAngle(car,car.semi)*180/Math.PI)+'°'):null) || (mission?.depot&&walking?'Cửa kho · '+Math.ceil(Math.hypot(focus.x-mission.depot.x,focus.z-mission.depot.z))+' m':null) || (bay&&stopDistance<=3 ? (parkingHint(position,target)||'Đã đỗ đúng bên phải') :
             approach || (nearStop ? (stopDistance<=3?(Math.abs(position.speed)<.1?'Đã dừng đúng vị trí':'Trong vòng · Dừng xe'):'Vòng dừng · '+Math.ceil(stopDistance)+' m') :
-            !gps?'Ngoài vùng định tuyến':<>
+            roadPlan?.blocked?'Đóng đường · Chưa có lối vòng':!gps?'Ngoài vùng định tuyến':<>
               {gps.detour?'Đi vòng · ':gps.caution?'Chú ý · ':''}
               {gps.metres<10 ? (mission?.target&&waypoint===target?'Tìm vòng dừng':'Đã tới đích') :
                 lane ? lane+' · '+turn.metres+' m' : turn ? `Rẽ ${turn.side} · ${turn.metres} m` : distance(Math.round(gps.metres))}
@@ -960,7 +992,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         <RoadShowroom embedded model={car.vehicle.id==='electric'?'vf5':car.vehicle.id}/>
       </React.Suspense>}
     </dialog>
-    {phonePage && mission?.phone && <CareerPhone remote={remote} startPhoto={startPhoto} dialog={phoneDialog} initial={phonePage} setTakingPhoto={setTakingPhoto} weather={weather} rescue={rescue} mission={mission} run={run}
+    <CarMusic ref={player} car={car} settings={settings} update={updateTech} duck={duckMusic}
+      onClose={()=>{setMusicOpen(false);focusDriving()}}/>
+    {phonePage && mission?.phone && <CareerPhone openMusic={()=>{closePhone();toggleMusic()}} remote={remote} startPhoto={startPhoto} dialog={phoneDialog} initial={phonePage} setTakingPhoto={setTakingPhoto} weather={weather} rescue={rescue} mission={mission} run={run}
       close={closePhone} openMap={openMap} navigate={setWaypoint} capture={capture} area={region}/>}
     <dialog ref={visit} aria-label={inside?.label??"Tủ đồ"} className="visit-room" onClose={()=>{setInside(null);focusDriving()}}>
       {inside?.kind==='warehouse'?<Depot car={car} close={()=>visit.current.close()}/>:inside?.cityAction?<CityMenu action={inside} car={car} mission={mission} close={()=>visit.current.close()}

@@ -4,7 +4,7 @@ import {rectangleFootprint} from '../driving.js';
 import {frontierName} from '../dat-frontier.js';
 
 const names={market:'Chợ sáng',school:'Giờ tan học',night:'Phố đêm',festival:'Lễ hội',
-  herd:'Gia súc',broken:'Xe hỏng',works:'Công trường',tree:'Cây đổ',flood:'Ngập đường'};
+  herd:'Gia súc',broken:'Xe hỏng',works:'Công trường',slide:'Sạt lở',tree:'Cây đổ',flood:'Ngập đường'};
 const preferred={plains:'herd',steppe:'herd',city:'broken',desert:'broken',industry:'works',highlands:'tree',coast:'flood'};
 const types=['herd','broken','works','tree','flood'];
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -16,7 +16,11 @@ export function activityAt(hour){
   return null;
 }
 export function incidentAt(biome,hour,weather){
-  if(weather==='rain'&&['coast','plains'].includes(biome))return 'flood';
+  if(weather==='rain'){
+    if(biome==='highlands'||biome==='desert')return 'slide';
+    if(biome==='industry'||biome==='steppe')return 'tree';
+    return 'flood';
+  }
   return types[(types.indexOf(preferred[biome]??'works')+Math.floor(hour/4))%types.length];
 }
 
@@ -42,9 +46,11 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
   const primary=roads[0];
   if(primary){
     const {road,stop}=primary;
-    const pos=datPoint(road,stop.at,incident==='flood'?0:1.72);
-    const [length,width]={tree:[2,3.5],herd:[5,2.5],works:[7,3.2],broken:[4.5,2.1],flood:[17,7]}[incident];
-    events.push({...pos,kind:incident,region,name:names[incident],stop,roadIndex:route.sideRoads.indexOf(road),hazard:true,
+    const closed=incident==='slide'||incident==='tree';
+    const span=Math.max(7.2,(road.width??3.6)*2);
+    const pos=datPoint(road,stop.at,closed||incident==='flood'?0:1.72);
+    const [length,width]={slide:[5,span],tree:[2,span],herd:[5,2.5],works:[7,3.2],broken:[4.5,2.1],flood:[17,7]}[incident];
+    events.push({...pos,kind:incident,region,closed,span,name:names[incident]+(closed?' · Đóng đường':''),stop,roadIndex:route.sideRoads.indexOf(road),hazard:true,
       footprint:incident==='flood'?null:rectangleFootprint(pos.x,pos.z,pos.angle,length,width)});
   }
   if(activity){

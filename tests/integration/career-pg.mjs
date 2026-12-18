@@ -1076,6 +1076,94 @@ const sql55=fs.readFileSync('supabase/migrations/202612170055_arcade.sql','utf8'
 await db.exec(sql55);
 await db.exec(sql55);
 assert.equal((await db.query(fs.readFileSync('docs/sql/check-055.sql','utf8'))).rows[0].arcade,true);
+const sql56=fs.readFileSync('supabase/migrations/202612180056_airport.sql','utf8');
+await db.exec(sql56);
+await db.exec(sql56);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-056.sql','utf8'))).rows[0].airport,true);
+const sql57=fs.readFileSync('supabase/migrations/202612180057_construction.sql','utf8');
+await db.exec(sql57);
+await db.exec(sql57);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-057.sql','utf8'))).rows[0].construction,true);
+const sql58=fs.readFileSync('supabase/migrations/202612180058_agriculture.sql','utf8');
+await db.exec(sql58);
+await db.exec(sql58);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-058.sql','utf8'))).rows[0].agriculture,true);
+const sql59=fs.readFileSync('supabase/migrations/202612180059_regulars.sql','utf8');
+await db.exec(sql59);
+await db.exec(sql59);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-059.sql','utf8'))).rows[0].regulars,true);
+const sql60=fs.readFileSync('supabase/migrations/202612180060_carrier.sql','utf8');
+await db.exec(sql60);
+await db.exec(sql60);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-060.sql','utf8'))).rows[0].carrier,true);
+const sql61=fs.readFileSync('supabase/migrations/202612180061_auctions.sql','utf8');
+await db.exec(sql61);
+await db.exec(sql61);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-061.sql','utf8'))).rows[0].auctions,true);
+await db.exec('begin;reset role');
+const bidders61=[crypto.randomUUID(),crypto.randomUUID()];
+for(const owner of bidders61){
+  await db.query('insert into auth.users values($1)',[owner]);
+  await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,400000000,4000,'xforce',array['xforce'])",[owner]);
+}
+const auction61=async (op,key,id=crypto.randomUUID())=>{
+  await age();
+  return call('auction_'+op,key,id,(await call()).revision);
+};
+async function reject61(fn){
+  await db.exec('savepoint invalid61');
+  await assert.rejects(fn());
+  await db.exec('rollback to invalid61');
+}
+await login(bidders61[0]);
+await reject61(()=>db.query('select * from vdo_private.auctions'));
+const lot61=await call('auction_read');
+const first61=lot61.round+':'+lot61.next;
+await reject61(()=>auction61('bid',lot61.round+':1'));
+const bid61=await auction61('bid',first61);
+assert.equal(bid61.balance,400000000-lot61.next);
+await reject61(()=>auction61('claim',String(lot61.round)));
+await login(bidders61[1]);
+await reject61(()=>auction61('bid',first61));
+const higher61=await call('auction_read');
+const top61=await auction61('bid',lot61.round+':'+higher61.next);
+await login(bidders61[0]);
+assert.equal((await call()).balance,400000000);
+await db.exec('reset role;update vdo_private.auctions set round_id=round_id-1;set role authenticated');
+await reject61(()=>auction61('claim',String(lot61.round-1)));
+await login(bidders61[1]);
+const win61=await call('auction_read');
+assert.equal(win61.pending.model,lot61.model);
+await db.exec('savepoint duplicate61');
+await db.exec('reset role');
+await db.query('update public.vdo_profiles set owned=array_append(owned,$1::text) where owner=auth.uid()',[lot61.model]);
+await db.exec('set role authenticated');
+const duplicate61=await auction61('claim',String(win61.pending.round));
+assert.equal(duplicate61.balance,400000000);
+assert.equal(duplicate61.owned.filter(id=>id===lot61.model).length,1);
+assert.equal((await call('auction_read')).pending,null);
+await reject61(()=>auction61('claim',String(win61.pending.round)));
+await db.exec('rollback to duplicate61');
+const nonce61=crypto.randomUUID();
+const claimed61=await auction61('claim',String(win61.pending.round),nonce61);
+assert.equal(claimed61.balance,top61.balance);
+assert.equal(claimed61.garage[lot61.model].auction.owners,1);
+assert.equal(claimed61.garage[lot61.model].damage,lot61.damage);
+assert.ok((await auction61('claim',String(win61.pending.round),nonce61)).replayed);
+await reject61(()=>auction61('claim',String(win61.pending.round)));
+const restored61=await auction61('fix',lot61.model);
+assert.equal(restored61.balance,claimed61.balance-lot61.repair);
+assert.equal(restored61.garage[lot61.model].damage,0);
+await reject61(()=>auction61('fix',lot61.model));
+await market34('post',lot61.model+':80');
+await login(bidders61[0]);
+const ad61=(await call('market_read')).find(a=>a.model===lot61.model);
+const traded61=await market34('buy',ad61.id);
+assert.equal(traded61.garage[lot61.model].auction.owners,2);
+await age();
+const sold61=await call('sell',lot61.model,crypto.randomUUID(),traded61.revision);
+assert.equal(sold61.balance-traded61.balance,lot61.price*.76);
+await db.exec('rollback');
 await login(alice);
 const gifts55={strike:true,eight:true,honey:true,berry:true,mint:true};
 const shelf55=(await cloud(write80('souvenirs',gifts55))).fields.souvenirs.value;
@@ -1370,9 +1458,55 @@ async function finish43(order){
   await db.exec("update public.vdo_profiles set stage_at=now()-interval '115 seconds' where owner=auth.uid();set role authenticated");
   return call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
 }
+const {airportJobs}=await import('../../src/game/airport.js');
+for(const [kind,job] of Object.entries(airportJobs)){
+  await db.exec('savepoint airport56');
+  await db.exec("reset role;update public.vdo_profiles set vehicle='xforce' where owner=auth.uid(); set role authenticated;savepoint bad56");
+  if(kind!=='airpickup')await assert.rejects(action37('accept',kind));
+  await db.exec('rollback to bad56;reset role');
+  await db.query('update public.vdo_profiles set vehicle=$1,owned=array[$1::text,$2::text] where owner=auth.uid()',[job.vehicles[0],job.vehicles[0]==='xforce'?'truck-c1':'xforce']);
+  await db.exec('set role authenticated');
+  const order=await action37('accept',kind);
+  const {id,start}=order.active;
+  await age();
+  let state=await call('pickup',null,id,order.revision,...stops[start],0,0,100);
+  await db.exec('savepoint early56');
+  await assert.rejects(finish43(state),/Incomplete airport route/);
+  await db.exec('rollback to early56');
+  if(kind==='airpickup'){
+    await age();
+    await db.exec('savepoint flight56');
+    await assert.rejects(call('work_site','0',crypto.randomUUID(),state.revision,1060,-748,0),/Flight not ready/);
+    await db.exec(`rollback to flight56;reset role;update public.vdo_profiles set active=active||'{"flightAt":1}'::jsonb where owner=auth.uid();set role authenticated`);
+  }
+  for(const [i,pt] of job.sites.entries()){
+    await age();
+    const args=['work_site',String(i),crypto.randomUUID(),state.revision,pt.x,pt.z,0];
+    await db.exec('savepoint wrong56');
+    await assert.rejects(call(...args.slice(0,4),0,0,0),/Invalid work site/);
+    await db.exec('rollback to wrong56');
+    state=await call(...args);
+    assert.equal(state.active.completed,i+1);
+    assert.equal((await call(...args)).replayed,true);
+  }
+  const result=await finish43(state);
+  assert.equal(result.active,null);
+  assert.equal(result.balance-order.balance,job.reward+20*(job.metres-500)+Math.floor((job.xp+15)/100)*50000);
+  await db.exec('rollback to airport56');
+}
+const {crops,purchasePrice}=await import('../../src/game/agriculture.js');
+const {construction}=await import('../../src/game/construction.js');
 const {municipal}=await import('../../src/game/municipal.js');
-for(const [kind,job] of Object.entries(municipal)){
+for(const [kind,job] of Object.entries({...municipal,...construction,...crops})){
   await db.exec('savepoint municipal');
+  if(job.crop){
+    await db.exec("reset role;update public.vdo_profiles set supply=1,vehicle='xforce' where owner=auth.uid();set role authenticated;savepoint bad58");
+    await assert.rejects(action37('accept',kind),/Invalid farm job/);
+    await db.exec("rollback to bad58;reset role;update public.vdo_profiles set vehicle='truck-c1' where owner=auth.uid();set role authenticated");
+  }
+  if(kind==='tipper'){
+    await db.exec("reset role; update public.vdo_profiles set vehicle='tipper',owned=array['tipper','truck-c1'] where owner=auth.uid();set role authenticated");
+  }
   const order=await action37('accept',kind);
   const {id,start,end}=order.active;
   await age();
@@ -1396,6 +1530,18 @@ for(const [kind,job] of Object.entries(municipal)){
   const result=await finish43(state);
   assert.ok(result.balance-order.balance>=job.reward);
   assert.equal(result.active,null);
+  if(job.crop){
+    assert.equal(order.active.price,purchasePrice(1,kind));
+    assert.equal(state.supply,1);
+    assert.equal(result.supply,kind==='rice'?2:0);
+    assert.equal(result.balance-order.balance,order.active.price+42500+(Math.floor(result.xp/100)-Math.floor(order.xp/100))*50000);
+  }
+  if(job.construction){
+    assert.equal(state.construction,0);
+    assert.equal(result.construction,1);
+    await db.exec("reset role");
+    assert.equal((await db.query('select construction from public.vdo_profiles where owner=auth.uid()')).rows[0].construction,1);
+  }
   await db.exec('rollback to municipal');
 }
 await db.exec("savepoint rentals54; reset role; update public.vdo_profiles set vehicle='xforce' where owner=auth.uid();set role authenticated");
@@ -1441,6 +1587,35 @@ const hire43=await action37('recruit','lan');
 assert.equal(port43.balance-hire43.balance,280000);
 const airport43=await action37('haul','lan:vf3:airport');
 assert.equal(airport43.business.fleet_lan.shift.net,265000);
+const brand60=await action37('brand','anchor:Vận tải Sao Việt');
+assert.equal(brand60.business.transport.name,'Vận tải Sao Việt');
+assert.equal(brand60.balance,airport43.balance);
+async function reject60(action,key,reason){
+  await db.exec('savepoint bad60');
+  await assert.rejects(action37(action,key),reason);
+  await db.exec('rollback to bad60');
+}
+await reject60('brand','fake:ABC',/Invalid brand/);
+await reject60('branch','air',/Unavailable branch/);
+await db.exec("reset role;update public.vdo_profiles set business=jsonb_set(business,'{fleet_lan,count}','6') where owner=auth.uid();set role authenticated");
+const opened60=await action37('branch','air');
+assert.equal(brand60.balance-opened60.balance,1500000);
+await reject60('branch','air',/Unavailable branch/);
+async function pay60(state){
+  await db.exec("reset role;update public.vdo_profiles set business=jsonb_set(business,'{fleet_lan,shift,due}','1') where owner=auth.uid();set role authenticated");
+  return action37('payout','lan:'+state.business.fleet_lan.shift.id);
+}
+const paid60=await pay60(opened60);
+assert.equal(paid60.balance-opened60.balance,265000);
+assert.equal(paid60.business.fleet_lan.wages,85000);
+const next60=await action37('haul','lan:vf3:airport');
+assert.equal(next60.business.fleet_lan.shift.bonus,65000);
+assert.equal(next60.business.fleet_lan.shift.net,340000);
+const settled60=await pay60(next60);
+assert.equal(settled60.business.fleet_lan.travel,110000);
+await reject60('haul','lan:vf3:airport',/Daily fleet limit/);
+await db.exec("reset role;update public.vdo_profiles set business=jsonb_set(business,'{fleet_lan,day}','0') where owner=auth.uid();set role authenticated");
+assert.equal((await action37('haul','lan:vf3:airport')).business.fleet_lan.hours,5);
 await db.exec('rollback');
 assert.equal((await action37('order')).balance,15000000);
 await market34('post','vf3:80');
@@ -1510,6 +1685,7 @@ for(let i=1;i<=5;i++){
   const done=await call('deliver',null,id,loaded.revision,...stops[end],0,0,100);
   assert.deepEqual(done.history[0].review,{precise:true,timely:true,safe:true});
   assert.equal(done.xp-order.xp,99);
+  assert.ok(done.driver_life.regulars[end].rides>=1);
   assert.equal(done.driver_life.contract,i===5?undefined:i);
   assert.equal(done.history[0].bonuses.demand,order.active.demand||undefined);
   assert.equal(done.history[0].bonuses.tip,15000);
@@ -1519,6 +1695,28 @@ await db.exec(`reset role;
  update public.vdo_profiles set vehicle='coach',owned=array['coach','vf3'],station=6,
  business='{"transport":{}}',garage='{"vf3":{"damage":10,"energy":50,"engine":2}}' where owner=auth.uid();
  set role authenticated`);
+await db.exec("begin;reset role;update public.vdo_profiles set vehicle='xforce',owned=array['xforce'],driver_life='{}',station=0 where owner=auth.uid();set role authenticated");
+await db.exec('savepoint unknown59');
+await assert.rejects(action37('accept','npc:2:chat'),/Invalid regular/);
+await db.exec('rollback to unknown59');
+let first59=await finish43(await action37('accept','taxi'));
+const home59=first59.station;
+assert.equal(first59.driver_life.regulars[home59].rides,1);
+await db.exec('savepoint early59');
+await assert.rejects(action37('accept','npc:'+home59+':chat:deal'),/Invalid regular/);
+await db.exec('rollback to early59');
+for(let n=0;n<=3;n++){
+  const order=await action37('accept','npc:'+home59+(n?':quiet:deal':':chat'));
+  assert.equal(order.active.npc,home59);
+  assert.equal(order.active.end,order.active.start===home59?(home59+3)%8:home59);
+  const result=await finish43(order);
+  const memory=result.driver_life.regulars[home59];
+  assert.equal(memory.rides,n+2);
+  assert.equal(memory.reply,n?'quiet':'chat');
+  assert.equal(memory.progress,n%3);
+  assert.equal(result.history[0].bonuses.regular,n===3?120000:undefined);
+}
+await db.exec('rollback');
 const before40=await call();
 const fixed40=await action37('fleetcare','vf3');
 assert.equal(fixed40.balance,before40.balance-11000);
@@ -1650,5 +1848,22 @@ if(process.env.VDO_LOAD_TEST==='1'){
  }
  await db.exec('rollback');
 }
+await db.exec('reset role; alter table auth.users add column email text');
+const sql62=fs.readFileSync('supabase/migrations/202612180062_facebook.sql','utf8');
+await db.exec(sql62);
+await db.exec(sql62);
+assert.equal((await db.query(fs.readFileSync('docs/sql/check-062.sql','utf8'))).rows[0].signup_ready,true);
+const signup62=async(provider,email,login_email)=>(await db.query('select public.truong_lai_validate_signup($1::jsonb) result',
+ [JSON.stringify({user:{email,app_metadata:{provider},user_metadata:{login_email}}})])).rows[0].result;
+assert.deepEqual(await signup62('facebook','a@example.org'),{});
+assert.equal((await signup62('facebook')).error.http_code,400);
+assert.deepEqual(await signup62('google','a@example.org'),{});
+assert.equal((await signup62('other','a@example.org')).error.http_code,400);
+const hashed62=(await db.query("select encode(sha256(convert_to('a@example.org','UTF8')),'hex') || '@email.truonglaiao.example' email")).rows[0].email;
+assert.deepEqual(await signup62('email',hashed62,'a@example.org'),{});
+await db.query('update auth.users set email=$1 where id=$2',[hashed62,uid(1)]);
+assert.equal((await signup62('facebook','A@example.org')).error.http_code,409);
+await db.exec("insert into auth.identities(provider,email) values('facebook','a@example.org')");
+assert.equal((await signup62('email',hashed62,'a@example.org')).error.http_code,409);
 console.log('SQL passed');
 await db.close();

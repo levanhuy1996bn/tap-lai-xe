@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+process.env.VITE_SUPABASE_FACEBOOK_ENABLED='true';
+process.env.VITE_SUPABASE_URL='https://test.invalid';
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY='mock';
+const server=await createServer({server:{host:'127.0.0.1',port:5293,open:false}});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
+  const p=await browser.newPage({viewport:{width:375,height:812}});
+  p.setDefaultTimeout(8000);
+  p.on('pageerror',e=>console.error(e.message));
+  await p.route('**/fixture53',async route=>route.fulfill({contentType:'text/html',body:await server.transformIndexHtml('/fixture53','<html><head></head><body></body></html>')}));
+  await p.goto(server.resolvedUrls.local[0]+'fixture53');
+  await p.evaluate(async()=>{
+    const {createElement:h}=(await import('/node_modules/.vite/deps/react.js')).default;
+    const {createRoot}=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
+    const {default:DeviceSettings}=await import('/src/device-settings.jsx');
+    const {AccountProvider,AccountButton,supabase}=await import('/src/account.jsx');
+    supabase.auth.onAuthStateChange=fn=>{
+      window.mockUser=identities=>fn('SIGNED_IN',{user:{id:'test53',identities,email:'test@example.org'}});
+      return {data:{subscription:{unsubscribe(){}}}};
+    };
+    supabase.auth.linkIdentity=async req=>{window.link53=req;return {error:{code:'identity_already_exists'}}};
+    supabase.auth.unlinkIdentity=async identity=>{window.removed53=identity;return {}};
+    supabase.auth.refreshSession=async()=>({error:null});
+    supabase.from=()=>({select:()=>({eq:()=>({order:()=>({range:()=>({abortSignal:async()=>({data:[]})})})})})});
+    supabase.auth.signInWithOAuth=async req=>{window.request53=req;return {error:{code:'access_denied'}}};
+    const pad={id:'Test wheel',index:1,axes:[.56,-1],buttons:[],mapping:''};
+    navigator.getGamepads=()=>[pad];
+    window.DeviceOrientationEvent={requestPermission:async()=>'granted'};
+    createRoot(document.body).render(h(AccountProvider,null,h(AccountButton),h(DeviceSettings,{dialog:{current:{open:true}}})));
+  });
+  await p.locator('summary').click();
+  const mode=p.locator('select').first();
+  await mode.selectOption('pad:Test wheel');
+  await p.getByText(/Lái 50%/).waitFor();
+  await p.locator('input[type=checkbox]').check();
+  await p.getByText(/Lái -50%/).waitFor();
+  await mode.selectOption('tilt');
+  await p.evaluate(()=>{
+    for(const gamma of [0,35])window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma}));
+  });
+  await p.getByText(/Lái 100%/).waitFor();
+  await p.getByText('Đặt lại tâm lái').click();
+  await p.getByText(/Lái 0%/).waitFor();
+  await mode.selectOption('pad:Test wheel');
+  await p.getByText(/Lái -50%/).waitFor();
+  await p.locator('.account-link').click();
+  await p.getByText('Tiếp tục với Facebook').click();
+  assert.equal(await p.evaluate(()=>window.request53.provider),'facebook');
+  await p.getByText('Bạn đã hủy đăng nhập.').waitFor();
+  await p.evaluate(()=>window.mockUser([{provider:'email'}]));
+  await p.getByText('Liên kết Facebook',{exact:true}).click();
+  assert.equal(await p.evaluate(()=>window.link53.provider),'facebook');
+  await p.evaluate(()=>window.mockUser([{provider:'facebook'}]));
+  await p.getByText(/Facebook là cách đăng nhập duy nhất/).waitFor();
+  assert.equal(await p.getByText('Hủy liên kết Facebook',{exact:true}).count(),0);
+  await p.evaluate(()=>window.mockUser([{provider:'facebook'},{provider:'email'}]));
+  p.once('dialog',d=>d.accept());
+  await p.getByText('Hủy liên kết Facebook',{exact:true}).click();
+  assert.equal(await p.evaluate(()=>window.removed53.provider),'facebook');
+  console.log('Device and Facebook UI passed');
+}finally{await browser?.close();await server.close()}

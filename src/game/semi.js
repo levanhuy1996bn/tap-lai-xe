@@ -64,7 +64,7 @@ export function trailerStep(car,previous,route,vehicles,people){
   const blocks=o=>o&&Math.abs(o.x-b.x)<o.halfLength+o.halfWidth+5&&blockingFootprintContact(a,b,o);
   const hit=o=>blocks(o.footprint);
   if(route.objects.some(hit)||route.branchRails?.some(hit)||route.places.some(p=>p.obstacles?.some(hit))||
-    vehicles.some(hit)||car.streetEvents?.some(hit)||car.rail?.obstacles.some(hit)||
+    vehicles.some(hit)||car.roads?.obstacles.some(hit)||car.streetEvents?.some(hit)||car.rail?.obstacles.some(hit)||
     people.some(w=>w.pose&&blocks(rectangleFootprint(w.pose.x,w.pose.z,0,.6,.6))))return 'Moóc vướng · Đổi hướng lái';
   Object.assign(t,next);
 }

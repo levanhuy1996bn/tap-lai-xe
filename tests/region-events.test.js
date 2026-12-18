@@ -55,3 +55,49 @@ test('flood drag stays inside rotated water bounds',()=>{
   }
   assert.ok(speed(true)<speed(false));
 });
+
+import {rainLevel,floodDepth,waterDrag,crosswind,drift,sprayPower} from '../src/game/storm.js';
+import {emission} from '../src/game/ride.js';
+
+test('rain builds standing water, dry roads drain and clearance reduces drag',()=>{
+  const level=rainLevel(0,.8,22);
+  assert.ok(level>rainLevel(0,.4,22));
+  assert.equal(rainLevel(level,0,45),0);
+  assert.equal(rainLevel(level,1,25),1);
+  const depth=floodDepth(level);
+  assert.ok(depth>floodDepth(0));
+  const drag=waterDrag(depth,{id:'bmw-330i'});
+  assert.ok(drag>waterDrag(depth,{id:'xforce'}));
+  assert.ok(drag<waterDrag(depth,{},true));
+  assert.equal(emission({speed:-2,waterDepth:depth},'clear'),'spray');
+  assert.ok(sprayPower(-9,depth)>sprayPower(3,depth));
+  assert.ok(sprayPower(9,depth)>sprayPower(9,0));
+});
+test('gusts affect a moving truck and mounted rider more than a sedan',()=>{
+  const car={vehicle:{},rainLevel:1,speed:18,yaw:0,datClock:1};
+  const base=crosswind(car);
+  assert.ok(base>0);
+  assert.ok(crosswind({...car,vehicle:{commercial:true}})>base);
+  const onFoot={yaw:0,bike:{speed:8}};
+  assert.ok(crosswind({...car,onFoot})>base);
+  assert.equal(crosswind({...car,speed:0}),0);
+  assert.equal(crosswind({...car,rainLevel:0}),0);
+  onFoot.bike.side=1;
+  assert.equal(crosswind({...car,onFoot}),0);
+  const p={x:0,z:0,yaw:Math.PI/2};
+  drift(p,base,1);
+  assert.ok(Math.abs(p.x)<1e-9&&p.z===-base);
+});
+test('storm closures span both lanes, detour or suppress an impossible route',()=>{
+  const graph=roadGraph(route);
+  for(const biome of ['highlands','industry']){
+    const kind=incidentAt(biome,12,'rain');
+    assert.equal(kind,biome==='highlands'?'slide':'tree');
+    const [e]=plan(route.sectors[0],kind),road=route.sideRoads[e.roadIndex];
+    assert.ok(e.closed&&e.footprint.halfWidth>=3.6);
+    const a=datPoint(road,e.at-50),b=datPoint(road,e.at+50);
+    assert.equal(navigate(graph,a,b,e).detour,e.name);
+    const one=roadGraph({main:{points:[a,b]},sideRoads:[]});
+    assert.deepEqual(navigate(one,a,b,e),{blocked:e.name});
+  }
+});

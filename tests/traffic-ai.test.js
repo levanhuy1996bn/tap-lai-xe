@@ -279,3 +279,57 @@ test('side street anticipates a ridden bike even when the parked car is far away
   advanceBlockCars({},car,1/60,false);
   assert.ok(!bot.braking);
 });
+
+test('a moving queue slows the same lane outside rush hour and releases gradually',()=>{
+  const {bots:[a,b,c],car,step}=scene([spec(DAT_CARS[0],125,2),spec(DAT_CARS[1],107,2),spec(DAT_CARS[2],85,8,14)],{exploration:true});
+  car.datStartedAt=Date.UTC(2026,0,1,5);
+  for(let i=0;i<90;i++)step();
+  assert.ok(c.inQueue&&c.queueLoad>.95&&!c.passing);
+  a.cruising=b.cruising=13;
+  for(let i=0;i<360;i++)step();
+  assert.ok(!c.inQueue&&c.queueLoad===0);
+});
+
+test('driver gives a single horn reminder for a stationary obstruction away from a junction',()=>{
+  for(const red of [false,true]){
+    const junctions=red?[{at:99,stopAt:91,crossingAt:93,phaseOffset:0,people:[]}]:[];
+    const {bots:[bot],car,step}=scene([spec(DAT_CARS[0],85,0,8)],{exploration:true,junctions});
+    Object.assign(car,{datStartedAt:Date.UTC(2026,0,1,5),x:91,z:bot.z,yaw:bot.yaw});
+    for(let i=0;i<150;i++)step();
+    assert.ok(!car.trafficHorn);
+    for(let i=0;i<180;i++)step();
+    const horn=car.trafficHorn;
+    assert.equal(!!horn,!red);
+    for(let i=0;i<800;i++)step();
+    assert.equal(car.trafficHorn,horn);
+  }
+});
+
+test('fallen rider is bypassed only after signalling and checking the opposite lane',async()=>{
+  const {bumpDatTraffic}=await import('../src/dat-impact.js');
+  for(const busy of [false,true]){
+    const plan=[spec(DAT_MOTORCYCLES[0],110,4),spec(DAT_CARS[0],85,7,13)];
+    if(busy)plan.push({...spec(DAT_CARS[2],150,0),direction:-1});
+    const {bots:[bike,car],step}=scene(plan,{exploration:true});
+    bumpDatTraffic(bike,{x:1,z:0},3);
+    let signalAt,moveAt;
+    for(let i=0;i<560;i++){
+      step();
+      if(car.indicator===-1)signalAt??=i;
+      if(car.laneShift<0)moveAt??=i;
+      assert.ok(!overlapsFootprint(car.footprint,bike.footprint));
+      assert.ok(!overlapsFootprint(car.footprint,bike.crash.riderFootprint));
+    }
+    assert.equal(car.at>bike.at,!busy);
+    if(!busy)assert.ok(moveAt-signalAt>=38);
+  }
+});
+
+test('ambulance gets space at a side street and a clear approach on the main road',()=>{
+  const ambulance={...DAT_CARS[1],emergency:true};
+  assert.ok(blockPriority({vehicle:ambulance},{vehicle:DAT_CARS[0]},12,9));
+  assert.ok(!blockPriority({vehicle:DAT_CARS[0]},{vehicle:ambulance},9,12));
+  const {bots:[lead,responder],step}=scene([spec(DAT_CARS[0],115,7,12),spec(ambulance,90,11,15)],{exploration:true});
+  for(let i=0;i<60;i++)step();
+  assert.ok(lead.laneShift>0&&responder.laneShift<0);
+});

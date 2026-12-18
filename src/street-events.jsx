@@ -1,3 +1,4 @@
+import {floodDepth} from './game/storm.js';
 import React,{useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Box,Sign} from './yard.jsx';
@@ -55,15 +56,27 @@ function Cow({i}){
     </group>
   </group>;
 }
-function Incident({kind}){
+function Incident({kind,span,session}){
+  const water=useRef();
   const wheels=useRef([]),beacon=useRef();
-  useFrame(({clock})=>{if(beacon.current)beacon.current.visible=clock.elapsedTime%1<.55});
-  if(kind==='flood')return <><mesh position-y={.09} rotation-x={-Math.PI/2}><planeGeometry args={[17,7.2]}/>
+  useFrame(({clock})=>{
+    if(beacon.current)beacon.current.visible=clock.elapsedTime%1<.55;
+    if(water.current)water.current.position.y=floodDepth(session.current.rainLevel??0)-.04;
+  });
+  if(kind==='slide')return <group>
+    <Box position={[0,.13,0]} size={[4.9,.29,span]} color="#785640"/>
+    {Array.from({length:21},(_,i)=><mesh key={i}
+      position={[(i%3-1)*1.45,.45,span*(Math.floor(i/3)-3)/7]}
+      rotation={[i*.31,i*1.37,.2]} scale={[.94,i%3===1?1.55:.73,.86]}>
+      <dodecahedronGeometry args={[.93,0]}/><meshStandardMaterial flatShading color={['#805d44','#77665a','#a48061'][i%3]}/>
+    </mesh>)}
+  </group>;
+  if(kind==='flood')return <group ref={water}><mesh rotation-x={-Math.PI/2}><planeGeometry args={[17,7.2]}/>
     <meshStandardMaterial color="#559abc" roughness={.1} transparent opacity={.77}/></mesh>
-    {Array.from({length:13},(_,i)=><Box key={i} position={[i-6,.104,Math.sin(i*4)*2.7]} size={[1.5,.01,.05]} color="#afdbeb"/>)}</>;
+    {Array.from({length:13},(_,i)=><Box key={i} position={[i-6,.014,Math.sin(i*4)*2.7]} size={[1.5,.01,.05]} color="#afdbeb"/>)}</group>;
   if(kind==='herd')return [0,1,2].map(i=><Cow key={i} i={i}/>);
-  if(kind==='tree')return <><mesh position-y={.35} rotation-x={Math.PI/2}><cylinderGeometry args={[.19,.36,3.7,10]}/><meshStandardMaterial color="#70452d"/></mesh>
-    {[-.55,0,.55].map(x=><mesh key={x} position={[x,.65,1.3]}><icosahedronGeometry args={[.85,1]}/><meshStandardMaterial color="#50773c" flatShading/></mesh>)}</>;
+  if(kind==='tree')return <><mesh position-y={.35} rotation-x={Math.PI/2}><cylinderGeometry args={[.19,.36,span,10]}/><meshStandardMaterial color="#70452d"/></mesh>
+    {[-.55,0,.55].map(x=><mesh key={x} position={[x,.65,span*.34]}><icosahedronGeometry args={[.85,1]}/><meshStandardMaterial color="#50773c" flatShading/></mesh>)}</>;
   if(kind==='broken')return <group rotation-y={-Math.PI/2} position-x={-1.1}>
     <RoadTrafficBody vehicle={DAT_CARS.find(v=>v.id==='dat-van')} wheelRefs={wheels}/>
     <group ref={beacon}>{[-.7,.7].map(x=><Light key={x} position={[x,.85,1.13]} color="#ff9d22"/>)}</group></group>;
@@ -97,8 +110,8 @@ function EventSite({e,route,session}){
       </mesh>}
     </group>}
     <group position={[e.x,route.heightAt(e.x,e.z)+.04,e.z]} rotation-y={-e.angle}>
-    {e.hazard?<Incident kind={e.kind}/>:<StreetLife kind={e.kind} colors={e.colors}/>}
-    {[-1,1].map(d=><Sign key={d} text={e.name.toUpperCase()} width={3.3} position={[d*(e.hazard?12:4),1.8,e.hazard?2.65:.1]}
+    {e.hazard?<Incident kind={e.kind} span={e.span} session={session}/>:<StreetLife kind={e.kind} colors={e.colors}/>}
+    {[-1,1].map(d=><Sign key={d} text={e.name.toUpperCase()} width={e.closed?5:3.3} position={[d*(e.hazard?12:4),1.8,e.hazard?2.65:.1]}
       rotation={d*Math.PI/2} color={e.hazard?'#ffca57':'#186348'} ink={e.hazard?'#3f2118':'white'}/>)}
   </group></>;
 }

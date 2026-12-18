@@ -132,23 +132,32 @@
 /* Keep the job board and garage navigation aligned even with wrapped labels. */
 .career>.hub-links {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;
-  gap:10px;align-items:stretch;margin:18px 0;max-width:660px;
+  align-items:stretch;gap:10px;margin:18px 0 24px;
 }
-.career>.hub-links:has(>:nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr));max-width:884px}
+.career>.hub-links:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.career>.hub-links:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+.career>.hub-links:has(>:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
 .career>.hub-links>:is(a,button) {
-  display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;
-  margin:0;padding:10px 8px;background:#f8d473;color:#193332;border:0;border-radius:10px;
-  font-family:inherit;font-size:15px;font-weight:700;line-height:1.25;
-  text-align:center;white-space:normal;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  min-width:0;min-height:82px;margin:0;padding:12px 5px;border:1px solid #d7dfd3;
+  background:#fffdf7;color:#203e34;border-radius:14px;box-shadow:0 2px 4px #253e3007;
+  font-family:inherit;font-size:14px;font-weight:700;line-height:1.25;
+  text-align:center;text-wrap:balance;cursor:pointer;
 }
-.career>.hub-links>a:hover,.career>.hub-links>button:enabled:hover {background:#ffdf8b}
-@media(max-width:760px){
-  .career>.hub-links:has(>:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .career>.hub-links {gap:8px}
-  .career>.hub-links>:is(a,button){font-size:14px;padding:9px 5px}
+.career>.hub-links svg{width:23px;height:23px;color:#376953;stroke-width:1.8}
+.career>.hub-links>.journey-link{background:#193f35;color:#fffdf3;border-color:#193f35}
+.career>.hub-links>.journey-link svg{color:#ffcf60}
+.career>.hub-links>:is(a,button:enabled):hover{border-color:#69927a;background:#edf4e9}
+.career>.hub-links>.journey-link:enabled:hover{background:#285847}
+.career>.hub-links>:focus-visible{outline:3px solid #c78d17;outline-offset:2px}
+.career>.hub-links>button:disabled{opacity:.56;cursor:not-allowed}
+@media(max-width:960px){
+  .career>.hub-links:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:380px){
-  .career>.hub-links:not(:has(>:nth-child(4))) {grid-template-columns:1fr}
+@media(max-width:640px){
+  .career>.hub-links,.career>.hub-links:has(>:nth-child(n)){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .career>.hub-links>:is(a,button){min-height:74px;gap:5px;padding:10px 4px}
+  .career>.hub-links>:last-child:nth-child(odd){grid-column:1/-1}
 }
 
 .lobby-hero h1 img {width:.79em;height:.79em;vertical-align:baseline;margin-right:.14em}

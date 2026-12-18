@@ -51,6 +51,18 @@ export function peerSignalLit(peer,side,now){
   if(peer.signal!=='both'&&peer.signal!==side)return false;
   return (peer.clock*1000+Math.max(0,now-peer.at))%760<380;
 }
+// Keep the original field names so clients from the previous build can still join.
+// Quantize only the broadcast copy. Authoritative sync still uses the full pose.
+const round=(n,scale)=>Math.round(n*scale)/scale;
+export function compactPose(frame){
+  const {x,z,yaw,speed,steer,clock,foot,id,brake,signal}=frame;
+  const pose={id,x:round(x,100),z:round(z,100),yaw:round(yaw,10000),speed:round(speed,100),
+    steer:round(steer,1000),clock:round(clock,1000),signal};
+  if(brake)pose.brake=true;
+  if(foot)pose.foot={...foot,x:round(foot.x,100),z:round(foot.z,100),
+    facing:round(foot.facing,10000),stride:round(foot.stride,100)};
+  return pose;
+}
 export function shouldSend(previous,next,ms){
   return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake'].some(k=>previous[k]!==next[k]);
 }
@@ -77,7 +89,7 @@ export function createConvoy(client,events){
     // A delayed broadcast must not rewind a peer or the passenger camera.
     // Database snapshots use our clock, so don't compare them to remote time.
     if(!fallback&&old&&!old.fallback&&p.clock<old.clock&&performance.now()-old.at<3200)return;
-    net.peers.set(p.id,{...p,fallback,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
+    net.peers.set(p.id,{...p,brake:!!p.brake,fallback,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
     if(net.riding===p.id)followRide(net.run,p);
   }
   function subscribe(next){
@@ -202,7 +214,7 @@ export function createConvoy(client,events){
   net.pose=signal=>{
     if(closed||!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
     const {x,z,yaw,speed,steer,datClock}=net.run.car;
-    const frame={foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal};
+    const frame=compactPose({foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal});
     const now=performance.now();
     if(!shouldSend(lastPose,frame,now-lastSent))return;
     lastPose=frame;lastSent=now;

@@ -1,3 +1,5 @@
+import DeviceSettings from './device-settings.jsx';
+import {stopTilt} from './device-input.js';
 import {stations} from './game/street-audio.js';
 import {BetaButton} from './beta.jsx';
 import PlateEditor from './plate-editor.jsx';
@@ -29,11 +31,18 @@ function DeviceSummary({graphics}){
       device.maxTexture&&'GPU · kết cấu tối đa '+device.maxTexture+' px',
       device.battery&&'Pin '+Math.round(device.battery.level*100)+'%'+(device.battery.charging?' (sạc)':'')].filter(Boolean).join(' · ')}</div>
     {sample&&<div>Lần đo gần nhất · {sample.fps} FPS · {(sample.pixels/1e6).toFixed(2)} MP · {sample.textures} kết cấu · {sample.geometries} khối hình</div>}
+    {sample?.frames>0&&<small>
+      95% trong {Math.min(240,sample.frames)} khung gần đây mất tối đa khoảng {sample.p95} ms mỗi khung.
+      Chậm nhất {sample.worst} ms. Trong lần đo gần nhất, mô phỏng tốn tối đa {sample.simulationMs} ms
+      và chuẩn bị, gửi lệnh vẽ tốn tối đa {sample.drawMs} ms trên CPU.
+      Tổng cộng {sample.slow}/{sample.frames} khung vượt 50 ms.
+    </small>}
     {graphics.autoGraphics&&<small>Chuyển sang tiết kiệm khi pin còn tối đa 20% và không sạc nếu máy hỗ trợ đo pin. Tắt tự chọn để chỉnh tay.</small>}
   </div>;
 }
 
 export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online, dialog, onClose, settings, vehicle, update, views, view, setView, expanded, toggleExpanded, exam, muted, toggleSound, dat, tripAction, datWeatherControl, dataSources }) {
+  React.useEffect(()=>()=>stopTilt(),[]);
   const [section, setSection] = useState('controls');
   const check = (key, label) => <label className="setting-check">
     <input type="checkbox" checked={settings[key]} onChange={event => update(key, event.target.checked)} /> {label}
@@ -58,6 +67,7 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       {tech}
     </div>}
     {section === 'controls' && <div className="setting-options">
+      <DeviceSettings dialog={dialog}/>
       <label>Vị trí bàn đạp<select value={settings.controlLayout} onChange={e=>update('controlLayout',e.target.value)}>
         <option value="standard">Bên phải</option><option value="left">Bên trái</option>
       </select></label>

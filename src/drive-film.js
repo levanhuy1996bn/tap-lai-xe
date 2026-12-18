@@ -44,7 +44,7 @@ export function createDriveFilm(gl,level){
       gl_FragColor=vec4(col,1.);
     }`});
   const finish=new THREE.ShaderMaterial({...common,uniforms:{
-    sourceImage:{value:full.texture},soft:{value:chain[0][1].texture},
+    pixel:{value:new THREE.Vector2()},sourceImage:{value:full.texture},soft:{value:chain[0][1].texture},
     broad:{value:chain[1]?.[1].texture??chain[0][1].texture},
     halo:{value:chain.at(-1)[1].texture},night:{value:0}
   },fragmentShader:`
@@ -52,18 +52,34 @@ export function createDriveFilm(gl,level){
     uniform sampler2D sourceImage,soft,broad,halo;
     uniform vec2 pixel;
     uniform float night;
+    // Estimate edge direction in compressed luminance. Only blend along edges,
+    // before bloom and tone mapping, leaving flat surfaces and the DOM untouched.
+    float brightness(vec2 uv){
+      float l=dot(texture2D(sourceImage,uv).rgb,vec3(.299,.587,.114));
+      return sqrt(max(l,0.)/(1.+max(l,0.)));
+    }
+    vec3 smoothEdge(vec2 uv,vec3 center){
+      vec2 d=pixel*.5;
+      float nw=brightness(uv-d),ne=brightness(uv+vec2(d.x,-d.y));
+      float sw=brightness(uv+vec2(-d.x,d.y)),se=brightness(uv+d);
+      float hi=max(max(nw,ne),max(sw,se)),lo=min(min(nw,ne),min(sw,se));
+      float blend=smoothstep(.035,.125,hi-lo);
+      vec2 axis=vec2(sw+se-nw-ne,nw+sw-ne-se);
+      float scale=min(abs(axis.x),abs(axis.y))+.03125*(nw+ne+sw+se)+.008;
+      vec2 dir=clamp(axis/scale,vec2(-4.),vec2(4.))*pixel*.25;
+      vec3 filtered=.5*(texture2D(sourceImage,uv-dir).rgb+texture2D(sourceImage,uv+dir).rgb);
+      return mix(center,filtered,blend*.72);
+    }
     void main(){
       vec2 uv=vUvFilm;
       vec3 rgb=texture2D(sourceImage,uv).rgb;
+      ${level==='ultra'&&full.samples?'':'rgb=smoothEdge(uv,rgb);'}
       vec3 bloom=texture2D(soft,uv).rgb*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19;
       rgb+=bloom*mix(.075,.24,night);
       float y=dot(rgb,vec3(.2126,.7152,.0722));
-      // Soft cel shading. Derivatives reuse adjacent fragments without extra texture reads.
-      float edge=smoothstep(.045,.24,fwidth(y)/(1.+y));
       float band=smoothstep(.12,.145,y);
       rgb=mix(vec3(y),rgb,1.105);
       rgb*=mix(vec3(.87,.91,1.025),vec3(1.035,1.02,.985),band);
-      rgb*=1.-edge*.21;
       rgb*=mix(vec3(1.03,1.,.98),vec3(.97,1.015,1.065),night);
       rgb+=vec3(.002,.003,.006)*night;
       rgb*=1.-.23*dot(uv-.5,uv-.5);
@@ -82,6 +98,7 @@ export function createDriveFilm(gl,level){
       const scale=Math.min(1,(level==='ultra'?3200:level==='high'?2400:1800)/Math.max(size.x,size.y));
       const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
       full.setSize(w,h);
+      finish.uniforms.pixel.value.set(1/w,1/h);
       gl.setRenderTarget(full);
       gl.render(scene,view);
       screen.material=blur;

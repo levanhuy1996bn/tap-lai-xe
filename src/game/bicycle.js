@@ -1,3 +1,4 @@
+import {drift} from './storm.js';
 import {DAT_BICYCLES,DAT_MOTORCYCLES} from '../dat-vehicle-types.js';
 import {rectangleFootprint, worldPoint, moveTowards} from '../driving.js';
 import {clearForPlayer,outfits} from './on-foot.js';
@@ -147,6 +148,7 @@ export function cycle(route,car,input,dt) {
   const axle=bicycle&&!b.side?rear:p;
   const rolled=worldPoint({...axle,yaw:(p.yaw+yaw)/2},0,-step);
   let next={...(axle===rear?worldPoint({...rolled,yaw},0,-v.wheelbase/2):rolled),yaw};
+  drift(next,car.crosswind,dt);
   let box=bikeBox(next,v,b.side);
   let clear=fits(route,car,next,box);
   // A glancing contact should not pin a bicycle to the end of a fence.

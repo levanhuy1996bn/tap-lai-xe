@@ -16,6 +16,7 @@ test('every eligible vehicle and job pays exactly once across both economies',()
         const stop={x:0,z:0,speed:0,angle:0,width:8.6,side:1,damage:0,energy:98};
         let loaded=guestAction(q,'pickup',key,'job',stop,stop);
         if(job.sites){
+          if(key==='airpickup')loaded.active.flightAt=Date.now()-1;
           assert.throws(()=>guestAction(loaded,'deliver',key,'job',stop,stop),/Incomplete/);
           for(const [i,pt] of job.sites.entries())
             loaded=guestAction(loaded,'work_site',String(i),'site'+i,{...pt,speed:0,handbrake:true});

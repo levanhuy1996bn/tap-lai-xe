@@ -1,3 +1,7 @@
+import {contact,directRoute,remember,regularBonus} from './regulars.js';
+import {crops,purchasePrice,supplyAfter} from './agriculture.js';
+import {construction} from './construction.js';
+import {airportJobs,arrivalAt} from './airport.js';
 import {municipal,finishSite,workSite} from './municipal.js';
 import {worldPoint} from '../driving.js';
 import {setupSemi} from './semi.js';
@@ -38,7 +42,7 @@ const starterMarket={
 // The unsellable starter identifies the economy, even after buying a car.
 export const market=p=>p.owned.includes(starter)?starterMarket:legacyMarket;
 export const jobs = {
-  ...municipal,
+  ...municipal,...airportJobs,...construction,...crops,
   shuttle:{title:'Đưa đón công nhân',vehicle:'minibus',reward:245000,xp:95,level:150,item:'Ca làm tại nhà máy',offset:1,passenger:true},
   transfer:{title:'Trung chuyển khách cảng',vehicle:'minibus',reward:275000,xp:105,level:150,item:'Hành khách xuống tàu',offset:2,passenger:true},
   sand:{title:'Chở cát san lấp',vehicle:'tipper',reward:345000,xp:125,level:250,item:'Cát xây dựng',offset:3},
@@ -123,18 +127,19 @@ export function taxiRequest(profile,index=0){
 }
 export function offer(profile,kind){
   const active=profile.active, job=jobs[kind];
-  const start=active?.start??municipal[kind]?.start??(kind==='container'?(profile.station===3?3:2):profile.station??(kind==='taxi'?1:0));
-  const end=active?.end??(municipal[kind]?start+1:undefined)??(kind==='container'?5-start:active?start+1:nextStop(profile,kind,start));
+  const start=active?.start??job.start??(kind==='container'?(profile.station===3?3:2):profile.station??(kind==='taxi'?1:0));
+  const end=active?.end??job.end??(municipal[kind]?start+1:undefined)??(kind==='container'?5-start:active?start+1:nextStop(profile,kind,start));
   const [pickup,from]=stations[start], [drop,to]=stations[end];
-  const metres=distances[start][end];
+  const metres=job.metres??distances[start][end];
   const seed=profile.xp+start*7+end;
   const sport=profile.vehicle==='dat-road-bike';
   const motor=careerBike(profile)?.motor;
   const scale=market(profile)===starterMarket?9:1;
   const handoffPay=job.handoff&&!motor?20000*scale:0;
   const distancePay=motor||job.cycle?0:(job.vehicle?metres*25:Math.max(0,metres-500)*20)*scale;
+  const price=job.crop?(active?.kind===kind?active.price:null)??purchasePrice(profile.supply??0,kind):job.reward;
   const reward=motor ? (job.passenger?490000:320000)+metres*(motor==='electric'?240:320) : job.cycle ? job.reward+(sport?255000:0)+Math.max(0,metres-243)*(sport?350:65) :
-    job.reward*scale+distancePay+handoffPay;
+    price*scale+distancePay+handoffPay;
   // The contracted fare is settled once at drop-off. Distance is paid separately.
   let tickets;
   if(kind==='bus'){
@@ -149,8 +154,9 @@ export function offer(profile,kind){
   const locked=active?.kind==='taxi';
   const demand=kind!=='taxi'?0:locked?active.demand??0:taxiDemand(end,now);
   const surcharge=demand+(kind!=='taxi'?0:locked?active.rush??0:rushFare(now));
-  return {...job,demand,surcharge,quoted:reward+surcharge,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
-    customer:names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[(kind==='parcel'?start*7+end:seed)%items.length]};
+  const npc=kind==='taxi'?contact(profile,active?.npc??end):null;
+  return {...job,npc,purchase:price*scale,demand,surcharge,quoted:reward+surcharge,tickets,handoffPay,distancePay,title:motor&&kind==='taxi'?'Xe ôm':sport?job.title+' theo lô':job.title,reward,start,end,pickup,from,drop,to,metres,
+    customer:npc?.name??names[seed%names.length],seconds:Math.floor((job.buffer??90)+metres/5),item:sport?(kind==='paper'?'Bó 30 tờ báo':'Thùng 15 ổ bánh mì'):job.item??items[(kind==='parcel'?start*7+end:seed)%items.length]};
 }
 export const levelReward=50000;
 export function levelInfo(xp){
@@ -162,6 +168,8 @@ export const money = n=>n.toLocaleString('vi-VN')+' ₫';
 export const guestKey='vdo:career:guest:1';
 export const initialProfile=()=>({balance:20000,xp:0,owned:[starter],paints:{},vehicle:starter,homes:['room'],home:'room',active:null,history:[],revision:0});
 export function compatibleJob(profile,kind){
+  if(kind==='tipper'&&profile.vehicle==='tipper')return true;
+  if(jobs[kind].airport)return jobs[kind].vehicles.includes(profile.vehicle);
   if(jobs[kind].vehicle || WORK_VEHICLES.some(v=>v.id===profile.vehicle))return jobs[kind].vehicle===profile.vehicle;
   const bike=careerBike(profile);
   if(kind==='ambulance'&&profile.vehicle==='truck-c1')return false;
@@ -363,6 +371,14 @@ function transition(profile,action,key,id,car,goal) {
         ...(third?{leg:2,next:{kind:third.kind,start:third.start,end:third.end,leg:3}}:{})}}};
   }
   const acceptedAt=Date.now();
+  const direct=/^npc:([0-7]):(chat|quiet)(:deal)?$/.exec(key);
+  if(action==='accept'&&direct){
+    const npc=Number(direct[1]),reply=direct[2],deal=!!direct[3];
+    const customer=contact(p,npc);
+    if(p.active||!canDrive(p,'taxi')||!customer.rides||(deal&&customer.trust<3))throw Error('Invalid regular');
+    const {start,end}=directRoute(p,npc);
+    return {...p,active:{kind:'taxi',id,status:'accepted',start,end,npc,reply,deal,rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}};
+  }
   const scheduled=/^taxi:([0-6]):(60|180)$/.exec(key);
   if(action==='accept'&&!p.active&&(scheduled||/^taxi:[1-6]$/.test(key))&&canDrive(p,'taxi')){
     const {start,end}=taxiRequest(p,Number(key.split(':')[1]));
@@ -371,7 +387,7 @@ function transition(profile,action,key,id,car,goal) {
   }
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
-    const extra=municipal[key]?{completed:0}:key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
+    const extra=jobs[key].sites?{completed:0,...(jobs[key].crop?{price:purchasePrice(p.supply??0,key)}:{}),...(key==='airpickup'?{flightAt:arrivalAt(acceptedAt)}:{})}:key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
     return {...p,active:{kind:key,id,status:'accepted',start,end,...extra}};
   }
   if (p.active && p.active.id===id) {
@@ -398,6 +414,11 @@ function transition(profile,action,key,id,car,goal) {
       }
       if(safe&&timely&&precise&&qualityBonus[p.active.kind])bonuses.quality=qualityBonus[p.active.kind];
       const driver_life={...p.driver_life};
+      if(p.active.kind==='taxi'){
+        const result=remember(p,stars);
+        driver_life.regulars=result.regulars;
+        if(result.paid)bonuses.regular=regularBonus;
+      }
       if(driver_life.contract!=null&&++driver_life.contract===5){
         bonuses.contract=100000;
         delete driver_life.contract;
@@ -410,7 +431,7 @@ function transition(profile,action,key,id,car,goal) {
       const reward=trip.reward+(levelInfo(xp).level-levelInfo(p.xp).level)*levelReward+
         Object.values(bonuses).reduce((sum,n)=>sum+n,0);
       const active=p.active.next?{...p.active.next,id:newId(),status:'picked_up',since:now,damage:car.damage??0,second:true}:null;
-      return {...recordWear(p,car),active,driver_life,station:trip.end,balance:p.balance+reward,xp,challenges:progress,
+      return {...recordWear(p,car),active,driver_life,...(job.crop?{supply:supplyAfter(p.supply??0,p.active.kind)}:{}),...(job.construction?{construction:Math.min(4,(p.construction??0)+1)}:{}),station:trip.end,balance:p.balance+reward,xp,challenges:progress,
         history:[{...p.active,status:'rewarded',reward,stars,bonuses,...(stars?{review:{precise,timely,safe}}:{})},...p.history].slice(0,20)};
     }
   }

@@ -1,3 +1,6 @@
+import {crops} from './agriculture.js';
+import {construction} from './construction.js';
+import {airportJobs} from './airport.js';
 // Coordinates are on the vdo3 road graph. Migration 053 validates the same stops.
 export const municipal={
  refuse:{title:'Xe ép rác · Khu dân cư',item:'Thùng rác sinh hoạt',verb:'Thu gom',reward:280000,xp:110,level:150,start:0,
@@ -12,7 +15,9 @@ for(const job of Object.values(municipal)){
   job.sites=job.sites.map(([x,z,angle])=>({x,z,angle}));
 }
 export function workSite(active){
-  return active?.status==='picked_up'?municipal[active.kind]?.sites[active.completed??0]:null;
+  if(active?.status!=='picked_up')return null;
+  const site=(crops[active.kind]??construction[active.kind]??airportJobs[active.kind]??municipal[active.kind])?.sites[active.completed??0];
+  return site&&active.flightAt&&active.completed===0?{...site,flightAt:active.flightAt}:site;
 }
 export function siteHint(car,site){
   if(car.onFoot)return 'Lên xe để vận hành';
@@ -20,6 +25,7 @@ export function siteHint(car,site){
   if(!(d<=7))return 'Đến điểm · '+Math.ceil(d)+' m';
   if(!(Math.abs(car.speed)<.1))return 'Dừng hẳn xe';
   if(!car.handbrake)return 'Kéo phanh tay';
+  if(site.flightAt>Date.now())return 'TX246 hạ cánh sau '+Math.ceil((site.flightAt-Date.now())/1000)+' giây';
 }
 export function finishSite(p,key,car){
   const site=workSite(p.active);

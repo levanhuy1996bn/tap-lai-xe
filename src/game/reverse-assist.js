@@ -21,7 +21,7 @@ export function reverseAssist(car,route){
     obstacles.push({x,z,a,b,l,h,angle:Math.atan2(b,a)*180/Math.PI});
   }
   if(route){
-    for(const list of [route.objects,car.rail?.obstacles,route.branchRails,car.datTraffic,car.blockCars,car.streetEvents])
+    for(const list of [route.objects,car.roads?.obstacles,car.rail?.obstacles,route.branchRails,car.datTraffic,car.blockCars,car.streetEvents])
       for(const item of list??[])add(item);
     for(const place of route.places??[])for(const item of place.obstacles??[])add(item);
     for(const walker of car.datWalkers?.values()??[]){

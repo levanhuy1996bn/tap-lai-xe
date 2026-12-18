@@ -1,7 +1,7 @@
 import {StreetLights} from './street-lights.jsx';
 import {streetGrid} from './game/street-lights.js';
 import {datRoadWidth} from './dat.js';
-import {stormAt,windAt,rainStrength} from './game/storm.js';
+import {stormAt,windAt,rainStrength,sprayPower} from './game/storm.js';
 import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
 import React, { useMemo, useRef } from 'react';
@@ -30,7 +30,7 @@ const BLIZZARD = new THREE.Color('#c7d4de');
 const NIGHT_PRECIPITATION = new THREE.Color('#536478');
 
 // One reusable point cloud for both rear tyres, driven by simulation time.
-function TyreSpray({session,route,snow}) {
+function TyreSpray({session,route,snow,rain}) {
   const spray = useRef();
   const vertices = useMemo(()=>new Float32Array(96*3),[]);
   const drops = useMemo(()=>{
@@ -41,8 +41,9 @@ function TyreSpray({session,route,snow}) {
     const car=session.current, mesh=spray.current;
     const bike=car.onFoot?.bike,actor=car.onFoot??car;
     const speed=bike?.speed??car.speed;
-    const intensity=Math.min(1,(Math.abs(speed)-2)/14);
-    mesh.visible=intensity>0 && (!!bike || snow || car.roadSurface==='paved');
+    const depth=car.waterDepth??0;
+    const intensity=depth?Math.min(1,sprayPower(speed,depth)):Math.min(1,(Math.abs(speed)-2)/14);
+    mesh.visible=Math.abs(speed)>1&&intensity>0 && (depth>0||(rain||snow)&& (!!bike || snow || car.roadSurface==='paved'));
     if(!mesh.visible)return;
     mesh.position.set(actor.x,route.heightAt(actor.x,actor.z),actor.z);
     mesh.rotation.y=actor.yaw;
@@ -50,8 +51,8 @@ function TyreSpray({session,route,snow}) {
     for(let i=0;i<96;i++){
       const drop=drops[i];
       const age=(car.datClock*drop.speed+drop.phase)%1;
-      vertices[i*3]=(i%2?1:-1)*((bike?.vehicle.body.halfWidth*.18||car.vehicle.tireOffset)+age*drop.width*.55);
-      vertices[i*3+1]=.055+age*(1-age)*drop.height*2.3*intensity;
+      vertices[i*3]=(i%2?1:-1)*((bike?.vehicle.body.halfWidth*.18||car.vehicle.tireOffset)+age*drop.width*(.55+depth*4));
+      vertices[i*3+1]=depth+.055+age*(1-age)*drop.height*(2.3+depth*5)*intensity;
       vertices[i*3+2]=Math.sign(speed)*((bike?.vehicle.wheelbase*.5||.14)+age*(.5+2.7*intensity));
     }
     mesh.geometry.attributes.position.needsUpdate=true;
@@ -77,6 +78,8 @@ function DatPrecipitation({ weather, session, route,count }) {
     if (!mesh.current) return;
     const car = session.current;
     const actor=car.onFoot??car;
+    mesh.current.visible=(car.roads?.shade??0)<.6;
+    if(!mesh.current.visible)return;
     mesh.current.position.set(actor.x, route.heightAt(actor.x,actor.z),actor.z);
     const speed=car.onFoot?.bike?.speed??car.speed;
     const t = car.datClock;
@@ -245,7 +248,9 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     fog.current.near = 74 - 65 * density;
     fog.current.far = 180 - 132 * density;
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
-    sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77);
+    const tunnel=car.roads?.shade??0;
+    ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.73,tunnel);
+    sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
     // Keep the shadow frustum local even thousands of metres from the origin.
     const fx=actor.x-Math.sin(actor.yaw)*12;
@@ -322,13 +327,13 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     <directionalLight ref={sun} position={[-42,72,-33]} target={sunFocus} intensity={1.5}
       key={shadow} shadow-radius={weather==='clear'?(quality==='ultra'?2.4:1.6):3} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
       shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
-      shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={.045} shadow-bias={-.00035}/>
+      shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={Math.max(.045,72/shadow)} shadow-bias={-.00042}/>
     <StreetLights grid={grid} session={session} weather={weather} route={route} quality={quality}/>
     <primitive object={target} />
     <spotLight ref={beam} target={target} intensity={0} color="#fff1ca" distance={42} angle={.38} penumbra={.73} />
     {[0, 1].map(i => <pointLight key={i} ref={light => { if (light) lampSlots.current[i] = light; }}
       color="#ffe5b0" intensity={0} distance={21} decay={2} />)}
-    {!reduced && (weather==='rain'||weather==='snow') && <TyreSpray session={session} route={route} snow={weather==='snow'}/>}
+    {!reduced && <TyreSpray rain={weather==='rain'} session={session} route={route} snow={weather==='snow'}/>}
     {(weather === 'rain' || weather === 'snow') && <DatPrecipitation count={rain} key={weather} weather={weather} session={session} route={route} />}
   </>;
 }

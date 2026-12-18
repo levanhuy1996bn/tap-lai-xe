@@ -16,7 +16,7 @@ try{
     active:null,revision:2,history:[],homes:['room'],home:'room'
   })),key);
   await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
-  await p.getByText('Vào thế giới · Hành trình của tôi',{exact:true}).click();
+  await p.getByText('Hành trình của tôi',{exact:true}).click();
   await p.locator('.dat-map').waitFor();
   await p.waitForTimeout(1000);
   await p.getByRole('button',{name:'Điện thoại',exact:true}).tap();

@@ -1,3 +1,4 @@
+import {dealerPrice} from './game/auction.js';
 import GarageTools from './garage-tools.jsx';
 import {packages,buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
 import {purchasePlan,jobList} from './game/work-plan.js';
@@ -204,7 +205,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
     })}</div>
     </>}
     <h3>Bộ sưu tập</h3>
-    <p>Bán xe nhận lại 60% giá mua. Chi phí nâng cấp không được hoàn lại.</p>
+    <p>Đại lý trả 60% giá mới, hoặc 76% cho xe đấu giá đã phục chế. Chi phí nâng cấp không được hoàn lại.</p>
     <div className="job-grid garage-parts">{fleet.map(({id,label})=>{
       const working=assigned(profile,id);
       const own=profile.owned.includes(id), selected=profile.vehicle===id;
@@ -219,7 +220,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
             xp<100?'Mở ở '+xp+' XP':'Mở ở cấp '+(1+xp/100):prices[id]>profile.balance?'Thiếu '+money(prices[id]-profile.balance):'Mua xe'}</button>
         {!own&&!goal&&<button className="button button-light" onClick={()=>selection.choose(id)}>Đặt mục tiêu</button>}
         {own && prices[id]>0 && <button className="button button-light" disabled={locked||working}
-          onClick={()=>{if(confirm('Bán '+label+' với giá '+money(prices[id]*.6)+'? Các nâng cấp và tùy chỉnh sẽ mất.'+(selected?' Bạn sẽ chuyển sang '+fleet[0].label+'.':'')))act('sell',id)}}>Bán · {money(prices[id]*.6)}</button>}</div>
+          onClick={()=>{if(confirm('Bán '+label+' với giá '+money(dealerPrice(prices[id],profile.garage?.[id]))+'? Các nâng cấp và tùy chỉnh sẽ mất.'+(selected?' Bạn sẽ chuyển sang '+fleet[0].label+'.':'')))act('sell',id)}}>Bán · {money(dealerPrice(prices[id],profile.garage?.[id]))}</button>}</div>
       </article>;
     })}</div>
   </section>;

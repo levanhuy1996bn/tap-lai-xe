@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
+import {branches,logos,validName,fleetTotals,fleetLimit,hoursUsed} from './game/carrier.js';
+import {Anchor,Compass,Plane,ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {renters,rentQuote,fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {scale,renters,rentQuote,fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
 const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
@@ -81,6 +82,8 @@ function FleetDriver({id,p,now,act,busy}){
   const quote=shift??transportQuote(p,id,route);
   const plan=routes[shift?.route??route];
   const due=shift?.due<=now;
+  const hours=hoursUsed(job,now);
+  const capped=hours+plan.hours>fleetLimit;
   const cost=hiringCost(p,id);
   const elsewhere=!shift&&hired(p,id);
   const [note,setNote]=useState('');
@@ -91,13 +94,14 @@ function FleetDriver({id,p,now,act,busy}){
       action==='recruit'?'Đã tuyển '+driver.name+'.':'Đã giao xe cho '+driver.name+'.');
   }
   return <article className="fleet-driver">
-    <header><div><small>{route==='port'?'Chỉ xe tải C1':classNames[driver.specialty]}</small><h3>{driver.name}</h3></div>
+    <header><div><small>{(shift?.route??route)==='port'?'Chỉ xe tải C1':classNames[driver.specialty]}</small><h3>{driver.name}</h3></div>
       <strong>{shift?due?'Chờ nhận lãi':'Đang chạy':elsewhere?'Bận tại cơ sở khác':job?'Sẵn sàng':'Ứng viên'}</strong></header>
     {note&&<p role="status">{note}</p>}
     {!job?<><p>Hoàn phí tuyển sau khoảng {Math.ceil(cost/Math.max(...haulRoutes(id).map(r=>transportQuote(p,id,r).net)))} ca lãi cao nhất ở bậc đầu, chưa tính vốn xe.</p><p>{haulRoutes(id).map(r=>routes[r].label).join(' · ')}<br/>{options.length?'Có '+options.length+' xe phù hợp':'Cần thêm xe dự phòng phù hợp để chạy ca'}</p>
       <button className="biz-action" disabled={busy||elsewhere||p.balance<cost} onClick={()=>{
         if(window.confirm('Tuyển '+driver.name+' với phí một lần '+money(cost)+'?'))send('recruit',id);
       }}>{p.balance<cost?'Thiếu '+money(cost-p.balance):'Tuyển · '+money(cost)}</button></>:<>
+      <small>Đã giao {hours}/{fleetLimit} giờ hôm nay · Đặt lại lúc 0 giờ Việt Nam</small>
       <p>{job.count} ca hoàn tất · Bậc {quote.level+1}/6 · Lãi tích lũy {money(job.gross-job.expenses)}</p>
       {shift?<><b>{plan.label} · {name(shift.vehicle)}</b>
         <progress max={plan.hours*3600000} value={Math.max(0,Math.min(plan.hours*3600000,plan.hours*3600000+now-shift.due))}/>
@@ -111,17 +115,76 @@ function FleetDriver({id,p,now,act,busy}){
             {options.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}
           </select></label>
         </div>}
+      {quote.branch&&<small>Doanh thu đã gồm {money(quote.bonus)} từ chi nhánh {branches[quote.branch].name}</small>}
       {breakdown(quote)}
       <p>Lãi mỗi giờ · {money(Math.floor(quote.net/plan.hours))}</p>
       {shift?<button className="biz-action" disabled={busy||!due} onClick={()=>send('payout',id+':'+shift.id)}>
         {due?'Nhận lãi · '+money(quote.net):'Còn '+Math.min(plan.hours*60,Math.ceil((shift.due-now)/60000))+' phút'}</button>:
-        <button className="biz-action" disabled={busy||!vehicle||elsewhere} onClick={()=>{
+        <button className="biz-action" disabled={busy||!vehicle||elsewhere||capped} onClick={()=>{
           if(window.confirm('Giao '+vehicle.label+' cho '+driver.name+' trong '+plan.hours+' giờ? Xe chỉ được trả sau khi nhận lãi.'))
             send('haul',[id,vehicle.id,route].join(':'));
-        }}>Giao tuyến · {plan.hours} giờ</button>}
+        }}>{capped?'Không đủ giờ cho tuyến này':'Giao tuyến · '+plan.hours+' giờ'}</button>}
       {job.last&&<details><summary>Ca trước · {routes[job.last.route].label} · {name(job.last.vehicle)}</summary>{breakdown(job.last)}</details>}
     </>}
   </article>;
+}
+const brandIcons={truck:Truck,compass:Compass,anchor:Anchor,wings:Plane};
+const logoNames={truck:'Xe tải',compass:'La bàn',anchor:'Mỏ neo',wings:'Máy bay'};
+function FleetOffice({p,busy,act,totals}){
+  const company=p.business.transport;
+  const [name,setName]=useState(company.name??'');
+  const [logo,setLogo]=useState(company.logo??'truck');
+  const [note,notify]=useState('');
+  const clean=name.normalize('NFC').trim().replace(/ +/g,' ');
+  const valid=validName(clean);
+  const mult=scale(p);
+  return <div className="fleet-office">
+    <details>
+      <summary>Tên và logo công ty</summary>
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        if(!valid||busy)return;
+        notify('');
+        if(await act('brand',logo+':'+clean)){setName(clean);notify('Đã lưu tên và logo công ty.')}
+      }}>
+        <label>Tên công ty<input value={name} onChange={e=>{setName(e.target.value);notify('')}} placeholder="Vận tải Sao Việt" maxLength={28}/></label>
+        <small>3–28 ký tự, bắt đầu bằng chữ hoặc số. Có thể dùng dấu chấm, gạch ngang và &amp;.</small>
+        <div className="fleet-logos" role="group" aria-label="Logo công ty">
+          {logos.map(key=>{
+            const Icon=brandIcons[key];
+            return <button type="button" key={key} disabled={busy} aria-label={logoNames[key]} aria-pressed={logo===key}
+              onClick={()=>{setLogo(key);notify('')}}><Icon size={24}/></button>;
+          })}
+        </div>
+        <button className="biz-action" disabled={busy||!valid||(company.name===clean&&company.logo===logo)}>Lưu tên và logo</button>
+        {note&&<p role="status">{note}</p>}
+      </form>
+    </details>
+    <details>
+      <summary>Thu chi đội xe · {totals.count} ca đã nhận lãi</summary>
+      {breakdown(totals,'Vận hành và chi phí cũ')}
+      <div className="biz-row">Vốn, tuyển dụng và chi nhánh <b>{money(totals.investment)}</b></div>
+      <div className="biz-row">Sau đầu tư <b>{money(totals.profit)}</b></div>
+      <small>Lương và chi phí xe trước Bản 51 nằm trong chi phí cũ. Bảo dưỡng thủ công tính riêng trong ví.</small>
+    </details>
+    <details>
+      <summary>Chi nhánh · {Object.keys(company.branches??{}).length}/3</summary>
+      <p>Chi nhánh tăng doanh thu các ca mới trên tuyến tương ứng. Số ca mở khóa tính chung cả đội xe.</p>
+      <div className="fleet-branches">
+        {Object.entries(branches).map(([key,b])=>{
+          const cost=b.cost*mult,owned=company.branches?.[key],missing=b.runs-totals.count;
+          return <article key={key}>
+            <b>{b.name}</b><small>{b.routes.map(r=>routes[r].label).join(' · ')}</small>
+            <strong>+{money(b.bonus*mult)}/ca</strong>
+            <small>{owned?'Đã đầu tư ':missing>0?'Còn '+missing+' ca · ':'Vốn '}{money(cost)}</small>
+            <button className="biz-action" disabled={busy||!!owned||missing>0||p.balance<cost} onClick={()=>{
+              if(window.confirm('Mở chi nhánh '+b.name+' với '+money(cost)+'?'))act('branch',key);
+            }}>{owned?'Đang hoạt động':missing>0?'Cần '+b.runs+' ca':p.balance<cost?'Thiếu '+money(cost-p.balance):'Mở chi nhánh'}</button>
+          </article>;
+        })}
+      </div>
+    </details>
+  </div>;
 }
 function Transport({p,busy,act,now}){
   const open=p.business?.transport,cost=capital(p,'transport');
@@ -129,20 +192,19 @@ function Transport({p,busy,act,now}){
   const shifts=team.map(id=>p.business[fleetSlot(id)].shift).filter(Boolean);
   const total=field=>shifts.reduce((sum,s)=>sum+s[field],0);
   const service=market(p).fleet.filter(v=>fleetCareCost(p,v.id)>0);
-  const profit=team.reduce((sum,id)=>{
-    const j=p.business[fleetSlot(id)];
-    return sum+j.gross-j.expenses-j.cost;
-  },-cost);
+  const totals=open&&fleetTotals(p.business);
+  const Logo=brandIcons[open?.logo]??Truck;
   return <section className="biz-main">
-    <header><div><small>ĐIỀU HÀNH ĐỘI XE</small><h2>Công ty vận tải</h2></div><Truck size={32}/></header>
-    <p>Tuyển tối đa 4 tài xế. Mỗi người chạy một tuyến từ 2 đến 8 giờ thực, kể cả khi bạn thoát game.</p>
+    <header><div><small>ĐIỀU HÀNH ĐỘI XE</small><h2 className="fleet-name">{open?.name??companies.transport.name}</h2></div><Logo size={32}/></header>
+    <p>Tối đa 4 tài xế, mỗi người chạy một ca tại một thời điểm. Giới hạn 12 giờ giao tuyến mỗi ngày theo giờ Việt Nam. Ca vẫn chạy khi thoát game và không tự lặp.</p>
     {!open?<><div className="biz-row">Vốn thành lập <b>{money(cost)}</b></div>
       <p>Cần 1.000 XP. Chi phí tuyển riêng từ {money(hiringCost(p,'an'))}. Chuẩn bị xe dự phòng trước khi phân công.</p>
       <h3>Ví dụ · Tuyến nội thành 2 giờ</h3>{breakdown(transportQuote(p,'an','local'))}
       <button className="biz-action" disabled={busy||p.xp<1000||p.balance<cost} onClick={()=>{
         if(window.confirm('Mở công ty vận tải với '+money(cost)+'?'))act('invest','transport');
       }}>{p.xp<1000?'Cần thêm '+(1000-p.xp)+' XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
-      <div className="biz-row"><b>{team.length}/4 tài xế</b><span>Sau vốn và phí tuyển · {money(profit)}</span></div>
+      <div className="biz-row"><b>{team.length}/4 tài xế</b><span>Sau đầu tư · {money(totals.profit)}</span></div>
+      <FleetOffice {...{p,busy,act,totals}}/>
       {shifts.length>0&&<details open><summary>Dự toán {shifts.length} ca đang giao</summary>
         {breakdown(Object.fromEntries(['gross','expenses','wage','travel','net'].map(k=>[k,total(k)])))}</details>}
       {service.length>0&&<details><summary>Bảo dưỡng xe dự phòng · {service.length} xe</summary>
@@ -248,7 +310,7 @@ export default function Business({p,busy,act,error,close,retry}){
     }
   },[kind]);
   const owned=Object.values(p.business??{});
-  const total=owned.reduce((sum,b)=>sum+b.gross-b.expenses,0);
+  const total=owned.reduce((sum,b)=>sum+(b.gross??0)-(b.expenses??0),0);
   return <main className="shell biz">
     <button className="biz-back" disabled={busy} onClick={close}><ArrowLeft size={17}/> Quay lại</button>
     <div className="biz-banner"><h1>Kinh doanh</h1>

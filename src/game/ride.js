@@ -71,6 +71,7 @@ export function rollingDistance(delta,curvature,tire,brakingSlip,locked){
 export function emission(car,weather){
   if(car.onFoot||car.careerCycle||car.done)return null;
   const speed=Math.abs(car.speed);
+  if(car.waterDepth>0&&speed>1)return 'spray';
   if(speed>4&&(weather==='rain'||car.roadWet>.45||weather==='snow'))return 'spray';
   if(speed>3&&['grass','trail'].includes(car.roadSurface))return 'dust';
   if(car.engineOn&&car.vehicle.motor!=='electric'&&speed<2)return 'exhaust';

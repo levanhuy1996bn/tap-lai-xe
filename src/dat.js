@@ -1,12 +1,16 @@
 import {trailerStep} from './game/semi.js';
 import {tollStep} from './game/expressway.js';
 import {advanceFerry,offDeck} from './game/ferry.js';
+import {farmStops} from './game/agriculture.js';
+import {airportRoad,airportGrade,airportLot,installAirport} from './game/airport.js';
+import {installInfrastructure,updateInfrastructure} from './game/infrastructure.js';
 import {installRailway,nearbyRail} from './game/railway.js';
 import {advanceNeighbors} from './game/neighbors.js';
 import {installDistrict} from './lake-district.js';
 import {addCityLots} from './game/city-lots.js';
 import {addParks} from './game/parks.js';
 import {newId} from './uuid.js';
+import {rainStrength,rainLevel,floodDepth,waterDrag,crosswind,drift} from './game/storm.js';
 import {inFlood} from './game/region-events.js';
 import {cycle} from './game/bicycle.js';
 import { walk } from './game/on-foot.js';
@@ -712,12 +716,13 @@ function* connectSteps(routes, seed, exploration = null) {
   const finishAt = main.length - END_BUFFER;
   const sectorAt = at => sectors.findLast(sector => at >= sector.at) ?? sectors[0];
   const reliefAt = exploration ? (x, z) => mountainWeight(seed, exploration.regions, x, z) : null;
+  const airportEnabled=exploration?.firstSector===0;
   const sampleSector = name => (x, z) => {
     const weight = reliefAt && name !== 'baseHeightAt' ? reliefAt(x, z) : 0;
     const relief = weight ? weight * mountainRelief(x, z) : 0;
     const outside = exploration ? Math.max(0, -400 - x, -400 - z, z - 1060) : 0;
     const rolling = 2 * Math.sin(x / 125) * Math.cos(z / 136);
-    if (outside >= 110) return rolling + relief;
+    if (outside >= 110) return (rolling + relief)*(airportEnabled?1-smoothJoin(airportGrade(x,z)):1);
     const sector = sectors.findLast(item => x >= item.x) ?? sectors[0];
     const base = sector.route[name](x - sector.x, z - sector.z);
     return base + (rolling - base) * smoothJoin(outside / 110) + relief;
@@ -746,6 +751,8 @@ function* connectSteps(routes, seed, exploration = null) {
   const labRoads = exploration ? roadLabDistricts(sectors, ring, seed, exploration.firstSector) : [];
   const links = exploration ? worldLinks(sectors, ring, seed, exploration.firstSector) : [];
   const outerRoads = [...ring, ...labRoads, ...links];
+  const airport=airportEnabled&&airportRoad(links);
+  if(airport)outerRoads.push(airport);
   if (outerRoads.length) {
     sideRoads.push(...outerRoads);
     for (const road of outerRoads) {
@@ -816,6 +823,9 @@ function* connectSteps(routes, seed, exploration = null) {
     yield* addCityLots(world);
     if(world.firstSector===0 && (!world.regions||world.regions.includes('city')))installDistrict(world,datRoadWidth);
     installRailway(world,datRoadWidth);
+    installInfrastructure(world,datRoadWidth);
+    installAirport(world);
+    if(world.seed==='vdo3'&&world.sideRoads.some(r=>r.worldId==='access/2/4'))world.farms=farmStops;
   }
   return world;
 }
@@ -1008,7 +1018,7 @@ function streamFrontier(run) {
     const sideRoads = [...core.sideRoads, ...extra];
     const local = { ...core, exploration: route.exploration, corridor: core, frontier: center, bounds, sideRoads };
     local.pavement = datPavementIndex(local, datRoadWidth);
-    local.objects = [...core.objects, ...frontierScenery(extra, core.seed, local.pavement, core.regions)];
+    local.objects = [...core.objects, ...frontierScenery(extra, core.seed, local.pavement, core.regions).filter(o=>!core.airport||!airportLot(o.x,o.z))];
     const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
       && !local.pavement(rail, { margin: .14 }));
     local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
@@ -1207,12 +1217,13 @@ export function advanceDat(run, input, dt) {
   const { route, car } = run;
   car.datClock += dt;
   car.rail=nearbyRail(route,car);
+  if(!run.race&&!run.tutorial)updateInfrastructure(run,dt);
   if (run.trafficNotice && car.datClock >= run.trafficNotice.until) {
     if (car.notice === run.trafficNotice.text) car.notice = '';
     run.trafficNotice = null;
   }
   if (!car.onFoot && car.datClock < run.walkerBrakeUntil && car.gear === run.walkerBrakeGear) {
-    input = {...input, throttle:false, brake:true};
+    input = {...input, throttle:false, brake:true, brakeLevel:1};
   }
   const before = locationOnPath(route.main, car);
   if (run.online) {
@@ -1226,8 +1237,11 @@ export function advanceDat(run, input, dt) {
   car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
   advanceNeighbors(route,car,dt,run.online);
   const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
+  car.rainLevel=route.exploration&&!run.race?rainLevel(car.rainLevel??0,wet?rainStrength(car.datClock):0,dt):0;
+  car.waterDepth=flooded?floodDepth(car.rainLevel):0;
+  car.crosswind=crosswind(car);
   if (car.onFoot) {
-    if(flooded&&car.onFoot.bike)car.onFoot.bike.speed*=Math.exp(-.7*dt);
+    if(flooded&&car.onFoot.bike)car.onFoot.bike.speed*=Math.exp(-waterDrag(car.waterDepth,car.onFoot.bike.vehicle,true)*dt);
     if(route.exploration&&!run.tutorial&&car.onFoot.bike?.vehicle.motor&&!car.onFoot.bike.side){
       const pos=locationOnPath(route.main,car.onFoot);
       const onMain=pos.distance<datRoadWidth(route,pos.at)+.15;
@@ -1269,7 +1283,7 @@ export function advanceDat(run, input, dt) {
   const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
   if (car.energy === 0 || car.damage >= 100) {
     car.engineOn = false;
-    input = { ...input, throttle:false, brake:true };
+    input = { ...input, throttle:false, brake:true, brakeLevel:1 };
   }
   const previous = { x: car.x, z: car.z, yaw: car.yaw, travel: car.travel, reversed: car.reversed };
   const speedBefore = car.speed;
@@ -1285,8 +1299,8 @@ export function advanceDat(run, input, dt) {
   // releases residual throttle before the next parking manoeuvre.
   const gasRate=car.gear==='R'?1.12:1.4;
   const brakeRate=2.4+.5*Math.min(1,Math.abs(car.speed)/18);
-  pedalPressure.throttle = moveTowards(pedalPressure.throttle, Number(Boolean(pressingGas)), dt * (pressingGas ? gasRate : input.brake?6:4));
-  pedalPressure.brake = moveTowards(pedalPressure.brake, Number(Boolean(input.brake)), dt * (input.brake ? brakeRate : 6));
+  pedalPressure.throttle = moveTowards(pedalPressure.throttle, pressingGas ? (input.gasLevel ?? 1) : 0, dt * (pressingGas ? gasRate : input.brake?6:4));
+  pedalPressure.brake = moveTowards(pedalPressure.brake, input.brake ? (input.brakeLevel || 1) : 0, dt * (input.brake ? brakeRate : 6));
   const capForwardSpeed = !route.exploration && (!route.delivery || speedLimit === 50);
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
@@ -1298,7 +1312,8 @@ export function advanceDat(run, input, dt) {
     pedalPressure.throttle=0;
   }
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
-  if(flooded)car.speed*=Math.exp(-.55*dt);
+  if(flooded)car.speed*=Math.exp(-waterDrag(car.waterDepth,car.vehicle)*dt);
+  drift(car,car.crosswind,dt);
   maintain(car,surface,input.weather,dt,input.brake||input.handbrake||input.pedalPressure?.brake>0);
   updateDatBody(car, grip, speedBefore, dt);
   if (run.recoil) {
@@ -1327,7 +1342,7 @@ export function advanceDat(run, input, dt) {
     const blocksObject = object => Math.abs(object.x - car.x) <= reach
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
-    let obstacle = car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    let obstacle = car.roads?.obstacles.find(o=>blocking(o.footprint)) ?? car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
     if (!obstacle && route.places) {
       for (const place of route.places) {
         if (!place.obstacles || Math.abs(place.x-car.x)>reach) continue;
@@ -1370,6 +1385,7 @@ export function advanceDat(run, input, dt) {
         const candidate = carFootprint({ ...slide, vehicle: car.vehicle });
         const blocksSlide = other => other && blockingFootprintContact(previousFootprint, candidate, other);
         if (vehicles.some(bot => blocksSlide(bot.footprint) || blocksSlide(bot.crash?.riderFootprint))
+          || car.roads?.obstacles.some(o=>blocksSlide(o.footprint))
           || car.rail?.obstacles.some(o=>blocksSlide(o.footprint))
           || car.streetEvents?.some(e=>blocksSlide(e.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))

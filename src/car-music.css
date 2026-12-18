@@ -1,0 +1,40 @@
+dialog.car-music {
+  width:min(368px,94vw); max-height:92dvh; box-sizing:border-box; padding:16px;
+  background:#10262b; color:#f2faf8; border:1px solid #436065; border-radius:22px;
+  box-shadow:0 22px 80px #06171866; font:14px/1.4 system-ui,sans-serif;
+  overscroll-behavior:contain; overflow:auto;
+}
+.car-music::backdrop {background:#06171c87}
+.car-music :is(header,nav,label,.deck,.transport,.channel) {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.car-music header {font-size:17px}
+.car-music button {display:flex;align-items:center;justify-content:center;background:#203c41;color:inherit;min-width:42px;min-height:42px;border:0;border-radius:12px;cursor:pointer;font:inherit}
+.car-music button:hover {background:#34545a}
+.car-music svg {width:20px}
+.car-music button[aria-pressed=true] {color:#82f1d1;background:#205550}
+.car-music .deck {justify-content:start;gap:15px;margin:12px 0;overflow-wrap:anywhere;font-size:17px}
+.car-music small {display:block;font-size:12px;color:#b2cfcf;margin:5px 0}
+.car-music .album {flex:none;width:72px;height:72px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#fcbb76,#cc5575 52%,#584c94);overflow:hidden}
+.car-music .album svg {width:46px}
+.car-music img {width:100%;height:100%;object-fit:cover}
+.car-music .listen {width:50px;height:50px;border-radius:50%;color:#10262b;background:#8de8c8}
+.car-music label {justify-content:start;margin:12px 0;font-size:13px}
+.car-music input {accent-color:#8de8c8;min-width:0}
+.car-music input[type=range] {flex:1;width:0}
+.car-music nav {padding-top:12px;border-top:1px solid #34545a;margin-bottom:10px}
+.car-music nav button {flex:1}
+.car-music .add-song {width:100%;color:#8de8c8}
+.car-music .song {width:100%;text-align:left;justify-content:start;overflow-wrap:anywhere;margin:4px 0;padding:8px 12px}
+.car-music [role=alert] {color:#ffbf99}
+@media(max-height:480px) and (min-width:610px){
+  dialog.car-music[open] {width:620px;display:block;padding-left:320px;min-height:min(300px,92dvh)}
+  .car-music :where(.deck,.transport,label:has(input[type=range])) {position:absolute;left:18px;width:278px;top:22px}
+  .car-music .deck>div:last-child {max-height:84px;overflow:auto}
+  .car-music .transport {top:135px}
+  .car-music label:has(input[type=range]) {top:192px}
+}
+@media(max-width:360px){
+  .compact-sim.dat-sim .sim-bar .sim-actions:has(>button:nth-child(5))>button {
+    width:clamp(35px,calc((100vw - 144px)/5),42px);
+    min-width:0;
+  }
+}

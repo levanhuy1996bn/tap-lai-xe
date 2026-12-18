@@ -1,5 +1,9 @@
 # Thế Giới Tài Xế
 
+[Nhạc trên xe · Bản 55](docs/update-55.md) · Nhấn **P** trong chuyến để mở trình phát, **[** và **]** để chuyển bài.
+
+[Đo WebGL và thử khôi phục cảnh trong Bản 54](docs/update-54.md)
+
 Trước khi phát hành 13.6, chạy [SQL 037](supabase/migrations/202612160037_vehicle_prices.sql) sau 036 trên Supabase. Kiểm tra kết quả `prices_ready = true`. Hồ sơ cũ giữ Xforce khởi đầu và các xe đã có. Gara thu mua xe được phép bán theo 60% giá mới. Tin chợ giá cũ dưới một triệu hết hạn, đề nghị bạn bè sai giá cần rút rồi gửi lại.
 
 Tiếp theo chạy [SQL 038](supabase/migrations/202612160038_traffic_tickets.sql) và kiểm tra `tickets_ready = true`. Không cần chạy lại 037 nếu đã có `prices_ready = true`. SQL 038 giữ nguyên phí và các khoản tồn trước đây, chỉ ghi chi tiết từ lúc cập nhật. Trong Nghề nghiệp, dừng xe rồi mở Điện thoại → Cứu hộ để thanh toán và xem lịch sử.
@@ -113,6 +117,10 @@ Mở địa chỉ Vite in trong terminal. Dùng `npm run build` để tạo bả
 2. Với dự án Supabase mới, áp dụng các [migration trong thư mục Supabase](supabase/migrations) theo thứ tự bằng SQL Editor hoặc Supabase CLI. Tiến độ, lịch sử và hạn mức được lưu theo tài khoản.
 3. Trong **Authentication → Auth Hooks**, gắn `public.truong_lai_validate_signup` với **Before User Created**. Hook kiểm tra định danh nội bộ và chặn tạo tài khoản mật khẩu khi email đã có tài khoản Google. Trong **Authentication → Sign In / Providers**, cho phép tạo tài khoản, bật Email và tắt **Confirm email** cho luồng đăng ký mật khẩu. Chế độ mật khẩu hiện chưa có khôi phục qua email.
 4. Để bật Google, tạo OAuth client loại Web trong Google Cloud. Dùng URL callback hiển thị trong nhà cung cấp Google của Supabase làm **Authorized redirect URI**. Nhập Client ID và Client Secret trong Supabase. Thêm URL gốc của game vào **Authentication → URL Configuration → Redirect URLs**, ví dụ `http://localhost:5173/` cho bản thử. Đặt `VITE_SUPABASE_GOOGLE_ENABLED=true` và chạy lại Vite. [Thiết lập Google OAuth cho Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+### Bản 53 · Facebook và thiết bị lái
+
+Xem [cấu hình Facebook, SQL 062, tay cầm, vô lăng và cảm biến](docs/update-53.md).
 
 ### Google OAuth cho dự án hiện tại
 

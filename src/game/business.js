@@ -1,3 +1,4 @@
+import {branches,branchFor,companyAction,fleetDay,fleetLimit,hoursUsed} from './carrier.js';
 // Amounts in the legacy economy, scaled together for bicycle-start profiles.
 export const companies={
   transport:{name:'Công ty vận tải',service:'Điều hành đội xe',cost:5000000,xp:1000},
@@ -21,12 +22,12 @@ export const staff={
   bao:{name:'Quốc Bảo',role:'Kỹ thuật',specialty:['garage','fuel']}
 };
 export const shiftMs=4*3600000;
-export const businessActions=['rent_out','rent_return','fleetcare','invest','dispatch','settle','recruit','haul','payout'];
+export const businessActions=['brand','branch','rent_out','rent_return','fleetcare','invest','dispatch','settle','recruit','haul','payout'];
 export const assigned=(p,vehicle)=>Object.values(p.business??{}).some(b=>b.shift?.vehicle===vehicle);
 export const hired=(p,driver)=>Object.values(p.business??{}).some(b=>b.shift?.driver===driver);
 export const vehicleClass=id=>['truck-c1','tipper','coach'].includes(id)?'truck':id.startsWith('dat-')?'bike':'car';
 export const classNames={bike:'Xe hai bánh',car:'Ô tô con',truck:'Xe tải và xe khách'};
-const scale=p=>p.owned.includes('dat-city-bike')?10:1;
+export const scale=p=>p.owned.includes('dat-city-bike')?10:1;
 export const capital=(p,key)=>companies[key].cost*scale(p);
 export function canAssign(p,id){
   const kit=p.garage?.[id];
@@ -54,6 +55,7 @@ export function fleetCareCost(p,id){
     (['vf3','dat-ebike'].includes(id)?120:200));
 }
 export function businessAction(p,action,key,now=Date.now()){
+  if(action==='brand'||action==='branch')return companyAction(p,action,key,scale(p));
   if(action==='rent_out'||action==='rent_return')return rentalAction(p,action,key,now);
   if(action==='fleetcare'){
     const cost=fleetCareCost(p,key);
@@ -106,9 +108,11 @@ export const hiringCost=(p,id)=>({an:120000,vy:200000,lan:280000,son:320000})[id
 export function transportQuote(p,id,route){
   const plan=routes[route],level=Math.min(5,Math.floor((p.business?.[fleetSlot(id)]?.count??0)/3));
   const m=scale(p);
-  const gross=(plan.gross+level*5000)*m;
+  const branch=branchFor(p.business?.transport,route);
+  const bonus=(branches[branch]?.bonus??0)*m;
+  const gross=(plan.gross+level*5000)*m+bonus;
   return {gross,expenses:plan.expenses*m,wage:plan.wage*m,travel:plan.travel*m,
-    net:gross-(plan.expenses+plan.wage+plan.travel)*m,level};
+    net:gross-(plan.expenses+plan.wage+plan.travel)*m,level,...(branch?{branch,bonus}:{})};
 }
 export function transportAction(p,action,key,now){
   const [id,vehicle,route,...extra]=key.split(':');
@@ -122,12 +126,15 @@ export function transportAction(p,action,key,now){
   }
   if(action==='haul'&&job&&!shift&&!hired(p,id)&&haulRoutes(id).includes(route)&&
      canAssign(p,vehicle)&&haulVehicle(id,route,vehicle)){
-    business[slot]={...job,shift:{...transportQuote(p,id,route),id:p.revision,vehicle,driver:id,route,
+    const hours=hoursUsed(job,now)+routes[route].hours;
+    if(hours>fleetLimit)throw Error('Daily fleet limit');
+    business[slot]={...job,day:fleetDay(now),hours,shift:{...transportQuote(p,id,route),id:p.revision,vehicle,driver:id,route,
       due:now+routes[route].hours*3600000}};
     return {...p,business};
   }
   if(action==='payout'&&shift&&route===undefined&&vehicle===String(shift.id)&&now>=shift.due){
-    business[slot]={...job,count:job.count+1,shift:null,last:shift,gross:job.gross+shift.gross,
+    business[slot]={...job,wages:(job.wages??0)+shift.wage,travel:(job.travel??0)+shift.travel,
+      count:job.count+1,shift:null,last:shift,gross:job.gross+shift.gross,
       expenses:job.expenses+shift.gross-shift.net};
     return {...p,business,balance:p.balance+shift.net};
   }

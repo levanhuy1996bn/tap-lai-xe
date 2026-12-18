@@ -1,6 +1,8 @@
 import {ahead,nextCell,batchCells} from './game/streaming.js';
 import Expressway from './expressway.jsx';
 import Ferry from './ferry.jsx';
+import Airport from './airport.jsx';
+import Infrastructure from './infrastructure.jsx';
 import Railway from './railway.jsx';
 import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
@@ -228,7 +230,7 @@ const RoadPaint = memo(function RoadPaint({ route, road, session }) {
     return {geometry,arrows:plan.arrows};
   }, [route,pavement,road,session]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const paint = <mesh geometry={geometry}><meshBasicMaterial vertexColors side={THREE.DoubleSide} /></mesh>;
+  const paint = <mesh geometry={geometry}><meshBasicMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} /></mesh>;
   if (road !== route.main) return paint;
   return <>
     {paint}
@@ -442,7 +444,10 @@ function cityFacade(index, floors, evening) {
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  return {texture, glow: light ? new THREE.CanvasTexture(light.canvas) : null};
+  const glow=light?new THREE.CanvasTexture(light.canvas):null;
+  texture.anisotropy=4;
+  if(glow)glow.anisotropy=4;
+  return {texture,glow};
 }
 
 const Evening = React.createContext(false);
@@ -1074,7 +1079,7 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
   });
   return objects.map((object, index) => {
     const { x, z, angle, kind } = object;
-    if(kind==='district')return null;
+    if(kind==='district'||kind==='airport-wall')return null;
     if (kind === 'traffic'||kind==='park-prop'||kind==='city-prop') return null;
     const y = getHeight(route, object);
     if (kind === 'village-pond' || kind === 'village-well') {
@@ -1203,11 +1208,20 @@ function ServiceStop({ place, route, session }) {
       </>}
       <TileRoof width={3.7} depth={5.5} height={place.design==='duplex'?6.23:3.35} color="#b9422e"/>
     </group> }
+    <Box position={[-2,.23,0]} size={[3.78,.35,5.58]} color="#917b67"/>
+    <group position={[-2,1.68,-2.81]} rotation-y={Math.PI}>
+      <Shutters position={[0,0,0]} evening={false}/>
+      <Box position={[0,-.59,.055]} size={[1.92,.1,.25]} color="#ac7653"/>
+    </group>
+    {[-1.35,1.35].map(z=><group key={z} position={[-.10,1.66,z]} rotation-y={Math.PI/2}>
+      <Shutters position={[0,0,0]} evening={false}/>
+      <Box position={[0,.68,.08]} size={[1.96,.12,.32]} color="#855039"/>
+    </group>)}
     <Box position={[-2.9,1.16,2.77]} size={[1.05,2.3,.09]} color="#654135"/>
     <Shutters position={[-1.2,1.6,2.8]} evening={false}/>
     <Sign text={label} rotation={0} post={false} position={[-2,2.88,2.84]} width={3.25} height={.6} color={color} ink="#ffffff"/>
     {offset>0 && <Box position={[2,-.08,-offset]} size={[4,.24,depth+.2]} color="#b9afa0"/>}
-    {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,-offset]} size={[.09,.025,depth]} color="#fff7de"/>)}
+    {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,-offset]} size={[.09,.025,depth-.24]} color="#fff7de"/>)}
     <Box position={[2,.075,.05-depth/2-offset]} size={[3.75,.025,.1]} color="#ffe06b"/>
   </group>;
   const service = kind === 'energy' || kind === 'garage';
@@ -1367,6 +1381,8 @@ export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, w
   return <>
     {route.expressway&&<Expressway session={session}/>}
     {route.ports&&<Ferry session={session}/>}
+    {route.airport&&<Airport session={session}/>}
+    {route.infrastructure?.length>0&&<Infrastructure route={route} session={session}/>}
     {route.railway?.length>0&&<Railway route={route} session={session}/>}
     <DatEnvironment quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <mesh position={[(x0 + x1) / 2, -3, (z0 + z1) / 2]} rotation-x={-Math.PI / 2}>

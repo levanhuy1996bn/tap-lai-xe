@@ -1,3 +1,4 @@
+import {Hose} from './emergency.jsx';
 import {onPavement,pavementLift} from './game/road-joins.js';
 import {deliveryPose} from './game/delivery-scene.js';
 import {outfits} from './game/outfits.js';
@@ -74,7 +75,7 @@ export function incidentView(target){
     eyeZ:z-3*Math.sin(angle)-5*side*Math.cos(angle)};
 }
 
-function Incident({mission,route}){
+function Incident({mission,route,car}){
   const {target,exchange,kind}=mission;
   const flames=useRef(),spray=useRef(),wheel=useRef();
   useFrame(({clock})=>{
@@ -101,6 +102,7 @@ function Incident({mission,route}){
   return <group position={[x,route.heightAt(x,z)+.03,z]} rotation-y={-angle}>
     {kind==='fire'?<>
       <Box position={[0,.36,0]} size={[1.6,.72,1.1]} color="#49362f"/>
+      {exchange&&<Hose car={car} origin={{x,z}} angle={angle} side={side} route={route}/>}
       {exchange&&<group ref={spray}>
         {Array.from({length:24},(_,i)=><mesh key={i}>
           <sphereGeometry args={[.055,6,5]}/><meshBasicMaterial color={i%2?'#e0f8ff':'#82dcff'}/>
@@ -196,10 +198,15 @@ function JobBeacon({mission,car,route}){
 }
 
 export function JobScene({mission,car,route}){
+  if(mission.kind==='ambulance')return <JobBeacon mission={mission} car={car} route={route}/>;
+  return <StandardJobScene mission={mission} car={car} route={route}/>;
+}
+
+function StandardJobScene({mission,car,route}){
   const opening=useRef(),actor=useRef(),door=useRef(),box=useRef(),seat=useRef();
   const pose=useRef({}),trunk=useRef(),lid=useRef();
   const {taxi,pickup,target,exchange}=mission;
-  const color=mission.kind==='vip'?'#343051':mission.kind==='assist'?'#eb852e':taxi?'#f06c74':pickup?'#167e91':'#a573d2';
+  const color=mission.npc?.color??(mission.kind==='vip'?'#343051':mission.kind==='assist'?'#eb852e':taxi?'#f06c74':pickup?'#167e91':'#a573d2');
   useFrame(()=>{
     const t=exchange?clamp((performance.now()-exchange.begin)/exchange.duration):0;
     if(mission.bulk)return;
@@ -272,8 +279,8 @@ export function JobScene({mission,car,route}){
     }
   });
   return <>
-    {['assist','mechanic','fire'].includes(mission.kind)&&!pickup&&<Incident mission={mission} route={route}/>}
-    {!mission.bulk&&<group ref={actor}><WalkerModel color={color} index={taxi?2:pickup?0:3} state={()=>pose.current}/></group>}
+    {['assist','mechanic','fire'].includes(mission.kind)&&!pickup&&<Incident mission={mission} car={car} route={route}/>}
+    {!mission.bulk&&<group ref={actor}><WalkerModel color={color} index={mission.npc?.id??(taxi?2:pickup?0:3)} state={()=>pose.current}/></group>}
     <JobBeacon mission={mission} car={car} route={route}/>
     {mission.bulk?null:taxi?<><group ref={opening} visible={false}>
       <Box position={[0,0,0]} size={[.022,1,.95]} color="#111922"/>
@@ -285,7 +292,7 @@ export function JobScene({mission,car,route}){
     </group>
     <group ref={seat}>
       <Box position={[0,.31,0]} size={[.36,.52,.24]} color={color}/>
-      <DatHead position={[0,.733,0]} index={2}/>
+      <DatHead position={[0,.733,0]} index={mission.npc?.id??2}/>
       {[-1,1].map(side=><Box key={side} position={[side*.1,.05,-.18]} size={[.15,.14,.48]} color="#34333d"/>)}
     </group></>:<>
       <group ref={trunk} visible={false}>

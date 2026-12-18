@@ -29,7 +29,17 @@ export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volu
     };
     let impact = car.impact, last = -Infinity;
     const timer = setInterval(() => {
-      if (surroundings.current.frozen || document.hidden || !document.hasFocus() || document.querySelector('dialog[open]')) return mute();
+      if (surroundings.current.frozen || document.hidden || !document.hasFocus()) return mute();
+      const dialog=document.querySelector('dialog[open]');
+      if(dialog){
+        if(!dialog.classList.contains('car-music'))return mute();
+        mix();
+        player.engine(null);
+        player.driving(null);
+        player.ambient(null);
+        player.streetMix({...surroundings.current,musicOnly:true},car);
+        return;
+      }
       mix();
       player.streetMix(surroundings.current,car);
       player.ambient({...surroundings.current,time:car.datClock,yaw:car.soundYaw??car.yaw});

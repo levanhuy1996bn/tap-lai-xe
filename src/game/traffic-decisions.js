@@ -92,6 +92,9 @@ export function motorcycleOffset(bot,room,wet){
 // The closer vehicle keeps priority once committed to the junction.
 export function blockPriority(bot,other,forward,approaching){
   if(approaching<=0)return false;
+  // Only change right of way while both vehicles still have room to stop.
+  if(Math.min(forward,approaching)>5&&!!bot.vehicle?.emergency!==!!other.vehicle?.emergency)
+    return !!bot.vehicle?.emergency;
   if(Math.abs(forward-approaching)>1.5)return forward<approaching;
   const since=bot.queuedAt??Infinity,otherSince=other.queuedAt??Infinity;
   return since===otherSince?bot.id<other.id:since<otherSince;
@@ -141,4 +144,39 @@ export function crossingLimit(bot,here,player,wet){
   if(arrival>eta+buffer||arrival<eta-buffer)return Infinity;
   const room=forward+bot.vehicle.body.front-body.halfWidth-1.4;
   return Math.sqrt((wet?5.6:8)*Math.max(0,room));
+}
+
+// Count slow vehicles in the path, not the neighbouring queue or oncoming lane.
+export function queueLimit(bot,count,nearest,dt){
+  const dense=count>=2&&nearest<35;
+  bot.queueLoad=Math.max(0,Math.min(1,(bot.queueLoad??0)+dt*(dense?1.5:-.55)));
+  bot.inQueue=dense||bot.queueLoad>.25;
+  return bot.cruising*(1-.64*bot.queueLoad);
+}
+
+// One reminder per obstruction, with a shared cooldown for nearby drivers.
+export function blockedHorn(car,bot,blocked){
+  const now=car.datClock;
+  if(!blocked||bot.speed>.45||!bot.visible||bot.vehicle.emergency||bot.vehicle.kind==='bicycle'){
+    bot.blockedSince=null;
+    return;
+  }
+  if(bot.blockedSince==null||now-bot.lastBlocked>.3)bot.blockedSince=now;
+  bot.lastBlocked=now;
+  if(now-bot.blockedSince<3.5||now<(car.nextTrafficHorn??0))return;
+  car.trafficHorn={x:bot.x,z:bot.z,at:now};
+  car.nextTrafficHorn=now+12;
+  bot.blockedSince=Infinity;
+}
+
+export function signalPass(bot,target,clock,wet){
+  if(!target||bot.passing){
+    bot.passTarget=null;
+    return target;
+  }
+  if(bot.passTarget!==target){
+    bot.passTarget=target;
+    bot.passSince=clock;
+  }
+  return clock-bot.passSince>=(wet?1:.65)?target:null;
 }

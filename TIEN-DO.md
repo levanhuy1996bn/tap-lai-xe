@@ -1,6 +1,102 @@
 # Tiến độ Thế Giới Tài Xế
 
-Cập nhật ngày 17/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+Cập nhật ngày 18/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+
+## 18/12/2026 · Bản 55 · Giải trí trên xe · Phase 43.1–43.5
+
+- Đã triển khai cục bộ [Nhạc trên xe](docs/update-55.md) với ảnh bìa và thông tin ID3, danh sách MP3 trong chuyến, ngẫu nhiên, lặp bài, chỉnh âm lượng, phím P và [ ], nút thu gọn và ứng dụng trên điện thoại trong game.
+- Giữ sáu kênh tổng hợp. Thêm hai kênh nhạc gốc theo giờ và cấu hình đài HTTPS tùy chọn. Lưu yêu thích và tùy chọn tự đổi đài. Lọc âm theo chuyển động cửa và khoảng cách, giảm nhạc khi gần chỗ rẽ hoặc có cuộc gọi chưa xem.
+- Đạt npm test (565/565), npm run build và git diff --check. Chrome Playwright qua car-music.mjs và traffic-audio.mjs với MP3 thật, thẻ ID3 thử nghiệm, đài HTTPS mô phỏng, mất kết nối, chuyển nguồn, kiểm tra bộ lọc và âm lượng mô phỏng, giao diện 320, 390, 844 và 1280 px.
+- Chưa phát hành. Không cần SQL mới. Còn thử trên điện thoại thật, với GPS và cuộc gọi trong chuyến, và nguồn đài trực tiếp khi có quyền phát. Phase 15 tiếp tục ở backlog.
+
+## 18/12/2026 · Bản 54 · Tối ưu kỹ thuật · 42.6–42.10
+
+- Đã triển khai cục bộ khôi phục WebGL, lập chỉ mục giao thông bằng Web Worker, giảm dữ liệu vị trí đoàn xe và đo thời gian khung hình.
+- Phase 42.6 và 34.8 đã [đo 30 phút trên Apple M4](docs/update-54.md) với Chrome, xe đứng yên, đồ họa thấp và tiết kiệm pin. Đạt 55.755 khung, trung bình 31 FPS. Bộ nhớ GPU đo toàn máy trong 15 phút cuối.
+- Đã qua npm test (562/562), npm run build, git diff --check, chạy lại 3 kiểm thử performance54 và hai bài Chrome khôi phục WebGL. Cả hai giữ phiên lái và tiếp tục vẽ, kể cả khi dựng lại sau 8 giây.
+- Chưa phát hành. Không cần SQL mới. Còn thử lái qua nhiều vùng trên điện thoại thật và đo lưu lượng phòng nhiều người thực tế. Bản tiếp theo là 55. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 53 · Điều khiển và tài khoản · 42.1–42.5.1
+
+- Đã triển khai cục bộ cấu hình tay cầm, vô lăng qua Gamepad API, điều chỉnh trục, vùng chết, độ nhạy và nghiêng điện thoại. Lưu thông số theo thiết bị trong trình duyệt. Hỗ trợ lực bóp cò trong thế giới mở và giữ đủ lực phanh tự động.
+- Thêm đăng nhập, liên kết và hủy liên kết Facebook qua Supabase Auth. Giữ hồ sơ theo UID, kiểm tra đăng ký trùng email với tài khoản mật khẩu và thiếu email. Mặc định tắt Facebook.
+- Đã qua npm test (559/559), npm run build, npm run test:db với SQL 062 trên PGlite, git diff --check. Chrome với dữ liệu mô phỏng đã thử chọn trục lái, đảo chiều, nghiêng và cân tâm, hủy đăng nhập, liên kết và giới hạn hủy liên kết Facebook.
+- Chưa triển khai production. Còn chạy [SQL 062](supabase/migrations/202612180062_facebook.sql), [kiểm tra 062](docs/sql/check-062.sql), cấu hình Meta, Supabase và Vercel theo [hướng dẫn](docs/update-53.md), thử OAuth và thiết bị thật. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 52 · Đấu giá xe · 41.1–41.5
+
+- Đã triển khai cục bộ mục Đấu giá xe thanh lý trong gara online. Mỗi phiên kéo dài 10 phút, luân phiên 6 mẫu xe. Có thông tin hư hỏng, năng lượng, phí phục chế, giá bán lại và lãi/lỗ dự kiến.
+- Supabase giữ tiền của người dẫn giá, hoàn khi bị vượt giá hoặc đã sở hữu cùng mẫu lúc nhận xe, chặn nhận hai lần. Ghi số đời chủ và lịch sử giao dịch cá nhân. Đồng bộ giá bán lại sau phục chế giữa gara và điện thoại.
+- Đã qua npm test (554/554), npm run build, npm run test:db trên PGlite với hai tài khoản và kiểm thử giao diện Chrome bằng dữ liệu mô phỏng ở chiều rộng 320, 375, 844 và 1280 px.
+- Chưa triển khai lên máy chủ. Sau 060, chạy [SQL 061](supabase/migrations/202612180061_auctions.sql) rồi [kiểm tra 061](docs/sql/check-061.sql), mong đợi `061 | true`. Còn kiểm tra hai tài khoản thật sau khi triển khai. Không cần thêm biến môi trường hay lịch cron. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 51 · Công ty vận tải · 40.6–40.10
+
+- Thêm tên, bốn logo, báo cáo thu chi đội xe và ba chi nhánh mở bằng vốn sau 3/6/10 ca đã nhận lãi. Giữ bốn tài xế NPC và cơ chế tuyển, phân xe, chọn tuyến hiện có. Lương và chi phí xe tách riêng từ lần nhận lãi sau cập nhật.
+- SQL 060 và chế độ khách giới hạn 12 giờ ca mới/tài xế/ngày theo giờ Việt Nam, tính doanh thu chi nhánh lúc giao tuyến và bảo toàn lãi ca cũ. Tài khoản online dùng dữ liệu business hiện có.
+- Đã chạy npm run build, npm test (552/552), npm run test:db (PGlite, chạy lại 060, thử mở trùng, khóa lãi và giới hạn giờ), git diff --check và Chrome Playwright tests/integration/carrier.mjs (375 × 812, 320 × 640 và 844 × 390).
+- Còn chạy [SQL 060](supabase/migrations/202612180060_carrier.sql) sau 059 trên Supabase, [kiểm tra 060](docs/sql/check-060.sql) và triển khai. Chưa kiểm thử trên điện thoại thật. Bản 52 là Đấu giá xe. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 50 · Quan hệ NPC · 40.1–40.5
+
+- Thêm tám hồ sơ khách quen taxi và xe ôm, cuộc gọi đặt xe ở Bảng việc và điện thoại, hai lựa chọn hội thoại, điểm thân thiết và hợp đồng riêng. Tên và ngoại hình thống nhất cả lúc lên và xuống xe.
+- SQL 059 lưu lượt đi, đánh giá, câu trả lời và tiến độ theo khách trong driver_life.regulars. Máy chủ kiểm tra điều kiện nhận, tuyến và thưởng 120.000 ₫ mỗi ba chuyến hợp đồng đạt ít nhất 4 sao. Chế độ khách lưu thử riêng trên máy.
+- Đã chạy npm run build, npm test (550/550), npm run test:db (PGlite, chạy lại migration, từ chối khách lạ và hợp đồng chưa mở, trả thưởng), git diff --check và Chrome Playwright tests/integration/regulars.mjs. Thử giao diện dọc và ngang, dùng hồ sơ mẫu và đặt xe tại từng điểm GPS.
+- Còn chạy [SQL 059](supabase/migrations/202612180059_regulars.sql) sau 058, [kiểm tra](docs/sql/check-059.sql) trên Supabase, phát hành và thử trọn tuyến trên điện thoại thật. Bản 51 là Công ty vận tải. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 49 · Cứu thương và cứu hỏa · 39.6–39.10
+
+- Thêm Tổng đài khẩn cấp trong Nghề nghiệp, có thông tin cuộc gọi, tuyến, mục tiêu thời gian, tiền công và điều kiện nhận ca. Xe cấp cứu và xe chữa cháy dùng thân xe, thiết bị riêng theo ca, giữ thông số lái của xe đang chọn.
+- Cấp cứu có cảnh nâng bệnh nhân lên cáng, mở cửa sau, gập chân cáng khi lên xe và bàn giao. Cứu hỏa có cụm bơm, vòi nối xe, người phun và ngọn lửa giảm dần. Chỉnh góc quay để tránh bàn đạp trên điện thoại ngang.
+- Kết quả sau ca hiển thị số giây thực tế so với mục tiêu và hư hỏng phát sinh. Dùng luồng thanh toán dịch vụ cũ, không thêm SQL hay biến môi trường.
+- Kiểm tra cục bộ bằng npm run build, npm test (549/549), npm run test:db (PGlite), git diff --check và tests/integration/dispatch.mjs trên Chrome ngang 844 × 390. Thử nhận cả hai ca từ tổng đài, đặt xe tại từng điểm GPS, xem hoạt cảnh và kết quả. Còn triển khai và lái trọn tuyến trên thiết bị thật.
+- Bản 50 tiếp theo là Quan hệ NPC. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 48 · Nông nghiệp · 39.1–39.5
+
+- Thêm nông trại Đồng Nam, ruộng lúa, vườn cam và chợ trên bản đồ nghề nghiệp. Hai ca tải C1 kích hoạt máy gặt hoặc máy kéo chạy tự động, có chuyển động thu hoạch, lên hàng, bán và thay đổi tải trọng.
+- Giá từng lô chốt khi nhận ca, cước tính riêng. Nguồn cung theo hồ sơ đổi sau khi kết ca, giới hạn ba bậc mỗi chiều. SQL 058 kiểm tra xe, XP, thứ tự điểm và trả công.
+- Đã chạy npm run build, npm test (547/547), npm run test:db (PGlite, gồm chạy lại migration), git diff --check và Chrome Playwright tests/integration/agriculture.mjs cho lúa và cam (--citrus). Kiểm thử Chrome giả lập 844 × 390 và đặt xe vào từng điểm GPS.
+- Còn chạy [SQL 058](supabase/migrations/202612180058_agriculture.sql) sau 057 trên Supabase, [kiểm tra 058](docs/sql/check-058.sql), triển khai và lái thử toàn tuyến trên thiết bị thật. Bản 49 là cứu thương và cứu hỏa. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 47 · Xây dựng · 38.6–38.10
+
+- Đã triển khai cục bộ hai ca Kho công nghiệp → Công trường Bến Cảng → Bến cảng. Xe ben hoặc tải C1 chở đất đá, tải C1 gắn bồn trộn bê tông theo ca. Máy xúc có ba thao tác, thùng ben nâng và mở cửa, bồn quay và xả. Tải trọng thay đổi theo chặng.
+- Hiện trước mốc công trình sau khi đổ hàng. Kết ca mới lưu tiến độ, tối đa 4/4. SQL 057 kiểm tra xe, XP, điểm dừng và thứ tự, ghi tiến độ cùng giao dịch trả công.
+- Đã chạy npm run build, npm test (545/545), npm run test:db (PGlite, chạy lại migration và kiểm tra lưu tiến độ), Chrome Playwright tests/integration/construction.mjs cho cả xe ben và xe trộn (--mixer), git diff --check. Chrome mô phỏng màn hình ngang 844 × 390, đặt xe tại từng điểm GPS.
+- Còn chạy [SQL 057](supabase/migrations/202612180057_construction.sql) sau 056 trên Supabase, [kiểm tra](docs/sql/check-057.sql), triển khai và lái thử trọn tuyến trên điện thoại thật. Bản tiếp theo là 48 · Nông nghiệp. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 46 · Sân bay Bắc Thành · 38.1–38.5
+
+- Đã triển khai cục bộ đường nối, nhà ga, tháp điều khiển, sân đỗ B2, kho, đường băng và máy bay TX246. Thêm điểm GPS, vùng va chạm và hoạt cảnh khách, vali, kiện hàng.
+- Thêm bốn nghề đón khách theo lịch bay, vận chuyển hành lý, xe buýt sân đỗ và vận tải hàng không. SQL 056 kiểm tra xe, XP, lịch bay, thứ tự điểm dừng và trả công.
+- Đã chạy npm run build, npm test (544/544), npm run test:db (PGlite, gồm chạy lại 056), Chrome Playwright tests/integration/airport.mjs (844 × 390, đặt xe tại từng điểm của ca hành lý) và git diff --check.
+- Còn chạy [056](supabase/migrations/202612180056_airport.sql) trên Supabase sau 055, [kiểm tra kết quả](docs/sql/check-056.sql), triển khai và lái thử trọn tuyến trên điện thoại thật. Phase 15 tiếp tục ở backlog.
+
+## 18/12/2026 · Bổ sung sau Bản 45 · Đồ họa và lối tắt tài xế
+
+- Thay các dải mái ngói chồng mặt bằng một khối liền, chỉnh bóng đổ, lọc cạnh trong bước xử lý hình ảnh, giảm nhiễu mặt đường ướt theo kích thước điểm ảnh và tách độ sâu vạch sơn. Bổ sung chi tiết tường bên và sau nhà.
+- Nghề nghiệp và Gara dùng lưới nút cùng kích thước có biểu tượng. Rút tên nút xuống “Hành trình của tôi”. Tách trạng thái điểm xuất phát khỏi nút vào nhà.
+- Đạt npm run build, npm test (542/542), git diff --check. Chrome chạy journey-visuals (320, 390, 844, 1260 px, cảnh nhà và bật mưa), delivery-plan, bike-reverse và passenger-service. Đã xem ảnh trên Chrome mô phỏng mobile. Còn kiểm tra nhấp nháy khi lái lâu trên điện thoại thật và các GPU khác.
+- Không cần SQL. Giữ nguyên kế hoạch Bản 46 và backlog Phase 15.
+
+## 18/12/2026 · Bản 45 · Phase 37.1–37.5 · Đã triển khai cục bộ
+
+- Cầu nâng chờ tàu, hầm chuyển sáng, đường thi công luân phiên, biển điện tử, đường hạn chế xe trên 3,5 t theo giờ. Thêm điểm tiếp cận trên bản đồ, GPS tránh đường cấm và barie cho người chơi cùng tín hiệu dừng cho NPC trục chính.
+- Đạt npm run build, npm test (542/542 gồm 6 bài mới), git diff --check. Chrome chạy tests/integration/infrastructure.mjs ở 844×390, đưa xe tới bốn loại công trình và kiểm tra lỗi thực thi.
+- Chưa thử trên điện thoại thật, chưa đồng bộ chu kỳ công trình giữa máy trong Đoàn xe. Tải trọng dùng khối lượng mô phỏng của mẫu xe. Không thêm SQL. Bản 46 tiếp theo là sân bay. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 44 · Phase 36.6–36.10 · Đã triển khai cục bộ
+
+- Nhận diện hàng xe chậm theo làn, bật xi nhan trước khi vượt, tránh tại chỗ khi xe hai bánh ngã, nhắc còi khi người chơi chắn đường và nhường xe cấp cứu. Chưa định tuyến NPC qua phố khác khi hiện trường chặn kín đường.
+- Đạt npm run build, npm test (536/536, gồm 24 bài traffic-ai), git diff --check. Chrome chạy tests/integration/traffic-audio.mjs qua OfflineAudioContext xác nhận cả hai còi nhỏ dần theo khoảng cách và im khi tắt âm lượng xe lưu thông. Còn thử nghe trên thiết bị thật.
+- Không thêm SQL. Bản 45 tiếp theo. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 43 · Phase 36.1–36.5 · Đã triển khai cục bộ
+
+- Thêm độ sâu vùng ngập theo mưa, lực cản theo gầm xe, nước bắn theo tốc độ, gió ngang khi xe chạy, sạt lở và cây đổ chắn hai làn. GPS tránh đường đóng và báo khi không có lối vòng.
+- Đạt npm test (532/532), npm run build, 10 kiểm thử vùng và thời tiết, git diff --check. Chrome qua tests/integration/storm.mjs mô phỏng 844×390, chọn mưa và đưa xe tới ba sự kiện dựng sẵn.
+- Chướng ngại thời tiết chỉ ở chế độ chơi đơn. Còn thử cảm giác lái trên điện thoại thật. Không thêm SQL. Tiếp theo là Bản 44. Phase 15 vẫn ở backlog.
 
 ## 17/12/2026 · Kế hoạch Bản 43–55
 

@@ -78,22 +78,31 @@ export function snapDestination(edges, point) {
 }
 
 // Virtual start and finish never mutate the cached graph.
-export function navigate(edges, car, target, hazard) {
-  const direct=search(edges,car,target);
-  if(!direct || !hazard)return direct;
+function streetCut({x,z,angle},span=8){
   // A transverse cut also handles virtual start/finish nodes on a long edge.
-  const {x,z,angle}=hazard.stop;
   const c=Math.cos(angle),s=Math.sin(angle);
   const along=p=>(p.x-x)*c+(p.z-z)*s;
   const across=p=>(p.z-z)*c-(p.x-x)*s;
-  const blocked=(a,b)=>{
+  return (a,b)=>{
     const u=along(a),v=along(b);
     if((u<0)===(v<0))return false;
-    return Math.abs((across(a)*v-across(b)*u)/(v-u))<4;
+    return Math.abs((across(a)*v-across(b)*u)/(v-u))<Math.max(4,span/2);
   };
+}
+export function navigate(edges,car,target,hazard,limits){
+  const direct=search(edges,car,target);
+  if(!direct||(!hazard&&!limits?.length))return direct;
+  const cuts=(limits??[]).map(site=>streetCut(site));
+  const heavy=(a,b)=>cuts.some(cut=>cut(a,b));
+  const incident=hazard&&streetCut(hazard.stop,hazard.span);
+  const blocked=(a,b)=>heavy(a,b)||incident?.(a,b);
   if(!direct.points.some((b,i,list)=>i&&blocked(list[i-1],b)))return direct;
   const around=search(edges,car,target,blocked);
-  return around?{...around,detour:hazard.name}:{...direct,caution:hazard.name};
+  const restricted=direct.points.some((b,i,list)=>i&&heavy(list[i-1],b));
+  if(around)return {...around,detour:restricted?'Cấm xe trên 3,5 t':hazard.name};
+  if(restricted)return {blocked:'Cấm xe trên 3,5 t'};
+  if(hazard.closed)return {blocked:hazard.name};
+  return {...direct,caution:hazard.name};
 }
 
 function search(edges,car,target,blocked) {

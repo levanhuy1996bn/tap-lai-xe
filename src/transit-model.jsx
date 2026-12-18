@@ -25,18 +25,18 @@ function TipperLoad({kind,exchange,pickup}){
     <sphereGeometry args={[1,12,6]}/><meshStandardMaterial color={kind==='sand'?'#d2ae73':'#787979'} flatShading/>
   </mesh>;
 }
-export function TransitBody({vehicle,wheelRefs,signals,frontWheels,bulk}){
+export function TransitBody({movingBed=false,vehicle,wheelRefs,signals,frontWheels,bulk}){
   const {body,wheelRadius,wheelbase,transitId,paint}=vehicle;
   const id=transitId??vehicle.id;
   const {height,route}=transitStyles[id];
   const geometry=React.useMemo(()=>{
-    if(transitId)return transitGeometry({...vehicle,id});
+    if(transitId)return transitGeometry({...vehicle,id,movingBed});
     if(!transitMeshes.has(id))transitMeshes.set(id,transitGeometry(vehicle));
     return transitMeshes.get(id);
-  },[id,transitId,paint]);
+  },[id,transitId,paint,movingBed]);
   React.useEffect(()=>()=>{if(transitId)geometry.dispose()},[geometry,transitId]);
   return <>
-    {vehicle.id==='tipper'&&(vehicle.carrying||bulk?.exchange)&&
+    {!movingBed&&vehicle.id==='tipper'&&(vehicle.carrying||bulk?.exchange)&&
       <TipperLoad kind={vehicle.carrying??bulk.kind} exchange={bulk?.exchange} pickup={bulk?.pickup}/>}
     <mesh geometry={geometry} castShadow receiveShadow>
       <meshStandardMaterial vertexColors roughness={.52} metalness={.12}/>

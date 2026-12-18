@@ -107,20 +107,23 @@ export function transitGeometry(vehicle){
     const cab=1.94,split=f+cab,depth=r-split-.1,bed=split+.1+depth/2;
     part(paint,0,1.55,f+cab/2,width-.06,2.28,cab,.14);
     part(glass,0,1.97,f,width-.29,.94,.055,.026);
-    part('#38444b',0,1.15,bed,width,.18,depth);
-    for(const end of [-1,1]){
-      part('#586b73',0,1.81,bed+end*(depth/2-.05),width,1.36,.1);
-      part(silver,0,2.5,bed+end*(depth/2-.05),width,.12,.14);
-    }
-    for(let i=-2;i<=2;i++)part(silver,i*.42,1.78,r,.055,1.25,.1);
     for(const s of [-1,1]){
-      part('#566870',s*(w-.055),1.81,bed,.11,1.36,depth);
-      part(silver,s*(w-.055),2.5,bed,.17,.12,depth+.06);
       part(glass,s*(w-.03),1.98,f+.84,.06,.91,1.29);
       part(dark,s*w,1.33,f+1.34,.04,.06,.26);
-      for(let i=0;i<6;i++)part('#839398',s*w,1.76,split+.22+i*(depth-.24)/5,.09,1.32,.105);
-      part('#ffd05a',s*w,1.14,bed,.08,.064,depth);
-
+    }
+    if(!vehicle.movingBed){
+      part('#38444b',0,1.15,bed,width,.18,depth);
+      for(const end of [-1,1]){
+        part('#586b73',0,1.81,bed+end*(depth/2-.05),width,1.36,.1);
+        part(silver,0,2.5,bed+end*(depth/2-.05),width,.12,.14);
+      }
+      for(let i=-2;i<=2;i++)part(silver,i*.42,1.78,r,.055,1.25,.1);
+      for(const s of [-1,1]){
+        part('#566870',s*(w-.055),1.81,bed,.11,1.36,depth);
+        part(silver,s*(w-.055),2.5,bed,.17,.12,depth+.06);
+        for(let i=0;i<6;i++)part('#839398',s*w,1.76,split+.22+i*(depth-.24)/5,.09,1.32,.105);
+        part('#ffd05a',s*w,1.14,bed,.08,.064,depth);
+      }
     }
   }
   for(const s of [-1,1]){

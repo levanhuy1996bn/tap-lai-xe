@@ -16,6 +16,13 @@ function complete(profile,kind,late=false){
 test('job requirements, passenger ratings and express deadline',()=>{
   const p={...legacyProfile(),xp:400};
   for(const [kind,j] of Object.entries(jobs)){
+    if(j.airport){
+      for(const vehicle of ['xforce','truck-c1','coach',...j.vehicles]){
+        assert.equal(canDrive({...p,vehicle},kind),j.vehicles.includes(vehicle));
+        assert.equal(canDrive({...p,vehicle,xp:j.level-1},kind),false);
+      }
+      continue;
+    }
     if(j.cycle)continue;
     if(j.vehicle){
       assert.equal(canDrive(p,kind),false);

@@ -1,3 +1,9 @@
+import {MedicalVan,FireBody} from './emergency.jsx';
+import {BaggageRack} from './airport.jsx';
+import {crops} from './game/agriculture.js';
+import {ProduceBed} from './agriculture.jsx';
+import {construction} from './game/construction.js';
+import {ConstructionBody} from './construction.jsx';
 import {WorkBody} from './municipal.jsx';
 import {municipal} from './game/municipal.js';
 import {TransitBody} from './transit-model.jsx';
@@ -260,14 +266,14 @@ function BrakeLamps({ signals, x, y, z, width, height, angle = 0 }) {
   </group>;
 }
 
-function TruckExterior({ session, service, vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
+function TruckExterior({ session, service, completed, vehicle, frontWheels, spinningWheels, signals, decal, plate }) {
   const { body, paint, mirror } = vehicle;
   const rear = body.rear;
   const front = body.front;
   const container=service==='container';
   return <group>
     <Box position={[0, .58, -1.36]} size={[1.46, .27, 5.62]} color="#3d4441" />
-    {municipal[service]?<WorkBody kind={service} session={session}/>:container?<group>
+    {service==='fire'?<FireBody/>:crops[service]?<ProduceBed kind={service} session={session} completed={completed}/>:construction[service]?<ConstructionBody completed={completed} session={session} kind={service}/>:service==='baggage'?<BaggageRack/>:municipal[service]?<WorkBody kind={service} session={session}/>:container?<group>
       <RoundedPart position={[0,2.58,-3.46]} size={[1.92,.65,1.56]} radius={.17} color="#176874"/>
       <Box position={[0,1.88,-2.54]} size={[1.88,1.94,.28]} color="#176874"/>
       <Box position={[0,.97,.32]} size={[1.36,.19,1.12]} color="#252c32"/>
@@ -321,14 +327,14 @@ function TruckExterior({ session, service, vehicle, frontWheels, spinningWheels,
 
 function ServiceKit({kind,vehicle}){
   const truck=vehicle.licence==='C1',repair=kind==='mechanic',fire=kind==='fire';
-  const height=truck?2.67:vehicle.id==='xforce'?1.71:vehicle.id==='vf3'?1.69:1.54;
+  const height=kind==='ambulance'?2.26:truck?2.67:vehicle.id==='xforce'?1.71:vehicle.id==='vf3'?1.69:1.54;
   const z=truck?-3.5:-vehicle.wheelbase*.44;
   const label=repair?'SỬA XE':fire?'CỨU HỎA':'CỨU THƯƠNG';
   const paint=repair?'#f5ad22':'#c82926';
   return <>
     <Beacon height={height} z={z} amber={repair} flashing={!repair}/>
     <Box position={[0,height-.085,z]} size={[.85,.13,.22]} color="#222931"/>
-    {[-1,1].map(side=><group key={side} position={[side*(truck?1.06:vehicle.body.halfWidth+.02),truck?2:.83,truck?-.5:z]} rotation-y={side*Math.PI/2}>
+    {kind!=='ambulance'&&[-1,1].map(side=><group key={side} position={[side*(truck?1.06:vehicle.body.halfWidth+.02),truck?2:.83,truck?-.5:z]} rotation-y={side*Math.PI/2}>
       <Box size={[truck?4:1.45,truck?.62:.29,.025]} color={paint}/>
       <Sign text={label} post={false} position={[0,0,.024]} width={truck?2:1.18} height={truck?.45:.24} color="#fffaf1" ink={repair?'#243243':paint} fontSize={96}/>
     </group>)}
@@ -372,7 +378,7 @@ export function Exterior(props) {
     <ContactShadow body={vehicle.body}/>
     <group position-y={vehicle.rideHeight??0}>
     <VehicleShell {...props} vehicle={shell} plate={plate}/>
-    {!truck&&(vehicle.wing||vehicle.skirts)&&<AeroKit vehicle={vehicle}/> }
+    {!truck&&service!=='ambulance'&&(vehicle.wing||vehicle.skirts)&&<AeroKit vehicle={vehicle}/> }
     {service&&<ServiceKit kind={service} vehicle={vehicle}/>}
     {plate && <>
       <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>
@@ -383,9 +389,15 @@ export function Exterior(props) {
 }
 
 function VehicleShell(props) {
+  if(props.service==='ambulance')return <>
+    <MedicalVan {...props}/>
+    <Wheels {...props}/>
+    <BrakeLamps signals={props.signals} x={props.vehicle.body.halfWidth*.85} y={.58} z={props.vehicle.body.rear+.06} width={.16} height={.1}/>
+  </>;
   if(props.vehicle.transitId)return <>
 
-    <TransitBody bulk={props.bulk} vehicle={props.vehicle} wheelRefs={props.spinningWheels} signals={props.signals} frontWheels={props.frontWheels}/>
+    <TransitBody movingBed={props.service==='tipper'} bulk={props.bulk} vehicle={props.vehicle} wheelRefs={props.spinningWheels} signals={props.signals} frontWheels={props.frontWheels}/>
+    {props.service==='tipper'&&<group scale={[1.07,1,1.06]}><ConstructionBody kind="tipper" completed={props.completed} session={props.session}/></group>}
   </>;
   if (props.vehicle.id === 'xforce') return <group>
 

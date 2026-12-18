@@ -1,3 +1,4 @@
+import {sprayPower} from './game/storm.js';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -53,26 +54,30 @@ export function TyreWake({session,vehicle,weather,ground}){
   useFrame((_,delta)=>{
     const car=session.current,dt=Math.min(delta,.08);
     const type=emission(car,weather);
+    const spray=type==='spray',depth=car.waterDepth??0;
+    const power=spray?sprayPower(car.speed,depth):0;
     pool.time+=dt;
-    if(type&&pool.time>=(type==='exhaust' ? .21:.055)){
+    if(type&&pool.time>=(type==='exhaust' ? .21:spray ? .086-.05*power:.055)){
       pool.time=0;
       const s=Math.sin(car.yaw),c=Math.cos(car.yaw);
       const gas=type==='exhaust';
       for(const side of gas?[-1]:[-1,1]){
-        const x=side*vehicle.tireOffset*(gas ? .64:1),z=gas?vehicle.body.rear+.08:0;
+        const x=side*vehicle.tireOffset*(gas ? .64:1),z=gas?vehicle.body.rear+.08:
+          spray&&pool.next%4<2?-vehicle.wheelbase:0;
+        const spread=.32+power*1.45;
         const puff=pool.puffs[pool.next++%count];
         Object.assign(puff,{age:0,x:car.x+c*x+s*z,z:car.z-s*x+c*z,
-          y:ground.current+(gas ? .29:.12),gas,
-          dx:gas?s*.85:side*c*.32,dz:gas?c*.85:-side*s*.32,
+          y:ground.current+(gas ? .29:.12+depth),gas,power,
+          dx:gas?s*.85:side*c*spread,dz:gas?c*.85:-side*s*spread,
           color:gas?'#c9d5dc':type==='spray'?'#bfd5e0':'#b99a67'});
       }
     }
     let i=0;
     for(const puff of pool.puffs){
       if(puff.age>=1)continue;
-      const t=puff.age+=dt*(puff.gas?1.25:1.65);
+      const t=puff.age+=dt*(puff.gas?1.25:puff.power?2.6:1.65);
       const r=(puff.gas ? .128:.34)*Math.sin(Math.PI*Math.min(t,1));
-      pool.matrix.makeScale(r,r*.67,r).setPosition(puff.x+t*puff.dx,puff.y+t*.46,puff.z+t*puff.dz);
+      pool.matrix.makeScale(r,r*.67,r).setPosition(puff.x+t*puff.dx,puff.y+(puff.power?2*t*(1-t)*puff.power:t*.46),puff.z+t*puff.dz);
       mesh.current.setMatrixAt(i,pool.matrix);
       mesh.current.setColorAt(i++,pool.color.set(puff.color));
     }

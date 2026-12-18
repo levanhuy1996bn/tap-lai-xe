@@ -47,3 +47,13 @@
 .fleet-driver details{margin-top:14px}
 .fleet-driver progress{height:12px}
 .fleet-driver select{min-width:0;text-overflow:ellipsis}
+.fleet-name{overflow-wrap:anywhere}
+.fleet-office details{padding-block:9px}
+.fleet-office form{display:grid;gap:10px;margin-top:14px}
+.fleet-office input{box-sizing:border-box;width:100%;min-height:46px;padding:10px 12px;border:1px solid #b6cabc;border-radius:10px;margin-top:6px;font:inherit}
+.fleet-logos,.fleet-branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fleet-logos button{display:grid;place-items:center;border:1px solid #d3dece;background:#f2f5ee}
+.fleet-logos button[aria-pressed=true]{background:#1c5043;color:#ffda75}
+.fleet-branches{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+.fleet-branches article{display:grid;grid-template-rows:auto 1fr auto auto auto;gap:5px;background:#eef3e9;border-radius:14px;padding:12px}
+.fleet-branches strong{color:#1b644c}

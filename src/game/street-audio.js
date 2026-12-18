@@ -1,3 +1,4 @@
+import {cabinMix} from './car-music.js';
 import {guests,lakeSites} from './lake-life.js';
 import {cityOpen} from './city-lots.js';
 
@@ -46,10 +47,13 @@ export function soundPlace(route,ear,hour){
 // Small original scores, scheduled on the audio clock. No stream or microphone.
 export function streetAudio(ctx,master,ambient){
   const radio=ctx.createGain(),local=ctx.createStereoPanner(),shop=ctx.createGain();
-  radio.connect(master);
+  const filter=ctx.createBiquadFilter();
+  filter.type='lowpass';
+  radio.connect(filter).connect(master);
   shop.connect(local);
   local.connect(ambient);
   let bell=0,clack=0,whistle=0;
+  let heardHorn;
   let siren=0, regional=0, nextAmbulance=0;
   let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
   const speech=globalThis.speechSynthesis;
@@ -95,21 +99,39 @@ export function streetAudio(ctx,master,ambient){
     }
     const place=lastPlace.place;
     const alert=car.roadAlert?.until>car.datClock||car.police?.active||scene.warning;
-    const station=!car.onFoot&&scores[s.radioStation]&&s.radioVolume?s.radioStation:null;
-    radio.gain.setTargetAtTime(station?s.radioVolume/100*(alert?.2:1):0,now,.1);
-    const venue=!station&&s.ambientVolume>0&&venueMusic(place?.type,hour);
+    const station=scores[s.radioStation]&&s.radioVolume?s.radioStation:null;
+    const mix=cabinMix(car,alert||s.musicState?.current.duck,performance.now());
+    filter.frequency.setTargetAtTime(mix.frequency,now,.045);
+    radio.gain.setTargetAtTime(station?s.radioVolume/100*mix.gain:0,now,.1);
+    const venue=!scene.musicOnly&&!s.musicState?.current.playing&&!station&&s.ambientVolume>0&&venueMusic(place?.type,hour);
     shop.gain.setTargetAtTime(venue?place.level*(alert?.18:.95):0,now,.1);
     if(station||venue)music(station?radio:shop,station||venue,now);
+    if(scene.musicOnly)return;
+    const horn=car.trafficHorn;
+    if(horn&&horn!==heardHorn){
+      heardHorn=horn;
+      const level=(1-Math.hypot(horn.x-ear.x,horn.z-ear.z)/36)*s.trafficVolume/100;
+      if(level>0&&car.datClock-horn.at<.4){
+        tone(master,now,396,390,.21,.12*level,'triangle');
+        tone(master,now,505,498,.19,.085*level,'triangle');
+      }
+    }
     if(now>=nextAmbulance&&s.trafficVolume>0){
       nextAmbulance=now+.24;
+      let distance=85;
       for(const lane of [car.blockCars,car.datTraffic]){
-        const bot=lane?.find(b=>b.visible&&b.vehicle?.emergency&&Math.hypot(b.x-ear.x,b.z-ear.z)<58);
-        if(!bot)continue;
-        const gain=(1-Math.hypot(bot.x-ear.x,bot.z-ear.z)/58)*.12*s.trafficVolume/100;
-        tone(master,now,660,1040,.38,gain);
-        tone(master,now+.38,1040,660,.38,gain);
-        nextAmbulance=now+.95;
-        break;
+        if(!lane)continue;
+        for(const bot of lane){
+          if(bot.visible&&bot.vehicle?.emergency&&!bot.crash&&!bot.recoil)
+            distance=Math.min(distance,Math.hypot(bot.x-ear.x,bot.z-ear.z));
+        }
+      }
+      if(distance<85){
+        const gain=(1-distance/85)*.13*s.trafficVolume/100;
+        const pulse=distance<26 ? .23 : .38;
+        tone(master,now,660,1040,pulse,gain);
+        tone(master,now+pulse,1040,660,pulse,gain);
+        nextAmbulance=now+pulse*2+.06;
       }
     }
     if(car.police?.active&&now>=siren&&s.trafficVolume>0){

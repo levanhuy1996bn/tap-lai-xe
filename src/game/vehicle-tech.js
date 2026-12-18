@@ -21,7 +21,7 @@ export function proximity(car,route){
   }
   for(const bot of car.datTraffic??[])sense(bot,true);
   if(slow){
-    for(const list of [route.objects,car.streetEvents,car.blockCars])for(const obj of list??[])sense(obj);
+    for(const list of [route.objects,car.roads?.obstacles,car.streetEvents,car.blockCars])for(const obj of list??[])sense(obj);
     for(const place of route.places??[])for(const obj of place.obstacles??[])sense(obj);
   }
   return result;

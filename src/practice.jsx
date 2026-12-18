@@ -1,3 +1,4 @@
+import {padInput} from './device-input.js';
 import {useGraphics} from './use-graphics.js';
 import {engineFrame} from './game/engine-sound.js';
 import {newId} from './uuid.js';
@@ -566,17 +567,17 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       audio.current.enable();
     }
     const current = session.current;
-    pendingGear.current = requestDriveShift(current, gear, inputs.current);
+    pendingGear.current = requestDriveShift(current, gear, padInput(inputs.current));
     setCar(snapshot(current));
   }, [assessed, audioFolder, muted]);
   const changeEngine = useCallback(() => {
     if (assessed && run.current.status !== 'running') return;
-    toggleDriveEngine(session.current, inputs.current);
+    toggleDriveEngine(session.current, padInput(inputs.current));
     setCar(snapshot(session.current));
   }, [assessed]);
   const changeHandbrake = useCallback(() => {
     if (assessed && run.current.status !== 'running') return;
-    toggleDriveHandbrake(session.current, inputs.current);
+    toggleDriveHandbrake(session.current, padInput(inputs.current));
     setCar(snapshot(session.current));
   }, [assessed]);
   const toggleBelt = useCallback(() => setBelt(current => !current), []);
@@ -601,7 +602,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const reportFrame = useCallback(frame => {
     const current = session.current;
     if (pendingGear.current) {
-      pendingGear.current = continueDriveShift(current, pendingGear.current, inputs.current);
+      pendingGear.current = continueDriveShift(current, pendingGear.current, padInput(inputs.current));
       frame = { ...snapshot(current), pedalInputs: frame.pedalInputs };
     }
     setCar(frame);

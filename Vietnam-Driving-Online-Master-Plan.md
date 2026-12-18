@@ -782,7 +782,7 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 
 ## 17/12/2026 · Kế hoạch Bản 31–42 · Phase 29.1–34.8
 
-**Đã triển khai cục bộ Bản 31–42. Bản 42 còn kiểm tra WebGL dài hạn trên thiết bị thật.** Bốn đợt gồm 12 bản, 43 phase nhỏ. Tiếp tục dùng Vercel và Supabase, ưu tiên điện thoại và máy tính cấu hình thấp. Phase 15 chuyển tên miền riêng vẫn ở backlog, ngoài bốn đợt này.
+**Đã triển khai cục bộ Bản 31–42. Bản 54 đã đo WebGL 30 phút trên Mac, còn thử điện thoại thật.** Bốn đợt gồm 12 bản, 43 phase nhỏ. Tiếp tục dùng Vercel và Supabase, ưu tiên điện thoại và máy tính cấu hình thấp. Phase 15 chuyển tên miền riêng vẫn ở backlog, ngoài bốn đợt này.
 
 ### Đợt 1 · Bản 31–34 · Mở rộng thế giới
 
@@ -823,7 +823,7 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 
 ### Đợt 4 · Bản 42 · Tối ưu thế giới lớn
 
-17/12/2026 · Đã dùng chung hình học, tải cảnh theo hướng chạy và chia nhỏ việc thêm ô cảnh. Đã đo heap Node trong 60 phút mô phỏng. Còn đo khung hình và bộ nhớ WebGL trên thiết bị thật.
+17/12/2026 · Đã dùng chung hình học, tải cảnh theo hướng chạy và chia nhỏ việc thêm ô cảnh. Đã đo heap Node trong 60 phút mô phỏng. Ngày 18/12 đã [đo WebGL 30 phút trên Apple M4](docs/update-54.md). Còn thử khi lái trên điện thoại thật.
 
 - 34.5 Tái sử dụng mô hình NPC và phương tiện.
 - 34.6 Tải trước cảnh theo hướng di chuyển.
@@ -850,39 +850,86 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 
 ## 17/12/2026 · Kế hoạch Bản 43–55
 
-**Chưa triển khai.** 13 bản, 66 phase nhỏ. Phase 15 chuyển tên miền riêng tiếp tục ở backlog.
+**Đã triển khai cục bộ Bản 43–55 ngày 18/12/2026.** 13 bản, 66 phase nhỏ. Phase 15 chuyển tên miền riêng tiếp tục ở backlog.
 
 ### Đợt 1 · Giao thông và môi trường
 
 | Bản | Phạm vi dự kiến |
 |---|---|
-| 43 · Thời tiết | 36.1 Đường ngập theo lượng mưa và khoảng sáng gầm xe<br>36.2 Nước bắn theo tốc độ bánh<br>36.3 Gió ngang tác động xe tải và xe hai bánh<br>36.4 Cây đổ, sạt lở và đóng đường<br>36.5 GPS tìm đường tránh |
-| 44 · Giao thông thông minh | 36.6 Ùn tắc theo lưu lượng thực tế<br>36.7 NPC vượt xe chậm<br>36.8 Xe bị chắn bấm còi<br>36.9 NPC đi vòng nơi xảy ra tai nạn<br>36.10 Xe ưu tiên hú còi và các xe nhường đường |
-| 45 · Công trình giao thông | 37.1 Cầu nâng cho tàu thuyền<br>37.2 Ánh sáng chuyển tiếp ở cửa hầm<br>37.3 Điều tiết từng chiều ở đường thi công<br>37.4 Biển điện tử theo tình trạng đường<br>37.5 Đường cấm theo giờ và tải trọng |
+| 43 · Thời tiết · Đã triển khai cục bộ | 36.1 Đường ngập theo lượng mưa và khoảng sáng gầm xe<br>36.2 Nước bắn theo tốc độ bánh<br>36.3 Gió ngang tác động xe tải và xe hai bánh<br>36.4 Cây đổ, sạt lở và đóng đường<br>36.5 GPS tìm đường tránh |
+| 44 · Giao thông thông minh · Đã triển khai cục bộ | 36.6 Ùn tắc theo lưu lượng thực tế<br>36.7 NPC vượt xe chậm<br>36.8 Xe bị chắn bấm còi<br>36.9 NPC đi vòng nơi xảy ra tai nạn<br>36.10 Xe ưu tiên hú còi và các xe nhường đường |
+| 45 · Công trình giao thông · Đã triển khai cục bộ | 37.1 Cầu nâng cho tàu thuyền<br>37.2 Ánh sáng chuyển tiếp ở cửa hầm<br>37.3 Điều tiết từng chiều ở đường thi công<br>37.4 Biển điện tử theo tình trạng đường<br>37.5 Đường cấm theo giờ và tải trọng |
 
 ### Đợt 2 · Phương tiện và nghề nghiệp
 
 | Bản | Phạm vi dự kiến |
 |---|---|
-| 46 · Sân bay | 38.1 Nhà ga, đường băng và máy bay hoạt động<br>38.2 Đón khách theo lịch bay<br>38.3 Xe hành lý<br>38.4 Xe buýt ra máy bay<br>38.5 Vận chuyển hàng hóa hàng không |
-| 47 · Xây dựng | 38.6 Xe ben và xe trộn bê tông<br>38.7 Điều khiển máy xúc<br>38.8 Chở đất đá và vật liệu<br>38.9 Chuyển động nâng thùng và đổ hàng<br>38.10 Công trình thay đổi theo tiến độ giao vật liệu |
-| 48 · Nông nghiệp | 39.1 Ruộng, trang trại và vườn cây<br>39.2 Máy kéo và máy gặt<br>39.3 Thu hoạch<br>39.4 Chở nông sản đến chợ<br>39.5 Giá thu mua theo nguồn cung |
-| 49 · Cứu thương và cứu hỏa | 39.6 Xe chuyên dụng<br>39.7 Tổng đài khẩn cấp<br>39.8 Động tác đưa người lên cáng<br>39.9 Vòi phun chữa cháy<br>39.10 Đánh giá thời gian và độ an toàn |
+| 46 · Sân bay · Đã triển khai cục bộ | 38.1 Nhà ga, đường băng và máy bay hoạt động<br>38.2 Đón khách theo lịch bay<br>38.3 Xe hành lý<br>38.4 Xe buýt ra máy bay<br>38.5 Vận chuyển hàng hóa hàng không |
+| 47 · Xây dựng · Đã triển khai cục bộ | 38.6 Xe ben và xe trộn bê tông<br>38.7 Điều khiển máy xúc<br>38.8 Chở đất đá và vật liệu<br>38.9 Chuyển động nâng thùng và đổ hàng<br>38.10 Công trình thay đổi theo tiến độ giao vật liệu |
+| 48 · Nông nghiệp · Đã triển khai cục bộ | 39.1 Ruộng, trang trại và vườn cây<br>39.2 Máy kéo và máy gặt<br>39.3 Thu hoạch<br>39.4 Chở nông sản đến chợ<br>39.5 Giá thu mua theo nguồn cung |
+| 49 · Cứu thương và cứu hỏa · Đã triển khai cục bộ | 39.6 Xe chuyên dụng<br>39.7 Tổng đài khẩn cấp<br>39.8 Động tác đưa người lên cáng<br>39.9 Vòi phun chữa cháy<br>39.10 Đánh giá thời gian và độ an toàn |
+
+**Bản 46 · Sân bay Bắc Thành (38.1–38.5)**
+
+- Mở bản đồ M, chọn Sân bay Bắc Thành để tới nhà ga, sân đỗ B2 hoặc kho hàng không. TX246 hạ cánh mỗi hai phút thực. Bảng nhà ga hiển thị trạng thái chuyến bay.
+- Trong Nghề nghiệp, chọn xe phù hợp rồi nhận ca tại Gara nhánh Bắc. Dừng hẳn trong 7 m và kéo phanh tay tại từng điểm GPS. Hoàn tất hai điểm rồi kết ca ở Kho công nghiệp.
+- Đón khách TX246 cần 150 XP và xe con phù hợp. Xe tải C1 chở vali từ 200 XP hoặc chở hàng không từ 300 XP. Minibus và xe khách chạy tuyến sân đỗ từ 250 XP.
+- Tài khoản online cần chạy [SQL 056](supabase/migrations/202612180056_airport.sql) sau 055 và [kiểm tra 056](docs/sql/check-056.sql) trước khi phát hành.
+
+**Bản 47 · Công trường Bến Cảng (38.6–38.10)**
+
+- Trong Nghề nghiệp, chọn xe ben hoặc tải C1 cho ca san nền (250 XP). Xe tải C1 cũng có thể gắn bồn trộn theo ca (300 XP). Nhận ca tại Kho công nghiệp.
+- Tới vòng GPS, dừng hẳn và kéo phanh tay. Tại bãi máy xúc, lần lượt chọn Xúc đất đá → Quay cần → Trút vào ben. Với xe trộn, chọn Nạp bê tông tại trạm trộn.
+- Lái tới công trường và nâng thùng hoặc xả bê tông. Tải trọng chỉ tính từ lúc nạp đến lúc đổ. Công trường hiện trước mốc dự kiến. Kết ca tại Bến cảng để ghi tiến độ và nhận tiền.
+- Mỗi ca hoàn tất tăng một mốc từ mặt bằng qua móng, cột, khung rồi hoàn thiện. Vẫn nhận được việc sau mốc 4/4. Tiến độ riêng từng hồ sơ, lưu trên Supabase với tài khoản online.
+- Áp dụng [SQL 057](supabase/migrations/202612180057_construction.sql) sau 056, chạy [kiểm tra 057](docs/sql/check-057.sql) trước khi phát hành.
+
+**Bản 48 · Nông trại Đồng Nam (39.1–39.5)**
+
+- Mở bản đồ M trong Nghề nghiệp, tìm nhóm Nông trại Đồng Nam. Có ruộng lúa, vườn cam và chợ nông sản. Cảnh và máy móc chỉ tải khi ở gần.
+- Chọn tải C1. Ca cam cần 150 XP, ca lúa cần 200 XP. Nhận ca tại Kho công nghiệp. Dừng trong 7 m và kéo phanh tay ở ruộng hoặc vườn để khởi động máy theo chu trình tự động. Xe chở 1,6 tấn cam hoặc 2,2 tấn lúa tới chợ. Dừng và kéo phanh tay để bán, sau đó về Bến cảng kết ca.
+- Giá thu mua riêng mỗi hồ sơ, chốt khi nhận ca. Mỗi ca hoàn tất giảm giá mặt hàng vừa bán và tăng giá mặt hàng còn lại một bậc, tối đa ba bậc mỗi chiều so với mức gốc. Cước 2.625 m tính riêng. Hủy chuyến không đổi nguồn cung.
+- Chạy [SQL 058](supabase/migrations/202612180058_agriculture.sql) sau 057, sau đó [kiểm tra 058](docs/sql/check-058.sql) trước khi phát hành.
+
+**Bản 49 · Tổng đài khẩn cấp (39.6–39.10)**
+
+- Trong Nghề nghiệp, mở Tổng đài khẩn cấp khi chưa có chuyến. Xem địa điểm, cự ly, thời gian mục tiêu và tiền công. Cấp cứu cần xe con và 200 XP, cứu hỏa cần tải C1 và 300 XP.
+- Xe chuyên dụng theo ca giữ thông số lái và tình trạng xe đã chọn. Đi theo GPS, dừng hẳn trong phạm vi 10 m ở từng điểm. Ca cấp cứu có cửa sau mở, nâng cáng, gập chân, đưa bệnh nhân lên và bàn giao. Ca cứu hỏa có thang, cụm bơm, vòi nối xe và nhân viên phun nước.
+- Tổng đài đánh giá thời gian từ lúc nhận bệnh nhân hoặc thiết bị đến hết cảnh bàn giao, kèm trạng thái hư hỏng phát sinh. Kết quả hiển thị cuối chuyến. Giữ cách thanh toán và xác thực các ca dịch vụ hiện có, không cần SQL mới.
 
 ### Đợt 3 · Cuộc sống và kinh tế
 
 | Bản | Phạm vi dự kiến |
 |---|---|
-| 50 · Quan hệ NPC | 40.1 Tên, nghề và địa chỉ riêng<br>40.2 Khách quen nhớ tài xế<br>40.3 Hội thoại có lựa chọn<br>40.4 Khách gọi đặt xe trực tiếp<br>40.5 Hợp đồng theo độ thân thiết |
-| 51 · Công ty vận tải | 40.6 Tên và logo công ty<br>40.7 Tuyển tài xế NPC<br>40.8 Phân xe và tuyến<br>40.9 Quản lý lương, chi phí và doanh thu, xác thực trên Supabase và giới hạn thu nhập thụ động<br>40.10 Mở chi nhánh |
-| 52 · Đấu giá xe | 41.1 Phiên đấu giá giới hạn thời gian<br>41.2 Xe thanh lý theo tình trạng<br>41.3 Kiểm tra trước khi đấu<br>41.4 Phục chế để bán lại<br>41.5 Lịch sử sở hữu và giá trị xe |
+| 50 · Quan hệ NPC · Đã triển khai cục bộ | 40.1 Tên, nghề và địa chỉ riêng<br>40.2 Khách quen nhớ tài xế<br>40.3 Hội thoại có lựa chọn<br>40.4 Khách gọi đặt xe trực tiếp<br>40.5 Hợp đồng theo độ thân thiết |
+| 51 · Công ty vận tải · Đã triển khai cục bộ | 40.6 Tên và logo công ty<br>40.7 Tuyển tài xế NPC<br>40.8 Phân xe và tuyến<br>40.9 Quản lý lương, chi phí và doanh thu, xác thực trên Supabase và giới hạn thu nhập thụ động<br>40.10 Mở chi nhánh |
+| 52 · Đấu giá xe · Đã triển khai cục bộ | 41.1 Phiên đấu giá giới hạn thời gian<br>41.2 Xe thanh lý theo tình trạng<br>41.3 Kiểm tra trước khi đấu<br>41.4 Phục chế để bán lại<br>41.5 Lịch sử sở hữu và giá trị xe |
+
+**Bản 50 · Quan hệ NPC (40.1–40.5)**
+
+- Tám hành khách có tên, nghề, địa chỉ, diện mạo và câu chuyện riêng. Sau khi hoàn thành chuyến taxi hoặc xe ôm, người chơi có thể nhận cuộc gọi từ khách quen ngay trên Bảng việc hoặc trong Điện thoại → Danh bạ / Nhận khách. Địa chỉ dùng cho hồ sơ, GPS dùng tám điểm hẹn hiện có.
+- Chọn trò chuyện hoặc để khách nghỉ. Khách nhớ lựa chọn sau khi kết ca. Chuyến 4 sao tăng 1 điểm, 5 sao tăng 2 điểm, tối đa 5 điểm mỗi người.
+- Từ 3 điểm, có thể chọn chạy hợp đồng riêng khi nhận cuộc gọi. Mỗi 3 chuyến hợp đồng đạt ít nhất 4 sao với cùng một người được thưởng 120.000 ₫. Chuyến bị hủy không cộng lượt. Hợp đồng 5 chuyến hiện có vẫn hoạt động độc lập.
+- Chạy [SQL 059](supabase/migrations/202612180059_regulars.sql) sau 058, rồi [kiểm tra 059](docs/sql/check-059.sql). Quan hệ bắt đầu tính từ chuyến hoàn tất sau cập nhật, lưu tại driver_life.regulars theo hồ sơ.
+
+**Bản 51 · Công ty vận tải (40.6–40.10)**
+
+- Trong Nghề nghiệp → Kinh doanh → Công ty vận tải, có thể đặt tên dài 3–28 ký tự và chọn một trong bốn logo. Giữ nguyên các tài xế, xe và ca đã giao. Bốn tài xế NPC có chuyên môn riêng. Mỗi ca cần một xe dự phòng còn sử dụng được.
+- Giới hạn 12 giờ ca mới mỗi tài xế theo ngày giao tuyến, đặt lại lúc 0 giờ Việt Nam. Mỗi ca chạy một lần, không tự lặp. Phải nhận lãi mới có thể giao lại xe và tài xế.
+- Sau 3, 6 và 10 ca đã nhận lãi của toàn đội, có thể đầu tư lần lượt vào Trung tâm (nội thành, liên tỉnh), Bắc Thành (sân bay) và Bến Cảng (container, kho vận). Mỗi chi nhánh chỉ tăng doanh thu cho ca mới đúng tuyến, không tạo tiền khi xe nghỉ. Vốn và khoản cộng theo từng nền kinh tế hiển thị trước khi mở.
+- Báo cáo tách doanh thu, lương, chi phí xe, vận hành và kết quả sau đầu tư. Các khoản chi trước Bản 51 giữ tổng cũ. Bảo dưỡng thủ công tính riêng trong ví.
+- Chạy [SQL 060](supabase/migrations/202612180060_carrier.sql) sau 059 và [kiểm tra 060](docs/sql/check-060.sql) trước khi phát hành.
+
+Bản 52 mở phiên chung mỗi 10 phút trong gara online. Người chơi xem tình trạng xe, phí phục chế và lãi/lỗ dự kiến trước khi đặt giá. Supabase giữ tiền người dẫn đầu, hoàn khi bị vượt giá và xử lý nhận xe sau khi phiên đóng. Chạy [SQL 061](supabase/migrations/202612180061_auctions.sql) sau 060 rồi [kiểm tra 061](docs/sql/check-061.sql).
 
 ### Đợt 4 · Điều khiển, tài khoản và hiệu năng
 
 | Bản | Phạm vi dự kiến |
 |---|---|
-| 53 · Điều khiển và tài khoản | 42.1 Tay cầm Xbox và PlayStation<br>42.2 Vô lăng vật lý trên trình duyệt tương thích<br>42.3 Hiệu chỉnh vùng chết và độ nhạy<br>42.4 Nghiêng điện thoại để lái<br>42.5 Cấu hình theo thiết bị<br>42.5.1 Đăng nhập Facebook |
-| 54 · Tối ưu kỹ thuật | 42.6 Hoàn tất đo WebGL 30–60 phút trên thiết bị thật từ Bản 42<br>42.7 Khôi phục cảnh khi mất WebGL context<br>42.8 Chuyển một phần tính toán giao thông sang Web Worker<br>42.9 Giảm dữ liệu đồng bộ trong phòng<br>42.10 Đo thời gian từng khung hình để tìm nguyên nhân giật |
+| 53 · Điều khiển và tài khoản · Đã triển khai cục bộ | 42.1 Tay cầm Xbox và PlayStation<br>42.2 Vô lăng vật lý trên trình duyệt tương thích<br>42.3 Hiệu chỉnh vùng chết và độ nhạy<br>42.4 Nghiêng điện thoại để lái<br>42.5 Cấu hình theo thiết bị<br>42.5.1 Đăng nhập Facebook |
+| 54 · Tối ưu kỹ thuật · [Đã triển khai cục bộ](docs/update-54.md) | 42.6 Hoàn tất đo WebGL 30–60 phút trên thiết bị thật từ Bản 42<br>42.7 Khôi phục cảnh khi mất WebGL context<br>42.8 Chuyển một phần tính toán giao thông sang Web Worker<br>42.9 Giảm dữ liệu đồng bộ trong phòng<br>42.10 Đo thời gian từng khung hình để tìm nguyên nhân giật |
+
+Bản 53 đã có cấu hình thiết bị và Facebook trong mã nguồn. Còn thử phần cứng và OAuth thật theo [hướng dẫn Bản 53](docs/update-53.md). Facebook mặc định tắt đến khi cấu hình máy chủ.
 
 #### Phase 42.5.1 · Đăng nhập Facebook
 
@@ -892,7 +939,7 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 
 ### Đợt 5 · Bản 55 · Giải trí trên xe
 
-Giữ sáu kênh radio tổng hợp hiện có. Ưu tiên thử nhạc MP3 cá nhân trước khi tích hợp đài trực tuyến.
+Đã triển khai cục bộ ngày 18/12/2026. Giữ sáu kênh tổng hợp, thêm MP3 và hai kênh nhạc gốc theo giờ. Mở bằng P, chuyển bằng [ và ]. Đài HTTPS ngoài cần nguồn được cấp phép theo [hướng dẫn Bản 55](docs/update-55.md).
 
 - **43.1 · Màn hình giải trí.** Hiện ảnh bìa, tên bài, ca sĩ và các nút phát, tạm dừng, chuyển bài, chỉnh âm lượng.
 - **43.2 · Nhạc cá nhân.** Chọn nhiều file MP3 trên máy tính hoặc điện thoại, lập danh sách phát, phát ngẫu nhiên và lặp bài. Phát trực tiếp trên thiết bị, không tải nhạc lên Vercel hay Supabase.
@@ -900,4 +947,29 @@ Giữ sáu kênh radio tổng hợp hiện có. Ưu tiên thử nhạc MP3 cá n
 - **43.4 · Âm thanh theo vị trí.** Nghe rõ trong cabin. Khi xuống xe, âm thanh lọc qua cửa và nhỏ dần theo khoảng cách, mở cửa nghe rõ hơn. Hạ âm lượng lúc GPS chỉ đường hoặc có cuộc gọi rồi khôi phục.
 - **43.5 · Điều khiển.** Mở trình phát và chuyển bài bằng phím tắt, điều khiển qua điện thoại trong game và nút thu gọn trên mobile. Chọn phím còn trống khi triển khai vì J đang điều khiển gạt mưa.
 
-Kiểm tra chuyển nguồn không phát chồng, lên xuống xe, mở đóng cửa, cắt ngang bằng GPS và cuộc gọi, mất mạng khi nghe đài, bố cục điện thoại dọc và ngang.
+Đã thử chuyển nguồn, mô phỏng suy giảm âm thanh và mất kết nối, kiểm tra bố cục dọc và ngang trên Chrome. Còn thử trên điện thoại thật với cuộc gọi, chỉ dẫn GPS và đài trực tiếp được phép phát.
+
+### 18/12/2026 · Bản 43 · Phase 36.1–36.5
+
+- Trong Khám phá và Nghề nghiệp chơi đơn, chọn Mưa rồi tìm dấu cảnh báo trên bản đồ. Đường nhánh có lối vòng ở Đô thị, Nông thôn và Ven biển có thể ngập. Vùng cao và Sa mạc đá đỏ có sạt lở. Khu công nghiệp và Thảo nguyên có cây đổ. Giữ sự kiện cũ khi xe hoặc người chơi còn ở gần để tránh xuất hiện chướng ngại ngay trước mặt.
+- Mực nước mô phỏng tại điểm ngập từ 6 đến 32 cm theo lượng mưa tích lũy. Xe gầm thấp chịu lực cản lớn hơn. Nước bắn theo tốc độ và độ sâu. Gió ngang ảnh hưởng rõ hơn với xe tải và xe hai bánh đang chạy.
+- GPS tìm lối vòng hai chiều. Khi không có đường vòng qua đoạn bị đóng, ẩn tuyến và báo cho người chơi. Chưa đồng bộ sự kiện chặn đường ở Đoàn xe.
+
+### 18/12/2026 · Bản 44 · Phase 36.6–36.10
+
+- **36.6** Trên trục chính, xe giảm tốc dần khi có ít nhất hai xe chạy chậm phía trước trong cùng làn và tăng tốc dần khi hàng xe tan, kể cả ngoài giờ cao điểm.
+- **36.7** Xét thời gian bám sau xe chậm, báo rẽ trước khi vượt trên đường hai chiều và kiểm tra lại khoảng trống. Tránh đổi sang làn cũng đang tắc.
+- **36.8** NPC phía sau nhắc còi một lần sau 3,5 giây bị người chơi chắn đường. Các xe dùng chung khoảng nghỉ 12 giây. Hạn chế còi lúc đêm, gần giao lộ và khi nhường đường.
+- **36.9** Xe trên trục chính có thể lách qua hiện trường xe hai bánh ngã sau khi chờ và kiểm tra làn bên cạnh. Nếu không đủ chỗ thì dừng. Phạm vi là tránh tại chỗ, chưa tính tuyến qua phố khác.
+- **36.10** Nhường xe cấp cứu tại nút giao đường nhánh, dịch về lề khi đủ chỗ. Còi ưu tiên chọn xe gần nhất trong 85 m và đổi nhịp khi cách dưới 26 m. Cả hai loại còi dùng âm lượng xe lưu thông.
+
+### 18/12/2026 · Bản 45 · Phase 37.1–37.5
+
+Mở bản đồ bằng M và chọn **Công trình giao thông** để dẫn đường đến điểm tiếp cận. Danh sách phụ thuộc địa hình trong vùng đang tải. Dùng mã thế giới `vdo3` với tất cả các vùng để thử đủ bốn loại địa điểm.
+
+- **37.1** Cầu nâng hai cánh trên đoạn có sông. Barie chặn xe vào trước khi nâng, chờ xe, moóc hoặc người chơi rời mặt cầu, mở lại khi tàu đã qua và cầu hạ xong.
+- **37.2** Hầm có vách, dải phản quang và đèn trần. Ánh sáng thay đổi dần ở cửa hầm, ẩn hiệu ứng mưa tuyết khi ở bên trong.
+- **37.3** Đoạn thi công cấp lượt 16 giây mỗi chiều, giữa hai lượt có 8 giây đỏ cả hai chiều. Xe người chơi và NPC trên trục chính cùng chịu tín hiệu.
+- **37.4** Biển điện tử hai đầu cập nhật theo trạng thái công trình. Cảnh báo dừng dùng chung vùng hiển thị với chỉ dẫn GPS trên màn hình nhỏ.
+- **37.5** Một số đường nhánh có tuyến vòng cấm xe trên 3,5 t từ 6h đến trước 9h và từ 16h đến trước 19h theo giờ game. GPS chọn đường vòng theo khối lượng mô phỏng của mẫu xe. Chưa cộng riêng khối lượng từng kiện hàng.
+- Chu kỳ cầu và công trường chạy cục bộ, chưa đồng bộ trạng thái giữa nhiều máy trong Đoàn xe. Giữ Phase 15 ở backlog.
