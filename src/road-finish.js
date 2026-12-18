@@ -1,23 +1,25 @@
 import * as THREE from 'three';
+import {DAT_TRUNK_LANES} from './dat-geometry.js';
 
 // Approximate reflected light pools in world space so they stay anchored to the
 // road when the view changes. Shared by all paved meshes in one driving scene.
-export function roadFinish(){
+export function roadFinish(reflection){
   const u={
     roadRain:{value:0},roadSun:{value:new THREE.Vector3()},roadGlow:{value:new THREE.Color()},
     roadHead:{value:0},roadClock:{value:0},roadWet:{value:0},roadNight:{value:0},
-    roadSky:{value:new THREE.Color()},vehiclePose:{value:new THREE.Vector4()},
+    roadPaint:{value:new THREE.Color()},roadSky:{value:new THREE.Color()},vehiclePose:{value:new THREE.Vector4()},
     axle:{value:new THREE.Vector4()},roadLamps:{value:Array.from({length:4},()=>new THREE.Vector3())}
   };
   function compile(shader){
-    Object.assign(shader.uniforms,u);
-    shader.vertexShader='attribute float edgeDistance; varying float roadEdge; varying vec3 roadWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\n roadEdge=edgeDistance; roadWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+    Object.assign(shader.uniforms,u,reflection);
+    shader.vertexShader='attribute vec4 roadProfile; varying vec4 lane; varying vec3 roadWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n lane=roadProfile; roadWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
     shader.fragmentShader=`
-      varying float roadEdge;
+      ${reflection?'uniform samplerCube roadCube; uniform float roadBlend;':''}
+      varying vec4 lane;
       varying vec3 roadWorld;
       uniform float roadRain,roadHead,roadClock,roadWet,roadNight;
-      uniform vec3 roadSun,roadGlow,roadSky,roadLamps[4];
+      uniform vec3 roadPaint,roadSun,roadGlow,roadSky,roadLamps[4];
       uniform vec4 vehiclePose,axle;
       float grit(vec2 p){
         vec3 v=fract(p.xyx*vec3(.1437,.1691,.1831));
@@ -38,21 +40,45 @@ export function roadFinish(){
       vec2 footprint=fwidth(street);
       float metresPerPixel=max(footprint.x,footprint.y);
       float fleck=(asphalt(street*32.)-.5)*(1.-smoothstep(.35,1.3,metresPerPixel*32.));
-      float basin=asphalt(street*.47)*.74+.26*asphalt(street*2.6);
-      float bandWidth=min(.12,.55*fwidth(basin));
-      float pool=roadWet*smoothstep(.68-.24*roadWet-bandWidth,.75-.16*roadWet+bandWidth,basin);
-      float lip=4.*pool*(1.-pool)*roadWet*rangeFade;
-      // The shoulder follows curves and widening junctions in road coordinates.
-      float shoulder=1.-smoothstep(.08,.85,roadEdge+fleck*.19*rangeFade);
-      float tracks=abs(roadEdge-1.65);
-      float wear=(1.-smoothstep(.08,.33,abs(tracks-.75)))*rangeFade;
-      diffuseColor.rgb*=1.+fleck*.19*rangeFade-pool*.24-lip*.08-wear*.085;
+      float offsetM=abs(lane.x);
+      float roadEdge=lane.y-offsetM;
+      float shoulder=1.-smoothstep(.08,.78,roadEdge+.16*fleck);
+      float mottling=asphalt(street*.38);
+      float aggregate=asphalt(street*3.2)-.5;
+      float lineDist=min(abs(offsetM-lane.z),abs(offsetM-lane.w));
+      float rut=abs(lineDist-.76+.085*aggregate);
+      float blur=min(.35,metresPerPixel*.55);
+      float wear=(1.-smoothstep(.055,.32+blur,rut))*rangeFade*(.64+.52*mottling);
+      // The outer motorcycle lane has a single narrow polished path.
+      float bikeTrack=abs(offsetM-${DAT_TRUNK_LANES.motorcycleCentre});
+      float bikeLane=smoothstep(7.9,8.55,lane.y);
+      wear=max(wear,.54*bikeLane*rangeFade*(1.-smoothstep(.04,.23+blur,bikeTrack)));
+      float polish=wear*(1.-smoothstep(.025,.135+blur,rut));
+      float grain=rangeFade*(fleck*.32+aggregate*.105);
+      diffuseColor.rgb*=1.+grain+.135*(mottling-.5)-wear*.14-polish*.07;
       diffuseColor.rgb*=mix(vec3(1.),vec3(1.18,1.105,1.015),shoulder);
-      roughnessFactor=mix(roughnessFactor,.19,pool);
+      float basin=.71*mottling+.29*(aggregate+.5)+.088*wear-.17*shoulder;
+      float bandWidth=min(.14,.55*fwidth(basin));
+      float pool=0.,lip=0.;
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec3 pavementNormal=inverseTransformDirection(normal,viewMatrix);
+      float slope=length(pavementNormal.xz);
+      float drain=smoothstep(.025,.14,slope);
+      float water=roadWet*(1.-.76*drain);
+      pool=water*smoothstep(.845-.30*water-bandWidth,.938-.275*water+bandWidth,basin);
+      lip=4.*pool*(1.-pool)*water*rangeFade;
+      diffuseColor.rgb*=1.-pool*.26-lip*.085;
+      float matte=clamp(roughnessFactor+.16*grain-.04-.12*wear-.1*polish,.32,1.);
+      roughnessFactor=mix(matte,.085+.045*abs(aggregate),pool);
+      // Geographic microrelief disappears under standing water.
+      vec2 relief=vec2(fleck,aggregate)*rangeFade*(1.-pool);
+      vec3 surfaceN=normalize(pavementNormal+vec3(.115*relief.x,0.,.078*relief.y));
+      normal=normalize(mat3(viewMatrix)*surfaceN);
     `).replace('#include <opaque_fragment>',`
       if(roadWet>.001){
         vec3 eye=normalize(cameraPosition-roadWorld);
-        float sheen=pow(1.-abs(eye.y),3.);
+        float sheen=pow(1.-clamp(abs(dot(eye,surfaceN)),0.,1.),3.);
         vec2 cell=street*1.85;
         float phase=fract(grit(floor(cell))+roadClock*1.65);
         vec2 center=.25+.5*vec2(grit(floor(cell)+1.),grit(floor(cell)-1.));
@@ -62,9 +88,31 @@ export function roadFinish(){
         float glint=smoothstep(.54,.66,sheen+fleck*.12)*pool*rangeFade;
         glint*=1.-.55*roadRain*ring;
         outgoingLight*=1.-.16*wet*(1.-sheen);
-        outgoingLight+=roadSky*((.09+.48*sheen)*wet+.20*glint)+vec3(.11,.15,.21)*ring*roadRain+roadSky*lip*.045;
+        outgoingLight+=roadSky*((.075+.38*sheen)*wet+.15*glint)+vec3(.11,.15,.21)*ring*roadRain+roadSky*lip*.045;
         // Stretched solar reflection along the view direction on wet asphalt.
-        vec3 reflected=reflect(-eye,normalize(vec3(fleck*.038,1.,fleck*.021)));
+        vec3 reflected=reflect(-eye,surfaceN);
+        ${reflection?`
+        float coverage=roadBlend*pool*rangeFade*(.25+.51*sheen);
+        if(coverage>.003){
+          vec2 ripple=(fract(cell)-center)*ring*roadRain;
+          vec3 ray=normalize(reflected+vec3(ripple.x,0.,ripple.y)*.18);
+          vec3 surroundings=textureCube(roadCube,ray).rgb;
+          outgoingLight=mix(outgoingLight,surroundings*.79,coverage);
+        }`:''}
+        // Intersect the reflected sightline with a simplified rear plane.
+        vec2 delta=street-vehiclePose.xy;
+        float behind=-dot(delta,vehiclePose.zw)-axle.y;
+        float toward=dot(reflected.xz,vehiclePose.zw);
+        if(behind>0. && behind<6. && toward>.1 && axle.z>0.){
+          float travel=behind/toward;
+          float h=travel*reflected.y+ring*.09*roadRain;
+          float w=abs(dot(delta+travel*reflected.xz,vec2(-vehiclePose.w,vehiclePose.z)))/axle.z;
+          float bodyMask=smoothstep(.12,.34,h)*(1.-smoothstep(1.38,1.72,h))
+            *(1.-smoothstep(1.06,1.44,w+.23*smoothstep(.9,1.6,h)));
+          vec3 paint=mix(roadPaint*.42,roadSky*.22,smoothstep(.88,1.08,h));
+          float lamp=1.-smoothstep(.09,.34,abs(w-1.)+abs(h-.78));
+          outgoingLight=mix(outgoingLight,paint+vec3(2.,.055,.014)*axle.w*lamp,bodyMask*wet*.78);
+        }
         float alignment=max(0.,dot(reflected,roadSun));
         outgoingLight+=roadGlow*wet*sheen*(.18*pow(alignment,24.)+.65*pow(alignment,130.));
         vec2 sight=eye.xz/max(.001,length(eye.xz));
@@ -87,5 +135,5 @@ export function roadFinish(){
       #include <opaque_fragment>
     `);
   }
-  return {u,compile};
+  return {u,compile,key:reflection?'asphalt-local-55':'asphalt-55'};
 }

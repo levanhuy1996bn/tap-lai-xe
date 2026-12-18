@@ -1,3 +1,4 @@
+import {tankLabel} from './game/fuel.js';
 import {bicycles,bikeControl} from './game/bicycle.js';
 import React from 'react';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Footprints} from 'lucide-react';
@@ -45,7 +46,7 @@ export default function FootControls({input,trigger,car,focusDriving,choose,upda
       {shop&&<button onClick={()=>openRoom(shop)}>Vào {shop.label}</button>}
       {b ? <>
         <strong>{b.speed<0?(b.side?'Dắt lùi ':'Lùi '):''}{Math.round(Math.abs(b.speed)*3.6)} km/h</strong>
-        {motor?<><span>{motor==='electric'?'Pin':'Xăng'} {Math.floor(b.energy*10)/10}%{b.load?' · '+b.load+' kg':''}</span>
+        {motor?<><span>{motor==='electric'?'Pin':'Xăng'} {motor==='electric'?Math.floor(b.energy*10)/10+'%':tankLabel(b.vehicle.id,b.energy)}{b.load?' · '+b.load+' kg':''}</span>
           {b.vehicle.ratios && <span>{toggle('KeyC','Giảm số (C)','−')} Số {b.gear} {toggle('KeyV','Tăng số (V)','+')}</span>}
           <span>{toggle('KeyZ','Xi nhan trái (Z)','◀',b.signal===-1)}
           {toggle('KeyL','Đèn xe (L)','Đèn',b.lights)}

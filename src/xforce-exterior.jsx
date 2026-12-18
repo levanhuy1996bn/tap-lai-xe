@@ -18,8 +18,10 @@ for (let y = 0; y < envHeight; y++) {
     const sky=Math.max(0,(v-.5)*2);
     const strip=Math.exp(-((v-.59)**2)*1450);
     const panel=Math.exp(-((v-.72)**2)*100)*Math.pow(Math.sin(u*Math.PI*4),12);
-    const value=53+sky*120+strip*166+panel*175;
-    pixels.set([value*.89,value*.96,value,255],(y*envWidth+x)*4);
+    const horizon=Math.exp(-((v-.515)**2)*920);
+    const ridge=.465+.014*Math.sin(38*u)+.009*Math.cos(88*u);
+    const value=(v<ridge?29:48)+sky*132+strip*138+panel*149+horizon*93;
+    pixels.set([value*(.82+.24*horizon),value*.95,value*(1.07-.22*horizon),255],(y*envWidth+x)*4);
   }
 }
 export const reflections = new THREE.DataTexture(new Uint8Array(pixels.buffer), envWidth, envHeight);

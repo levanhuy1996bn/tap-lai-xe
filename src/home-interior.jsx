@@ -5,7 +5,7 @@ import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
 import {assigned} from './game/business.js';
 import React,{useEffect,useState} from 'react';
-import {Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
+import {Settings,ChevronDown,Armchair,Palette,Warehouse,KeyRound,Users,Landmark,Bookmark,Check,Box as Cube,Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
 import {market,money} from './game/career.js';
 import {equipment} from './game/garage.js';
 import WalkGarage from './walk-garage.jsx';
@@ -82,7 +82,36 @@ function InviteHome({home}){
     <p role="status">{message}</p>
   </section>;
 }
-export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,drive}){
+const actions=[
+  ['Xem nhà 3D',Cube],['Trang trí',Palette],['Phòng',Armchair,'Sắp xếp nội thất'],
+  ['Sân xe',CarFront,'Sân xe và nâng cấp gara'],['Gara 3D',Warehouse],
+  ['Tủ trưng bày',Bookmark],['Mời bạn',Users],['Cho thuê',KeyRound],['Bán nhà',Landmark]
+];
+export function HouseSettings({home,tab,setTab,busy}){
+  const ref=React.useRef(),button=React.useRef();
+  const [open,toggle]=useState(false);
+  useEffect(()=>{
+    if(!open)return;
+    const dismiss=e=>{if(!ref.current.contains(e.target))toggle(false)};
+    const escape=e=>{if(e.key==='Escape'){e.stopPropagation();toggle(false);button.current.focus()}};
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('keydown',escape,true);
+    return ()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',escape,true)};
+  },[open]);
+  return <div className="house-settings" ref={ref} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
+    <button className="house-toggle" disabled={busy} ref={button} aria-expanded={open} aria-controls="house-options" onClick={()=>toggle(!open)}>
+      <Settings size={18}/>Cài đặt nhà<ChevronDown size={16}/>
+    </button>
+    {open&&<div className="house-options" id="house-options">
+      {actions.filter(([key])=>home!=='room'||!['Cho thuê','Bán nhà'].includes(key)).map(([key,Icon,title])=>
+        <button key={key} aria-pressed={tab===key} onClick={()=>{setTab(key);toggle(false);button.current.focus()}}>
+          <Icon size={18}/>{title??key}{key===tab&&<Check size={16}/>}
+        </button>)}
+    </div>}
+  </div>;
+}
+
+export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,drive,returning}){
   const [decor,setDecor]=useState(()=>readDecor(decorKey));
   const [notice,notify]=useState('');
   function store(next){
@@ -92,7 +121,7 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
   }
   const [pick,setPick]=useState('plant');
   const [vehicle,setVehicle]=useState(p.vehicle);
-  const [tab,setTab]=useState(walkIn===true?'Gara 3D':walkIn==='door'?'Xem nhà 3D':'Phòng');
+  const [tab,setTab]=useState(walkIn||'Xem nhà 3D');
   const slots=capacity(p,home),fee=expansionFee(p,home);
   const [now,tick]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
@@ -107,14 +136,17 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
   const name=id=>fleet.find(v=>v.id===id)?.label??id;
   const send=(action,...args)=>act(action,[home,...args].join(':'));
   return <main className="shell apt">
-    <header><h1><House/> {label}</h1>{home!=='room'&&<small>{homeType(home,design)}</small>}<strong>{money(p.balance)}</strong>
-      <button disabled={busy} onClick={close}>Về bảng việc</button></header>
+    <header className="house-heading">
+      <div className="house-title"><h1><House/> {label}</h1>
+        <small>{home!=='room'&&homeType(home,design)+' · '}{clock} · {money(p.balance)}</small>
+      </div>
+      {!lease&&<HouseSettings {...{home,tab,setTab}}/>}
+      <button disabled={busy} onClick={close}>{returning?'Quay lại':'Về bảng việc'}</button>
+    </header>
     {error&&<p role="alert">{error}</p>}
     {lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
-    <nav>{['Phòng','Tủ trưng bày','Trang trí','Xem nhà 3D','Sân xe','Gara 3D','Mời bạn','Cho thuê','Bán nhà'].filter(t=>home!=='room'||!['Cho thuê','Bán nhà'].includes(t)).map(t=>
-      <button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}<strong>{clock} · Giờ game</strong></nav>
     {notice&&<p role="status">{notice}</p>}
     {tab==='Tủ trưng bày'&&<Cabinet book={readBook()}/>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}

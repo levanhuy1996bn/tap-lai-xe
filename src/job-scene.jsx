@@ -1,3 +1,4 @@
+import {Matrix4} from 'three';
 import {Hose} from './emergency.jsx';
 import {onPavement,pavementLift} from './game/road-joins.js';
 import {deliveryPose} from './game/delivery-scene.js';
@@ -78,15 +79,18 @@ export function incidentView(target){
 function Incident({mission,route,car}){
   const {target,exchange,kind}=mission;
   const flames=useRef(),spray=useRef(),wheel=useRef();
+  const matrix=React.useMemo(()=>new Matrix4(),[]);
   useFrame(({clock})=>{
     const t=exchange?clamp((performance.now()-exchange.begin)/exchange.duration):0;
     if(flames.current)flames.current.scale.y=(1-clamp((t-.35)/.6))*(1+.14*Math.sin(clock.elapsedTime*14));
     if(spray.current){
       spray.current.visible=t>.06&&t<.96;
-      spray.current.children.forEach((drop,i)=>{
-        const u=(t*6+i/24)%1;
-        drop.position.set(-3*(1-u)+Math.sin(i*7)*u*.42,1.24+1.7*u-2.1*u*u+Math.sin(i)*.11,-side*1.3*(1-u));
-      });
+      if(spray.current.visible)for(let i=0;i<36;i++){
+        const u=(t*6+i/36)%1;
+        matrix.makeTranslation(-3*(1-u)+Math.sin(i*7)*u*.42,1.24+1.7*u-2.1*u*u+Math.sin(i)*.11,-side*1.3*(1-u));
+        spray.current.setMatrixAt(i,matrix);
+      }
+      spray.current.instanceMatrix.needsUpdate=true;
     }
     if(wheel.current){
       wheel.current.position.y=.33;
@@ -103,11 +107,9 @@ function Incident({mission,route,car}){
     {kind==='fire'?<>
       <Box position={[0,.36,0]} size={[1.6,.72,1.1]} color="#49362f"/>
       {exchange&&<Hose car={car} origin={{x,z}} angle={angle} side={side} route={route}/>}
-      {exchange&&<group ref={spray}>
-        {Array.from({length:24},(_,i)=><mesh key={i}>
-          <sphereGeometry args={[.055,6,5]}/><meshBasicMaterial color={i%2?'#e0f8ff':'#82dcff'}/>
-        </mesh>)}
-      </group>}
+      {exchange&&<instancedMesh ref={spray} args={[null,null,36]} frustumCulled={false}>
+        <sphereGeometry args={[.076,6,5]}/><meshBasicMaterial color="#a7edff"/>
+      </instancedMesh>}
       <group ref={flames} position-y={.68}>
         {[-1,0,1].map(i=><group key={i} position-x={i*.45}>
           <mesh position-y={.76}><coneGeometry args={[.48,1.9-i*i*.5,8]}/><meshBasicMaterial color="#f4511b"/></mesh>

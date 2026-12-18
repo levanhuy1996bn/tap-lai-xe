@@ -1,3 +1,4 @@
+import {payloadRatio} from './special-career.js';
 // Speeds in m/s. Separate up/down thresholds prevent hunting near a shift.
 const shifts=[6,11,17,24,30];
 const ratios=[335,210,151,114,93,78];
@@ -26,7 +27,9 @@ export function roadGear(car,throttle,dt){
 }
 
 export function roadRpm(car,throttle){
-  return 800+Math.abs(car.speed)*ratios[car.driveGear-1]+throttle*680;
+  const revs=Math.abs(car.speed)*ratios[car.driveGear-1]+throttle*680;
+  const limit=car.vehicle.redline;
+  return limit?Math.min(limit,880+revs*(limit-880)/3700):800+revs;
 }
 
 export function manualTop(gear,trainingTop){
@@ -34,7 +37,7 @@ export function manualTop(gear,trainingTop){
 }
 
 export function brakeDemand(car,pressure,truck){
-  return pressure*(truck?6.63:8.5)*(car.vehicle.brakeFactor??1)*(1-.0015*(car.condition?.pads??0));
+  return pressure/(1+.52*payloadRatio(car))*(truck?6.63:8.5)*(car.vehicle.brakeFactor??1)*(1-.0015*(car.condition?.pads??0));
 }
 
 // Modulate hydraulic pressure only when the requested tyre force would

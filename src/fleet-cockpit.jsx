@@ -24,7 +24,7 @@ const CABIN = {
     trim: '#96a6a5', shell: '#2e393f', seat: '#46545a', glow: '#7ddbe0', name: 'VOLVO' },
 };
 
-function PanelScreen({ gps,turn,signal,hazards,belt,size, position, accent, session, mode, name, integrated = false }) {
+export function PanelScreen({ inputs,gps,turn,signal,hazards,belt,size, position, accent, session, mode, name, integrated = false }) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -44,7 +44,8 @@ function PanelScreen({ gps,turn,signal,hazards,belt,size, position, accent, sess
     const left=flash&&(hazards!=null||signal?.direction==='left');
     const right=flash&&(hazards!=null||signal?.direction==='right');
     const active = mode !== 'gauge' || car?.engineOn !== false;
-    const state = [speed, gear, active, car?.handbrake, mode,accent,name,info.status,info.route,info.heading,car.gear==="R"?Math.round(car.steer*35):0,left,right,belt].join('|');
+    const rev=mode==='gauge'&&(name==='BMW'||name==='GLC')?Math.round(engineRpm(car,inputs.current)/50)*50:null;
+    const state = [rev,speed, gear, active, car?.handbrake, mode,accent,name,info.status,info.route,info.heading,car.gear==="R"?Math.round(car.steer*35):0,left,right,belt].join('|');
     if (state === display.last&&gps===display.gps) return;
     display.gps=gps;
     display.last = state;
@@ -90,6 +91,11 @@ function PanelScreen({ gps,turn,signal,hazards,belt,size, position, accent, sess
       ctx.fillText('km/h', w * .5, h * .77);
       ctx.fillStyle = accent;
       ctx.fillText(gear, w * .81, h * .66);
+      if(rev!=null){
+        ctx.fillStyle=accent;
+        ctx.font='bold '+Math.round(h*.079)+'px system-ui';
+        ctx.fillText(rev+' RPM',w*.81,h*.43);
+      }
       if (car?.handbrake) {
         ctx.fillStyle = '#ff8274';
         ctx.fillText('Ⓟ', w * .19, h * .66);
@@ -338,6 +344,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
         color="#8296aa" metalness={.39} />
       <BMWVent position={[.171, y + .035, z + lip + .109]} />
     </> : <Box position={[0, y + .082, z + lip + .062]} size={[width * 1.81, .009, .011]} color={vehicle.cabinLight??(glc ? '#885adc' : glow)} />}
+    {(bmw||glc)&&<Box position={[0,y-.481,z+.025]} size={[width*1.9,.316,.34]} color="#222831"/>}
     <RoundedPart position={[0, y - .72, z + .64]} size={[width * 1.88, .23, 1.88]}
       radius={.05} color="#242a2e" roughness={.91} />
     <RoundedPart position={[0, y - .20, z + .04]} size={[width * 1.88, .40, .44]}
@@ -349,6 +356,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
     <RoundedPart position={[width * .51, y - .20, z + 1.36]} size={[.49, .66, .20]} radius={.087}
       rotation={[.16, 0, 0]} color={seat} />
     {SIDES.map(side => <group key={side}>
+      {(bmw||glc)&&<Box position={[side*width*.922,y-.526,z+.72]} size={[.146,.323,1.58]} color="#20252e"/>}
       <Pillar from={[side * width * .95, y, z - .36]} to={[side * width * .86, roof, z + (commercial ? -.22 : .63)]} />
       <RoundedPart position={[side * width * .96, y - .23, z + .70]} size={[.103, .49, 1.48]} radius={.046} color={shell} />
       <RoundedPart position={[side * width * .91, y - .10, z + .80]} size={[.10, .059, .51]} radius={.021} color={trim} />
@@ -370,11 +378,11 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
     </> : <>
       {bmw && <RoundedPart position={[-.131, y + .222, z + .282]} size={[1.091, .248, .062]} radius={.022}
         rotation={[-.10, -.025, 0]} color="#101721" metalness={.21} roughness={.32} />}
-      <PanelScreen gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
+      <PanelScreen inputs={inputs} gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
         size={[vf3 ? .48 : commercial ? .55 : vf5 ? .329 : bmw ? .45 : .44, vf5 ? .148 : bmw ? .205 : .191]}
         position={[vf3 ? .095 : eyeX, y + (bmw ? .223 : vf5 ? .139 : .19), z + (bmw ? .313 : .282)]} accent={glow} mode="gauge" />
     </>}
-    {!vf3 && <PanelScreen gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
+    {!vf3 && <PanelScreen inputs={inputs} gps={gps} turn={turn} signal={signal} hazards={hazards} belt={belt} name={name} session={session} integrated={bmw}
       size={portraitScreen ? [.354, .392] : [bmw ? .543 : vf5 ? .335 : .41, isuzu ? .108 : bmw ? .205 : vf5 ? .155 : .188]}
       position={[portraitScreen ? .17 : bmw ? .14 : .25, y + (portraitScreen ? -.137 : isuzu ? -.090 : bmw ? .223 : vf5 ? .132 : .19), z + (portraitScreen ? .455 : bmw ? .315 : .282)]}
       accent={glow} mode="route" />}
@@ -389,7 +397,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
     {(glc || vf3) && <CabinGearSelector kind={vf3 ? 'vf3' : 'glc'} session={session} position={[eyeX + .127, wheelY + .031, wheelZ - .107]} />}
     {!bmw && [0, 1, 2, 3, 4].map(i => <Box key={i} position={[.035 + i * .055, y - .21, z + lip + .115]}
       size={[.039, .024, .019]} color={i === 2 ? '#ba5c51' : '#7d8589'} />)}
-    <group position={[eyeX, wheelY, wheelZ]} rotation-x={commercial ? -.46 : -.25}>
+    <group position={[eyeX, wheelY-((bmw||glc) ? .073 : 0), wheelZ]} rotation-x={commercial ? -.46 : -.25}>
       {bmw ? <BMWWheel wheel={wheel} /> : glc ? <GLCWheel wheel={wheel} /> : vf3 ? <VF3Wheel wheel={wheel} /> : <group ref={wheel}>
         <mesh><torusGeometry args={[wheelRadius, commercial ? .034 : .027, 16, 64]} />
           <meshPhysicalMaterial color="#191c21" roughness={.68} clearcoat={.12} /></mesh>

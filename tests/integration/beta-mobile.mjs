@@ -47,7 +47,15 @@ await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.
 // Returning to chase view should release the three mirror textures after the grace period.
 if(process.env.SAVER==='1'){
  const mirrors=()=>p.evaluate(()=>window.liveMirrors);
- await p.keyboard.press('x');
+ const cycle=p.locator('[data-camera]');
+ const insideView=async tap=>{
+   assert.equal(await cycle.getAttribute('data-camera'),'chase');
+   for(const expected of ['overhead','side','front','cabin','driver']){
+     if(tap)await cycle.tap();else await p.keyboard.press('x');
+     await p.waitForFunction(v=>document.querySelector('[data-camera]')?.dataset.camera===v,expected);
+   }
+ };
+ await insideView(false);
  await p.locator('.mirror-0').waitFor();
  await p.waitForFunction(()=>window.liveMirrors>0);
  const inside=await mirrors();
@@ -55,7 +63,7 @@ if(process.env.SAVER==='1'){
  await p.locator('.mirror-0').waitFor({state:'detached'});
  await p.waitForFunction(()=>window.liveMirrors===0);
  console.log('Mirror textures released',inside,await mirrors());
- await p.keyboard.press('x');
+ await insideView(true);
  await p.locator('.mirror-0').waitFor();
  await p.waitForFunction(n=>window.liveMirrors===n,inside);
  await p.keyboard.press('x');
@@ -190,8 +198,8 @@ for(const [width,height] of [[320,640],[568,260]]){
    if(open==='Điện thoại'){
      const phone=p.locator('.career-phone[open]');
      const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
-     assert.equal(await phone.locator('.mobile-grid button').count(),16);
-     for(const name of ['Túi đồ','Nhận khách','Giao thông']){
+     assert.equal(await phone.locator('.mobile-grid button').count(),17);
+     for(const name of ['Túi đồ','Nhận khách','Giao thông','Nhạc trên xe']){
        assert.equal(await phone.getByRole('button',{name,exact:true}).count(),1);
      }
      assert.ok(await phone.locator('.mobile-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));

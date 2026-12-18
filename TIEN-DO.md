@@ -2,6 +2,147 @@
 
 Cập nhật ngày 18/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
 
+## 18/12/2026 · Bổ sung sau Phase 55.3 · Đi bộ vào nhà và cài đặt nhà
+
+- Đã triển khai cục bộ trong Hành trình của tôi. Xuống xe, đi qua cửa trượt phía trước hoặc bên sân, nhìn ở tầm mắt và đi ra ngoài. Tường và đồ đạc chặn người đi bộ. Xe vẫn bị chặn ở ngoài.
+- Gom trang trí, sắp xếp nội thất, nâng cấp gara và các mục quản lý vào một nút Cài đặt nhà. Giữ phí mở rộng và trần 9 chỗ. Đóng quản lý để tiếp tục đi bộ tại chỗ.
+- Đã qua 615 kiểm thử npm test, npm run test:db, npm run build, git diff --check và Chrome với walk-home, decor, arcade. [Cửa nhà](docs/nha-3d/home-door.png) · [Bên trong](docs/nha-3d/home-inside.png) · [Menu di động](docs/nha-3d/home-settings.png).
+- Giới hạn hiện tại là đi bộ liền mạch ở tầng trệt. Đồ đạc dùng vị trí cố định để chừa lối đi, chưa đồng bộ từng ô trong trình sắp xếp. Các phòng khác vẫn xem riêng trong Xem nhà 3D.
+
+## 18/12/2026 · Bổ sung sau Phase 55.3 · Xoay camera bằng chuột
+
+- Giữ chuột trái kéo ngang để xoay 360° quanh xe, kéo dọc để đổi góc cao thấp. Trong khoang lái xoay tại chỗ. Thả chuột giữ hướng, nhấp đúp đặt lại hướng nhìn. Giữ zoom cuộn chuột. Không ghi đè camera lùi, toàn cảnh hỗ trợ đỗ, máy ảnh và cảnh làm việc tự động. Cập nhật sổ tay.
+- Đạt 10/10 bài camera và hiệu ứng lái, npm run build và git diff --check. Chrome tests/integration/wheel-zoom.mjs thử kéo ngang và dọc, nhấp đúp, zoom, đổi góc trên Corsa 6S ở Khám phá và Xforce ở sân tập.
+- Chưa phát hành. Thao tác kéo dành cho chuột, chưa thêm vuốt cảm ứng.
+
+## 18/12/2026 · Bổ sung sau Phase 55.3 · Zoom camera khi lái
+
+- Cuộn trong cảnh 3D để thu phóng 0,65×–2,5×. Đổi góc nhìn đặt lại 1×. Giữ zoom bản đồ riêng và thông số máy ảnh khi chụp. Bổ sung sổ tay.
+- Chrome tests/integration/wheel-zoom.mjs đạt trên Khám phá Corsa 6S và sân tập Xforce, gồm kiểm tra bản đồ ở Khám phá. Đạt 9/9 bài camera và hiệu ứng lái, npm run build và git diff --check.
+- Chưa phát hành. Chưa thử chuột và bàn di cảm ứng trên thiết bị thật.
+
+## 18/12/2026 · Phase 55.3 · Đã kiểm tra cục bộ
+
+- [Ảnh theo giờ và điều kiện thời tiết](docs/phase-55.3/README.md). Thêm bóng cây gần xe đồng bộ gió, mây theo hướng nắng, màu chân trời và sương sớm theo địa hình. Điều chỉnh thời tiết tự động theo vùng và khí hậu đỉnh Đèo Mây. Cập nhật master plan và sổ tay.
+- Đạt npm test 612/612, npm run build, git diff --check. Chrome tests/integration/lighting.mjs qua năm cảnh trên ba mức đồ họa, không ghi nhận lỗi WebGL.
+- Chưa phát hành, chưa đo dài hạn trên điện thoại thật. Tiếp theo là Phase 55.4, Đèo Hải Vân.
+
+## 18/12/2026 · Phase 55.2 · Đã kiểm tra cục bộ
+
+- [Ảnh và số đo](docs/phase-55.2/README.md). Cập nhật master plan. Rừng vùng cao có tán thông phân tầng, cây lá rộng, tre, bụi thấp và cỏ. Thêm sắc độ nền, đá và cỏ bám vách Đèo Mây. Rút gọn cây xa và ẩn chi tiết gần khi tiết kiệm pin.
+- Đạt npm test 609/609, npm run build, git diff --check. Chrome tools/pass-profile.mjs đo bốn điểm ở mức Cao và Thấp. Đoạn rừng mức Cao tăng 16,7% tam giác, đo riêng đạt 60,8 FPS. Không mất ngữ cảnh WebGL.
+- Chưa phát hành. Còn thử điện thoại thật và lái dài qua ranh giới các ô rừng. Tiếp theo là Phase 55.3, ánh sáng.
+
+## 18/12/2026 · Phase 55.1 · Đã kiểm tra cục bộ
+
+- [Ảnh và số đo mặt đường](docs/phase-55.1/README.md). Cập nhật master plan. Hạt nhựa, độ nhám, vệt bánh theo làn, nước đọng theo độ ướt và độ dốc. Dùng lại ảnh phản chiếu Phase 53 trên Cao và Ultra khi có. Giữ nguyên vật lý lái.
+- Đạt npm test 606/606, npm run build, git diff --check và Chrome tests/integration/asphalt.mjs ở Cao, Trung bình và Thấp. Đối chiếu khô, mưa, sau mưa, thử chuyển tuyết ở Cao và kiểm tra ngắt lấy mẫu khi camera ghi ảnh.
+- Chưa phát hành. Còn thử điện thoại thật và chạy dài trên dốc. Tiếp theo là Phase 55.2, rừng và địa hình.
+
+## 18/12/2026 · Phase 54 · Đã kiểm tra cục bộ
+
+- [Ảnh nội thất năm mẫu xe](docs/phase-54/README.md). Ba khoang lái Strada riêng, đồng hồ tốc độ, vòng tua, số, nhiên liệu và đèn báo. Chỉnh vị trí vô lăng và thêm vòng tua BMW 330i, Mercedes GLC. Ba gương trực tiếp trong góc Khoang lái cho năm xe. Cập nhật master plan và sổ tay.
+- Đạt npm test 604/604, npm run build, git diff --check và Chrome tests/integration/cockpit.mjs. Thử ba góc nhìn trên năm xe, kiểm tra khởi động, vào D và tăng tốc trên ba xe Strada.
+- Chưa phát hành. Còn thử góc nhìn hẹp và hiệu năng ba gương trên điện thoại thật. Tiếp theo là Phase 55.1, mặt đường.
+
+## 18/12/2026 · Phase 53 · Đã kiểm tra cục bộ
+
+- [Ảnh và số đo](docs/phase-53/README.md). Phản chiếu cảnh thật từng mặt trên xe người lái ở Cao và Ultra trong Khám phá. Tạm ngừng khi vào khoang lái hoặc giảm chi tiết. Nâng cấp lớp sơn, kính và đèn Strada. Cập nhật master plan.
+- Đạt npm test 603/603, npm run build và Chrome tests/integration/strada-assets.mjs với Corsa 6S ở Cao, Thấp và Xforce ở Ultra. Kiểm tra ẩn xe, thứ tự sáu mặt, giải phóng tài nguyên, phục hồi trạng thái khi lỗi và git diff --check.
+- Chưa phát hành. Còn kiểm tra độ trễ phản chiếu khi chạy nhanh và hiệu năng trên điện thoại thật. Lượt đo ngắn có khung hình dài lúc mở cảnh. Tiếp theo là Phase 54, nội thất.
+
+## 18/12/2026 · Phase 52 · Đã kiểm tra cục bộ
+
+- [Ảnh và số đo](docs/phase-52/README.md). Cập nhật master plan, chia sẻ tài nguyên Strada, thêm bản xe nhẹ, vật liệu xe và bề mặt đá, thân cây Đèo Mây.
+- Ba trạm xăng và sạc, GPS dự tính tiêu hao theo dốc, cảnh báo dưới 15%, tiếp ứng khi cạn bình trong Khám phá một mình. Thêm hướng dẫn trong sổ tay.
+- Đạt 600/600 bài npm test, npm run build, git diff --check và Chrome tests/integration/strada-assets.mjs ở hai mức đồ họa. Sửa bài thử Khám phá để kiểm tra bảng tự đóng và lượng xăng tăng đúng 5 lít.
+- Chưa phát hành. Còn đo VRAM, kiểm tra khung hình dài khi mở cảnh và lái thử các lối vào trạm trên điện thoại thật.
+
+## 18/12/2026 · Phase 51 · Đã kiểm tra cục bộ
+
+- Ghi Phase 51–58 vào master plan. [Ảnh chụp, mẫu âm thanh và giá xe](docs/phase-51/README.md). Đưa ba xe thể thao Strada vào Showroom, Khám phá và gara Nghề nghiệp. Tích hợp AudioWorklet cho ba xe này cùng BMW 330i và Mercedes GLC. Giữ giấy phép MIT, hỗ trợ nghe thử và âm thanh nhẹ dự phòng.
+- Đạt 597 bài `npm test`, `npm run test:db` qua 066 gồm thử áp dụng hai lần và kiểm tra giá, XP, bán lại. Build 14.0.0.mxss9zzr. Đạt kiểm thử Chrome sports.mjs trên Vite dev và bản build, đo năm nguồn âm, khởi động Falco R và tăng ga. Đã chạy tools/sports-audio.mjs và `git diff --check`.
+- Chưa phát hành. Cần áp dụng 065, 066 theo thứ tự trên hệ thống đích rồi phát hành web. Còn thử điện thoại thật và nội thất riêng ở Phase 54.
+
+## 18/12/2026 · Nghiên cứu sau Phase 50 · Strada
+
+- [Đối chiếu đồ họa, âm thanh và kế hoạch thử](docs/nghien-cuu-strada.md). Đã đọc mã hai dự án, kiểm tra phiên bản, kích thước tệp xe, số tam giác và giấy phép. Chỉ bổ sung tài liệu.
+- Chưa thử nghe đối chứng hoặc đo hiệu năng thực tế. Đề xuất thử trên BMW 330i trước. Không thay đổi bản game.
+
+## 18/12/2026 · Bổ sung sau Phase 50 · Đã kiểm tra cục bộ
+
+- [Trạm xăng và bản đồ](docs/tram-xang/README.md). Cuộn trong bản đồ 0,5×–4×. Sân trạm 3D, hai trụ, chọn số lít hoặc đổ đầy, 18.000 đồng/lít trong Nghề nghiệp. Hiện dung tích xe, giữ cơ chế pin và dữ liệu cũ. Cập nhật hướng dẫn trong game.
+- 11 trang game và 5 trang sổ tay có tiêu đề, mô tả, ảnh Open Graph và Twitter riêng. Kiểm tra HTML và 16 JPEG 1200 × 630.
+- Đạt `npm run release:check` với 594 bài, PGlite qua 065, build và Chrome. Sau khi bổ sung hiển thị xe máy, hướng dẫn và kiểm thử xe tay ga, đạt `npm test` 595 bài, `npm run build` (14.0.0.mxsrr4ou), `tests/integration/fuel.mjs` và `git diff --check`. Chrome thử hai mức giới hạn cuộn, nhập quá dung tích, hủy, bơm 5 lít và đối chiếu ví.
+- Chưa phát hành. Cần áp dụng 065 sau 064 trên Supabase đích, phát hành đồng bộ web và kiểm tra ảnh khi chia sẻ liên kết thật. Chưa thử trên điện thoại thật.
+
+## 18/12/2026 · Phase 50 · Đã kiểm tra cục bộ, chờ máy thật và phát hành
+
+- [Bản 14.0.0.mxsqkufs và số đo](docs/phase-50/README.md). Lưới địa hình xa giữ biên khớp ô gần. Cây xa dùng tán đơn giản, giảm khoảng 35% tam giác trên đoạn rừng. Chạy WebGL tự động 30 phút trên đèo và mô phỏng 60 phút trong Node. Không mất ngữ cảnh WebGL.
+- Phím X và nút cảm ứng chuyển tuần tự sáu góc. Giảm 20% phản hồi ban đầu khi đánh lái, đổi hướng qua vị trí thẳng, giữ nguyên góc lái tối đa lúc đỗ. Thử tám lần nhấn trái phải ở năm tốc độ. Đã chỉnh vị trí nút X tránh đồng hồ màn hình hẹp.
+- Đạt npm run release:check gồm 592 bài, PGlite qua migration 064, build, Chrome ngoại tuyến, cảm ứng hai chế độ và đoàn xe. Đạt camera-cycle.mjs, npm run test:soak, bài pass-profile.mjs 30 phút và git diff --check. Bổ sung kiểm tra quyền, giao dịch của tài khoản còn tồn tại và danh sách tài xế. Cập nhật thử nghiệm cho 17 ứng dụng trong điện thoại và thời điểm khôi phục mạng.
+- Chưa có điện thoại thật kết nối để đo nhiệt, pin và kiểm tra điều khiển. Chưa xác nhận migration trên hệ thống đích hoặc triển khai Supabase và Vercel. Bản build nằm trong dist.
+
+## 18/12/2026 · Phase 49 · Đã triển khai cục bộ
+
+- [Hướng dẫn và ảnh thực tế](docs/phase-49/README.md). Công ty trong phòng tối đa bốn người, mời thuê có xác nhận, nghỉ việc và chia thưởng theo chuyến. Hợp đồng vận tải, cứu hộ hai xe và thi công hai máy. Đồng bộ trạng thái thiết bị của 23 mẫu chuyên dụng. Gộp hình học hiện trường, cập nhật theo lượt do máy chủ xác nhận.
+- Đạt npm test 586/586, npm run build, git diff --check và career-pg.mjs trên PGlite. Kiểm tra hai phiên Chrome bằng beta-convoy.mjs với --company, --site và chế độ cũ. Hai tài xế nhận mỗi người 277.200 ₫ đúng một lần trong từng ca có thưởng. Thử nghiệm giả lập đường đi đến đích, dùng BroadcastChannel và PostgreSQL cục bộ.
+- Chưa áp dụng migration 064 lên Supabase, chưa phát hành hoặc thử qua Internet và thiết bị thật. Công ty kết thúc khi trưởng đoàn rời phòng. Tiếp theo là Phase 50 về tối ưu và phát hành.
+
+## 18/12/2026 · Phase 48 · Đã triển khai cục bộ
+
+- [Năm ảnh trong game và kết quả đo](docs/phase-48/README.md). Thêm sắc trời sáng và chiều, bóng đuôi xe giản lược khi đường ướt, bụi mềm, vệt lốp bám dốc, gió trên tán thông và vật liệu sơn, kính, kim loại.
+- Chrome trên Đèo Mây với Xforce và xe kéo cứu hộ, thử thêm mức thấp tiết kiệm pin với Xforce. Ở điểm xuất phát mức Cao giữ 295 lượt vẽ và 172.232 tam giác mỗi khung. Khi có vệt bánh thêm tối đa một lượt vẽ. Giảm từ 80 xuống 2 tam giác mỗi hạt bụi.
+- Đạt npm test 585/585, npm run build và git diff --check. Chưa phát hành hoặc đo FPS trên điện thoại thật. Tiếp theo là Phase 49 về chơi nhiều người.
+
+## 18/12/2026 · Phase 47 · Đã triển khai cục bộ
+
+- [Hướng dẫn và tám ảnh 3D](docs/phase-47/README.md). Xe kéo móc cáp và tời tại chỗ. Xe sàn trượt hạ sàn, tời xe và khóa bánh. Xe cứu thương có cáng và nhân viên y tế. Chỉnh camera chữa cháy, thêm giỏ xe thang đưa người từ ban công xuống. Xe môi trường nâng thùng, ép rác, quét và tưới rửa ở hai điểm GPS.
+- Gộp hình học xe hỏng và tòa nhà, vẽ các giọt nước và rác bằng instancing. Bước trung gian giữ trong phiên, chỉ ghi khi xong điểm hoặc giao việc. Giữ giá, tiền thưởng và XP. Chưa mô phỏng kéo xe liên tục đến gara.
+- Đạt npm test 582/582, npm run build và git diff --check. Chrome 844 × 390 qua bảy mẫu chuyên dụng trong tests/integration/rescue.mjs, cả hai ca dispatch.mjs và xe tải C1 municipal.mjs. Cập nhật kiểm thử cũ để xác nhận bước quét chưa ghi giao dịch trước khi tưới rửa. Bài thử đặt xe tại từng điểm GPS.
+- Chưa phát hành, chưa kiểm tra trên điện thoại thật hoặc tài khoản máy chủ. Tiếp theo là Phase 48 về đồ họa 3D.
+
+## 18/12/2026 · Phase 46 · Đã triển khai cục bộ
+
+- [Công trình và nông nghiệp](docs/phase-46/README.md) gồm xúc, quay cần, trút vào ben, đổ đá, lu nền, nạp và xả bê tông, gạt phẳng, gặt lúa và cày gốc rạ. Thêm góc camera tác nghiệp, thanh tiến độ, bãi thi công riêng, xe hỗ trợ và diện mạo năm trạng thái xây dựng. Gộp hình học nền, công trình, lúa và dùng instancing cho dòng vật liệu.
+- Từng bước do người chơi bấm, máy chạy theo quỹ đạo định sẵn. Chỉ gửi work_site sau thao tác cuối của mỗi điểm. Bước trung gian chưa lưu qua tải lại. Giữ điều kiện, giá và phần thưởng cũ, không thêm migration.
+- Đạt npm test 580/580, npm run build và git diff --check. Chrome 844 × 390 đặt xe vào từng điểm, thử từ nhận đến kết ca với xe ben, máy xúc, xe lu, xe trộn, máy gặt. Kiểm tra không ghi thêm giao dịch giữa các bước. Lưu bảy ảnh trong tài liệu.
+- Chưa phát hành, chưa thử trọn tuyến bằng điện thoại thật hoặc xác nhận hồ sơ online trên máy chủ. Tiếp theo là Phase 47 về cứu hộ và dịch vụ công cộng.
+
+## 18/12/2026 · Phase 45 · Đã triển khai cục bộ
+
+- [Đèo Mây, hướng dẫn và tám ảnh](docs/ngoai-thanh/README.md) có 13 điểm GPS, ruộng bậc thang, làng, chợ, vườn cam, quán, cầu treo, thác, bãi quay đầu, chòi ngắm cảnh, sương theo cao độ, đá sạt tĩnh và xe ngược chiều nhường đường. Đồng bộ độ rộng đường với bãi tránh. Sửa lỗi mất mặt đường khi mốc tải cảnh giữ tham chiếu xe đang dừng.
+- Ba hợp đồng Khám phá gồm chè, cam và gạo. Có GPS, tải, lưu chuyến và chấm sao theo hư hại. Chưa nối phần thưởng với Nghề nghiệp.
+- Gộp đạo cụ tại từng điểm, giới hạn vùng dựng, dùng hai mẫu xe ít đa giác ở mức thấp. Chrome 1000 × 600 tại điểm xuất phát tăng từ 185 lên 190 lượt vẽ mỗi khung so với trước Phase 45, giảm từ 211 của bản thử đầu.
+- Đạt npm test 578/578, npm run build, git diff --check. Chrome kiểm tra cảnh bằng cách chuyển xe tới từng điểm, nhận và giao chè 3 sao, thử ngang 844 × 390. Chưa chạy trọn tuyến trên thiết bị thật, chưa đo FPS di động hoặc phát hành. Tiếp theo là Phase 46 về công trình và nông nghiệp.
+
+## 18/12/2026 · Phase 44 và camera số R · Đã triển khai cục bộ
+
+- Vào R giữ góc nhìn như lúc tiến ở sân tập và lái đường, kể cả hồ sơ cũ bật tự chuyển. Tùy chọn tự mở camera sau mặc định tắt. Vẫn có thể bật lại trong cài đặt.
+- Ghi Phase 44–50 vào [Master Plan](Vietnam-Driving-Online-Master-Plan.md). Nối 24 xe với Showroom, gara, điện thoại và 36 việc. Thêm giá, XP, kiểm tra sở hữu, tải, âm thanh, nghiêng thân, phanh, bảng thiết bị cabin xe tải và bật thiết bị theo bước nhiệm vụ. Xe máy giao hàng dùng thùng có sẵn.
+- Đạt 573 bài npm test và 2 bài Phase 44 bổ sung, npm run test:db, npm run build, git diff --check. Chrome thử mua xe trộn và nhận việc, giao hàng bằng hai xe hai bánh và VF 3. Kiểm tra riêng số R trên VF 3 ở 390 × 844, 844 × 390 và 1280 × 800.
+- Chưa phát hành hoặc áp dụng migration 063 lên máy chủ. Còn đo hiệu năng trên điện thoại thật và thử trực quan từng chuyến. Tương tác thiết bị chuyên sâu thuộc Phase 46–47.
+
+## 18/12/2026 · Phase xe chuyên dụng · Đã triển khai Showroom và Khám phá cục bộ
+
+- [24 xe 3D](docs/ngoai-thanh/README.md#xe-3d) gồm 23 ô tô và máy chuyên dụng có nút thiết bị hoặc phím U, cùng một xe máy giao hàng. Hỗ trợ đổi màu xem thử, lái và lưu chuyến. Tách danh mục khỏi xe DAT và thị trường Nghề nghiệp.
+- Gộp 21 thân xe và thiết bị thành 2–3 cụm mỗi mẫu, 2.700–6.096 tam giác chưa tính bánh, đèn và biển số. Dùng lại khung buýt, VF 5 và xe tay ga. Showroom chỉ vẽ liên tục khi cần. Thêm tốc độ riêng cho các máy và thu thiết bị tĩnh khi đạp ga.
+- Đạt npm test 573/573, npm run build và git diff --check. Kiểm thử tăng tốc, lưu chuyến 24 mẫu, số cụm, hình học và giới hạn tốc độ. Chrome mở 24 mẫu, thử 23 nút, kiểm tra thang nâng, xe buýt ở 390 px, lái xe trộn và mở xe máy ở Đèo Mây. Đã lưu ảnh Showroom trong MD.
+- Chưa phát hành. Còn thử FPS trên điện thoại thật, tích hợp quyền sở hữu và tương tác thiết bị với nhiệm vụ nghề nghiệp. Thiết bị đang mô phỏng bằng hoạt ảnh.
+
+## 18/12/2026 · Phase ngoại thành · Đã triển khai bản đồ cục bộ
+
+- [Ngoại thành · Đèo Mây](docs/ngoai-thanh/README.md) trong Khám phá. Thế giới riêng nối trục phía bắc tại x = 640 m, né sân bay. Vòng chân đồi, đèo 3,30 km, đường ven suối và cầu, sáu điểm GPS, vị trí xuất phát và đường vòng riêng cho C1 và đầu kéo. Không sửa tuyến DAT đăng ký.
+- Địa hình và xe dùng chung độ cao đường. Chia cảnh đèo theo đoạn 100 m quanh người chơi, gộp cọc, cây, đá và mặt đường, giảm chi tiết ở cấu hình thấp. Thêm lớp núi xa theo thời tiết.
+- Đạt npm test 569/569, npm run build, git diff --check. Chrome kiểm tra 1152 × 850, 390 × 844 và 844 × 390, nổ máy, chạy 5 m và phanh, mở sáu mục GPS, tải lại vị trí trước cầu. Khoảng 60 lần gọi requestAnimationFrame/giây trong mẫu 2,2 giây trên máy tính. Chưa đo FPS toàn tuyến hoặc bộ nhớ sau ba vòng trên điện thoại thật.
+- Chưa phát hành. Còn thử lái hai chiều toàn tuyến, hoàn thiện ruộng và bãi quay xe.
+
+## 18/12/2026 · Phase thiết kế ngoại thành và xe chuyên dụng · Đã chuyển sang triển khai bản đồ
+
+Đã xuất ba ảnh PNG rộng 2.000 px để xem trong chat và Markdown, kiểm tra kích thước bằng file và giữ bản SVG gốc.
+
+Đã thêm [sơ đồ ba tuyến và 24 mẫu xe](docs/ngoai-thanh/README.md) cùng hướng tối ưu cảnh 3D. Đã xem bố cục SVG trong Chrome, kiểm tra XML, liên kết và git diff --check. Chưa triển khai vào game. Còn khảo sát điểm nối gara, dựng đường, thử xe và đo FPS.
+
 ## 18/12/2026 · Bản 55 · Giải trí trên xe · Phase 43.1–43.5
 
 - Đã triển khai cục bộ [Nhạc trên xe](docs/update-55.md) với ảnh bìa và thông tin ID3, danh sách MP3 trong chuyến, ngẫu nhiên, lặp bài, chỉnh âm lượng, phím P và [ ], nút thu gọn và ứng dụng trên điện thoại trong game.
@@ -15,6 +156,10 @@ Cập nhật ngày 18/12/2026. Trang chủ là sảnh 3D. Trường lái gồm l
 - Phase 42.6 và 34.8 đã [đo 30 phút trên Apple M4](docs/update-54.md) với Chrome, xe đứng yên, đồ họa thấp và tiết kiệm pin. Đạt 55.755 khung, trung bình 31 FPS. Bộ nhớ GPU đo toàn máy trong 15 phút cuối.
 - Đã qua npm test (562/562), npm run build, git diff --check, chạy lại 3 kiểm thử performance54 và hai bài Chrome khôi phục WebGL. Cả hai giữ phiên lái và tiếp tục vẽ, kể cả khi dựng lại sau 8 giây.
 - Chưa phát hành. Không cần SQL mới. Còn thử lái qua nhiều vùng trên điện thoại thật và đo lưu lượng phòng nhiều người thực tế. Bản tiếp theo là 55. Phase 15 vẫn ở backlog.
+
+## 18/12/2026 · Bản 53 · Phase 42.5.1 · Đăng nhập Facebook · Pending
+
+Tạm dừng theo yêu cầu. Đã tạo ứng dụng Meta Thế Giới Tài Xế. Quyền `email` và `public_profile` sẵn sàng thử nghiệm. Dừng ở màn hình Thông tin cơ bản. Khi cần, tiếp tục theo [ghi chú Bản 53](docs/update-53.md). Chỉ cập nhật tài liệu, đã kiểm tra bằng `git diff --check`. Không thay đổi cấu hình dịch vụ.
 
 ## 18/12/2026 · Bản 53 · Điều khiển và tài khoản · 42.1–42.5.1
 

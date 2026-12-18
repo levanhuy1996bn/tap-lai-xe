@@ -17,7 +17,8 @@ export const pages={
 };
 export function metadata(slug){
   const [label,description]=pages[slug];
-  return {title:slug?label+' · '+name:name,description,url:origin+'/'+slug};
+  return {title:slug?label+' · '+name:name+' · Game lái xe 3D đường phố Việt Nam',description,url:origin+'/'+slug,
+    image:origin+'/og/'+(slug||'sanh')+'.jpg','image:alt':label+' trong game lái xe 3D Việt Nam'};
 }
 const aliases={sanh:'','sa-hinh':'lai-tu-do','khao-sat-san':'lai-tu-do','duong-truong':'kham-pha','chay-dat':'kham-pha'};
 export function resolveRoute({pathname,hash,search}){

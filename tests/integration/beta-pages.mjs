@@ -13,12 +13,22 @@ try{
   const xml=await (await fetch(new URL('/sitemap.xml',base))).text();
   const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   assert.equal(urls.length,12);
+  const images=new Set();
   for(const url of urls){
     const response=await fetch(new URL(new URL(url).pathname,base));
     assert.equal(response.status,200,url);
     const html=await response.text();
     assert.ok(html.includes('rel="canonical" href="'+url+'"'),url);
     assert.ok(html.includes('<h1>'),url);
+    for(const key of ['title','description','image','url','image:alt'])
+      assert.equal(html.split('property="og:'+key+'"').length,2,url);
+    const image=new URL(html.match(/property="og:image" content="([^"]+)"/)[1]);
+    assert.equal(image.origin,new URL(url).origin);
+    assert.ok(!images.has(image.href));
+    images.add(image.href);
+    const card=await fetch(new URL(image.pathname,base));
+    assert.equal(card.headers.get('content-type'),'image/jpeg');
+    assert.ok((await card.arrayBuffer()).byteLength>10000);
     if(!url.includes('/so-tay/')){
       assert.ok(html.includes('property="og:url" content="'+url+'"'),url);
       assert.ok(html.includes('google-site-verification'),url);

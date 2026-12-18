@@ -38,3 +38,12 @@ dialog.car-music {
     min-width:0;
   }
 }
+/* Keep the camera control clear of the speedometer on narrow phones. */
+@media(max-width:440px) and (orientation:portrait){
+  .compact-sim.dat-sim .sim-bar .sim-actions>button[data-camera]{
+    position:absolute;right:0;top:188px;width:44px;height:44px;
+  }
+  .compact-sim.dat-sim .sim-bar .sim-actions:has(>button:nth-child(7))>button[aria-label="Nhạc trên xe"]{
+    position:absolute;right:48px;top:188px;width:44px;
+  }
+}

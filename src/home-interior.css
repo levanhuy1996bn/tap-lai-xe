@@ -70,3 +70,34 @@
 .decor-options :is(button,select){min-width:0;width:100%;margin:0;padding:8px}
 .decor-options .apply-decor{background:#23533f;color:white}
 @media(max-width:430px){.decor-options select{grid-column:1/-1}.decor-options .apply-decor{grid-column:1/-1}}
+
+.apt .house-heading{gap:12px;margin-bottom:22px;position:relative;z-index:5}
+.apt .house-title{margin-right:auto;min-width:0}
+.apt .house-title h1{display:flex;align-items:center;gap:10px;letter-spacing:-.035em;line-height:1.14;font-size:clamp(25px,3vw,36px)}
+.apt .house-title small{color:#61736a;margin-top:6px;font-variant-numeric:tabular-nums}
+.house-settings{position:relative}
+:is(.apt,.in-house-menu) .house-toggle,:is(.apt,.in-house-menu) .house-options button{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:15px;letter-spacing:0}
+:is(.apt,.in-house-menu) .house-toggle{background:#194c3c;color:#fff;border-color:#194c3c;box-shadow:0 3px 8px #163e301c;padding:11px 16px}
+:is(.apt,.in-house-menu) .house-toggle:hover,:is(.apt,.in-house-menu) .house-toggle[aria-expanded=true]{background:#10392e}
+.house-toggle svg:last-child{margin-left:6px;opacity:.8}
+.house-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.house-options{position:absolute;right:0;top:calc(100% + 8px);background:#fffef9;border:1px solid #d9e1da;border-radius:17px;padding:7px;box-shadow:0 12px 40px #102e252b;width:min(280px,86vw);max-height:65dvh;overflow:auto}
+:is(.apt,.in-house-menu) .house-options button{width:100%;min-height:42px;border:0;border-radius:10px;padding:10px 12px;font-weight:550;text-align:left;white-space:normal}
+.house-options svg{flex:none}
+.house-options svg:nth-child(2){margin-left:auto}
+:is(.apt,.in-house-menu) .house-options button:hover,:is(.apt,.in-house-menu) .house-options button[aria-pressed=true]{background:#e4f0e9;color:#164838}
+@media(max-width:700px){
+ .apt .house-title{flex-basis:100%}
+ .house-options{left:0;right:auto}
+ .apt .house-heading{gap:10px}
+ .apt .house-heading>button,:is(.apt,.in-house-menu) .house-toggle{padding:10px 12px;font-size:14px}
+}
+.in-house-menu{position:absolute;top:16px;right:16px;bottom:16px;pointer-events:none;z-index:24;color:#203d33}
+.in-house-menu .house-settings button{border:0;cursor:pointer;border-radius:12px;font-weight:600;font-family:inherit}
+.in-house-menu .house-settings .house-toggle{box-shadow:0 3px 18px #0a211a38;border:1px solid #ffffff42}
+.in-house-menu .house-options{left:auto;right:0;pointer-events:auto;top:54px;max-height:calc(100% - 54px);text-align:left}
+.in-house-menu .house-options button{color:#203d33;background:transparent}
+.in-house-menu .house-options button:hover{background:#e4f0e9}
+.in-house-menu .house-settings{height:100%}
+.in-house-menu .house-toggle{pointer-events:auto}
+.dat-viewport[data-inside-home] :is(.foot-info,.foot-tip){display:none}

@@ -1,4 +1,7 @@
-import {MedicalVan,FireBody} from './emergency.jsx';
+import {SportsCockpit,CabinMirrors} from './strada/cockpit.jsx';
+import SportsCar from './strada/sports-car.jsx';
+import {SpecialConsole,SpecialBody,BusDoors,TaxiLight} from './special-vehicle.jsx';
+import {MedicalVan,FireBody,Stretcher} from './emergency.jsx';
 import {BaggageRack} from './airport.jsx';
 import {crops} from './game/agriculture.js';
 import {ProduceBed} from './agriculture.jsx';
@@ -139,7 +142,7 @@ function Loft({ glazed, stripe, sections, color, roof = false, tallRoof = false,
     <meshPhysicalMaterial envMap={reflections} envMapIntensity={roof?1.08:.94} transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .18 : .28}
       clearcoat={.68} clearcoatRoughness={.16} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
-      metalness={.29} roughness={.32} clearcoat={.44} />}
+      envMap={reflections} metalness={.29} roughness={.29} clearcoat={.57} />}
   </mesh>;
 }
 
@@ -234,7 +237,7 @@ function Wheels({ vehicle, frontWheels, spinningWheels }) {
         <group scale={wheelRadius / .31} position={[Math.sign(tire.x) * (tireWidth / 2 + .004), 0, 0]} rotation-y={Math.sign(tire.x) * Math.PI / 2}>
           <mesh>
             <ringGeometry args={[.167, .202, 28]} />
-            <meshStandardMaterial color={vehicle.rim??'#a9b1b5'} metalness={.49} roughness={.32} />
+            <meshStandardMaterial color={vehicle.rim??'#a9b1b5'} envMap={reflections} envMapIntensity={.84} metalness={.62} roughness={.29} />
           </mesh>
           <mesh position-z={-.005}>
             <circleGeometry args={[.175, 24]} />
@@ -368,7 +371,7 @@ function AeroKit({vehicle:v}){
 
 export function Exterior(props) {
   const {vehicle}=props;
-  const service=['ambulance','mechanic','fire'].includes(props.service)?props.service:null;
+  const service=!vehicle.special&&['ambulance','mechanic','fire'].includes(props.service)?props.service:null;
   const shell=useMemo(()=>service?{...vehicle,paint:service==='fire'?'#c82926':service==='mechanic'?'#f5ad22':'#fafafa'}:vehicle,[vehicle,service]);
   const plate=props.plate === undefined ? '' : props.plate || 'VDO';
   const {front,rear}=vehicle.body;
@@ -378,10 +381,14 @@ export function Exterior(props) {
     <ContactShadow body={vehicle.body}/>
     <group position-y={vehicle.rideHeight??0}>
     <VehicleShell {...props} vehicle={shell} plate={plate}/>
+    {vehicle.special==='ambulance'&&props.service==='ambulance'&&props.exchange&&
+      <Stretcher vehicle={vehicle} exchange={props.exchange} pickup={props.pickup}/>}
     {!truck&&service!=='ambulance'&&(vehicle.wing||vehicle.skirts)&&<AeroKit vehicle={vehicle}/> }
+    {vehicle.special==='taxi'&&<TaxiLight {...props}/>}
+    {vehicle.special==='citybus'&&<BusDoors {...props}/>}
     {service&&<ServiceKit kind={service} vehicle={vehicle}/>}
     {plate && <>
-      <Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>
+      {!['digger','roller','harvest','tractor'].includes(vehicle.special)&&<Plate front z={front-(truck ? .145 : .11)} y={vehicle.transitId ? .5 : truck ? .74 : .446} text={plate} size={[.53,.135]}/>}
       <Plate z={rear+(xforce ? .044 : truck ? .093 : .108)} y={vehicle.transitId ? .5 : xforce ? .508 : truck ? .82 : .44} text={plate} size={[.53,.135]}/>
     </>}
     </group>
@@ -389,7 +396,8 @@ export function Exterior(props) {
 }
 
 function VehicleShell(props) {
-  if(props.service==='ambulance')return <>
+  if(props.vehicle.sports!=null)return <SportsCar {...props}><CarExterior {...props}/></SportsCar>;
+  if(props.service==='ambulance'&&!props.vehicle.special)return <>
     <MedicalVan {...props}/>
     <Wheels {...props}/>
     <BrakeLamps signals={props.signals} x={props.vehicle.body.halfWidth*.85} y={.58} z={props.vehicle.body.rear+.06} width={.16} height={.1}/>
@@ -399,6 +407,7 @@ function VehicleShell(props) {
     <TransitBody movingBed={props.service==='tipper'} bulk={props.bulk} vehicle={props.vehicle} wheelRefs={props.spinningWheels} signals={props.signals} frontWheels={props.frontWheels}/>
     {props.service==='tipper'&&<group scale={[1.07,1,1.06]}><ConstructionBody kind="tipper" completed={props.completed} session={props.session}/></group>}
   </>;
+  if(props.vehicle.special&&props.vehicle.commercial)return <SpecialBody {...props}/>;
   if (props.vehicle.id === 'xforce') return <group>
 
     <XforceExterior {...props} />
@@ -555,13 +564,14 @@ function Dial({ needle, accent, position = [-.38, 1.101, -1.989], unit = 'km/h',
   </group>;
 }
 
-function TruckCockpit({ wheel, needle, session, automatic=false }) {
+function TruckCockpit({ vehicle, wheel, needle, session, automatic=false }) {
   return <group>
     <RoundedPart position={[0, 1.62, -3.98]} size={[2.01, .45, .47]} radius={.105} color="#414849" />
     <RoundedPart position={[0, 1.81, -4.00]} size={[1.89, .16, .42]} radius={.051} color="#4b5558" />
     <RoundedPart position={[-.43, 1.90, -3.91]} size={[.43, .25, .21]} radius={.06} color="#272f33" />
     <Dial needle={needle} accent="#70969d" position={[-.43, 1.91, -3.79]} />
     <RoundedPart position={[.35, 1.71, -3.69]} size={[.43, .40, .11]} radius={.048} color="#282e31" />
+    {vehicle.special&&<SpecialConsole vehicle={vehicle} session={session}/>}
     <Box position={[.35, 1.79, -3.622]} size={[.34, .14, .02]} color="#36545e" />
     {[-.84, -.14, .73, .88].map(x => <group key={x} position={[x, 1.80, -3.747]}>
       <Box position={[0, 0, 0]} size={[.106, .083, .018]} color="#23282b" />
@@ -590,12 +600,14 @@ export function Cockpit(props) {
   const {eye,cabinLight}=props.vehicle;
   return <>
     <CabinModel {...props}/>
+    {props.feeds&&<CabinMirrors vehicle={props.vehicle} feeds={props.feeds}/>}
     {cabinLight&&<pointLight color={cabinLight} position={[eye[0]+.24,eye[1]-.15,eye[2]-.32]} distance={1.65} intensity={1.45}/>}
   </>;
 }
 
 function CabinModel(props) {
-  if(props.vehicle.transitId)return <group position={[0,props.vehicle.eye[1]-2.29,props.vehicle.body.front+4.35]}>
+  if(props.vehicle.sports!=null)return <SportsCockpit {...props} Pillar={Pillar}/>;
+  if(props.vehicle.transitId||props.vehicle.special&&props.vehicle.commercial)return <group position={[0,props.vehicle.eye[1]-2.29,props.vehicle.body.front+4.35]}>
     <TruckCockpit {...props} automatic/>
   </group>;
   if (props.vehicle.id === 'xforce') return <XforceCockpit {...props} />;

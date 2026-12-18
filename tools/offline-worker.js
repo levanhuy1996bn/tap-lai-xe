@@ -18,7 +18,15 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==location.origin||url.search||request.headers.has('authorization'))return;
-  if(files.has(url.pathname)){
+  if(/^\/strada\/(?:[012](?:-lite)?\.car|(?:beads|bark|schist)\.png)$/.test(url.pathname)){
+    event.respondWith(caches.open(cacheName).then(async cache=>{
+      const hit=await cache.match(request);
+      if(hit)return hit;
+      const response=await fetch(request);
+      if(response.ok)await cache.put(request,response.clone()).catch(()=>{});
+      return response;
+    }));
+  }else if(files.has(url.pathname)){
     event.respondWith(caches.open(cacheName).then(async cache=>(await cache.match(url.pathname,{ignoreVary:true}))??fetch(request)));
   }else if(request.mode==='navigate'&&/^\/(?:kham-pha|xem-xe)?\/?$/.test(url.pathname)){
     event.respondWith(fetch(request).catch(async()=>{

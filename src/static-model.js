@@ -14,7 +14,7 @@ export function staticModel(){
     parts.push(g);
   }
   const box=(...args)=>add(new T.BoxGeometry(),...args);
-  const disk=(color,x,y,z,r,h)=>add(new T.CylinderGeometry(1,1,1,24),color,x,y,z,r,h,r);
+  const disk=(color,x,y,z,r,h,rx=0,rz=0)=>add(new T.CylinderGeometry(1,1,1,24),color,x,y,z,r,h,r,rx,rz);
   const bush=(color,x,y,z,r,h=r)=>add(new T.DodecahedronGeometry(),color,x,y,z,r,h,r);
   function finish(){
     const geometry=mergeGeometries(parts);

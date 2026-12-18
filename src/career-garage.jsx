@@ -1,3 +1,5 @@
+import {tankLabel} from './game/fuel.js';
+import {specialistFor} from './game/special-career.js';
 import {dealerPrice} from './game/auction.js';
 import GarageTools from './garage-tools.jsx';
 import {packages,buildFor,configure,options,settingsFor,supports,readBuilds,saveBuilds,quote} from './game/builds.js';
@@ -45,6 +47,10 @@ function Workshop({careKey,busy,state,set,online,act}){
 export default function Garage({onTrial,selection,profile,busy,act,careKey,online}){
   const [view,setView]=useState('front');
   const capture=useRef();
+  React.useEffect(()=>{
+    const id=location.hash.slice(1);
+    if(specialistFor(id))document.getElementById(id)?.scrollIntoView({block:'center'});
+  },[]);
   const {fleet,prices,unlockXP,base}=market(profile);
   const model=fleet.find(v=>v.id===profile.vehicle);
   const [local,set]=useState(()=>online?null:condition(careKey));
@@ -93,7 +99,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
     {profile.active && <p>Hoàn thành hoặc hủy chuyến để đổi xe, chỉnh ngoại hình và nâng cấp.</p>}
     {careerBike(profile)?<div className="career-start">
       <div><small>XE ĐANG LÁI</small><h2>{model.label}</h2>
-      {model.motor?<><p>{electric?'Pin':'Xăng'} · {Math.floor(kit.energy*10)/10}% · {electric?'Giao hàng':'Giao hàng và chở khách'}</p>
+      {model.motor?<><p>{electric?'Pin':'Xăng'} · {electric?Math.floor(kit.energy*10)/10+'%':tankLabel(profile.vehicle,kit.energy)} · {electric?'Giao hàng':'Giao hàng và chở khách'}</p>
       <button className="button exam-primary" disabled={busy||!refill||refill>profile.balance} onClick={()=>act('service','energy')}>
         {refill?(electric?'Sạc đầy':'Đổ đầy')+' · '+money(refill):'Đã đầy'}</button>
       {stranded&&<button className="button button-light" disabled={busy} onClick={()=>act('rescue')}>Cứu hộ miễn phí · 10%</button>}</>:<p>{model.id===base?'Giao báo hoặc bánh mì để tích tiền đổi xe.':'Mở đơn giao theo lô. Cước tăng theo quãng đường từ điểm nhận đến nơi giao.'}</p>}</div>
@@ -179,7 +185,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
           const amount=key==='repair'?100-kit.damage:kit.energy;
           const title=key==='repair'?'Sửa xe':electric?'Sạc pin':'Đổ xăng';
           return <div key={key} className="garage-service">
-            <div>{key==='repair'?'Độ bền':electric?'Pin':'Xăng'} · {Math.floor(amount)}%
+            <div>{key==='repair'?'Độ bền':electric?'Pin':'Xăng'} · {key==='energy'&&!electric?tankLabel(profile.vehicle,amount):Math.floor(amount)+'%'}
               <progress max={100} value={amount}/></div>
             <button className="button button-light" disabled={busy||!price||price>profile.balance}
               onClick={()=>act('service',key)}>{price?title+' · '+money(price):key==='repair'?'Xe nguyên vẹn':'Đã đầy'}</button>
@@ -211,12 +217,13 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
       const own=profile.owned.includes(id), selected=profile.vehicle===id;
       const xp=unlockXP[id], waiting=profile.xp<xp;
       const goal=id===plan.target?.id;
-      return <article key={id} className={goal?'goal-vehicle':''}>{goal&&<small>MỤC TIÊU MUA XE</small>}<h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
+      return <article id={id} key={id} className={goal||location.hash==="#"+id?'goal-vehicle':''}>{goal&&<small>MỤC TIÊU MUA XE</small>}<h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
+        {specialistFor(id)&&<p><a href={'/xem-xe/'+id}>Xem 3D</a> · {xp} XP · {specialistFor(id).jobs.map(k=>jobs[k].title).join(' · ')}</p>}
         {Object.values(jobs).some(j=>j.vehicle===id)&&<p>Tự động · {Object.values(jobs).filter(j=>j.vehicle===id).map(j=>j.title).join(' · ')}</p>}
         {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.quoted)} chuyến nếu giữ mức cước {money(best.quoted)}, chưa trừ chi phí.</p>}
         {goal&&selection.temporary&&<small>Chỉ giữ mục tiêu trong phiên này.</small>}
         <div><button className="button button-light" disabled={locked||working||selected||(!own && (waiting||prices[id]>profile.balance))}
-          onClick={()=>act(own?'select':'buy',id)}>{profile.business?.[rentalSlot(id)]?.shift?'Đang cho thuê':working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
+          onClick={()=>{if(own||!specialistFor(id)||confirm('Mua '+label+' với giá '+money(prices[id])+'?'))act(own?'select':'buy',id)}}>{profile.business?.[rentalSlot(id)]?.shift?'Đang cho thuê':working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
             xp<100?'Mở ở '+xp+' XP':'Mở ở cấp '+(1+xp/100):prices[id]>profile.balance?'Thiếu '+money(prices[id]-profile.balance):'Mua xe'}</button>
         {!own&&!goal&&<button className="button button-light" onClick={()=>selection.choose(id)}>Đặt mục tiêu</button>}
         {own && prices[id]>0 && <button className="button button-light" disabled={locked||working}

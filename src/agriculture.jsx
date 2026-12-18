@@ -2,11 +2,11 @@ import React,{useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Box,Sign} from './yard.jsx';
 import {staticModel} from './static-model.js';
+import SiteMachine from './site-machine.jsx';
+import {workFraction,workProgress as progress} from './game/site-operations.js';
 import {crops,farmStops} from './game/agriculture.js';
 
 const dark='#283234',cream='#fff1d4',orange='#f89322',green='#268359';
-const clamp=x=>Math.min(1,Math.max(0,x));
-const progress=car=>car?.workingAt==null?0:clamp((performance.now()-car.workingAt)/3200);
 
 function landscape(kind){
   const {box,bush,disk,finish}=staticModel();
@@ -25,6 +25,10 @@ function landscape(kind){
     const x=-14-i*5.5;
     box('#728742',x,.16,0,5,.14,44);
     if(kind==='rice'){
+      for(let k=0;k<45;k++){
+        const z=(k%15)*2.9-20,x0=x-1.5+Math.floor(k/15)*1.45;
+        box('#f6db72',x0,1,z,.21,.3,.15,0,.42);
+      }
       for(let j=0;j<6;j++)box(j%2?'#d9ac37':'#e7c655',x-2+j*.8,.55,0,.65,.79,43);
     }else for(let z=-18;z<=18;z+=6){
       box('#794b28',x,1,z,.38,2,.38);
@@ -44,23 +48,61 @@ function Lot({stop,kind}){
   const geometry=useMemo(()=>landscape(kind),[kind]);
   return <group>
     <mesh geometry={geometry} receiveShadow castShadow><meshStandardMaterial vertexColors/></mesh>
-    <Sign text={stop.label} position={[-6,2.85,-5]} rotation={Math.PI/2} width={5} height={1.1} ink={cream} color="#215441"/>
+    <Sign text={stop.label} position={[-6,2.85,kind==='rice'?10:-5]} rotation={Math.PI/2} width={5} height={1.1} ink={cream} color="#215441"/>
   </group>;
 }
 
-function Harvest({rice,car,complete,active}){
-  const rig=useRef(),reel=useRef(),row=useRef(),fruit=useRef(),wheels=useRef([]);
+function Paddy({car,complete,active,step}){
+  const standing=useRef(),furrows=useRef(),stubble=useRef();
+  const soil=useMemo(()=>{
+    const {box,finish}=staticModel();
+    for(let i=-5;i<=5;i++){
+      box(i%2?'#683e23':'#90502b',i*.288,.245,8,.286,i%2?.19:.13,16);
+    }
+    return finish();
+  },[]);
+  const stalks=useMemo(()=>{
+    const {box,finish}=staticModel();
+    for(let i=-5;i<=5;i++){
+      box(i%2?'#d6a031':'#edc343',i*.288,.55,-8,.263,.83,16);
+      for(let j=0;j<20;j++)box('#ffe397',i*.288,.99,-.4-j*.8,.11,.22,.13,0,-.34);
+    }
+    return finish();
+  },[]);
+  const plough=active&&step===1;
+  useFrame(()=>{
+    const cut=complete||plough?1:active?workFraction(car,'harvest'):0;
+    const tilled=complete?1:plough?workFraction(car,'plough'):0;
+    standing.current.scale.z=1-cut;
+    standing.current.visible=cut<1;
+    furrows.current.scale.z=tilled;
+    furrows.current.visible=tilled>0;
+    stubble.current.scale.z=Math.max(0,cut-tilled);
+    stubble.current.position.z=-11+tilled*16;
+    stubble.current.visible=cut>tilled;
+  });
+  return <group position-x={-8.55}>
+    <mesh ref={standing} position-z={5} geometry={stalks}><meshLambertMaterial vertexColors/></mesh>
+    <mesh ref={furrows} position-z={-11} geometry={soil}><meshLambertMaterial vertexColors/></mesh>
+    <group ref={stubble}><Box position={[0,.2,8]} size={[3.1,.16,16]} color="#bd913d"/></group>
+    {active&&!complete&&(plough?
+      <SiteMachine model="tractor" car={car} action="plough" start={-10.1} length={16} height={.18}/>:
+      <SiteMachine model="harvest" car={car} action="harvest" start={-15} length={16} height={.16}/>)}
+  </group>;
+}
+
+function OrchardTractor({car,complete,active}){
+  const rig=useRef(),fruit=useRef(),wheels=useRef([]);
   useFrame(()=>{
     const t=complete?1:active?progress(car):0;
     rig.current.position.z=-13+13*t;
     for(const wheel of wheels.current)if(wheel)wheel.rotation.x=13*t/wheel.userData.radius;
-    if(reel.current)reel.current.rotation.x=t*32;
-    if(row.current)row.current.scale.z=1-t;
+
     if(fruit.current)fruit.current.scale.y=t;
   });
-  const paint=rice?'#cf5031':green;
+  const paint=green;
   return <group position-x={-8.5}>
-    {rice&&<group ref={row} position-z={2}><Box position={[0,.52,-6.5]} size={[3.3,.9,13]} color="#e6bd49"/></group>}
+
     <group ref={rig}>
       <Box position={[0,1.05,0]} size={[2,.85,3.5]} color={paint}/>
       <Box position={[0,2.1,0]} size={[1.65,1.5,1.7]} color="#274e60"/>
@@ -72,18 +114,12 @@ function Harvest({rice,car,complete,active}){
           <Box position={[s*.25,0,0]} size={[.08,r,.19]} color={cream}/>
         </group>;
       }))}
-      {rice?<><Box position={[0,.6,2]} size={[3.8,.26,1.25]} color={paint}/>
-        <group ref={reel} position={[0,1,2.42]}>{[0,1,2].map(n=>
-          <Box key={n} position={[0,0,0]} rotation={[n*Math.PI/3,0,0]} size={[3.85,.83,.085]} color={dark}/>)}</group>
-        <Box position={[1.85,2.35,-.75]} rotation={[0,0,.17]} size={[4,.26,.27]} color={cream}/>
-      </>:<>
         <Box position={[0,.85,-2]} size={[.21,.22,2]} color={dark}/>
         <Box position={[0,1,-3.35]} size={[2.12,.9,2.8]} color="#b8823c"/>
         {[-1,1].map(s=><mesh key={s} position={[s,.52,-3.35]} rotation-z={Math.PI/2}><cylinderGeometry args={[.5,.5,.33,12]}/><meshStandardMaterial color={dark}/></mesh>)}
         <group ref={fruit} position={[0,1.44,-3.35]}>
           {[-.8,0,.8].map(z=><Box key={z} position={[0,.18,z]} size={[1.9,.36,.74]} color={orange}/>)}
         </group>
-      </>}
     </group>
   </group>;
 }
@@ -97,7 +133,7 @@ function Goods({rice}){
 export function ProduceBed({kind,session,completed}){
   const load=useRef();
   useFrame(()=>{
-    const t=progress(session.current);
+    const t=session.current.operation?.type==='harvest'?0:progress(session.current);
     load.current.scale.y=completed===1?1-t:completed===0?t:0;
   });
   return <>
@@ -106,27 +142,29 @@ export function ProduceBed({kind,session,completed}){
     <group ref={load} position-y={1.2}>{[-2,-1,0,1].map(z=><group key={z} position-z={z}><Goods rice={kind==='rice'}/></group>)}</group>
   </>;
 }
-function NearbyLot({stop,crop,session,complete,active}){
+function NearbyLot({stop,crop,session,complete,active,step,route}){
   const [near,setNear]=useState(false);
   useFrame(()=>{
     const p=session.current.onFoot??session.current;
     const visible=Math.hypot(p.x-stop.x,p.z-stop.z)<(near?310:280);
     if(visible!==near)setNear(visible);
   });
-  return near?<group position={[stop.x,0,stop.z]}>
+  return near?<group position={[stop.x,route.heightAt(stop.x,stop.z),stop.z]}>
     <Lot stop={stop} kind={crop}/>
-    {crop!=='market'&&<Harvest rice={crop==='rice'} car={session.current} active={active} complete={complete}/>}
+    {crop==='rice'&&<Paddy car={session.current} active={active} complete={complete} step={step}/>}
+    {crop==='citrus'&&<OrchardTractor car={session.current} active={active} complete={complete}/>}
   </group>:null;
 }
 
-export function Farms({mission,session}){
+export function Farms({mission,session,route}){
   const {kind,site,target}=mission;
   const active=mission.phone.profile.active;
   const parcel=useRef();
   useFrame(()=>{
     if(!parcel.current)return;
-    const t=progress(session.current);
-    parcel.current.visible=t>0&&t<1;
+    const op=session.current.operation?.type;
+    const t=op==='plough'?Math.max(0,progress(session.current)*3-2):progress(session.current);
+    parcel.current.visible=t>0&&t<1&&op!=='harvest';
     parcel.current.position.x=-7+5.4*(site===farmStops[2].stop?1-t:t);
     parcel.current.position.y=1+Math.sin(t*Math.PI);
   });
@@ -134,9 +172,9 @@ export function Farms({mission,session}){
     {farmStops.map(({stop},i)=>{
       const crop=['rice','citrus','market'][i];
       return <NearbyLot key={crop} stop={stop} crop={crop} session={session}
-        active={site===stop} complete={kind===crop&&active?.completed>0}/>;
+        step={mission.operation?.index} route={route} active={site===stop} complete={kind===crop&&active?.completed>0}/>;
     })}
-    {crops[kind]&&target&&<group position={[target.x,.12,target.z]}>
+    {crops[kind]&&target&&<group position={[target.x,route.heightAt(target.x,target.z)+.12,target.z]}>
       <mesh rotation-x={-Math.PI/2}><ringGeometry args={[2.7,3,48]}/><meshBasicMaterial color="#ffcc45"/></mesh>
       {site&&<group ref={parcel}><Goods rice={kind==='rice'}/></group>}
     </group>}

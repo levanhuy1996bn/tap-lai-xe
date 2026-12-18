@@ -53,7 +53,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     }
     const posts=route.exploration?route.junctions.filter((_,i)=>i%2===0)
       .map(j=>datPoint(route.main,j.at-14,j.width+1.2)):[];
-    const markers=[...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])];
+    const markers=[...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])];
     return {layer,scale,posts,markers};
   }, [route]);
   useEffect(() => {
@@ -212,12 +212,28 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+export function DatMapDialog({ fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
+  const stageRef=useRef(null);
   const [overview, setOverview] = useState(false);
   const [offset, setOffset] = useState({ x: 0, z: 0 });
   const [dragging, setDragging] = useState(false);
+  useEffect(()=>{
+    const stage=stageRef.current;
+    if(!open||!stage)return;
+    function wheel(e){
+      if(e.ctrlKey||e.metaKey||!e.deltaY)return;
+      e.preventDefault();
+      if(overview&&e.deltaY>0)return;
+      if(overview){setOverview(false);setOffset({x:0,z:0});setZoom(.5);return}
+      const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+      const factor=Math.exp(-Math.max(-120,Math.min(120,pixels))*.002);
+      setZoom(current=>Math.max(.5,Math.min(4,current*factor)));
+    }
+    stage.addEventListener('wheel',wheel,{passive:false});
+    return ()=>stage.removeEventListener('wheel',wheel);
+  },[open,overview]);
   const close = useRef(null);
   const drag = useRef(null);
   useEffect(() => {
@@ -289,7 +305,7 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
     if (drag.current?.id !== event.pointerId) return;
     if (!drag.current.moved && event.type === 'pointerup') {
       const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse());
-      const place = [...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
+      const place = [...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
       const index=events.findIndex(e=>Math.hypot(e.x-point.x,e.z-point.y)<16*markerScale);
       selectPoint(eventPlaces[index]?.stop ?? place?.stop ?? {x:point.x,z:point.y});
     }
@@ -306,8 +322,12 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
     <header className="dat-map-heading">
       <div><h2 id="dat-map-title">Bản đồ khám phá</h2>
         <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
+      {fuelPlan&&<button className="fuel-route" onClick={toPump}>
+        {fuelPlan.site.label} · {fuelPlan.metres} m
+        <small>{fuelPlan.enough?'Dự kiến cần':'Có thể thiếu · cần khoảng'} {Math.ceil(fuelPlan.required)}%</small>
+      </button>}
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
+        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
         if (!place) return;
         selectPoint(place.stop);
         setOverview(false);
@@ -323,6 +343,9 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
         </optgroup>}
         {route.farms&&<optgroup label="Nông trại Đồng Nam">
           {route.farms.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
+        </optgroup>}
+        {route.pass&&<optgroup label="Ngoại thành">
+          {route.pass.sites.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
         </optgroup>}
         {route.airport&&<optgroup label="Sân bay Bắc Thành">
           {route.airport.map(p=><option key={p.id} value={p.id}>{p.label} · {Math.round(Math.hypot(p.x-car.x,p.z-car.z))} m</option>)}
@@ -368,7 +391,7 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
         aria-keyshortcuts="M Escape" onClick={() => dialog.current.close()}><X size={19} /></button>
     </header>
     <JourneyBook storageKey={journeyKey(route)} origin={car} waypoint={waypoint} progress={progress}
-      places={[...eventPlaces,...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
+      places={[...eventPlaces,...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
       select={p=>{selectPoint(p);dialog.current.close()}} start={startJourney} share={shareJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
@@ -386,7 +409,7 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
         </button>;
       })}</div>
     </section>}
-    <div className="dat-map-stage">
+    <div ref={stageRef} className="dat-map-stage" title="Cuộn để thu phóng · Kéo để di chuyển">
       <svg viewBox={`${x0} ${z0} ${width} ${height}`} role="img" aria-label="Đường xung quanh và vị trí xe. Kéo để di chuyển bản đồ."
         className={dragging ? 'is-dragging' : undefined} onPointerDown={startDrag} onPointerMove={moveDrag}
         onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
@@ -422,7 +445,7 @@ export function DatMapDialog({ shareJourney,startJourney,progress,profile,net, e
           <polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           {gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
         </g>
-        {[...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
+        {[...(route.expressway??[]),...(route.ports??[]),...(route.farms??[]),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district??[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
           <title>{p.label}</title>
           {p.home && <text y="-19" textAnchor="middle" fontSize="14" fontWeight="700" fill="#ffdc82" stroke="#162f26" strokeWidth="4" paintOrder="stroke">{p.label}</text>}
           <circle r={p.home?14:11} fill={p.color} stroke="#fff" strokeWidth="1.4" />

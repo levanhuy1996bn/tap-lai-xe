@@ -1,3 +1,8 @@
+import {CylinderGeometry} from 'three';
+import {locationOnPath} from './exam-layout.js';
+import {datPoint} from './dat-geometry.js';
+import {strandedCar} from './rescue-scene.jsx';
+import {staticModel} from './static-model.js';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
 import React,{useRef,useState,useMemo} from 'react';
@@ -32,6 +37,7 @@ function Companion({route,net,member}){
 }
 
 export function ConvoyCar({route,net,member}){
+  const equipment=useRef({travel:0,toolActive:false});
   const body=useRef(),front=useRef([]),wheels=useRef([]),signals=useRef({});
   const model=useMemo(()=>{
     const v=models.find(v=>v.id===member.vehicle);
@@ -42,6 +48,11 @@ export function ConvoyCar({route,net,member}){
     body.current.visible=!!s&&!net.blocked.includes(member.id);
     if(!body.current.visible)return;
     const now=performance.now();
+    if(model.special){
+      equipment.current.toolActive=!!s.tool&&now-s.at<4500;
+      equipment.current.travel+=s.speed*dt;
+      equipment.current.datClock=s.clock;
+    }
     const t=Math.min(1,(now-s.at)/poseInterval);
     const x=s.prev.x+(s.x-s.prev.x)*t,z=s.prev.z+(s.z-s.prev.z)*t;
     // Ghost cars can overlap when a passenger returns to their own vehicle.
@@ -62,6 +73,43 @@ export function ConvoyCar({route,net,member}){
     if(signals.current.brake)signals.current.brake.visible=s.brake;
   });
   return <><Companion route={route} net={net} member={member}/><group ref={body} visible={false}>
-    <Exterior plate={member.plate||'VDO'} vehicle={model} signals={signals} frontWheels={front} spinningWheels={wheels} decal={null}/>
+    <Exterior session={model.special?equipment:undefined} plate={member.plate||'VDO'} vehicle={model} signals={signals} frontWheels={front} spinningWheels={wheels} decal={null}/>
   </group></>;
+}
+
+// One shared landmark per contract. Only replace its geometry on a confirmed step.
+export function CompanySite({route,goal,trip}){
+  const {contract,step}=trip;
+  const {x,z}=goal;
+  const point=useMemo(()=>{
+    const {at}=locationOnPath(route.main,{x,z});
+    return datPoint(route.main,at,4.8);
+  },[route,x,z]);
+  const geometry=useMemo(()=>{
+    const model=staticModel(),{box,add,bush}=model;
+    for(const z of [-3.6,-1.8,0,1.8,3.6]){
+      box('#283236',-1.32,.045,z,.43,.09,.43);
+      add(new CylinderGeometry(.04,.18,.61,8),'#ff6023',-1.32,.39,z,1,1,1);
+      add(new CylinderGeometry(.092,.117,.105,8),'#fff3d4',-1.32,.46,z,1,1,1);
+    }
+    if(contract==='rescue'&&step<2){
+      strandedCar(model);
+      if(step===0)box('#167b85',0,.95,-1.44,1.57,.09,1.13,-.55);
+      else box('#fcaf21',0,.19,-2.37,.09,.08,1.12);
+    }else if(contract==='site'){
+      box(step===2?'#454951':'#966f4c',0,.052,0,2.1,.1,6);
+      if(step===0)for(let i=-1;i<=1;i++)bush('#ae7549',0,.13,i*1.39,.98,i===0?1.14:.68);
+      if(step===1)for(let i=-4;i<=4;i++)box('#c69c67',0,.13,i*.63,1.94,.06,.37);
+    }else if(contract==='haul'){
+      for(const z of [-1,1]){
+        box('#785437',0,.12,z,1.6,.24,1.5);
+        box('#c88c48',0,.82,z,1.43,1.16,1.31);
+        for(const side of [-1,1])box('#274b51',side*.43,.82,z,.074,1.19,1.34);
+      }
+    }
+    return model.finish();
+  },[contract,step]);
+  React.useEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <mesh geometry={geometry} position={[point.x,route.heightAt(point.x,point.z)+.035,point.z]}
+    rotation-y={-point.angle-Math.PI/2}><meshLambertMaterial vertexColors/></mesh>;
 }

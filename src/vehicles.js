@@ -105,3 +105,49 @@ export const WORK_VEHICLES=[
   workVehicle('tipper','Xe ben',2.26,4.86,1.52,3.62,.48,'#db6625',1.72,2.17),
   workVehicle('coach','Xe khách đường dài',2.42,7.12,2.46,5.24,.49,'#234c82',1.62,2.39)
 ];
+
+// Special vehicles are loaned in Exploration and sold in Career. Keep licence and
+// traffic catalogues independent: their IDs also exist in server-side saves.
+const machineSpeeds={tractor:36,harvest:24,roller:14,digger:12,baggage:35,stairs:32,sweeper:45,farm:48};
+const mobileTools=new Set(['mixer','spray','sweeper','roller','harvest']);
+function specialist(kind,label,paint,width,nose,rear,base,radius,eye,acceleration,action,extraAxles=[]){
+  const spec=workVehicle('pro-'+kind,label,width,nose,rear,base,radius,paint,acceleration,eye);
+  return vehicle({...spec,transitId:undefined,special:kind,action,mobileTool:mobileTools.has(kind),topSpeed:machineSpeeds[kind],extraAxles,tireOffset:width/2-.24*radius});
+}
+export const SPECIAL_VEHICLES=[
+  specialist('ambulance','Xe cứu thương','#f8faf2',2,4.03,1.36,3.18,.36,1.76,2.48,'Cửa hậu'),
+  specialist('fire','Xe chữa cháy','#d32829',2.32,5.02,1.73,3.88,.48,2.25,1.76,'Vòi phun'),
+  specialist('ladder','Xe thang cứu hỏa','#e13a31',2.42,5.54,2.1,4.32,.5,2.36,1.55,'Nâng thang',[1.1]),
+  specialist('tow','Xe kéo cứu hộ','#ffaa21',2.16,4.56,1.75,3.52,.44,2.06,1.95,'Cần kéo'),
+  specialist('flatbed','Cứu hộ sàn trượt','#f58c22',2.34,5.48,2.25,4.32,.46,2.22,1.72,'Hạ sàn'),
+  specialist('tractor','Máy kéo','#408749',2.08,3.42,1.03,2.42,.67,2.21,1.38,'Nâng cày'),
+  specialist('harvest','Máy gặt','#d94a2f',2.94,4.59,1.53,2.69,.61,2.48,1.18,'Guồng gặt'),
+  specialist('farm','Xe công nông','#288681',1.86,3.86,1.16,2.87,.42,1.78,1.54,'Nâng thùng'),
+  specialist('digger','Máy xúc','#efaa17',2.5,4.67,1.54,2.46,.49,2.04,1.12,'Nâng gầu'),
+  specialist('roller','Xe lu','#ffb71c',2.25,3.6,1.13,2.62,.61,2.14,1.02,'Rung lu'),
+  specialist('mixer','Xe trộn bê tông','#eb8e24',2.4,5.39,1.96,4.19,.5,2.34,1.55,'Trộn',[1.08]),
+  specialist('refuse','Xe ép rác','#268964',2.34,5.08,2.14,3.96,.47,2.22,1.73,'Càng nâng'),
+  specialist('sweeper','Xe quét đường','#259a8b',1.91,3.64,1.23,2.74,.38,1.86,1.55,'Chổi quét'),
+  specialist('spray','Xe tưới nước','#1886b0',2.2,4.81,1.65,3.75,.44,2.14,1.8,'Tưới nước'),
+  specialist('reefer','Xe tải đông lạnh','#3574ae',2.24,5.12,1.94,4.03,.46,2.22,1.83,'Cửa kho'),
+  specialist('tanker','Xe bồn','#e45b2b',2.45,5.76,2.02,4.51,.51,2.42,1.55,'Van xả',[1.1]),
+  specialist('prime','Đầu kéo','#ac353a',2.45,4.88,1.79,3.67,.51,2.52,1.95,'Mâm kéo',[1.1]),
+  {...specialist('citybus','Xe buýt thành phố','#12917b',2.24,5.85,2.1,4.5,.46,2.06,1.88,'Cửa khách'),transitId:'dat-bus'},
+  specialist('limo','Limousine','#242c44',2,4.78,1.47,3.77,.38,1.83,2.35,'Cửa trượt'),
+  {...VF5,id:'pro-taxi',special:'taxi',action:'Đèn đón khách',mobileTool:true,label:'Taxi điện · VF 5',paint:'#15b6ae'},
+  specialist('baggage','Xe kéo hành lý','#edaa21',1.83,3.21,2.88,2.35,.34,1.71,1.63,'Nắp khoang',[2.26]),
+  specialist('stairs','Xe thang máy bay','#237eb2',2.23,4.76,1.94,3.68,.43,2.05,1.61,'Nâng thang'),
+  specialist('van','Van giao hàng','#517ba1',1.95,4.08,1.32,3.15,.355,1.74,2.32,'Cửa hậu'),
+];
+// Strada axles are relative to the model centre. Our rear axle is z=0.
+export const SPORTS_CARS=[
+  ['corsa-6s','Corsa 6S','#308abb',2.54,1.338,2.24,2.274,.842,.352,7850,4.6],
+  ['falco-r','Falco R','#e43b20',2.77,1.453,2.305,2.36,.885,.364,8850,5.1],
+  ['strale-82','Strale 82','#f4ae23',2.49,1.313,2.215,2.208,.823,.334,7440,4.1]
+].map(([id,label,paint,wheelbase,axle,nose,tail,tireOffset,wheelRadius,redline,acceleration],sports)=>
+  vehicle({...BMW,id,label,paint,roof:paint,sports,redline,acceleration,wheelbase,
+    eye:[-.375,1.19,-axle+.15],
+    cabinView:{eye:[-.19,1.355,-axle+.79],target:[-.09,.895,-axle-.95]},
+    mirror:{height:.95,z:-axle-.58,rearHeight:1.16,rearZ:tail-axle+.08},
+    front:-nose-axle,rear:tail-axle,tireOffset,wheelRadius,halfWidth:tireOffset+.145,steerDegrees:34}));
+export const EXPLORATION_MODELS=[...DAT_EXPLORATION_VEHICLES,...SPORTS_CARS,...SPECIAL_VEHICLES];

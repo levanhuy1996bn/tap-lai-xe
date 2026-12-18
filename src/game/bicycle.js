@@ -226,3 +226,7 @@ export function startBike(run,model,outfit,saved) {
   car.notice='Chưa đủ chỗ lấy xe đạp. Xuống xe và chọn chỗ rộng để mượn xe.';
   return false;
 }
+
+export const courierBike={...poweredBikes[2],id:'pro-courier',special:'courier',label:'Xe máy giao hàng',
+  body:{...poweredBikes[2].body,rear:.57},paint:'#de3f2e',mass:198,limit:22};
+export const explorationBikes=[...twoWheelers,courierBike];

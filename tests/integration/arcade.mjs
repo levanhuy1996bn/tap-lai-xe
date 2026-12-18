@@ -30,8 +30,10 @@ try{
   await btn('Quay lại').click();
   await p.reload();
   await btn('Vào phòng').click();
+  await p.getByRole('button',{name:'Cài đặt nhà',exact:true}).click();
   await btn('Tủ trưng bày').click();
   await p.locator('.arc-cabinet [data-owned=true]').getByText('Cúp bowling').waitFor();
+  await p.getByRole('button',{name:'Cài đặt nhà',exact:true}).click();
   await btn('Xem nhà 3D').click();
   await p.getByText(/Kệ kỷ vật · Cúp bowling/).waitFor();
   assert.deepEqual(errors,[]);

@@ -18,6 +18,7 @@ try{
   await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
   const button=name=>p.getByRole('button',{name,exact:true});
   await button('Vào nhà').tap();
+  await p.getByRole('button',{name:'Cài đặt nhà',exact:true}).click();
   await button('Trang trí').tap();
   await button('Góc đọc sách').tap();
   await button('Lưu mẫu').tap();
@@ -26,6 +27,7 @@ try{
   await button('Áp dụng').tap();
   await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).estate.themes?.tile==='sea',key);
   assert(await p.locator('.decor-studio').evaluate(e=>e.scrollWidth<=e.clientWidth));
+  await p.getByRole('button',{name:'Cài đặt nhà',exact:true}).click();
   await button('Xem nhà 3D').tap();
   await button('Dịu mắt').tap();
   await button('Bếp').tap();

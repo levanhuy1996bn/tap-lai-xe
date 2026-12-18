@@ -14,10 +14,10 @@ for(const file of readdirSync('dist',{recursive:true,withFileTypes:true})){
   const bytes=readFileSync(file.parentPath+'/'+file.name);
   assert.ok(!secrets.some(secret=>bytes.includes(secret)),'Server credential detected in dist');
 }
-async function run(server,name,env={}){
+async function run(server,name,env={},args=[]){
   const url=server.resolvedUrls.local[0];
-  console.log('Checking',name);
-  const proc=spawn(process.execPath,['tests/integration/'+name+'.mjs'],{
+  console.log('Checking',name,...args);
+  const proc=spawn(process.execPath,['tests/integration/'+name+'.mjs',...args],{
     stdio:'inherit',env:{...process.env,VDO_URL:url,...env}
   });
   await new Promise((resolve,reject)=>{
@@ -39,4 +39,6 @@ try{
   await run(dev,'beta-mobile',{SAVER:'1'});
   await run(dev,'beta-mobile',{SAVER:'0'});
   await run(dev,'beta-convoy');
+  await run(dev,'beta-convoy',{},['--company']);
+  await run(dev,'beta-convoy',{},['--site']);
 }finally{await dev.close()}

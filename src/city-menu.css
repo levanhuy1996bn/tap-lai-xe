@@ -41,3 +41,11 @@
 .city-menu .play-pairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .city-menu .play-pairs button{background:#24574d;color:#fff;min-width:0;padding:6px;font-size:24px;min-height:clamp(46px,9dvh,80px)}
 .city-menu .play-pairs button:disabled{opacity:1}
+.fuel-display{display:grid;grid-template-columns:auto 1fr;align-items:center;background:#0e2827;color:#c4ffae;gap:8px;padding:16px;border-radius:12px;border-top:5px solid #ed701e}
+.fuel-display b{text-align:right;font:700 clamp(17px,5vw,25px) monospace}
+.fuel-display span{font-size:11px;letter-spacing:.06em}
+.fuel-meter progress{width:100%;accent-color:#10775b}
+.fuel-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.city-menu .fuel-choices button{padding:6px;font-size:14px}
+.city-menu .fuel-choices button[aria-pressed=true]{background:#135449;color:white}
+.fuel-meter input{width:55%;padding:7px;border:1px solid #9bada7;border-radius:8px;font:inherit}

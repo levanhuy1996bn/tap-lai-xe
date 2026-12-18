@@ -1,3 +1,7 @@
+import {prepareHomes} from './walk-home.js';
+import {specialistFor,extendMarket} from './special-career.js';
+import {courierBike} from './bicycle.js';
+import {SPECIAL_VEHICLES} from '../vehicles.js';
 import {contact,directRoute,remember,regularBonus} from './regulars.js';
 import {crops,purchasePrice,supplyAfter} from './agriculture.js';
 import {construction} from './construction.js';
@@ -20,26 +24,27 @@ import {homeActions,estateAction,homes,homeBay,inHomeBay} from './homes.js';
 import {unlockXP, tuned, garageAction, equipment, recordWear} from './garage.js';
 import {locationOnPath} from '../exam-layout.js';
 import { generateDatExploration, newDatRun } from '../dat.js';
-import { DAT_EXPLORATION_VEHICLES, WORK_VEHICLES } from '../vehicles.js';
+import { SPORTS_CARS, DAT_EXPLORATION_VEHICLES, WORK_VEHICLES } from '../vehicles.js';
 import { coldStart } from '../drive-controls.js';
 
-export const prices={xforce:65000000,vf3:35000000,'truck-c1':100000000,minibus:80000000,tipper:135000000,coach:170000000,'bmw-330i':250000000};
-export const fleet = Object.keys(prices).map(id=>[...DAT_EXPLORATION_VEHICLES,...WORK_VEHICLES].find(v=>v.id===id));
+export const prices={xforce:65000000,vf3:35000000,'truck-c1':100000000,minibus:80000000,tipper:135000000,coach:170000000,'bmw-330i':250000000,'strale-82':650000000,'corsa-6s':950000000,'falco-r':1450000000};
+export const fleet = Object.keys(prices).map(id=>[...DAT_EXPLORATION_VEHICLES,...WORK_VEHICLES,...SPORTS_CARS].find(v=>v.id===id));
 export const starter=bicycles[0].id;
-export const careerBike=p=>twoWheelers.find(b=>b.id===p.vehicle);
+export const careerBike=p=>p.vehicle===courierBike.id?courierBike:twoWheelers.find(b=>b.id===p.vehicle);
 const usedSedan={...DAT_EXPLORATION_VEHICLES.find(v=>v.id==='manual'),label:'Sedan cũ · Số sàn'};
-const starterFleet=[...twoWheelers,usedSedan,...['vf3','xforce','minibus','truck-c1','tipper','coach','bmw-330i'].map(id=>fleet.find(v=>v.id===id))];
+const starterFleet=[...twoWheelers,usedSedan,...['vf3','xforce','minibus','truck-c1','tipper','coach','bmw-330i','strale-82','corsa-6s','falco-r'].map(id=>fleet.find(v=>v.id===id))];
 const bikePrices={'dat-road-bike':300000,'dat-ebike':1000000,'dat-underbone':3000000,'dat-scooter':6000000};
 const bikeXP={'dat-road-bike':100,'dat-ebike':200,'dat-underbone':400,'dat-scooter':700};
 const legacyMarket={prices:{...prices,...bikePrices,xforce:0},fleet:[...fleet,bicycles[1],...poweredBikes],unlockXP:{...unlockXP,...bikeXP},homes,base:'xforce'};
 const starterMarket={
   fleet:starterFleet,
   prices:{[starter]:0,...bikePrices,manual:20000000,...prices},
-  unlockXP:{[starter]:0,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400},
+  unlockXP:{[starter]:0,...bikeXP,manual:1100,vf3:1400,xforce:1900,minibus:2100,'truck-c1':2400,tipper:2700,coach:3000,'bmw-330i':3400,'strale-82':4200,'corsa-6s':5000,'falco-r':6000},
   homes:{...Object.fromEntries(['creek','grove'].map(k=>[k,{...homes[k],land:homes[k].land*100,price:homes[k].price*100}])),tile:{...homes.tile,price:5000000},garden:{...homes.garden,price:45000000}},
   base:starter,
 };
 // The unsellable starter identifies the economy, even after buying a car.
+for(const shop of [starterMarket,legacyMarket])extendMarket(shop,[courierBike,...SPECIAL_VEHICLES]);
 export const market=p=>p.owned.includes(starter)?starterMarket:legacyMarket;
 export const jobs = {
   ...municipal,...airportJobs,...construction,...crops,
@@ -168,6 +173,8 @@ export const money = n=>n.toLocaleString('vi-VN')+' ₫';
 export const guestKey='vdo:career:guest:1';
 export const initialProfile=()=>({balance:20000,xp:0,owned:[starter],paints:{},vehicle:starter,homes:['room'],home:'room',active:null,history:[],revision:0});
 export function compatibleJob(profile,kind){
+  const spec=specialistFor(profile.vehicle);
+  if(spec)return spec.jobs.includes(kind);
   if(kind==='tipper'&&profile.vehicle==='tipper')return true;
   if(jobs[kind].airport)return jobs[kind].vehicles.includes(profile.vehicle);
   if(jobs[kind].vehicle || WORK_VEHICLES.some(v=>v.id===profile.vehicle))return jobs[kind].vehicle===profile.vehicle;
@@ -453,6 +460,7 @@ export function careerRun(profile,previous,arrival=false) {
     site.label=(site.design?'Nhà ':style?'Đất của bạn · ':'Đất trống · ')+homes[site.home].label;
     site.obstacles=site.design?site.walls:[];
   }
+  prepareHomes(route,profile);
   const contract=profile.active ? offer(profile,profile.active.kind) : null;
   const find=key=>{
     const place=route.places.find(p=>p.id==='vdo3:'+key);
@@ -473,13 +481,13 @@ export function careerRun(profile,previous,arrival=false) {
   const vehicle=tuned(model,profile);
   if(model.id==='tipper'&&profile.active?.status==='picked_up')vehicle.carrying=profile.active.kind;
   const bus=DAT_CARS.find(v=>v.id==='dat-bus');
-  const run=newDatRun(route,profile.active?.kind==='bus'?
+  const run=newDatRun(route,profile.active?.kind==='bus'&&!vehicle.special?
     {...vehicle,...bus,id:model.id,serviceBus:true}:vehicle);
   const {energy,damage}=equipment(profile);
   run.car.datStartedAt+=profile.estate?.offset??0;
   const stops=route.places.filter(site=>site.kind==='energy');
   stops.forEach((site,index)=>site.pump=index);
-  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],freight:freightLoad(profile.active),ticketCount:profile.road?.due?.length??0});
+  Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],freight:freightLoad(profile.active,vehicle),ticketCount:profile.road?.due?.length??0});
   if (pickup && (arrival || cycle || profile.active.status==='picked_up'||profile.station!=null)) {
     // Branch stations use their own tangent and chainage, not the main road's.
     const offset=Math.min(2,pickup.width/2);

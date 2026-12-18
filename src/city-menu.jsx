@@ -1,3 +1,5 @@
+import FuelMeter from './fuel-meter.jsx';
+import {tankSize} from './game/fuel.js';
 import Arcade from './arcade.jsx';
 import {tiles,newBoard,flip} from './game/neighborhood.js';
 import React,{useState,useRef} from 'react';
@@ -100,6 +102,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
   }
   const cost=kind==='garage'?mission?.repairCost?.(car):null;
   const hour=datHour(car);
+  if(kind==='energy'&&tankSize(p?.vehicle??car.vehicle.id))return <FuelMeter {...{car,mission,site,refuel,close}}/>;
   if(playing)return <Arcade close={()=>play(false)}/>;
   return <section className="city-menu">
     <header>

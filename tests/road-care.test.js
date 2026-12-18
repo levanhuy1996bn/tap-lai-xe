@@ -66,13 +66,44 @@ test('vdo3 pump inventory agrees with SQL and fuel expenses stay on the contract
  assert.deepEqual(JSON.parse(washes.match(/jsonb_array_elements\('([^']+)'/)[1]),points);
  const sql=fs.readFileSync('supabase/migrations/202612160031_road_care.sql','utf8');
  assert.deepEqual(JSON.parse(sql.match(/station:='(.*?)'/)[1]),car.stations.map(s=>[+s.x.toFixed(2),+s.z.toFixed(2)]));
- const q=stationQuote(p,0);
- assert.notEqual(q.unit,stationQuote(p,1).unit);
- assert.notEqual(q.unit,stationQuote(p,0,Date.now()+86400000).unit);
+ const q=stationQuote({...p,garage:{xforce:{energy:71}}},0);
+ assert.equal(q.unit,stationQuote(p,1).unit);
+ assert.equal(q.unit,stationQuote(p,0,Date.now()+86400000).unit);
  Object.assign(car,car.stations[0],{energy:71,speed:0});
  const next=guestAction({...p,active:{kind:'tea'}},'fuel',q.key,'f',car);
  assert.equal(next.active.fuelPaid,29*q.unit);
  assert.equal(next.garage.xforce.energy,100);
  assert.throws(()=>guestAction(p,'fuel','1:10','g',car));
  assert.ok(car.datTraffic.some(b=>b.patrol));
+});
+
+import {fillAmount,atPump,pumpPosition} from '../src/game/fuel.js';
+test('fuel meter caps at tank size and accepts decimal litres',()=>{
+ const q=fillAmount('xforce',50,5125);
+ assert.equal(q.cost,92250);
+ assert.equal(fillAmount('xforce',q.after).ml,15875);
+ assert.equal(fillAmount('xforce',99,5000).ml,420);
+ assert.equal(fillAmount('vf3',10).cost,0);
+ assert.throws(()=>fillAmount('xforce',50,-10));
+});
+test('pump access on either side of a rotated road excludes through traffic',()=>{
+ for(const direction of [1,-1]){
+   const site={x:112,z:-60,angle:.78,direction};
+   assert.ok(atPump(site,pumpPosition(site,4,.5)));
+   assert.ok(atPump(site,pumpPosition(site,-4,7)));
+   assert.ok(!atPump(site,pumpPosition(site,4,-3)));
+ }
+});
+
+test('scooter uses its own tank, position and wallet when pumping',()=>{
+ const profile={...p,owned:['dat-scooter'],vehicle:'dat-scooter',garage:{'dat-scooter':{energy:60}}};
+ const car={x:400,z:350,energy:60,careerCycle:true,stations:[{x:21,z:10}],
+   onFoot:{x:21,z:15,bike:{speed:0,side:true,vehicle:{id:'dat-scooter'}}}};
+ const q=stationQuote(profile,0,Date.now(),1500);
+ assert.equal(q.capacity,5);
+ const next=guestAction(profile,'fuel',q.key,'scooter',car);
+ assert.equal(next.garage['dat-scooter'].energy,90);
+ assert.equal(next.balance,profile.balance-27000);
+ assert.throws(()=>guestAction({...profile,balance:200},'fuel',q.key,'poor',car));
+ assert.throws(()=>guestAction(profile,'fuel','0:18000:2001','over',car));
 });

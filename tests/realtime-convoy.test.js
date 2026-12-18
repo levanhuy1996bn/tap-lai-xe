@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as wait} from 'node:timers/promises';
-import {routeStops,createConvoy,validPose,shouldSend,peerSignalLit} from '../src/game/realtime-convoy.js';
+import {compactPose,routeStops,createConvoy,validPose,shouldSend,peerSignalLit} from '../src/game/realtime-convoy.js';
 
 test('pose validation and idle heartbeat',()=>{
   const p={id:'a',x:1,z:2,yaw:0,speed:0,steer:0,clock:0,signal:null};
@@ -104,4 +104,16 @@ test('shared route waits for drivers including offline seats but skips passenger
   assert.equal(sharedStage(team).waiting.length,0);
   assert.equal(sharedStage(team).final,true);
   assert.equal(sharedStage({...team,trip:{}}),null);
+});
+
+test('Equipment transitions send immediately while inactive poses stay compact',()=>{
+  const car={id:'rig',x:4,z:2,yaw:0,speed:0,steer:0,clock:1,signal:null};
+  const idle=compactPose(car),active=compactPose({...car,tool:true});
+  assert.equal('tool' in idle,false);
+  assert.equal(active.tool,true);
+  assert.equal(validPose(active),true);
+  assert.equal(validPose({...active,tool:'true'}),false);
+  assert.equal(shouldSend(idle,active,200),true);
+  assert.equal(shouldSend(active,idle,200),true);
+  assert.equal(shouldSend(active,{...active,clock:2},1000),false);
 });

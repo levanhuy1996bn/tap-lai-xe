@@ -1,3 +1,4 @@
+import {regionalLight,visibilityDensity,climateAt} from './game/regional-light.js';
 import {StreetLights} from './street-lights.jsx';
 import {streetGrid} from './game/street-lights.js';
 import {datRoadWidth} from './dat.js';
@@ -124,6 +125,7 @@ const skyVertex = `
 const skyFragment = `
   varying vec3 ray;
   uniform vec3 zenith, horizon;
+  uniform float mountains,cloudiness,haze;
   uniform float drift, lightLevel, sunAngle, clarity,film;
   float hash(vec2 p) {
     vec3 a = fract(p.xyx * vec3(.1031,.1030,.0973));
@@ -149,6 +151,11 @@ const skyFragment = `
         vec3(.24,.36,.67)*pow(moonDot,95.)+vec3(.95,.97,1.)*smoothstep(.9985,.9988,moonDot));
     }
     float transmission=1.;
+    vec3 sunDir = normalize(vec3(cos(sunAngle),sin(sunAngle),-.27));
+    float facing = max(0., dot(d,sunDir));
+    float air=exp(-max(0.,d.y)*7.)*haze;
+    color=mix(color,horizon,air*.64);
+    color+=vec3(1.,.78,.52)*air*pow(facing,8.)*clarity*(1.-night)*.37;
     if(d.y>.015) {
       vec2 uv=1.65*d.xz/(d.y+.09)+vec2(drift,0.);
       float n=.65*noise2d(uv)+.25*noise2d(uv*2.7)+.1*noise2d(uv*6.);
@@ -156,24 +163,36 @@ const skyFragment = `
         vec2 curl=uv*1.9+vec2(-drift*.6,drift*.35);
         n+=.12*(noise2d(curl)-.5)+.055*(noise2d(uv*10.+drift)-.5);
       }
-      n+=.11*(1.-clarity);
+      n+=.16*(1.-clarity)+cloudiness;
       float cover=smoothstep(.48,.63,n)*smoothstep(.015,.11,d.y);
       transmission=1.-.86*cover;
-      float sunset=1.-smoothstep(.05,.5,abs(sin(sunAngle)));
+      float sunset=clarity*(1.-smoothstep(.05,.5,abs(sin(sunAngle))));
       vec3 underside=mix(horizon*vec3(.68,.79,.96),vec3(.58,.32,.46),sunset);
-      vec3 sunlight=mix(vec3(1.,.98,.93),vec3(1.,.57,.32),sunset);
-      vec3 cloud=mix(underside,sunlight,smoothstep(.58,.596,n));
-      cloud=mix(cloud,sunlight*1.16,smoothstep(.68,.695,n));
+      vec3 sunlight=mix(vec3(1.,.98,.93),mix(vec3(1.,.43,.19),vec3(1.,.71,.52),step(0.,cos(sunAngle))),sunset);
+      float bulge=smoothstep(.49,.76,n);
+      float litEdge=0.;
+      if(film>.5){
+        float towardSun=noise2d(uv+sunDir.xz*.17);
+        litEdge=clamp((noise2d(uv)-towardSun)*3.8,0.,1.);
+        underside*=.83+.17*noise2d(uv*4.2);
+      }
+      vec3 cloud=mix(underside,sunlight,bulge*.87);
+      cloud+=sunlight*litEdge*(.18+.72*pow(facing,5.))*clarity;
+      cloud=mix(cloud,horizon*vec3(.46,.54,.66),(1.-clarity)*.81);
+
       float rim=smoothstep(.515,.545,n)*(1.-smoothstep(.545,.56,n));
       color+=sunlight*rim*.25*lightLevel*smoothstep(.02,.13,d.y);
-      color=mix(color,cloud,cover*lightLevel);
+      color=mix(color,cloud,cover*min(1.,lightLevel+.44*(1.-clarity)*(1.-night)));
     }
     color=mix(color,horizon*vec3(.55,.63,.83),night*(1.-transmission)*.58);
-    vec3 sunDir = normalize(vec3(cos(sunAngle),sin(sunAngle),-.27));
-    float facing = max(0., dot(d,sunDir));
     float dusk = 1.-smoothstep(.05,.55,abs(sunDir.y));
     float glow = transmission * clarity * smoothstep(-.18,.04,sunDir.y);
-    color += vec3(1.,.34,.1)*glow*dusk*pow(facing,6.)*.52;
+    float dawn=step(0.,sunDir.x);
+    vec3 amber=mix(vec3(1.,.235,.05),vec3(1.,.52,.25),dawn);
+    float band=1.-smoothstep(.015,.32,abs(d.y-.055));
+    color=mix(color,vec3(.32,.19,.44),dusk*clarity*band*(1.-facing)*.29);
+    color+=amber*glow*dusk*(.62*pow(facing,6.)+.28*band*facing);
+    color+=vec3(1.,.77,.49)*glow*dusk*pow(facing,195.)*.52;
     color = mix(color, vec3(1.,.86,.54),glow*smoothstep(.9986,.999,facing));
     if(film>.5){
       float veil=noise2d(d.xz/(max(d.y,0.)+.17)*2.6-vec2(drift*.42,0.));
@@ -181,6 +200,17 @@ const skyFragment = `
       color+=glow*vec3(1.,.67,.32)*(pow(facing,48.)*.48+pow(facing,670.)*3.2);
       color=mix(color,vec3(1.,.36,.145),.32*dusk*glow*exp(-abs(d.y)*6.));
     }
+    if(mountains>0. && d.y<.38){
+      for(int i=0;i<3;i++){
+        float layer=float(i);
+        vec2 dir=normalize(d.xz+vec2(.00001))*(7.+layer*3.);
+        float ridge=.09-.066*layer+noise2d(dir)*.21+noise2d(dir*3.)*.046;
+        float mask=1.-smoothstep(ridge-.004,ridge,d.y);
+        color=mix(color,horizon*vec3(.46,.62,.65),mountains*mask*(.22+layer*.12)*smoothstep(-.22,ridge,d.y));
+      }
+    }
+    // Match distant fog below the horizon, including the valley under the pass.
+    color=mix(color,horizon,1.-smoothstep(-.17,.012,d.y));
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
   }
@@ -193,8 +223,10 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
   const sky = useRef(null);
   const initialSky = useMemo(() => ({
     zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
-    film:{value:0},sunAngle:{value:0}, clarity:{value:1}, drift: { value: 0 }, lightLevel: { value: 0 },
+    cloudiness:{value:0},haze:{value:0},mountains:{value:0},film:{value:0},sunAngle:{value:0}, clarity:{value:1}, drift: { value: 0 }, lightLevel: { value: 0 },
   }), []);
+  const regionTint=useMemo(()=>new THREE.Color(),[]);
+  const regionTarget=useMemo(()=>new THREE.Color(),[]);
   const fog = useRef(null);
   const ambient = useRef(null);
   const sun = useRef(null);
@@ -211,7 +243,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     }else atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
   });
   const grid=useMemo(()=>streetGrid(route,datRoadWidth),[route]);
-  useFrame(() => {
+  useFrame((_,dt) => {
     if (!fog.current || !sun.current || !beam.current) return;
     const car = session.current;
     const actor=car.onFoot??car;
@@ -224,9 +256,18 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const atmosphere = sky.current.uniforms;
     const shower=weather==='rain'?rainStrength(car.datClock):0;
     const mist = Math.min(.95,1 - atmosphere.clarity.value+Math.max(0,shower-.65)*.38);
+    const elevation=route.pass?route.heightAt(actor.x,actor.z):0;
+    const region=route.exploration&&route.sectors?climateAt(route,actor):null;
+    const air=region?regionalLight(region,hour,actor.x,actor.z,elevation):null;
+    const blend=car.photo||!sky.current.userData.ready?1:1-Math.exp(-dt*.85);
+    sky.current.userData.ready=true;
+    atmosphere.cloudiness.value=THREE.MathUtils.lerp(atmosphere.cloudiness.value,air?.cloud??0,blend);
+    atmosphere.haze.value=THREE.MathUtils.lerp(atmosphere.haze.value,air?.haze??0,blend);
+    regionTint.lerp(regionTarget.set(air?.tint??0xffffff),blend);
     const flash=weather==='rain'&&!reduced?stormAt(car.datClock).flash:0;
     gust.value=reduced?0:(.54+.11*windAt(car.datClock).speed)*(1+.9*mist);
     const angle = (hour-6)*Math.PI/12;
+    atmosphere.mountains.value=route.pass?THREE.MathUtils.smoothstep(-actor.z,1250,1650)*(1-mist):0;
     atmosphere.film.value=finish?1:0;
     atmosphere.sunAngle.value = angle;
     const darkness=streetLightLevel(hour,mist);
@@ -234,6 +275,9 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     const shade = weather === 'snow' ? BLIZZARD : CLOUD;
     atmosphere.zenith.value.copy(a.sky).lerp(b.sky,t).lerp(shade,mist*.75).lerp(NIGHT_PRECIPITATION,mist*darkness*.75);
     fog.current.color.copy(a.fog).lerp(b.fog, t).lerp(shade,mist*.72).lerp(NIGHT_PRECIPITATION,mist*darkness*.72);
+    const scattering=atmosphere.haze.value*(1-darkness)*(1-mist);
+    fog.current.color.lerp(regionTint,scattering*.72);
+    atmosphere.zenith.value.lerp(regionTint,scattering*.24);
     const bank=weather==='fog'&&!reduced ? .045*Math.sin(car.datClock*.34+actor.x*.016+actor.z*.011):0;
     if(flash>.001){
       atmosphere.zenith.value.addScalar(flash*.26);
@@ -244,13 +288,14 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     atmosphere.lightLevel.value = THREE.MathUtils.smoothstep(hour, 5.5, 8) *
       (1 - THREE.MathUtils.smoothstep(hour, 17, 19)) * (1 - mist);
     // Bound variation through fog banks so the nearest lane remains visible.
-    const density=Math.min(.98,Math.max(0,mist+bank));
+    const density=visibilityDensity(mist,bank,atmosphere.haze.value);
     fog.current.near = 74 - 65 * density;
     fog.current.far = 180 - 132 * density;
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
     const tunnel=car.roads?.shade??0;
     ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.73,tunnel);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
+    sun.current.intensity*=1-.32*scattering;
     sun.current.color.copy(a.sun).lerp(b.sun, t);
     // Keep the shadow frustum local even thousands of metres from the origin.
     const fx=actor.x-Math.sin(actor.yaw)*12;
@@ -268,7 +313,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     sunFocus.updateMatrixWorld();
     sun.current.position.copy(sunFocus.position).add(lightAxis);
     const twilight=1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(angle)),0,.4);
-    ambient.current.color.set('#e3f1ff').lerp(coolSky,darkness).lerp(dusk,twilight*.49*(1-mist));
+    ambient.current.color.set('#e3f1ff').lerp(coolSky,darkness).lerp(dusk,twilight*(Math.cos(angle)>0?.32:.56)*(1-mist));
     ambient.current.groundColor.set('#947d79').lerp(coolGround,darkness);
 
     const ground = route.heightAt(car.x, car.z);
@@ -292,6 +337,7 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
       u.roadWet.value=car.roadWet??(weather==='rain'?1:0);
       u.roadHead.value=(b?b.lights:lights)?1:0;
       const pos=b?actor:car;
+      u.roadPaint.value.set(model.paint??0x354456);
       u.vehiclePose.value.set(pos.x,pos.z,-Math.sin(pos.yaw),-Math.cos(pos.yaw));
       u.axle.value.set(half||-model.body.front,half||model.body.rear,b?0:model.body.halfWidth*.72,
         (b?b.braking:inputs.current.brake)?1:u.roadHead.value*.34);

@@ -103,7 +103,7 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
           {views.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
-      {check('autoReverse','Tự mở camera sau khi vào số R')}
+      {check('reverseOptIn','Tự mở camera sau khi vào số R')}
       {check('mirrors', 'Gương chiếu hậu')}{check('shoulders', 'Camera qua vai trái và phải')}{check('secondView', 'Khung phụ từ trên cao')}
       {!exam && !dat && check('tireGuide', 'Vệt dự đoán đường bánh xe')}
       {!dat && check('pathGuide', 'Dải dự báo hướng xe trên sân sa hình')}

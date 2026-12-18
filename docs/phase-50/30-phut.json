@@ -1,0 +1,362 @@
+[
+  {
+    "minute": 1,
+    "gpuMs": 0.48,
+    "median": [
+      183,
+      80427
+    ],
+    "fps": 26.5,
+    "lost": false,
+    "heapMiB": 103.31,
+    "buffersMiB": 60.43
+  },
+  {
+    "minute": 2,
+    "gpuMs": 0.39,
+    "median": [
+      190,
+      85145
+    ],
+    "fps": 24.6,
+    "lost": false,
+    "heapMiB": 110.58,
+    "buffersMiB": 61.11
+  },
+  {
+    "minute": 3,
+    "gpuMs": 0.54,
+    "median": [
+      189,
+      89445
+    ],
+    "fps": 24.8,
+    "lost": false,
+    "heapMiB": 115.57,
+    "buffersMiB": 61.74
+  },
+  {
+    "minute": 4,
+    "gpuMs": 0.43,
+    "median": [
+      182,
+      67577
+    ],
+    "fps": 24.5,
+    "lost": false,
+    "heapMiB": 114.76,
+    "buffersMiB": 61.19
+  },
+  {
+    "minute": 5,
+    "gpuMs": 0.47,
+    "median": [
+      188,
+      87113
+    ],
+    "fps": 24.6,
+    "lost": false,
+    "heapMiB": 114.78,
+    "buffersMiB": 61.58
+  },
+  {
+    "minute": 6,
+    "gpuMs": 0.36,
+    "median": [
+      184,
+      73253
+    ],
+    "fps": 25.1,
+    "lost": false,
+    "heapMiB": 116.23,
+    "buffersMiB": 61.57
+  },
+  {
+    "minute": 7,
+    "gpuMs": 0.5,
+    "median": [
+      186,
+      83385
+    ],
+    "fps": 24.8,
+    "lost": false,
+    "heapMiB": 116.18,
+    "buffersMiB": 61.32
+  },
+  {
+    "minute": 8,
+    "gpuMs": 0.53,
+    "median": [
+      191,
+      100197
+    ],
+    "fps": 25.7,
+    "lost": false,
+    "heapMiB": 117.53,
+    "buffersMiB": 61.14
+  },
+  {
+    "minute": 9,
+    "gpuMs": 0.42,
+    "median": [
+      190,
+      72513
+    ],
+    "fps": 24.7,
+    "lost": false,
+    "heapMiB": 116.84,
+    "buffersMiB": 60.64
+  },
+  {
+    "minute": 10,
+    "gpuMs": 0.42,
+    "median": [
+      192,
+      85277
+    ],
+    "fps": 24.6,
+    "lost": false,
+    "heapMiB": 117.03,
+    "buffersMiB": 61.51
+  },
+  {
+    "minute": 11,
+    "gpuMs": 0.38,
+    "median": [
+      188,
+      73287
+    ],
+    "fps": 25.1,
+    "lost": false,
+    "heapMiB": 116.5,
+    "buffersMiB": 60.66
+  },
+  {
+    "minute": 12,
+    "gpuMs": 0.44,
+    "median": [
+      186,
+      70347
+    ],
+    "fps": 26.3,
+    "lost": false,
+    "heapMiB": 115.91,
+    "buffersMiB": 61.67
+  },
+  {
+    "minute": 13,
+    "gpuMs": 0.46,
+    "median": [
+      190,
+      85309
+    ],
+    "fps": 24.9,
+    "lost": false,
+    "heapMiB": 117.72,
+    "buffersMiB": 61.2
+  },
+  {
+    "minute": 14,
+    "gpuMs": 0.41,
+    "median": [
+      188,
+      75915
+    ],
+    "fps": 27.8,
+    "lost": false,
+    "heapMiB": 117.09,
+    "buffersMiB": 61.71
+  },
+  {
+    "minute": 15,
+    "gpuMs": 0.45,
+    "median": [
+      185,
+      77809
+    ],
+    "fps": 24.5,
+    "lost": false,
+    "heapMiB": 115.78,
+    "buffersMiB": 61.11
+  },
+  {
+    "minute": 16,
+    "gpuMs": 0.46,
+    "median": [
+      180,
+      66433
+    ],
+    "fps": 24.6,
+    "lost": false,
+    "heapMiB": 115.34,
+    "buffersMiB": 60.63
+  },
+  {
+    "minute": 17,
+    "gpuMs": 0.53,
+    "median": [
+      188,
+      99129
+    ],
+    "fps": 26,
+    "lost": false,
+    "heapMiB": 114.88,
+    "buffersMiB": 62.17
+  },
+  {
+    "minute": 18,
+    "gpuMs": 0.42,
+    "median": [
+      180,
+      73129
+    ],
+    "fps": 26.5,
+    "lost": false,
+    "heapMiB": 117.62,
+    "buffersMiB": 61.03
+  },
+  {
+    "minute": 19,
+    "gpuMs": 0.38,
+    "median": [
+      186,
+      82963
+    ],
+    "fps": 24.9,
+    "lost": false,
+    "heapMiB": 118.13,
+    "buffersMiB": 60.69
+  },
+  {
+    "minute": 20,
+    "gpuMs": 0.45,
+    "median": [
+      190,
+      83357
+    ],
+    "fps": 26.5,
+    "lost": false,
+    "heapMiB": 116.25,
+    "buffersMiB": 61.19
+  },
+  {
+    "minute": 21,
+    "gpuMs": 0.5,
+    "median": [
+      180,
+      81677
+    ],
+    "fps": 26.7,
+    "lost": false,
+    "heapMiB": 117.71,
+    "buffersMiB": 61.58
+  },
+  {
+    "minute": 22,
+    "gpuMs": 0.41,
+    "median": [
+      179,
+      71485
+    ],
+    "fps": 26.7,
+    "lost": false,
+    "heapMiB": 115.73,
+    "buffersMiB": 61.34
+  },
+  {
+    "minute": 23,
+    "gpuMs": 0.44,
+    "median": [
+      191,
+      88327
+    ],
+    "fps": 24.7,
+    "lost": false,
+    "heapMiB": 116.69,
+    "buffersMiB": 61.05
+  },
+  {
+    "minute": 24,
+    "gpuMs": 0.42,
+    "median": [
+      185,
+      76591
+    ],
+    "fps": 26,
+    "lost": false,
+    "heapMiB": 115.69,
+    "buffersMiB": 60.54
+  },
+  {
+    "minute": 25,
+    "gpuMs": 0.52,
+    "median": [
+      194,
+      90461
+    ],
+    "fps": 25.3,
+    "lost": false,
+    "heapMiB": 117.84,
+    "buffersMiB": 62.06
+  },
+  {
+    "minute": 26,
+    "gpuMs": 0.49,
+    "median": [
+      185,
+      76383
+    ],
+    "fps": 26,
+    "lost": false,
+    "heapMiB": 118.08,
+    "buffersMiB": 60.44
+  },
+  {
+    "minute": 27,
+    "gpuMs": 0.39,
+    "median": [
+      189,
+      84953
+    ],
+    "fps": 24.6,
+    "lost": false,
+    "heapMiB": 116.02,
+    "buffersMiB": 61.11
+  },
+  {
+    "minute": 28,
+    "gpuMs": 0.36,
+    "median": [
+      192,
+      89301
+    ],
+    "fps": 24.5,
+    "lost": false,
+    "heapMiB": 115.16,
+    "buffersMiB": 61.74
+  },
+  {
+    "minute": 29,
+    "gpuMs": 0.42,
+    "median": [
+      186,
+      67611
+    ],
+    "fps": 24.9,
+    "lost": false,
+    "heapMiB": 117.11,
+    "buffersMiB": 61.2
+  },
+  {
+    "minute": 30,
+    "gpuMs": 0.47,
+    "median": [
+      187,
+      86893
+    ],
+    "fps": 23.8,
+    "lost": false,
+    "heapMiB": 116.1,
+    "buffersMiB": 61.57
+  }
+]

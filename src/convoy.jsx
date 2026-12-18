@@ -1,3 +1,4 @@
+import {Company,contracts} from './convoy-company.jsx';
 import ExploreModes from './explore-modes.jsx';
 import {roomInvite} from './game/room-invite.js';
 import Guild,{guildRequest} from './guild.jsx';
@@ -112,6 +113,7 @@ export default function Convoy({route}){
         <label className="dat-picker">Tên hiển thị<input value={name} placeholder="Tài xế" disabled={busy} maxLength={22} onChange={e=>setName(e.target.value)}/></label>
         <label className="dat-picker">Xe tự động<select value={vehicle} disabled={busy} onChange={e=>{chooseGuild(null);setVehicle(e.target.value)}}>
           {models.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label>
+        <small>Cứu hộ cần xe kéo và sàn trượt. Thi công cần máy xúc và xe lu. Mỗi người chọn một xe trước khi vào phòng.</small>
         {!busy&&(guildCar?<button className="button button-light" onClick={()=>chooseGuild(null)}>Đang mượn xe hội · Trả xe</button>:<ConvoyPlate id={vehicle}/>)}
       </div>
       <div className="trip-pane">
@@ -163,11 +165,13 @@ export default function Convoy({route}){
     <button className="convoy-toggle" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Users size={14}/> {team.members.length}/4 · {host?'Trưởng đoàn':'Đoàn xe'} {expanded?'−':'+'}</button>
     {team.region&&<div>{frontierName(team.region)} · {guide&&!team.trip?'GPS tới '+guide.name:'Mở M để xem đoàn'}</div>}
     {seat&&<div>Đi cùng {seat.name} · Chế độ hành khách</div>}
-    {trip&&<div>{titles[trip.type]} · {trip.stage==='driving'?
+    {trip&&<div>{contracts[trip.contract]??titles[trip.type]} · {trip.stage==='driving'?
       'Chặng '+(trip.index+1)+'/'+trip.total+' · Đã tới '+group.arrived+'/'+trip.ids.length:
       trip.stage==='contest'?Object.keys(trip.scores).length+'/'+trip.ids.length+' đã gửi kết quả':
       trip.stage==='paying'?'Đang chia thưởng…':trip.stage==='failed'?'Chưa xác nhận thanh toán':
       trip.share?'Đã cộng '+trip.share.toLocaleString('vi-VN')+' ₫/người':'Hoàn thành!'}</div>}
+    {trip?.tasks?.[trip.step]&&<div>Lượt {models.find(v=>v.id===trip.tasks[trip.step])?.label} · Mở bảng đoàn</div>}
+    {!expanded&&self?.offered&&<div>Bạn có lời mời làm tài xế</div>}
     {stage&&<div>Chặng {stage.progress} · {team.goal.label}</div>}
     {!net.connected&&<button onClick={net.retry}>Thử nối lại</button>}
     {team.goal && !trip && <div>{group.arrived===group.count?'Cả đoàn đã tới!':'Đã tới '+group.arrived+'/'+group.count}</div>}
@@ -183,6 +187,7 @@ export default function Convoy({route}){
       </div>}
       <div className="crew-actions"><button onClick={async()=>{try{await navigator.clipboard.writeText(net.link);setStatus('Đã sao chép link mời.')}catch{prompt('Link mời',net.link)}}}><Link2 size={14}/> Mời bạn</button>
       <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
+      {!stage&&<Company {...{team,self,send,canStart,stopped}} connected={net.connected}/>}
       {!!riders.length&&<div>Đang chở {riders.length}/3 · {riders.map(m=>m.name).join(', ')}</div>}
       {(seat||!!riders.length)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả tất cả khách'} · Dừng trước</button>}
       {stage&&<section className="rally-board">

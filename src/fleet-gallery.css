@@ -26,3 +26,10 @@
 .fleet-preview-gears { align-items: center; padding: .7rem 1rem; }
 .fleet-preview-gears span { flex: 0 0 auto; margin-right: .35rem; }
 .fleet-preview-gears button { min-width: 44px; }
+
+.fleet-categories { margin: .8rem 0; }
+.fleet-list { max-height: 76vh; overflow-y: auto; overscroll-behavior: contain; padding: .12rem; }
+@media (max-width:750px) {
+  .fleet-list { max-height: 10rem; }
+  .fleet-list button { font-size: .86rem; padding: .46rem; }
+}

@@ -1,9 +1,12 @@
+import {specialistFor} from './special-career.js';
 // Approximate operating weights for gameplay. Vehicle acceleration already
 // includes motor output, so only apply a small residual inertia correction.
 const kilograms={vf3:900,vf5:1250,electric:1250,manual:1170,xforce:1500,
   'bmw-330i':1620,'mercedes-glc':1910,'truck-c1':3900,'isuzu-nqr':4900,
   'volvo-fh-container':15500,coach:11500,minibus:3200,tipper:8600,'dat-bus':9500};
 export function operatingMass(v){
+  const spec=specialistFor(v.id);
+  if(spec)return spec.mass;
   if(v.kind==='bicycle')return 95;
   if(v.kind==='motorcycle')return 210;
   if(v.serviceBus)return 9500;

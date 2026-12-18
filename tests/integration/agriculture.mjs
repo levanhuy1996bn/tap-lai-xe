@@ -11,7 +11,8 @@ try{
   p.on('pageerror',e=>{if(!errors.length)console.log(e.stack);errors.push(e.message)});
   p.setDefaultTimeout(26000);
   const citrus=process.argv.includes('--citrus');
-  await p.addInitScript(({vehicle,kind})=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:74040,owned:[vehicle],xp:900,station:0,vehicle,paints:{},active:{kind,completed:0,status:'accepted',id:'demo',start:2,end:3},revision:2,history:[],homes:['room'],home:'room'})),citrus?{vehicle:'truck-c1',kind:'citrus'}:{vehicle:'truck-c1',kind:'rice'});
+  const vehicle=process.env.WORK_VEHICLE;
+  await p.addInitScript(({vehicle,kind})=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:74040,owned:[vehicle],xp:900,station:0,vehicle,paints:{},active:{kind,completed:0,status:'accepted',id:'demo',start:2,end:3},revision:2,history:[],homes:['room'],home:'room'})),citrus?{vehicle:vehicle||'truck-c1',kind:'citrus'}:{vehicle:vehicle||'truck-c1',kind:'rice'});
   await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',batterySaver:true})));
   await p.route('**/src/simulator.jsx*',async r=>{
     const response=await r.fetch();
@@ -29,6 +30,21 @@ try{
     const goal=await p.evaluate(()=>window.driveProps.mission.target);
     await place(goal.x,goal.z,-goal.angle-Math.PI/2);
     await p.getByRole('button',{name:label,exact:true}).click();
+    if(process.env.CAPTURE&&i>0&&i<3){
+      await p.waitForTimeout(1450);
+      await p.screenshot({path:'/tmp/work-'+(vehicle||'agriculture')+i+'.png'});
+    }
+    const extra=i===1&&!citrus?'Cày ruộng sau gặt':null;
+    if(extra){
+      const finish=p.getByRole('button',{name:extra,exact:true});
+      await finish.waitFor();
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision),i+2);
+      await finish.click();
+      if(process.env.CAPTURE){
+        await p.waitForTimeout(1350);
+        await p.screenshot({path:'/tmp/phase46-'+(vehicle||'agriculture')+'.png'});
+      }
+    }
     await p.waitForFunction(i=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision===i+3,i,{timeout:60000}).catch(async e=>{console.log((await p.locator('body').innerText()).slice(-900));throw e});
   }
   assert.deepEqual(errors,[]);

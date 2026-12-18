@@ -1,3 +1,5 @@
+import {fillAmount,tankSize,fuelPrice} from './fuel.js';
+import {isCareerBike,isElectric} from './special-career.js';
 import {datSignal} from '../dat-streets.js';
 import {datPoint} from '../dat-geometry.js';
 import {recordWear,equipment,serviceCost} from './garage.js';
@@ -110,10 +112,14 @@ export function crashSide(car,normal){
   const front=-normal.x*Math.sin(car.yaw)-normal.z*Math.cos(car.yaw);
   return Math.abs(right)>Math.abs(front)?right>0?'right':'left':front>0?'front':'rear';
 }
-export function stationQuote(p,index,now=Date.now()){
+export function stationQuote(p,index,now=Date.now(),requested=Infinity){
+  if(tankSize(p.vehicle)){
+    const fill=fillAmount(p.vehicle,equipment(p).energy,requested);
+    return {...fill,unit:fill.capacity*fuelPrice/100,key:index+':'+fuelPrice+':'+fill.ml,label:'Xăng 18.000 ₫/lít'};
+  }
   const day=Math.floor((now+25200000)/86400000);
-  const electric=['vf3','dat-ebike'].includes(p.vehicle);
-  const scale=p.owned.includes('dat-city-bike')&&!p.vehicle.startsWith('dat-')?9:1;
+  const electric=isElectric(p.vehicle);
+  const scale=p.owned.includes('dat-city-bike')&&!isCareerBike(p.vehicle)?9:1;
   const unit=scale*((electric?120:200)+((day*7+index*11)%31-15)*2);
   return {unit,cost:unit*Math.ceil(100-equipment(p).energy),key:index+':'+unit,
     label:(electric?'Sạc':'Xăng')+' '+unit.toLocaleString('vi-VN')+' ₫/1%'};
@@ -146,10 +152,10 @@ export function roadAction(p,action,key,car){
     p=recordWear(p,car);
     const kit=equipment(p);
     if(action==='fuel'){
-      const index=Number(key.split(':')[0]),quote=stationQuote(p,index);
+      const index=Number(key.split(':')[0]),quote=stationQuote(p,index,Date.now(),Number(key.split(':')[2]??Infinity));
       const station=car.stations?.[index];
       if(!station||Math.hypot(car.x-station.x,car.z-station.z)>25||quote.key!==key||!quote.cost)throw Error('Invalid station');
-      cost=quote.cost;kit.energy=100;
+      cost=quote.cost;kit.energy=quote.after??100;
       if(p.active)p.active={...p.active,fuelPaid:(p.active.fuelPaid??0)+cost};
     }else if(action==='insure'){
       if(insured[p.vehicle]||kit.damage>0)throw Error('Invalid insurance');

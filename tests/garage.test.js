@@ -45,9 +45,9 @@ test('career uses per-car performance, guest wear persists and recovery stays av
   assert.equal(run.car.energy,75);
   assert.equal(run.car.damage,20);
   assert.equal(run.car.vehicle.acceleration,car.acceleration);
-  assert.equal(serviceCost(p,'energy'),5000);
+  assert.equal(serviceCost(p,'energy'),189000);
   const fixed=act(act(p,'service','repair'),'service','energy');
-  assert.equal(fixed.balance,p.balance-15000);
+  assert.equal(fixed.balance,p.balance-199000);
   assert.throws(()=>act(fixed,'service','energy'));
   const broken=act({...p,balance:0},'park','a','r2',{energy:0,damage:100});
   assert.throws(()=>act(broken,'service','repair'));

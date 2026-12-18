@@ -1,3 +1,5 @@
+import {fillAmount,tankSize} from './fuel.js';
+import {isCareerBike,isElectric} from './special-career.js';
 import {branches,branchFor,companyAction,fleetDay,fleetLimit,hoursUsed} from './carrier.js';
 // Amounts in the legacy economy, scaled together for bicycle-start profiles.
 export const companies={
@@ -25,7 +27,7 @@ export const shiftMs=4*3600000;
 export const businessActions=['brand','branch','rent_out','rent_return','fleetcare','invest','dispatch','settle','recruit','haul','payout'];
 export const assigned=(p,vehicle)=>Object.values(p.business??{}).some(b=>b.shift?.vehicle===vehicle);
 export const hired=(p,driver)=>Object.values(p.business??{}).some(b=>b.shift?.driver===driver);
-export const vehicleClass=id=>['truck-c1','tipper','coach'].includes(id)?'truck':id.startsWith('dat-')?'bike':'car';
+export const vehicleClass=id=>(['truck-c1','tipper','coach'].includes(id)||(id.startsWith('pro-')&&!['pro-taxi','pro-courier','pro-limo','pro-van','pro-ambulance'].includes(id)))?'truck':isCareerBike(id)?'bike':'car';
 export const classNames={bike:'Xe hai bánh',car:'Ô tô con',truck:'Xe tải và xe khách'};
 export const scale=p=>p.owned.includes('dat-city-bike')?10:1;
 export const capital=(p,key)=>companies[key].cost*scale(p);
@@ -50,9 +52,10 @@ export function forecast(p,key,driver,vehicle){
 export function fleetCareCost(p,id){
   const kit=p.garage?.[id];
   if(!p.business?.transport||p.active||id===p.vehicle||!p.owned.includes(id)||assigned(p,id)||!kit)return 0;
-  const rate=p.owned.includes('dat-city-bike')&&!id.startsWith('dat-')?9:1;
-  return rate*(Math.ceil(kit.damage??0)*500+Math.ceil(100-(kit.energy??100))*
-    (['vf3','dat-ebike'].includes(id)?120:200));
+  const rate=p.owned.includes('dat-city-bike')&&!isCareerBike(id)?9:1;
+  const energy=kit.energy??100;
+  const refill=tankSize(id)?fillAmount(id,energy).cost:rate*Math.ceil(100-energy)*(isElectric(id)?120:200);
+  return rate*Math.ceil(kit.damage??0)*500+refill;
 }
 export function businessAction(p,action,key,now=Date.now()){
   if(action==='brand'||action==='branch')return companyAction(p,action,key,scale(p));

@@ -131,13 +131,13 @@ export function createDriveFilm(gl,level){
 
 // Angular studio highlights and a broken skyline, prefiltered by Three for the
 // different roughness values of paint and glass. No per-frame cube captures.
-export function vehicleFinish(root){
+export function vehicleFinish(root,rural=false){
   const w=512,h=256,pixels=new Uint8ClampedArray(w*h*4);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const v=y/h;
-    const skyline=.49+.09*Math.abs(Math.sin(Math.floor(x/16)*3.72));
+    const skyline=rural?.49+.018*Math.sin(x*.098)+.023*Math.cos(x*.049):.49+.09*Math.abs(Math.sin(Math.floor(x/16)*3.72));
     const stripe=v>skyline?Math.exp(-((v-.605)**2)*900):0;
-    const window=v<skyline&&v>.47&&x%12<4&&y%8<4?1:0;
+    const window=!rural&&v<skyline&&v>.47&&x%12<4&&y%8<4?1:0;
     const sky=v>skyline?1:0;
     const tone=23+sky*(76+32*v)+stripe*89;
     pixels.set([tone+window*164,tone+sky*17+window*106,tone+sky*36+window*55,255],4*(y*w+x));
@@ -159,13 +159,15 @@ export function vehicleFinish(root){
     }
   });
   return {
-    update(night,dirt=0){
+    update(night,dirt=0,wet=0){
       const dust=dirt/100;
       for(const [m,old] of materials){
-        m.envMapIntensity=(1.14-.54*night)*(1-.55*dust);
+        const glass=m.transparent||old.roughness<=.18;
+        m.envMapIntensity=((glass?1.29:1.08)+wet*.21-.54*night)*(1-.55*dust);
         if(m.transparent)continue;
         m.color.copy(old.color).lerp(mud,.46*dust);
-        m.roughness=old.roughness+(.88-old.roughness)*dust;
+        const base=old.roughness*(1-.24*wet);
+        m.roughness=base+(.88-base)*dust;
       }
     },
     dispose(){for(const [m,old] of materials){Object.assign(m,old);m.needsUpdate=true}map.dispose()}

@@ -1,6 +1,6 @@
 import {padInput} from './device-input.js';
 import {useGraphics} from './use-graphics.js';
-import {engineFrame} from './game/engine-sound.js';
+import {engineFrame,premiumEngine} from './game/engine-sound.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -32,7 +32,8 @@ import { readHistory } from './progress.js';
 import { isManual } from './manual-driving.js';
 import { acceptsDriveGearKey, cancelDriveShift, coldStart, continueDriveShift, DRIVE_PEDALS, driveShortcut,
   requestDriveShift, toggleDriveEngine, toggleDriveHandbrake } from './drive-controls.js';
-import { MobileHome, DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsFor } from './drive-ui.jsx';
+import {nextView} from './game/camera-views.js';
+import { CycleView, MobileHome, DriveControls, DriveHud, DriveMirrors, DriveViews, TOUCH_LAYOUT, viewsFor } from './drive-ui.jsx';
 import { advanceExamTraffic, botVehicles, newExamTraffic, trafficSnapshot } from './exam-traffic.js';
 
 const VEHICLE_PREFERENCE = 'truong-lai-ao:vehicle';
@@ -392,7 +393,9 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const audio = useRef(null);
   const heard = useRef(0);
   const [muted, setMuted] = useState(false);
-  const [preferences,setSettings]=useState(loadDrivingSettings);
+  const [stored,setSettings]=useState(loadDrivingSettings);
+  const premium=premiumEngine(session.current.vehicle);
+  const preferences=useMemo(()=>premium?{...stored,engineSound:stored.premiumSound??true}:stored,[stored,premium]);
   const settings=useGraphics(preferences);
   const settingsDialog = useRef(null);
   const historyDialog = useRef(null);
@@ -413,9 +416,9 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
       audio.current ??= createExamAudio(audioFolder);
       audio.current.enable();
     }
-    setSettings(current => ({ ...current, [key]: value }));
-  }, [audioFolder]);
-  useEffect(() => saveDrivingSettings(preferences), [preferences]);
+    setSettings(current => ({ ...current, [premium&&key==='engineSound'?'premiumSound':key]: value }));
+  }, [audioFolder,premium]);
+  useEffect(() => saveDrivingSettings(stored), [stored]);
   const [result, setResult] = useState(() => road ? roadSnapshot(run.current) : exam ? examSnapshot(run.current) : null);
   useEffect(() => {
     mounted.current = true;
@@ -459,7 +462,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const truck = car.vehicle.licence === 'C1';
   const transmissionLabel = truck ? 'C1 số sàn' : manual ? 'B số sàn' : 'B tự động';
   const [view, setView] = useState('chase');
-  const activeView=settings.autoReverse&&car.gear==='R'&&view!=='surround'?'rear':view;
+  const activeView=settings.reverseOptIn&&car.gear==='R'&&view!=='surround'?'rear':view;
   const surveyStart = useRef(performance.now());
   const [signal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);
@@ -472,7 +475,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
   const [touchLayout, setTouchLayout] = useState(() => window.matchMedia(TOUCH_LAYOUT).matches);
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
   const compact = touchLayout && expanded;
-  const viewToggle = useCallback(() => setView(current => current === 'driver' ? 'chase' : 'driver'), []);
+  const viewToggle = useCallback(() => setView(current => nextView(session.current.vehicle,current)), []);
   const {honk,hornButton,enableSignal}=useVehicleSounds(car.vehicle,settings,hazards??signal?.since,muted||car.done);
   const toggleSignal = useCallback(direction => {
     enableSignal();
@@ -612,7 +615,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
         &&!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]');
       audio.current.mix(settings.roadVolume,view==='driver'||view==='cabin');
       audio.current.driving(audible?current:null,belt);
-      audio.current.engine(audible?engineFrame(current,inputs.current,phase?.rpm):null);
+      audio.current.engine(audible?engineFrame(current,inputs.current,phase?.rpm):null,settings.batterySaver);
     }
     const events = assessed ? run.current.events : frame.stopAssessment?.events;
     if (events) {
@@ -825,6 +828,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
             <div className="view-label"><Focus size={18} /><span>Góc nhìn</span></div>
             <div className="sim-actions">
               {!examReady&&hornButton}
+              {compact&&<CycleView vehicle={car.vehicle} view={view} setView={setView}/>}
               {!compact&&<DriveViews views={viewsFor(car.vehicle)} view={view} setView={setView} />}
               <button type="button" aria-label="Cài đặt mô phỏng" title="Cài đặt mô phỏng"
                 onClick={() => { clearInputs(); settingsDialog.current.showModal(); }}><Settings size={17} /></button>
@@ -872,7 +876,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
               onClick={() => yardGuide.current?.focus()}>
               <Map size={17} aria-hidden="true" /> Xem bản đồ và hướng dẫn từng bài
             </button>}
-            <p className="exam-view-note">{!touchLayout && <kbd>X</kbd>} Đổi giữa góc nhìn thứ nhất (ghế lái) và thứ ba (sau xe).</p>
+            <p className="exam-view-note">{!touchLayout && <kbd>X</kbd>} Chuyển lần lượt qua các góc nhìn của xe.</p>
           </section>}
 
           {!examReady && <div className="viewport">
@@ -1060,7 +1064,7 @@ export default function Practice({ trial, course: practiceCourse, exam = false, 
           <div><dt>Đạp côn · Nhả côn chậm</dt><dd><kbd>C</kbd> <kbd>V</kbd></dd></div>
           <div><dt>Số tiến · Lùi · Mo</dt><dd><kbd>Shift+1</kbd> <kbd>Shift+2</kbd> <kbd>3–5</kbd> <kbd>R</kbd> <kbd>N</kbd></dd></div>
         </> : <div><dt>Tiến · Lùi · Mo · Đỗ</dt><dd><kbd>D</kbd> <kbd>R</kbd> <kbd>N</kbd> <kbd>P</kbd></dd></div>}
-        <div><dt>Đổi giữa ghế lái (thứ nhất) và sau xe (thứ ba)</dt><dd><kbd>X</kbd></dd></div>
+        <div><dt>Chuyển sang góc nhìn tiếp theo</dt><dd><kbd>X</kbd></dd></div>
         <div><dt>Xi nhan trái · phải</dt><dd><kbd>1</kbd> <kbd>2</kbd></dd></div>
         <div><dt>Động cơ · Phanh tay</dt><dd><kbd>I</kbd> <kbd>F</kbd></dd></div>
         <div><dt>Dây an toàn · Đèn cảnh báo</dt><dd><kbd>B</kbd> <kbd>H</kbd></dd></div>

@@ -1,6 +1,6 @@
-import {twoWheelers} from './bicycle.js';
+import {explorationBikes} from './bicycle.js';
 import { DAT_REGIONS } from '../dat-frontier.js';
-import { DAT_EXPLORATION_VEHICLES } from '../vehicles.js';
+import { EXPLORATION_MODELS } from '../vehicles.js';
 import { DAT_WEATHER } from '../dat-clock.js';
 
 const key = 'vdo:explore';
@@ -15,10 +15,10 @@ export function readWorld(storage) {
       || ![data.x,data.z,data.yaw,data.origin.x,data.origin.z].every(n => Number.isFinite(n) && Math.abs(n) < 1e9)
       || ![data.energy ?? 100,data.damage ?? 0].every(n => Number.isFinite(n) && n >= 0 && n <= 100)
       || !Array.isArray(data.regions) || !data.regions.every(r => DAT_REGIONS.includes(r))
-      || !DAT_EXPLORATION_VEHICLES.some(v => v.id === data.vehicle)
+      || !EXPLORATION_MODELS.some(v => v.id === data.vehicle)
       || (data.weather !== 'auto' && !Object.hasOwn(DAT_WEATHER,data.weather))) return null;
     const b=data.bike;
-    if(b && (!twoWheelers.some(v=>v.id===b.id) ||
+    if(b && (!explorationBikes.some(v=>v.id===b.id) ||
       ![b.x,b.z,b.yaw,b.stamina,b.travel].every(n=>Number.isFinite(n)&&Math.abs(n)<1e9)
       || ![b.frontTravel??b.travel,b.metres??0].every(n=>Number.isFinite(n)&&Math.abs(n)<1e9)
       || b.metres<0 || b.stamina<0 || b.stamina>100)) delete data.bike;
@@ -31,6 +31,7 @@ export function saveWorld({route,car}, weather, storage) {
   const data = { generatorVersion, seed:route.seed, regions:route.regions ?? [],
     firstSector:route.firstSector, origin:{x,z}, x:car.x, z:car.z, yaw:car.yaw,
     vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, dust:car.dust, weather };
+  if(route.pass&&car.shipment?.stage<2)data.shipment=car.shipment;
   const p=car.onFoot;
   const safe=car.ferry?.safe;
   if(safe&&!p?.bike)Object.assign(data,safe);

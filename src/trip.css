@@ -149,3 +149,8 @@
   .explore-modes {grid-template-columns:1fr;gap:4px}
   .explore-modes>* {justify-content:flex-start;padding-inline:14px;min-height:44px}
 }
+.convoy-panel .company{background:linear-gradient(130deg,#18483f,#12362f);border:1px solid #75dcb54d;margin:7px 0;overflow-wrap:anywhere}
+.company strong,.company [data-current=true]{color:#ffdf90}
+.company-driver{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid #ffffff24;padding-top:5px}
+.company-driver button{flex-shrink:0;min-height:38px}
+.convoy-panel .company input{flex:2;width:0;border:0;border-radius:6px;padding:7px}

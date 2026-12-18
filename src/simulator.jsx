@@ -1,3 +1,7 @@
+import {atHome} from './game/walk-home.js';
+import {cameraDrag,bindCameraDrag} from './game/camera-drag.js';
+import {reflectionProbe} from './strada/reflection.js';
+import {TyreTracks} from './tyre-tracks.jsx';
 import {prepareTraffic} from './game/traffic-index.js';
 import {frameHistory} from './game/frame-history.js';
 import {padInput} from './device-input.js';
@@ -7,6 +11,8 @@ import {AirportStop} from './airport.jsx';
 import {airportJobs} from './game/airport.js';
 import {crops} from './game/agriculture.js';
 import {Farms} from './agriculture.jsx';
+import RescueScene from './rescue-scene.jsx';
+import {workPose} from './game/site-operations.js';
 import {construction} from './game/construction.js';
 import {ConstructionStop,BuildingSite} from './construction.jsx';
 import {WorkZone} from './municipal.jsx';
@@ -47,7 +53,7 @@ import {usePlate} from './plate-editor.jsx';
 import {doorPose} from './game/on-foot.js';
 import {handoffPose} from './game/career.js';
 import {JobScene,Parcel,DeliveryScene} from './job-scene.jsx';
-import {ConvoyCar} from './convoy-cars.jsx';
+import {ConvoyCar,CompanySite} from './convoy-cars.jsx';
 import { DatWorld } from './dat-world.jsx';
 import { QUALITY, steeringWheelRange } from './driving-settings.js';
 import { advanceFreeDrive } from './yard-obstacles.js';
@@ -247,7 +253,7 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
     const step=car.doorStep;
     const now=performance.now();
     const pose=p&&step&&!reducedMotion&&!p.moving&&now-step.at<520?doorPose(step,p,now):null;
-    root.current.visible = !!car.onFoot||!!(pose&&step.entering);
+    root.current.visible = (!!car.onFoot||!!(pose&&step.entering))&&!atHome(route,car.onFoot,.16);
     visual.current.person=p;
     visual.current.bend=pose?.bend??0;
     visual.current.step=pose?.stride??0;
@@ -293,11 +299,19 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   const lastReport = useRef(0);
   const cinematic=!!datRoute?.exploration;
   const quality=cinematic?settings.quality:'low';
+  const probe=useRef(null);
+  const roadReflection=useMemo(()=>!settings.batterySaver&&(quality==='high'||quality==='ultra')
+    ? {roadCube:{value:null},roadBlend:{value:0}} : null,[quality,settings.batterySaver]);
+  useLayoutEffect(()=>{
+    if(!settings.batterySaver&&vehicle.licence!=='C1'&&vehicle.kind!=='motorcycle'&&vehicle.kind!=='bicycle')
+      probe.current=reflectionProbe(quality,roadReflection);
+    return ()=>{probe.current?.dispose();probe.current=null};
+  },[quality,settings.batterySaver,vehicle,roadReflection]);
   const film=useRef(),finish=useRef(),motion=useRef({zoom:0,pull:0,roll:0});
   useLayoutEffect(()=>{
-    if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current);
+    if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current,!!datRoute?.pass);
     return ()=>{finish.current?.dispose();finish.current=null;film.current?.dispose();film.current=null};
-  },[settings.quality,settings.batterySaver,vehicle]);
+  },[settings.quality,settings.batterySaver,vehicle,datRoute?.pass]);
   const chaseRig=useRef({});
   const cameraImpact = useRef({ car: null, event: null, time: 1 });
   // Third-person mobile starts without mounting a hidden dashboard.
@@ -305,6 +319,32 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   const worldSession=useMemo(()=>photo?photoSession(session.current,photo):session,
     [session,photo?.hour,photo?.weather]);
   const invalidatePhoto=useThree(s=>s.invalidate);
+  const canvas=useThree(s=>s.gl.domElement);
+  const drag=useMemo(cameraDrag,[]);
+  const canDrag=!hidden&&!photo&&!mission?.exchange&&view!=='rear'&&view!=='surround';
+  useEffect(()=>{
+    if(canDrag)return bindCameraDrag(canvas,drag);
+  },[canvas,drag,canDrag,view]);
+  const zoom=useRef({target:1,current:1});
+  useLayoutEffect(()=>{
+    drag.reset();
+    zoom.current={target:1,current:1};
+  },[drag,view,vehicle.id]);
+  useEffect(()=>{
+    if(hidden||photo)return;
+    const viewport=canvas.closest('.viewport')??canvas;
+    function wheelZoom(e){
+      if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||
+        e.target.closest('dialog,.dat-map-stage,input,select,textarea,[role="dialog"]'))return;
+      e.preventDefault();
+      const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+      const state=zoom.current;
+      state.target=THREE.MathUtils.clamp(state.target*Math.exp(-THREE.MathUtils.clamp(pixels,-150,150)*.0018),.65,2.5);
+      if(Math.abs(state.target-1)<.0001)state.target=1;
+    }
+    viewport.addEventListener('wheel',wheelZoom,{passive:false});
+    return ()=>viewport.removeEventListener('wheel',wheelZoom);
+  },[canvas,hidden,photo]);
   useLayoutEffect(()=>{
     if(photo&&!hidden)invalidatePhoto(3);
   },[photo,hidden,invalidatePhoto]);
@@ -317,6 +357,8 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   const low=settings.quality==='low'||settings.batterySaver;
   const glazed=!low&&!vehicle.commercial&&!vehicle.serviceBus&&!vehicle.transitId&&vehicle.licence!=='C1';
   const mirror = useMemo(()=>mirrorRenderer(low), [low]);
+  const cabinFeeds=view==='cabin'&&settings.mirrors&&!hidden&&!photo&&
+    (vehicle.sports!=null||vehicle.id==='bmw-330i'||vehicle.id==='mercedes-glc');
   const mirrorIdle=useRef(null);
   const systemMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const reducedMotion=settings.reduceMotion||systemMotion;
@@ -465,7 +507,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const closeYardView = fullYard && view === 'chase';
       const longBody = car.semi ? 8 : datRoute ? Math.max(0, vehicle.body.rear - 2)
         : closeYardView ? Math.max(0, vehicle.body.rear - 2.5) * .65 : 0;
-      const chaseDistance = closeYardView ? 5.55 : vehicle.transitId ? 8.4 : 6.8;
+      const chaseDistance = closeYardView ? 5.55 : (vehicle.transitId||vehicle.special&&vehicle.commercial) ? 8.4 : 6.8;
       const rig=view==='chase'&&!car.onFoot&&!mission?.exchange&&!car.towing&&!reducedMotion
         ? chasePose(chaseRig.current,car,ground,delta):null;
       const eye = view === 'side' ? worldPoint(car, 6.3 + longBody, 3.6 + longBody * .6) : worldPoint(rig??car, 0, chaseDistance + longBody);
@@ -479,7 +521,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.fov = (portrait ? 65 : 54) - (closeYardView ? 6 : 0) + close * 9;
       camera.up.set(0, 1, 0);
       const eyeGround=heightAt(eye.x,eye.z);
-      camera.position.set(eye.x, Math.max(rig?.ground??ground,eyeGround) + (closeYardView ? 3.95 : vehicle.transitId ? 5.15 : 3.35) + close * 1.7 + longBody * .48, eye.z);
+      camera.position.set(eye.x, Math.max(rig?.ground??ground,eyeGround) + (closeYardView ? 3.95 : (vehicle.transitId||vehicle.special&&vehicle.commercial) ? 5.15 : 3.35) + close * 1.7 + longBody * .48, eye.z);
       camera.lookAt(focus.x, (rig?.ground??ground) + 0.35, focus.z);
     } else {
       const portrait = size.width / size.height < 1.25;
@@ -522,8 +564,8 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       if(fire){
         // Frame the midpoint of the nozzle and fire clear of the mobile pedals.
         const portrait=size.width<size.height;
-        const distance=portrait?8.4:6.6;
-        camera.position.set(x-3*c+distance*side*s,y+3.1,z-3*s-distance*side*c);
+        const distance=portrait?5.2:4.2;
+        camera.position.set(x-6*c+distance*side*s,y+6.4,z-6*s-distance*side*c);
         camera.fov=portrait?82:49;
         camera.lookAt(x-1.75*c+.65*side*s,y+1,z-1.75*s-.65*side*c);
       }else{
@@ -559,7 +601,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.lookAt(center.x,y+.98,center.z);
     }
     const night=cinematic?1-THREE.MathUtils.smoothstep(Math.sin((datHour(worldSession.current)-6)*Math.PI/12),-.26,.26):0;
-    finish.current?.update(night,car.condition?.dirt??car.dust??0);
+    finish.current?.update(night,car.condition?.dirt??car.dust??0,car.roadWet??0);
     if(cinematic&&!reducedMotion&&!mission?.exchange&&(view==='chase'||bike)){
       const effect=cameraResponse(bike?.speed??car.speed,bike?.steer??car.steer);
       for(const key of ['zoom','pull','roll']){
@@ -591,6 +633,54 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.rotateZ(.002*pulse*Math.sin(car.rail.phase*26));
     }
     shake.time += delta;
+    const station=mission?.operation&&mission.ready(car)&&!photo;
+    const working=station&&(car.workingAt!=null||mission.operation.index>0);
+    const replacePlant=working&&(
+      mission.kind==='tipper'&&['roller','digger'].includes(vehicle.special)||
+      mission.kind==='rice'&&['tractor','harvest'].includes(vehicle.special)
+    );
+    if(working){
+      const portrait=size.width<size.height;
+      camera.up.set(0,1,0);
+      camera.near=.08;
+      camera.fov=portrait?77:48;
+      if(mission.operation.group){
+        const group=mission.operation.group;
+        const ladder=group==='ladder',tow=group==='tow'||group==='flatbed';
+        const eye=worldPoint(car,ladder?-13:tow?-9:6,ladder?1:tow?7:5);
+        const center=worldPoint(car,0,ladder?-3.9:tow?2.72:group==='sweep'?0:1.25);
+        camera.position.set(eye.x,ground+(ladder?6.6:tow?5.3:3.6),eye.z);
+        camera.lookAt(center.x,ground+(ladder?3.7:1.14),center.z);
+      }else if(mission.kind==='rice'){
+        const {x,z}=mission.site;
+        const y=datRoute.heightAt(x,z);
+        camera.position.set(x+(portrait?11:5),y+9,z+6);
+        camera.lookAt(x-9,y+1,z-4);
+      }else{
+        const loading=mission.phone.profile.active.completed===0;
+        const pose=workPose(mission.site,loading);
+        const y=heightAt(pose.x,pose.z)+.05;
+        body.current.position.set(pose.x,y,pose.z);
+        body.current.rotation.set(0,pose.yaw,0,'YXZ');
+        const eye=worldPoint(pose,loading?-6:-8,loading?9:10);
+        const center=worldPoint(pose,loading?2.6:0,loading?-.45:2.25);
+        camera.position.set(eye.x,y+(loading?5.8:7.4),eye.z);
+        camera.lookAt(center.x,y+(loading?1.45:1.01),center.z);
+      }
+    }
+    const indoor=datRoute&&atHome(datRoute,car.onFoot,.16);
+    if(indoor&&!photo){
+      const p=car.onFoot;
+      camera.position.set(p.x,heightAt(p.x,p.z)+1.59,p.z);
+      camera.up.set(0,1,0);
+      camera.rotation.set(-.155,p.yaw,0,'YXZ');
+      camera.fov=74;
+      camera.near=.035;
+    }
+    if(canDrag&&!working){
+      const pivot=car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
+      drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z):ground)+(car.onFoot?1.12:.85),heightAt);
+    }
     let shot;
     if(photo){
       shot=photoPose(car,photo,heightAt);
@@ -603,10 +693,18 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const {x,y,z,w}=camera.quaternion;
       car.soundYaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y));
     }
+    const framing=zoom.current;
+    framing.current=settings.reduceMotion?framing.target:THREE.MathUtils.damp(framing.current,framing.target,18,delta);
+    if(Math.abs(framing.current-framing.target)<.001)framing.current=framing.target;
+    camera.zoom=photo?1:framing.current;
     camera.updateProjectionMatrix();
 
-    const mirrorRects = photo?[]:mirrorRefs.current.map(el => el?.getBoundingClientRect());
-    const mirrorsVisible=mirrorRects.some(rect=>rect?.width&&rect.height);
+    const mirrorRects = photo||working?[]:mirrorRefs.current.map(el => el?.getBoundingClientRect());
+    const feeds=mirrorRects.slice();
+    if(cabinFeeds&&!working&&!mission?.exchange){
+      for(let i=0;i<3;i++)feeds[i]={width:i===1?3.4:1.8,height:1};
+    }
+    const mirrorsVisible=feeds.some(rect=>rect?.width&&rect.height);
     const now=performance.now();
     if(!mirrorsVisible&&mirror.targets.length){
       mirrorIdle.current??=now;
@@ -622,7 +720,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       exterior.current.visible = true;
       const autoShadows = gl.shadowMap.autoUpdate;
       gl.shadowMap.autoUpdate = false;
-      for (const [i, rect] of mirrorRects.entries()) {
+      for (const [i, rect] of feeds.entries()) {
         if (!rect?.width || !rect.height) continue;
         const mirrorCamera = mirror.cameras[i];
         if(low||reducedDetail){
@@ -649,16 +747,19 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
           mirrorCamera.position.set(car.x, ground + 22, car.z);
           mirrorCamera.lookAt(car.x, ground, car.z);
         }
+        // The middle feed looks past the rear window, never into the headrest.
+        exterior.current.visible=i!==1||!cabinFeeds;
         gl.setRenderTarget(mirror.targetAt(i));
         gl.render(scene, mirrorCamera);
       }
       gl.shadowMap.autoUpdate = autoShadows;
     }
 
-    cockpit.current.visible = !photo&&!mission?.exchange && (driver || cabin);
-    exterior.current.visible = !mission?.exchange?.handoff && (!!photo||!!mission?.exchange || (!driver && !cabin && (view!=='rear'||!!car.semi)));
+    cockpit.current.visible = !working&&!photo&&!mission?.exchange && (driver || cabin);
+    exterior.current.visible = !replacePlant&&!mission?.exchange?.handoff && (working||!!photo||!!mission?.exchange || (!driver && !cabin && (view!=='rear'||!!car.semi)));
     gl.setRenderTarget(null);
     gl.setViewport(0, 0, size.width, size.height);
+    probe.current?.update(gl,scene,body.current,exterior.current,delta,!reducedDetail&&!interiorView);
     if(!reducedDetail && quality!=='low' && film.current==null)film.current=createDriveFilm(gl,quality)??false;
     if(reducedDetail&&film.current){
       film.current.dispose();
@@ -679,7 +780,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     }else if(film.current)film.current.draw(scene,camera,night);
     else gl.render(scene,camera);
 
-    if (mirrorsVisible) {
+    if (mirrorRects.some(rect=>rect?.width&&rect.height)) {
       const canvas=gl.domElement.getBoundingClientRect();
       const formerAutoClear = gl.autoClear;
       gl.autoClear = false;
@@ -720,17 +821,22 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot mission={mission} session={session} route={datRoute}
       boarding={boarding} usingPhone={usingPhone} reducedMotion={reducedMotion} outfit={avatar??boarding.outfit}/>}
     {events?.length>0 && <StreetEvents events={events} route={datRoute} session={session}/>}
-    {datRoute?.farms&&mission?.phone?.profile&&<Farms mission={mission} session={session}/>}
+    {datRoute?.farms&&mission?.phone?.profile&&<Farms mission={mission} session={session} route={datRoute}/>}
     {datRoute&&mission?.phone?.profile&&<BuildingSite route={datRoute}
+      working={!!(construction[mission.kind]&&mission.operation&&mission.phone.profile.active.completed===1&&mission.ready(session.current)&&(session.current.workingAt!=null||mission.operation.index>0))}
       stage={Math.min(4,(mission.phone.profile.construction??0)+(construction[mission.kind]&&mission.phone.profile.active?.completed===2?1:0))}
       preview={!!construction[mission.kind]&&mission.phone.profile.active?.completed===2}/>}
-    {mission?.exchange?.handoff ? <DeliveryScene mission={mission} person={session.current.onFoot} outfit={avatar??0} route={datRoute}/> :
+    {mission?.operation?.action==='deliver'&&mission.ready(session.current)&&(session.current.workingAt!=null||mission.operation.index>0)?
+      <RescueScene mission={mission} route={datRoute} car={session.current}/>:
+      mission?.exchange?.handoff ? <DeliveryScene mission={mission} person={session.current.onFoot} outfit={avatar??0} route={datRoute}/> :
       crops[mission?.kind]?null:construction[mission?.kind]?<ConstructionStop mission={mission} route={datRoute} car={session.current}/>:airportJobs[mission?.kind]?<AirportStop mission={mission} route={datRoute} car={session.current}/>:municipal[mission?.kind] ? <WorkZone mission={mission} route={datRoute} car={session.current}/>:
       !photo&&mission?.depot?<DepotDoor point={mission.depot} route={datRoute} target={mission.target}/>:
       !photo&&!session.current.semi&&mission?.target && <JobScene mission={mission} route={datRoute} car={session.current}/>}
+    {convoy?.net.team.trip?.contract&&convoy.net.team.trip.stage==='driving'&&
+      <CompanySite route={datRoute} goal={convoy.net.team.goal} trip={convoy.net.team.trip}/>}
     {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
       <ConvoyCar key={member.id} member={member} net={convoy.net} route={datRoute}/>)}
-    {datRoute ? <DatWorld reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
+    {datRoute ? <DatWorld roadReflection={roadReflection} reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
       : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} layout={result?.roadLayout} />
       : <Yard course={course} guides={guides} fullYard={exam || tour} lights={result?.intersectionLights}
         weather={settings.weather} scenery={settings.scenery} profile={examProfile(vehicle)} />}
@@ -738,12 +844,13 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     {!exam && !road && !datRoute && settings.tireGuide && <TireGuide session={session} fullYard={tour} />}
     {exam && showBots && botVehicles(examProfile(vehicle)).map((model, index) =>
       <TrafficCar key={model.id} index={index} vehicle={model} traffic={traffic} />)}
+    {datRoute&&!reducedDetail&&<TyreTracks session={session} route={datRoute} vehicle={vehicle}/>}
     {!low&&!reducedDetail&&!reducedMotion&&!interiorView&&<TyreWake session={session} vehicle={vehicle} weather={settings.weather} ground={groundLevel}/>}
     {datRoute&&session.current.failure&&<RepairScene session={session} route={datRoute}/>}
     {mission?.race&&<SprintTrack race={mission.race} route={datRoute} vehicle={vehicle}/>}
     {session.current.semi&&<Semi session={session} route={datRoute} pickup={mission?.pickup}/>}
     <group ref={body}>
-      <group ref={cockpit}>{showCockpit&&<Cockpit gps={gps} turn={turn} wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
+      <group ref={cockpit}>{showCockpit&&<Cockpit feeds={cabinFeeds?mirror:null} gps={gps} turn={turn} wheel={steeringWheel} needle={speedNeedle} vehicle={vehicle} session={session}
         inputs={inputs} rpm={result?.rpm} autoGear={result?.autoGear} signal={signal} hazards={hazards}
         handbrake={handbrake} belt={belt} exam={exam} danger={result?.danger} />}</group>
       <group ref={exterior}>
@@ -751,7 +858,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
         {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
-        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior headlights={lit} lite={low} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
       {/* Apply damage only after the exterior ref has mounted. */}
       {datRoute && <VehicleLights hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>

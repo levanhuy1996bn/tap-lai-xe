@@ -1,6 +1,6 @@
 {
   "name": "tap-lai-xe",
-  "version": "13.0.0",
+  "version": "14.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,8 @@
     "test:db": "node tests/integration/career-pg.mjs",
     "test:browser": "node tools/release-browser.mjs",
     "release:check": "npm test && npm run test:db && npm run build && npm run test:browser",
+    "test:pass": "node tools/pass-profile.mjs",
+    "test:soak": "node --expose-gc tools/soak-world.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

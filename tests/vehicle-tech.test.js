@@ -14,7 +14,11 @@ test('parking clearance and blind spots rotate with the car',()=>{
  assert.deepEqual(alert,{distance:Infinity,left:true,right:false});
 });
 test('reverse camera yields to overhead and walking, restores the selected view',()=>{
- const prefs={autoReverse:true};
+ for(const view of ['driver','chase','side','cabin','surround']){
+   assert.equal(cameraMode(view,car,{autoReverse:true}),view);
+   assert.equal(cameraMode(view,car,{}),view);
+ }
+ const prefs={reverseOptIn:true};
  assert.equal(cameraMode('driver',car,prefs),'rear');
  assert.equal(cameraMode('surround',car,prefs),'surround');
  assert.equal(cameraMode('driver',{...car,gear:'D'},prefs),'driver');

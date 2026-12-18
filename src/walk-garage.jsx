@@ -19,7 +19,7 @@ function Box({at,size,color,light=false}){
 }
 function Parked({vehicle,plate}){
   const front=useRef([]),wheels=useRef([]),signals=useRef({}),body=useRef(),rider=useRef();
-  if(vehicle.id.startsWith('dat-'))return <group position-z={vehicle.wheelbase/2}>
+  if(vehicle.kind==='motorcycle'||vehicle.kind==='bicycle')return <group position-z={vehicle.wheelbase/2}>
     <TwoWheelerBody parked bot={{vehicle,travel:0}} wheelRefs={wheels} bodyRef={body} riderRef={rider}/>
   </group>;
   return <group rotation-y={Math.PI} position-z={(vehicle.body.front+vehicle.body.rear)/2}>

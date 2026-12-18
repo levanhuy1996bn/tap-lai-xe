@@ -102,12 +102,15 @@ function App(){
     };
   },[]);
   useEffect(()=>{
-    const {title,description,url}=metadata(page);
+    const tags=metadata(page);
+    const {title,description,url}=tags;
     document.title=title;
     document.querySelector('link[rel="canonical"]').href=url;
     document.querySelector('meta[name="description"]').content=description;
-    for(const [key,value] of Object.entries({title,description,url}))
+    for(const [key,value] of Object.entries(tags)){
       document.querySelector('meta[property="og:'+key+'"]').content=value;
+      if(key!=='url')document.querySelector('meta[name="twitter:'+key+'"]').content=value;
+    }
   },[page]);
   function screen(){
     if (!page) return <Lobby Navigation={Navigation} links={links} user={user} ready={authReady} key={user?.id??'guest'}/>;

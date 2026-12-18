@@ -45,14 +45,24 @@ export function SeatedDriver({vehicle,session}){
 
 // World-space particles stay behind the car. All puffs share a single draw call.
 const count=24;
+function softParticle(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float radius2=dot(vUv-.5,vUv-.5);
+    diffuseColor.a*=1.-smoothstep(.005,.25,radius2);
+    #include <opaque_fragment>
+  `);
+}
+const particleDefines={USE_UV:1};
 export function TyreWake({session,vehicle,weather,ground}){
   const mesh=useRef();
   const pool=useMemo(()=>({
     puffs:Array.from({length:count},()=>({age:1})),next:0,time:0,
-    matrix:new T.Matrix4(),color:new T.Color()
+    scale:new T.Vector3(),matrix:new T.Matrix4(),color:new T.Color()
   }),[]);
   useFrame((_,delta)=>{
     const car=session.current,dt=Math.min(delta,.08);
+    if(car.datClock!=null&&pool.clock===car.datClock)return;
+    pool.clock=car.datClock;
     const type=emission(car,weather);
     const spray=type==='spray',depth=car.waterDepth??0;
     const power=spray?sprayPower(car.speed,depth):0;
@@ -64,20 +74,22 @@ export function TyreWake({session,vehicle,weather,ground}){
       for(const side of gas?[-1]:[-1,1]){
         const x=side*vehicle.tireOffset*(gas ? .64:1),z=gas?vehicle.body.rear+.08:
           spray&&pool.next%4<2?-vehicle.wheelbase:0;
-        const spread=.32+power*1.45;
+        const dust=type==='dust';
+        const lift=dust?Math.min(1,Math.abs(car.speed)/12)*(.65+.35*Math.random()):0;
+        const spread=.32+power*1.45+lift*.48;
         const puff=pool.puffs[pool.next++%count];
         Object.assign(puff,{age:0,x:car.x+c*x+s*z,z:car.z-s*x+c*z,
-          y:ground.current+(gas ? .29:.12+depth),gas,power,
-          dx:gas?s*.85:side*c*spread,dz:gas?c*.85:-side*s*spread,
-          color:gas?'#c9d5dc':type==='spray'?'#bfd5e0':'#b99a67'});
+          y:ground.current+(gas ? .29:.12+depth),gas,power,lift,
+          dx:gas?s*.85:side*c*spread+lift*(.42-s*.48),dz:gas?c*.85:-side*s*spread-lift*c*.48,
+          color:gas?'#c9d5dc':type==='spray'?'#bfd5e0':'#d1ab7d'});
       }
     }
     let i=0;
     for(const puff of pool.puffs){
       if(puff.age>=1)continue;
-      const t=puff.age+=dt*(puff.gas?1.25:puff.power?2.6:1.65);
-      const r=(puff.gas ? .128:.34)*Math.sin(Math.PI*Math.min(t,1));
-      pool.matrix.makeScale(r,r*.67,r).setPosition(puff.x+t*puff.dx,puff.y+(puff.power?2*t*(1-t)*puff.power:t*.46),puff.z+t*puff.dz);
+      const t=puff.age+=dt*(puff.gas?1.25:puff.power?2.6:1.35);
+      const r=(puff.gas ? .19:.47+puff.lift*t*1.32)*Math.sin(Math.PI*Math.min(t,1));
+      pool.matrix.makeRotationFromQuaternion(_.camera.quaternion).scale(pool.scale.set(2*r,1.6*r,1)).setPosition(puff.x+t*puff.dx,puff.y+(puff.power?2*t*(1-t)*puff.power:t*(.46+puff.lift*(1-.48*t))),puff.z+t*puff.dz);
       mesh.current.setMatrixAt(i,pool.matrix);
       mesh.current.setColorAt(i++,pool.color.set(puff.color));
     }
@@ -86,8 +98,8 @@ export function TyreWake({session,vehicle,weather,ground}){
     if(i)mesh.current.instanceMatrix.needsUpdate=mesh.current.instanceColor.needsUpdate=true;
   });
   return <instancedMesh ref={mesh} args={[null,null,count]} frustumCulled={false}>
-    <icosahedronGeometry args={[1,1]}/>
-    <meshBasicMaterial transparent opacity={.068} depthWrite={false}/>
+    <planeGeometry/>
+    <meshBasicMaterial defines={particleDefines} onBeforeCompile={softParticle} transparent opacity={.26} depthWrite={false}/>
   </instancedMesh>;
 }
 

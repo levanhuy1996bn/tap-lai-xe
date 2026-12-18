@@ -779,7 +779,10 @@ await roadCall('tow',null,20);
 assert.equal(driver.transactions[0].amount,-32500);
 assert.equal(driver.road.insured.xforce,undefined);
 const {stationQuote}=await import('../../src/game/road-care.js');
-const quote31=stationQuote(driver,0);
+// This historical test runs before migration 065 changes the pricing model.
+const day31=Math.floor((Date.now()+25200000)/86400000);
+const unit31=(200+(day31*7%31-15)*2)*(driver.owned.includes('dat-city-bike')?9:1);
+const quote31={unit:unit31,key:'0:'+unit31};
 await assert.rejects(roadCall('fuel','0:1',0,70),/Invalid station/);
 await assert.rejects(roadCall('fuel',quote31.key,0,70,500),/Invalid station/);
 await roadCall('fuel',quote31.key,0,70);
@@ -1865,5 +1868,131 @@ await db.query('update auth.users set email=$1 where id=$2',[hashed62,uid(1)]);
 assert.equal((await signup62('facebook','A@example.org')).error.http_code,409);
 await db.exec("insert into auth.identities(provider,email) values('facebook','a@example.org')");
 assert.equal((await signup62('email',hashed62,'a@example.org')).error.http_code,409);
+const sql63=fs.readFileSync('supabase/migrations/202612180063_specialists.sql','utf8');
+await db.exec(sql63);
+await db.exec(sql63);
+const {specialistCatalog}=await import('../../src/game/special-career.js');
+await db.exec("create or replace function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$");
+await db.exec("set app.uid='"+uid(1)+"'");
+const action63=async (a,k)=>{await age();return call(a,k,crypto.randomUUID(),(await call()).revision)};
+const reject63=async(a,k)=>{
+  await db.exec('savepoint denied');
+  await assert.rejects(action63(a,k),/Vehicle unavailable|Incompatible assignment/);
+  await db.exec('rollback to denied');
+};
+for(const [id,spec] of specialistCatalog){
+  await db.exec(`begin;reset role;update public.vdo_profiles set xp=0,balance=300000000,active=null,
+    vehicle='dat-city-bike',owned=array['dat-city-bike'],business='{}',road='{}',station=null where owner=auth.uid();set role authenticated`);
+  await reject63('buy',id);
+  await db.exec('reset role;update public.vdo_profiles set xp='+spec.xp+' where owner=auth.uid();set role authenticated');
+  const bought=await action63('buy',id);
+  assert.equal(bought.vehicle,id);
+  assert.equal(bought.balance,300000000-spec.price);
+  await reject63('buy',id);
+  await reject63('accept',spec.jobs.includes('fire')?'taxi':'fire');
+  for(const kind of spec.jobs){
+    const job=await action63('accept',kind);
+    assert.equal(job.active.kind,kind,id+' '+kind);
+    await age();
+    await call('cancel',null,job.active.id,job.revision);
+  }
+  await action63('select','dat-city-bike');
+  await action63('select',id);
+  const sold=await action63('sell',id);
+  assert.equal(sold.vehicle,'dat-city-bike');
+  assert.equal(sold.balance,300000000-spec.price*.4);
+  await db.exec('rollback');
+}
+const sql64=fs.readFileSync('supabase/migrations/202612180064_convoy_company.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql64);
+await db.exec(sql64);
+await db.exec('create or replace function auth.uid() returns uuid language sql as $$select null::uuid$$;set role anon');
+const {SPECIAL_VEHICLES:onlineFleet}=await import('../../src/vehicles.js');
+for(const model of onlineFleet){
+  const pin=crypto.randomUUID();
+  const joined=await rpc('private',null,pin,{vehicle:model.id});
+  assert.equal(joined.team.members[0].vehicle,model.id);
+  await rpc('leave',joined.room,pin);
+}
+for(const [contract,vehicle,second] of [['rescue','pro-tow','pro-flatbed'],['site','pro-digger','pro-roller'],['haul','pro-van','pro-reefer']]){
+  const a=crypto.randomUUID(),b=crypto.randomUUID();
+  const room=await rpc('private',null,a,{vehicle});
+  const act=(pin,op,data)=>rpc(op,room.room,pin,data);
+  const peer=await act(b,'link',{vehicle:second,invite:room.invite});
+  const offer={id:peer.me},accept={captain:room.me};
+  await assert.rejects(act(b,'openCompany',{name:'Fake'}));
+  await act(a,'openCompany',{name:'Đèo Mây'});
+  await assert.rejects(act(b,'acceptHire',accept),/Consent required/);
+  await act(a,'offerHire',offer);
+  await act(b,'declineHire',accept);
+  await act(a,'offerHire',offer);
+  await act(b,'acceptHire',accept);
+  await act(a,'ready');await act(b,'ready');
+  const stops=[{x:607,z:2}];
+  if(contract==='site')await assert.rejects(act(a,'freight',{contract:'rescue',stops}),/Equipment missing/);
+  const started=await act(a,'freight',{contract,stops});
+  const trip=started.team.trip.id;
+  assert.equal(started.team.trip.company,'Đèo Mây');
+  await assert.rejects(act(a,'workStep',{trip,step:0}),/Wrong work step/);
+  // Advance only mileage and time, then use the real RPC for equipment and actions.
+  await db.exec(`reset role;update public.vdo_seats set x=607,z=2,metres=baseline+601,sampled=now()-interval '1 second' where room='${room.room}';
+    update public.vdo_rooms set trip=trip||jsonb_build_object('since',now()-interval '30 seconds') where id='${room.room}';set role anon`);
+  const sync={x:607,z:2,speed:0,yaw:0,tool:true};
+  const state=await act(b,'sync',sync);
+  if(contract!=='haul'){
+    assert.equal(state.team.trip.stage,'driving');
+    await assert.rejects(act(b,'workStep',{trip,step:0}),/Wrong work step/);
+    await assert.rejects(act(a,'workStep',{trip,step:0}),/Wrong work step/);
+    await act(a,'sync',sync);
+    await act(a,'workStep',{trip,step:0});
+    await assert.rejects(act(a,'workStep',{trip,step:0}),/Wrong work step/);
+    const done=await act(b,'workStep',{trip,step:1});
+    assert.deepEqual(done.team.trip.operators,[room.me,peer.me]);
+  }
+  assert.equal((await act(a,'resume')).team.trip.stage,'done');
+  await act(a,'endTrip');await act(b,'quitCompany');
+  await act(a,'ready');await act(b,'ready');
+  await assert.rejects(act(a,'freight',{contract,stops:[{x:1207,z:2}]}),/Hire crew first/);
+  await act(a,'leave');await act(b,'leave');
+}
+await db.exec('reset role');
+const audit64=(await db.query(fs.readFileSync('docs/sql/check-064.sql','utf8'))).rows[0];
+assert.deepEqual(audit64,{specialists:true,companies:true,protected_writes:true,valid_rosters:true,single_payments:true});
+const sql65=fs.readFileSync('supabase/migrations/202612180065_fuel.sql','utf8');
+await db.exec(sql65);
+await db.exec(sql65);
+const sql66=fs.readFileSync('supabase/migrations/202612180066_sports.sql','utf8');
+await db.exec(sql66);
+await db.exec(sql66);
+const {tanks}=await import('../../src/game/fuel.js');
+for(const [id,n] of Object.entries(tanks))
+  assert.equal((await db.query('select vdo_private.tank_litres($1) n',[id])).rows[0].n,n);
+await db.exec("create or replace function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$");
+await db.exec("set app.uid='"+uid(1)+"';update public.vdo_profiles set balance=2000000,vehicle='xforce',owned=array['xforce'],active=null,garage='{}' where owner=auth.uid();set role authenticated");
+driver=await call();
+const quote65=stationQuote({...driver,garage:{xforce:{energy:50}}},0,Date.now(),5000);
+await assert.rejects(roadCall('fuel','0:18000:21001',0,50),/Invalid station/);
+await assert.rejects(roadCall('fuel','0:1:5000',0,50),/Invalid station/);
+await roadCall('fuel',quote65.key,0,50);
+assert.equal(driver.balance,1910000);
+assert.ok(Math.abs(driver.garage.xforce.energy-quote65.after)<1e-6);
+await age();
+driver=await call('service','energy',crypto.randomUUID(),driver.revision);
+assert.equal(driver.balance,1622000);
+assert.equal(driver.garage.xforce.energy,100);
+for(const [model,cost,xp] of [['strale-82',650000000,4200],['corsa-6s',950000000,5000],['falco-r',1450000000,6000]]){
+  await db.exec("reset role;update public.vdo_profiles set balance="+cost+",xp="+(xp-1)+" where owner=auth.uid();set role authenticated");
+  await age();
+  driver=await call();
+  await assert.rejects(call('buy',model,crypto.randomUUID(),driver.revision),/Vehicle unavailable/);
+  await db.exec("reset role;update public.vdo_profiles set xp="+xp+" where owner=auth.uid();set role authenticated");
+  driver=await call('buy',model,crypto.randomUUID(),driver.revision);
+  assert.equal(driver.balance,0);
+  assert.equal(driver.vehicle,model);
+  await age();
+  driver=await call('sell',model,crypto.randomUUID(),driver.revision);
+  assert.equal(driver.balance,cost*.6);
+}
 console.log('SQL passed');
 await db.close();

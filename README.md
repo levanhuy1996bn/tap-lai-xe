@@ -178,7 +178,7 @@ Tiến thẳng đến khi trục bánh sau ngang mốc vàng, rồi giữ phanh 
 
 Vào **D** và bò chậm. Căn giữa xe theo đường chấm vàng để bánh trước và bánh sau bên phải đi giữa hai vạch. Bấm **C** để nhìn từ trên cao khi cần. Khi cả hai bánh phải đã qua vệt, đưa đuôi xe qua vạch đích, dừng trong vùng đánh dấu và về **P**. Nếu bỏ qua vệt, lùi về trước vệt để căn lại.
 
-Giữ **W** hoặc **↑** để tăng ga, **S** hoặc **Space** để phanh, và **←/→** để đánh lái. Khi xe tự động đã nổ máy, giữ **Space** đến khi xe dừng rồi chọn **D** để tiến, **R** để lùi, **N** về mo hoặc **P** để đỗ. Bấm **X** để đổi giữa ghế lái và sau xe. Trong bài luyện riêng, bấm **G** để bật hoặc tắt điểm căn.
+Giữ **W** hoặc **↑** để tăng ga, **S** hoặc **Space** để phanh, và **←/→** để đánh lái. Khi xe tự động đã nổ máy, giữ **Space** đến khi xe dừng rồi chọn **D** để tiến, **R** để lùi, **N** về mo hoặc **P** để đỗ. Mỗi lần bấm **X**, góc nhìn chuyển một bước theo vòng Ghế lái → Sau xe → Từ trên → Chéo bên → Trước xe → Khoang lái → Ghế lái. Trong bài luyện riêng, bấm **G** để bật hoặc tắt điểm căn.
 
 ### Phase 5.10 · Ánh sáng và cảnh quan
 

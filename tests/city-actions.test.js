@@ -42,8 +42,8 @@ test('charge uses current energy, requires a stopped vehicle and keeps damage',(
   car.onFoot={x:0,z:1};
   const route={places:[{kind:'energy',x:0,z:1,width:4,stop:{x:0,z:0}}]};
   assert.equal(cityAction(route,car).kind,'energy');
-  const next=guestAction(profile,'service','energy','r',car);
-  assert.equal(next.balance,46800);
+  const next=guestAction({...profile,balance:200000},'service','energy','r',car);
+  assert.equal(next.balance,79040);
   assert.equal(next.garage.xforce.energy,100);
   assert.equal(next.garage.xforce.damage,5);
   car.speed=3;

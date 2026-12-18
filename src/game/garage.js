@@ -1,4 +1,6 @@
-export const unlockXP = {xforce:0,vf3:50,minibus:150,'truck-c1':200,tipper:250,coach:300,'bmw-330i':400};
+import {fillAmount,tankSize} from './fuel.js';
+import {isCareerBike,isElectric} from './special-career.js';
+export const unlockXP = {xforce:0,vf3:50,minibus:150,'truck-c1':200,tipper:250,coach:300,'bmw-330i':400,'strale-82':4200,'corsa-6s':5000,'falco-r':6000};
 export const parts = {
   engine: {label:'Động cơ',price:35000,effect:'+8% gia tốc'},
   tyres: {label:'Lốp',price:25000,effect:'+5% độ bám'},
@@ -23,9 +25,10 @@ export function upgradeOffer(p,key){
 }
 export function serviceCost(p,key){
   const kit=equipment(p);
+  if(key==='energy'&&tankSize(p.vehicle))return fillAmount(p.vehicle,kit.energy).cost;
   const amount=key==='repair'?kit.damage:100-kit.energy;
-  const scale=p.owned?.includes('dat-city-bike')&&!p.vehicle.startsWith('dat-')?9:1;
-  return scale*Math.ceil(amount)*(key==='repair'?500:['vf3','dat-ebike'].includes(p.vehicle)?120:200);
+  const scale=p.owned?.includes('dat-city-bike')&&!isCareerBike(p.vehicle)?9:1;
+  return scale*Math.ceil(amount)*(key==='repair'?500:isElectric(p.vehicle)?120:200);
 }
 export function recordWear(p,car){
   if(!car)return p;

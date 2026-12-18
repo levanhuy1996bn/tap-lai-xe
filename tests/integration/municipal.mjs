@@ -22,11 +22,17 @@ try{
   const place=(x,z,yaw)=>p.evaluate(([x,z,yaw])=>{
     Object.assign(window.driveProps.session.current,{x,z,yaw,speed:0,gear:'P',handbrake:true,trafficQuality:'off'});
   },[x,z,yaw]);
-  for(const [i,label] of ['Nhận ca','Quét và rửa','Quét và rửa','Kết ca'].entries()){
+  for(const [i,label] of ['Nhận ca','Quét mặt đường','Tưới rửa mặt đường','Quét mặt đường','Tưới rửa mặt đường','Kết ca'].entries()){
     const goal=await p.evaluate(()=>window.driveProps.mission.target);
     await place(goal.x,goal.z,-goal.angle-Math.PI/2);
     await p.getByRole('button',{name:label,exact:true}).click();
-    await p.waitForFunction(i=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision===i+3,i);
+    if(label==='Quét mặt đường'){
+      await p.getByRole('button',{name:'Tưới rửa mặt đường',exact:true}).waitFor();
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision),i===1?3:4);
+    }else{
+      const revision=[3,3,4,4,5,6][i];
+      await p.waitForFunction(n=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision===n,revision);
+    }
   }
   assert.deepEqual(errors,[]);
   console.log('municipal ok');

@@ -29,7 +29,7 @@ export function proximity(car,route){
 
 export function cameraMode(view,car,settings){
   if(car.onFoot)return 'walk';
-  if(settings.autoReverse&&car.gear==='R'&&view!=='surround')return 'rear';
+  if(settings.reverseOptIn&&car.gear==='R'&&view!=='surround')return 'rear';
   return view;
 }
 

@@ -44,7 +44,7 @@ export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volu
       player.streetMix(surroundings.current,car);
       player.ambient({...surroundings.current,time:car.datClock,yaw:car.soundYaw??car.yaw});
       const input = inputs.current;
-      player.engine(surroundings.current.settings.engineSound?engineFrame(car,input):null);
+      player.engine(surroundings.current.settings.engineSound?engineFrame(car,input):null,surroundings.current.settings.batterySaver);
       const hit = impact !== car.impact && car.impact && car.datClock - last > .25;
       if (hit) last = car.datClock;
       impact = car.impact;

@@ -131,6 +131,7 @@ const BIKE_SADDLE = {
 };
 const MOTO_SADDLE = {
   'dat-underbone': [.79, -.28, .19],
+  'pro-courier': [.81, -.26, .08],
   'dat-scooter': [.81, -.26, .08],
   'dat-sport': [.86, -.30, .35],
   'dat-electric-moto': [.80, -.25, .14],
@@ -208,7 +209,7 @@ function RoadBikeEquipment({bot,base,seatY}){
     right.current.visible=bot.signal===1 && blink;
     lamp.current.visible=!!bot.lights;
     tail.current.visible=!!(bot.braking||bot.lights);
-    cargo.current.visible=bot.load>0&&!bot.passenger;
+    cargo.current.visible=bot.vehicle?.special!=='courier'&&bot.load>0&&!bot.passenger;
     passenger.current.visible=!!bot.passenger;
   });
   return <>
@@ -240,7 +241,7 @@ function RoadBikeEquipment({bot,base,seatY}){
 export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false }) {
   const { vehicle } = bot;
   const bike = vehicle.kind === 'bicycle';
-  const scooter = ['dat-scooter', 'dat-electric-moto'].includes(vehicle.id);
+  const scooter = ['dat-scooter', 'dat-electric-moto','pro-courier'].includes(vehicle.id);
   const sports = ['dat-sport', 'dat-road-bike'].includes(vehicle.id);
   const urban = ['dat-city-bike', 'dat-ebike'].includes(vehicle.id);
   const { wheelbase: base, wheelRadius: r, paint } = vehicle;
@@ -313,6 +314,13 @@ export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false
   </>;
   return <>
     <group ref={bodyRef}>{model}
+      {vehicle.special==='courier'&&<group position={[0,.88,.28]}>
+        <Box position={[0,-.117,0]} size={[.48,.065,.54]} color="#242c31"/>
+        <RoundedPart position={[0,.17,0]} size={[.57,.52,.54]} radius={.045} color={paint}/>
+        <Box position={[0,.135,0]} size={[.575,.07,.545]} color="#fff1bd"/>
+        <RoundedPart position={[0,.42,0]} size={[.59,.082,.56]} radius={.026} color="#242d35"/>
+        <Box position={[0,.33,.275]} size={[.095,.12,.024]} color="#333e44"/>
+      </group>}
       {vehicle.motor && !parked && <RoadBikeEquipment bot={bot} base={base} seatY={seatY}/>}
     </group>
     {!parked && <group ref={riderRef}>

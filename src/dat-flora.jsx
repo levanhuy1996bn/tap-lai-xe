@@ -1,3 +1,5 @@
+import {forestShapes} from './forest-shapes.js';
+import {forestFloor,broadleaf} from './game/forest.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -26,7 +28,7 @@ function flowerGeometry() {
   return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p));
 }
 
-function Instances({ items, geometry, material }) {
+function Instances({ items, geometry, material, shadow=false, depth, bark=false }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const mesh = ref.current, m = new THREE.Object3D(), tint = new THREE.Color();
@@ -36,18 +38,19 @@ function Instances({ items, geometry, material }) {
       m.scale.setScalar(scale);
       m.updateMatrix();
       mesh.setMatrixAt(i, m.matrix);
-      mesh.setColorAt(i, tint.set(color));
+      mesh.setColorAt(i, tint.set(bark?0xffffff:color));
     });
     mesh.count=items.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items,geometry,material]);
+  }, [items,geometry,material,bark]);
   // Bucket capacity so crossing a patch rarely reallocates instance buffers.
   const capacity=2**Math.ceil(Math.log2(items.length));
-  return <instancedMesh ref={ref} args={[geometry, material, capacity]} />;
+  return <instancedMesh castShadow={shadow} customDepthMaterial={depth} ref={ref} args={[geometry, material, capacity]} />;
 }
 
+import {sway,breeze} from './tree-wind.js';
 function assets(reduced) {
   const wind = { value: 0 };
   const petals = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -64,12 +67,16 @@ function assets(reduced) {
         transformed += vec3(dot(instanceMatrix[0].xyz, sway), 0., dot(instanceMatrix[2].xyz, sway));
       `);
   };
-  const pine = mergeGeometries([0, 1, 2].map(k => new THREE.ConeGeometry(1.14 - k * .2, 2.8 - k * .3, 7)
+  const pine = reduced&&mergeGeometries([0, 1, 2].map(k => new THREE.ConeGeometry(1.14 - k * .2, 2.8 - k * .3, 7)
     .translate(0, 1.6 + k * 1.08, 0)));
-  return { wind, petals, flower: reduced?null:flowerGeometry(), pine,
+  const needles=new THREE.MeshLambertMaterial({flatShading:true});
+  needles.onBeforeCompile=sway;
+  const skyline=new THREE.ConeGeometry(1.22,4.85,5,1,true).translate(0,2.75,0);
+  return { ...(reduced?{}:forestShapes()), skyline, needles, wind, petals, flower: reduced?null:flowerGeometry(), pine,
     trunk: new THREE.CylinderGeometry(.1, .16, 1.5, 6).translate(0, .75, 0),
-    stone: new THREE.DodecahedronGeometry(1).scale(1.04, .89, .72).translate(0, .34, 0),
-    bark: new THREE.MeshLambertMaterial({ color: '#a06b40' }),
+    stone: new THREE.DodecahedronGeometry(1).scale(1.14, .71, .72).rotateZ(.22).translate(0, .34, 0),
+    bole:!reduced&&new THREE.CylinderGeometry(.084,.18,3.4,5).translate(0,1.7,0),
+    bark: new THREE.MeshLambertMaterial({ color: '#72503a' }),
     matte: new THREE.MeshLambertMaterial({ flatShading: true }) };
 }
 
@@ -80,14 +87,15 @@ export function DatFlora({ route, session, reduced }) {
   const [[cx, cz], setCell] = useState(() => cell(session.current.onFoot??session.current));
   useFrame(() => {
     const car = session.current;
-    shapes.wind.value = car.datClock;
+    shapes.wind.value = breeze.value/1.46;
     const focus=car.onFoot??car;
     const x=Math.floor(focus.x/PATCH),z=Math.floor(focus.z/PATCH);
     if (cx !== x || cz !== z) setCell([x, z]);
   });
   const cache = useMemo(() => new Map(), [route]);
-  const { flowers, pines, rocks } = useMemo(() => {
-    const flowers = [], pines = [], rocks = [], keep = new Set();
+  const { flowers, pines, rocks, distant, broad, farBroad, grass, shrubs, bamboo } = useMemo(() => {
+    const flowers = [], pines = [], rocks = [], distant = [], keep = new Set();
+    const broad=[],farBroad=[],grass=[],shrubs=[],bamboo=[];
     const radius=reduced?3:4;
     for (let i = cx - radius; i <= cx + radius; i++) {
       for (let j = cz - radius; j <= cz + radius; j++) {
@@ -101,18 +109,38 @@ export function DatFlora({ route, session, reduced }) {
         }
         if(bloom)flowers.push(...patch.flowers);
         else if(patch.bloom){patch.flowers=[];patch.bloom=false}
-        pines.push(...patch.pines);
-        rocks.push(...patch.rocks);
+        if(!reduced&&Math.max(Math.abs(i-cx),Math.abs(j-cz))<=1){
+          patch.floor??=forestFloor(route,i,j);
+          grass.push(...patch.floor.grass);
+          bamboo.push(...patch.floor.bamboo);
+          shrubs.push(...patch.floor.shrubs);
+        }else delete patch.floor;
+        // Distant silhouettes do not need bark, stones or individual branches.
+        if(Math.max(Math.abs(i-cx),Math.abs(j-cz))>(reduced?1:2)){
+          for(const tree of patch.pines)(!reduced&&broadleaf(tree)?farBroad:distant).push(tree);
+        }else{
+          for(const tree of patch.pines)(!reduced&&broadleaf(tree)?broad:pines).push(tree);
+          rocks.push(...patch.rocks);
+        }
       }
     }
     for (const key of cache.keys()) if (!keep.has(key)) cache.delete(key);
-    return { flowers, pines, rocks };
+    return { flowers, pines, rocks, distant, broad, farBroad, grass, shrubs, bamboo };
   }, [cx, cz, route, cache, reduced]);
   return <>
+    {grass.length>0&&<Instances items={grass} geometry={shapes.grass} material={shapes.blades}/>}
+    {shrubs.length>0&&<Instances items={shrubs} geometry={shapes.bush} material={shapes.canopy}/>}
+    {bamboo.length>0&&<Instances items={bamboo} geometry={shapes.bamboo} material={shapes.canopy}/>}
+    {farBroad.length>0&&<Instances items={farBroad} geometry={shapes.farBroad} material={shapes.needles}/>}
+    {broad.length>0&&<>
+      <Instances items={broad} shadow depth={shapes.depth} geometry={shapes.broad} material={shapes.canopy}/>
+      <Instances items={broad} shadow geometry={shapes.bole} bark material={shapes.bark}/>
+    </>}
     {flowers.length > 0 && <Instances items={flowers} geometry={shapes.flower} material={shapes.petals} />}
+    {distant.length>0&&<Instances items={distant} geometry={shapes.skyline} material={shapes.needles}/> }
     {pines.length > 0 && <>
-      <Instances items={pines} geometry={shapes.pine} material={shapes.matte} />
-      <Instances items={pines} geometry={shapes.trunk} material={shapes.bark} />
+      <Instances items={pines} shadow={!reduced} depth={shapes.depth} geometry={shapes.layered??shapes.pine} material={shapes.canopy??shapes.needles} />
+      <Instances items={pines} shadow={!reduced} geometry={shapes.trunk} bark material={shapes.bark} />
     </>}
     {rocks.length > 0 && <Instances items={rocks} geometry={shapes.stone} material={shapes.matte} />}
   </>;

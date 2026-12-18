@@ -1,3 +1,4 @@
+import {prepareHomes} from './game/walk-home.js';
 import {RegularCalls} from './regulars.jsx';
 import {contact,regulars} from './game/regulars.js';
 import {Dispatch,ResponseReview} from './dispatch.jsx';
@@ -5,7 +6,9 @@ import {dispatch,responseReview} from './game/dispatch.js';
 import {SprintMenu} from './time-trial.jsx';
 import {startRace} from './game/time-trial.js';
 import Arcade from './arcade.jsx';
-import {digActions,stages} from './game/construction.js';
+import {serviceAt} from './game/rescue.js';
+import {operationAt} from './game/site-operations.js';
+import {stages} from './game/construction.js';
 import {siteHint,workSite} from './game/municipal.js';
 import {complete,weight} from './game/depot.js';
 import {containerHint,tow} from './game/semi.js';
@@ -21,7 +24,7 @@ import {useJourney} from './use-journey.js';
 import {datTimestamp} from './dat-clock.js';
 import Business from './business.jsx';
 import {designs,housingScale,homeType} from './game/homes.js';
-import Interior from './home-interior.jsx';
+import Interior,{HouseSettings} from './home-interior.jsx';
 import {saveLobby} from './game/lobby.js';
 import {appointmentLabel,boardingHint,passengerReview} from './game/passenger-service.js';
 import {energyBudget,legSummary,pickupCounter} from './game/delivery-plan.js';
@@ -158,7 +161,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
     return ()=>clearInterval(interval);
   },[run,profile,receipt,busy,error]);
   const active=profile?.active;
-  const [bucket,setBucket]=useState(null);
+  const [cursor,setCursor]=useState(null);
+  const operation=serviceAt(active,cursor,profile?.vehicle)??operationAt(active,cursor);
   const [sales,setSales]=useState(null);
   const current=active?offer(profile,active.kind):null;
   const retryButton=<button className="button button-light" onClick={()=>reload(n=>n+1)}>Tải lại hồ sơ</button>;
@@ -177,12 +181,23 @@ function CareerBoard({user,onGuest,garage,resume}) {
     if(action!=='report')setBusy(true);
     setError('');
     setNotice('');
+    const tool=run?.car.vehicle.special&&['work_site','pickup','deliver'].includes(action)?run.car:null;
+    const previousTool=tool?.toolActive;
+    const previousOperation=run?.car.operation;
+    let nextOperation=previousOperation;
     try {
-      if(action==='work_site'){
+      if(tool)tool.toolActive=true;
+      if(action==='work_site'||action===operation?.action){
+        run.car.operation=operation;
         run.car.workingAt=performance.now();
-        await new Promise(done=>{timer.current=setTimeout(done,3200)});
+        await new Promise(done=>{timer.current=setTimeout(done,operation?.duration??3200)});
+        if(operation?.next){
+          nextOperation=serviceAt(active,operation.next,profile.vehicle)??operationAt(active,operation.next);
+          setCursor(operation.next);
+          return;
+        }
       }
-      if(!current?.sites && !cycle && !run?.car.onFoot && active?.kind!=='container' && !(active?.kind==='material'&&action==='pickup') && ((action==='pickup'&&!pickupCounter(profile))||action==='deliver')){
+      if(!operation?.group&&!current?.sites && !cycle && !run?.car.onFoot && active?.kind!=='container' && !(active?.kind==='material'&&action==='pickup') && ((action==='pickup'&&!pickupCounter(profile))||action==='deliver')){
         const scene=encounter(run.car,action==='pickup'?run.pickup:run.drop,current.passenger);
         if(active.kind==='ambulance')scene.duration=4600;
         if(!current.passenger&&current.steps&&action==='deliver'){
@@ -243,11 +258,12 @@ function CareerBoard({user,onGuest,garage,resume}) {
         if(key==='bread')car.sprintReserve=100;
         if((key==='bread'||key==='water')&&car.onFoot?.bike)car.onFoot.bike.stamina=100;
       }
+      if(action==='work_site'||action==='accept'||action==='cancel'||action==='deliver')nextOperation=null;
       if(run)run.car.ticketCount=next.road?.due?.length??0;
       if(action==='report')confirmReport(run.car,key,next.road);
       if(run){
         const car=run.car;
-        car.freight=freightLoad(next.active);
+        car.freight=freightLoad(next.active,car.vehicle);
         if(['accept','cancel','pickup'].includes(action))delete car.depot;
         if(car.semi){
           if(next.active?.kind!=='container')delete car.semi;
@@ -279,7 +295,9 @@ function CareerBoard({user,onGuest,garage,resume}) {
       setProfile(next);
       if(user&&['plate','equip_plate','buy','sell'].includes(action))
         window.dispatchEvent(new Event('registrationchange'));
-      if(action==='enter')setRun(null);
+      if(action==='house'&&run)prepareHomes(run.route,next);
+      if(run&&['sellhome','lease'].includes(action))setRun(null);
+      if(run&&action==='sleep')run.car.datStartedAt=Date.now()+(next.estate?.offset??0)-run.car.datClock*90000;
       if(action==='park'){
         setReceipt(null);
         setRun(null);
@@ -315,7 +333,17 @@ function CareerBoard({user,onGuest,garage,resume}) {
         return;
       }
       setError('Chưa xác nhận được thao tác. Thử lại hoặc về bảng việc để tải lại hồ sơ.');
-    }finally{if(run)delete run.car.workingAt;setExchange(null);lock.current=false;setBusy(false)}
+    }finally{
+      if(tool)tool.toolActive=previousTool;
+      if(run){
+        delete run.car.workingAt;
+        if(nextOperation)run.car.operation=nextOperation;
+        else delete run.car.operation;
+      }
+      setExchange(null);
+      lock.current=false;
+      setBusy(false);
+    }
   }
   async function exit(){
     if(lock.current)return false;
@@ -354,14 +382,15 @@ function CareerBoard({user,onGuest,garage,resume}) {
         detail:sprint?'900 m · Qua cổng xuất phát để tính giờ':'Xe nguyên bản · Không tính phí và không lưu tiến độ'}}/>;
   }
   if(business&&!active&&!run)return <Business p={profile} busy={busy} act={act} error={error} close={()=>openBusiness(false)} retry={retryButton}/>;
-  if(inside && !active)return <Interior key={inside} decorKey={'vdo:decor:1:'+(user?.id??'guest')+':'+inside} p={profile} walkIn={walkIn} home={inside} act={act} busy={busy} error={error}
-    close={()=>{setWalkIn(false);enter(null)}} drive={next=>{setWalkIn(false);enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
+  if(inside && !active)return <Interior key={inside} decorKey={'vdo:decor:1:'+(user?.id??'guest')+':'+inside} p={profile} returning={!!run} walkIn={walkIn} home={inside} act={act} busy={busy} error={error}
+    close={()=>{if(run)prepareHomes(run.route,profile);setWalkIn(false);enter(null)}} drive={next=>{setWalkIn(false);enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
   if(run && !active && !receipt){
     return <DatDrive key={run.id} run={run} onExit={exit} rescue={returnToGarage} weather={weather} setWeather={setWeather}
       mission={{...roadside,caller:run.route.firstSector===0&&canDrive(profile,'taxi')?regulars(profile)[0]:null,lots:homes,homes:profile.homes??[],home:profile.home,
         plots:profile.estate?.plots,
-        enterHome:async (key,walk=false)=>{if(await act('enter',key+':'+Math.round(datTimestamp(run.car)-Date.now()))){setWalkIn(walk);enter(key)}},
-
+        homeSettings:key=><HouseSettings home={key} busy={busy} setTab={async tab=>{
+          if(await act('enter',key+':'+Math.round(datTimestamp(run.car)-Date.now()))){setWalkIn(tab);enter(key)}
+        }}/>,
         leases:profile.estate?.leases,
         buyHome:key=>{
           const h=homes[key];
@@ -374,7 +403,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     const activeBus=receipt.kind==='bus';
     return <DatDrive run={run} key={run.id} weather={weather} setWeather={setWeather} onExit={exit} rescue={returnToGarage}
       mission={{title:active?(active.leg?'Đã giao đơn '+(active.leg-1)+'/3':'Đã giao đơn 1/2'):'Hoàn thành chuyến',detail:notice,complete:<div className="job-receipt">
-        <strong>{receipt.name} · {jobs[receipt.kind].thanks|| (receipt.kind==='assist'?'Xe mình nổ máy rồi, cảm ơn bạn!':jobs[receipt.kind].passenger?'Cảm ơn bạn, mình xuống đây nhé!':'Mình nhận được hàng rồi, cảm ơn bạn!')}</strong>
+        <strong>{receipt.name} · {jobs[receipt.kind].thanks|| (receipt.kind==='assist'?(['pro-tow','pro-flatbed'].includes(profile.vehicle)?'Xe đã được cứu hộ an toàn!':'Xe mình nổ máy rồi, cảm ơn bạn!'):jobs[receipt.kind].passenger?'Cảm ơn bạn, mình xuống đây nhé!':'Mình nhận được hàng rồi, cảm ơn bạn!')}</strong>
         <p>{notice}</p>
         <p>Đã nạp tại trạm {money(receipt.fuel)} · Thu sau nạp {money(receipt.cash)}</p>
         <div className="trip-profit">
@@ -409,10 +438,9 @@ function CareerBoard({user,onGuest,garage,resume}) {
     const pickup=active.status==='accepted';
     const boarding=pickup&&run.pickupBay;
     const site=workSite(active);
-    const digging=active.kind==='tipper'&&site&&active.completed===0;
-    const stepIndex=digging&&bucket?.id===active.id?bucket.step:0;
     const target=site||boarding||(pickup?run.pickup:run.drop);
     const passenger=current.passenger;
+    const recovery=active.kind==='assist'&&['pro-tow','pro-flatbed'].includes(profile.vehicle);
     const tickets=current.tickets;
     const batch=sales?.id===active.id?sales.batch:0;
     const group=pickup&&tickets?.groups[batch];
@@ -433,19 +461,15 @@ function CareerBoard({user,onGuest,garage,resume}) {
     const step=active.leg?active.leg+'/3 · ':active.next?'1/2 · ':active.second?'2/2 · ':'';
     return <DatDrive key={run.startedKey ?? run.id} run={run} weather={weather} setWeather={setWeather}
       onExit={exit} rescue={returnToGarage}
-      mission={{...roadside,npc:current.npc,digStep:stepIndex,site,depot,boarding:!!boarding,pickupAt:pickup?active.pickupAt:null,counter:pickupCounter(profile),recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
-        hint:site?car=>siteHint(car,site):depot?depotHint:container?car=>containerHint(car,pickup):boarding?boardingMessage:walk?car=>handoffHint(car,target):null,dialogue:current.npc?current.customer+' · '+(active.deal?'Hợp đồng '+current.npc.progress+'/3':pickup?current.npc.role:active.reply==='quiet'?'Đang nghỉ ngơi':current.npc.rides?'Khách quen':'Chuyến đầu tiên'):dispatch[active.kind]?'Tổng đài · '+dispatch[active.kind].unit+' · '+current.steps[pickup?0:1]:current.sites?current.title+' · '+active.completed+'/2'+(current.crop?' · '+money(current.purchase)+'/lô':'')+(active.flightAt&&!active.completed?' · Hạ cánh '+new Date(active.flightAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' (giờ VN)':''):depot?'Kho vật liệu · '+weight(run.car.depot??{loaded:[]})+' / 2.600 kg':pickup&&active.pickupAt?current.customer+' · Hẹn '+appointmentLabel(active.pickupAt):active.kind==='container'?(pickup?'Kho vận · Kiểm tra và niêm phong':'Đối chiếu niêm phong · '+current.to):tickets?
+      mission={{...roadside,npc:current.npc,operation,site,depot,boarding:!!boarding,pickupAt:pickup?active.pickupAt:null,counter:pickupCounter(profile),recipient:walk?recipient(target):null,exchange,bulk,pickup,kind:active.kind,deadline:active.since+current.seconds*1000,taxi:passenger,level:<Level xp={profile.xp} small/>,
+        hint:site?car=>siteHint(car,site):depot?depotHint:container?car=>containerHint(car,pickup):boarding?boardingMessage:walk?car=>handoffHint(car,target):null,dialogue:recovery?(pickup?'Nhận bộ cứu hộ tại trạm':'Cứu hộ tại chỗ · '+operation.label):current.npc?current.customer+' · '+(active.deal?'Hợp đồng '+current.npc.progress+'/3':pickup?current.npc.role:active.reply==='quiet'?'Đang nghỉ ngơi':current.npc.rides?'Khách quen':'Chuyến đầu tiên'):dispatch[active.kind]?'Tổng đài · '+dispatch[active.kind].unit+' · '+current.steps[pickup?0:1]:current.sites?current.title+' · '+active.completed+'/2'+(current.crop?' · '+money(current.purchase)+'/lô':'')+(active.flightAt&&!active.completed?' · Hạ cánh '+new Date(active.flightAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' (giờ VN)':''):depot?'Kho vật liệu · '+weight(run.car.depot??{loaded:[]})+' / 2.600 kg':pickup&&active.pickupAt?current.customer+' · Hẹn '+appointmentLabel(active.pickupAt):active.kind==='container'?(pickup?'Kho vận · Kiểm tra và niêm phong':'Đối chiếu niêm phong · '+current.to):tickets?
           (pickup?'Đã bán ':'Trên xe ')+sold+'/'+tickets.seats+' vé · '+money(sold*tickets.fare)+(pickup?'':' · '+current.to):bulk?current.item+' · '+(exchange?(pickup?'Đang chất vật liệu':'Đang dỡ vật liệu'):pickup?'Điểm bốc hàng':'Trên thùng xe'):walk?current.customer+' · '+current.item+' · Bàn giao trong 3 m':pickup&&active.next?[active,active.next,active.next.next].filter(Boolean).map(a=>offer({...profile,active:a},a.kind).item).join(' + '):cycle?current.item+' · '+(pickup?'Điểm nhận':current.customer):current.steps?current.item+' · '+(exchange?'Đang thực hiện…':current.steps[pickup?0:1]):exchange&&active.kind==='assist'&&!pickup?'Đang hỗ trợ kích bình…':exchange?(passenger?(pickup?'Mình lên xe nhé!':'Cho mình xuống ở đây nhé!'):(pickup?'Mình cất hàng vào cốp nhé!':'Mình lấy hàng từ cốp nhé!')):
           (pickup&&!passenger?'Nhân viên kho':current.customer)+' · '+current.item+(!pickup&&!passenger?' · Trong cốp':''),
         title:current.title,detail:current.from+' → '+current.to+' · '+money(current.quoted)+(walk?' · Đỗ đúng ô bên phải +10 XP':' · Dừng trong 3 m +10 XP')+' · Đúng giờ, không thêm hư hỏng +5 XP',
         label:site?(site.label??'Điểm '+(active.completed+1)+'/2'):step+(pickup?current.from:current.to),target,error:error||journey.status,busy,ready,
-        action:digging?digActions[stepIndex]:current.sites?(pickup?'Nhận ca':site?(site.verb??current.verb):'Kết ca'):depot?'Xác nhận 2.600 kg':current.steps?current.steps[pickup?0:1]:group?'Bán '+group+' vé':bulk?(pickup?'Bốc vật liệu':'Dỡ vật liệu'):walk?'Bàn giao tận tay':active.kind==='container'?(pickup?'Ghép và niêm phong':'Tháo moóc và giao'):pickup&&active.next?(active.leg?'Nhận cả ba đơn':'Nhận cả hai đơn'):passenger?(pickup?'Đón khách':'Trả khách'):(active.kind==='assist'?(pickup?'Nhận bộ kích bình':'Kích bình tại chỗ'):pickup?'Nhận hàng':'Giao hàng'),
+        action:operation?operation.label:current.sites?(pickup?'Nhận ca':site?(site.verb??current.verb):'Kết ca'):depot?'Xác nhận 2.600 kg':current.steps?current.steps[pickup?0:1]:group?'Bán '+group+' vé':bulk?(pickup?'Bốc vật liệu':'Dỡ vật liệu'):walk?'Bàn giao tận tay':active.kind==='container'?(pickup?'Ghép và niêm phong':'Tháo moóc và giao'):pickup&&active.next?(active.leg?'Nhận cả ba đơn':'Nhận cả hai đơn'):passenger?(pickup?'Đón khách':'Trả khách'):(active.kind==='assist'?(pickup?(recovery?'Nhận bộ cứu hộ':'Nhận bộ kích bình'):'Kích bình tại chỗ'):pickup?'Nhận hàng':'Giao hàng'),
         stop:()=>{
           if(!ready(run.car)||depot&&!complete(run.car.depot))return;
-          if(digging&&stepIndex<2){
-            setBucket({id:active.id,step:stepIndex+1});
-            return;
-          }
           if(site)act('work_site',String(active.completed));
           else if(group)setSales({id:active.id,batch:batch+1});
           else act(pickup?'pickup':'deliver');
@@ -495,7 +519,10 @@ function CareerBoard({user,onGuest,garage,resume}) {
       const Icon=icons[kind];
       return <article key={kind}><Icon/><h3>{j.title}</h3>
         {j.airport&&<small>Sân bay Bắc Thành · {j.sites.map(s=>s.label).join(' → ')} · Kéo phanh tay tại mỗi điểm{kind==='airpickup'?' · Chờ TX246 hạ cánh':''}</small>}
-        {j.construction&&<small>Bến Cảng · {stages[profile.construction??0]} ({profile.construction??0}/4) · {kind==='tipper'?'Xúc, quay cần, trút đất đá vào ben':'Nạp tại trạm trộn'} rồi đổ tại công trường. Kéo phanh tay tại mỗi điểm.</small>}
+        {kind==='assist'&&['pro-tow','pro-flatbed'].includes(profile.vehicle)&&<small>{profile.vehicle==='pro-tow'?'Móc cáp và tời xe gặp nạn':'Hạ sàn, tời xe lên và khóa bánh'} tại điểm cứu hộ.</small>}
+        {kind==='fire'&&profile.vehicle==='pro-ladder'&&<small>Dập lửa, nâng thang và đưa người xuống.</small>}
+        {j.construction&&<small>Bến Cảng · {stages[profile.construction??0]} ({profile.construction??0}/4) · {kind==='tipper'?'Xúc, quay cần, trút vào ben, đổ đá và lu nền':'Nạp tại trạm, đổ và gạt bê tông'}. Kéo phanh tay tại mỗi điểm.</small>}
+        {kind==='rice'&&<small>Gặt lúa, cày lại luống rồi chở lúa đến chợ.</small>}
         {j.crop&&<small>{j.sites[0].label} → Chợ nông sản · Thu mua {money(j.purchase)}/lô + cước {money(j.distancePay)}. Giá chốt khi nhận ca. Giao nhiều một loại làm giảm giá loại đó và tăng giá loại kia. Dừng và kéo phanh tay tại mỗi điểm.</small>}
         {j.sites&&!j.airport&&!j.construction&&!j.crop&&<small>Xe chuyên dụng theo ca · Dừng tại 2 điểm GPS, kéo phanh tay và vận hành thiết bị.</small>}
         {j.steps&&<small>{j.steps.join(" → ")} · Trang bị gắn theo ca</small>}
@@ -506,7 +533,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         <p>{j.customer} · {j.item}</p><p>{j.from} → {j.to} · {j.metres} m</p>
         {qualityBonus[kind]&&<small>Thưởng {money(qualityBonus[kind])} nếu đúng giờ, dừng trong 3 m và không thêm hư hỏng.</small>}
         {kind==='material'&&<small>Xuống xe tại kho, dùng xe nâng xếp pallet A và C lên xe tải.</small>}
-        {kind==='container'&&<small>Kho ↔ cảng · Có tải C1, 350 XP · Mượn đầu kéo. Lùi vào chốt, kéo phanh tay để ghép.</small>}
+        {kind==='container'&&<small>Kho ↔ cảng · {profile.vehicle==='pro-prime'?'Đầu kéo cá nhân':'Có tải C1, 350 XP · Mượn đầu kéo'}. Lùi vào chốt, kéo phanh tay để ghép.</small>}
         {kind==='taxi'&&<small>Phụ phí {money(j.surcharge)} đã gồm trong giá · Chốt khi nhận chuyến</small>}
         <strong>{money(j.quoted)} · +{j.xp} XP</strong>
         {!j.passenger&&!j.steps&&<small>Lãi dự kiến sau năng lượng · {money(j.quoted-energyBudget(profile,j.metres))}</small>}
@@ -514,7 +541,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         <p>Thưởng +5 XP nếu đi trong {j.seconds} giây từ lúc nhận và không thêm hư hỏng.</p>{j.passenger&&<small>5 sao · Trừ 1 nếu trễ, 1 nếu dừng cách đích trên 3 m và 2 nếu xe thêm hư hỏng.</small>}
         {kind==='vip'&&!active&&<small>Yêu cầu uy tín 80/100 · Xem biên bản trong Điện thoại → Cứu hộ</small>}
         {kind==='express'&&<small>Đúng giờ thưởng thêm 30.000 ₫</small>}
-        <p>{kind==='tipper'?'Xe ben hoặc tải C1':j.airport?market(profile).fleet.find(v=>v.id===profile.vehicle)?.label:j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?active.pickupAt?'· Hẹn '+appointmentLabel(active.pickupAt):'· Chưa nhận':'· Đã nhận')}</p>
+        <p>{profile.vehicle.startsWith('pro-')&&canDrive(profile,kind)?fleet.find(v=>v.id===profile.vehicle)?.label:kind==='tipper'?'Xe ben hoặc tải C1':j.airport?market(profile).fleet.find(v=>v.id===profile.vehicle)?.label:j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?active.pickupAt?'· Hẹn '+appointmentLabel(active.pickupAt):'· Chưa nhận':'· Đã nhận')}</p>
         <div><button className="button exam-primary" disabled={busy||stranded||!active&&!canDrive(profile,kind)}
           onClick={()=>active?setRun(driveRun(profile)):act('accept',kind)}>{active?'Tiếp tục':canDrive(profile,kind)?'Nhận việc':'Chưa đủ điều kiện'}</button>
           {active && <button className="button button-light" disabled={busy} onClick={()=>act('cancel')}>Hủy chuyến</button>}</div>

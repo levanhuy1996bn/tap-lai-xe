@@ -15,16 +15,13 @@ const GEARS = [
 const MANUAL_GEARS = ['1', '3', '5', 'N', '2', '4', 'R'].map(name => ({
   name, label: name === 'N' ? 'Mo' : name === 'R' ? 'Lùi' : 'Tiến', key: /^[12]$/.test(name) ? 'Shift+' + name : name,
 }));
-const VIEWS = [
-  { id: 'driver', label: 'Ghế lái' },
-  { id: 'chase', label: 'Sau xe' },
-  { id: 'overhead', label: 'Từ trên' },
-  { id: 'side', label: 'Chéo bên' },
-  { id: 'front', label: 'Trước xe' },
-];
+import {nextView} from './game/camera-views.js';
+export {viewsFor} from './game/camera-views.js';
 
-const CABIN_VIEWS = [...VIEWS, { id: 'cabin', label: 'Khoang lái' }];
-export const viewsFor = vehicle => vehicle.id === 'xforce' || vehicle.cabinView ? CABIN_VIEWS : VIEWS;
+export function CycleView({vehicle,view,setView}){
+  return <button type="button" aria-label="Góc nhìn tiếp theo (X)" title="Góc nhìn tiếp theo (X)"
+    data-camera={view} onClick={()=>setView(current=>nextView(vehicle,current))}>X</button>;
+}
 
 export function MobileHome({onLeave,disabled=false}) {
   const ref=useRef(null);
@@ -74,7 +71,7 @@ export function DriveViews({ views, view, setView }) {
   return <>
     <div className="view-choices" role="group" aria-label="Góc nhìn xe">
       {views.map(item => <button key={item.id} type="button" aria-pressed={view === item.id}
-        title={['driver', 'chase'].includes(item.id) ? item.label + ' (X)' : item.label}
+        title={item.label}
         onClick={() => setView(item.id)}>{item.label}</button>)}
     </div>
     <select className="touch-view" aria-label="Chọn góc nhìn xe" value={view} onChange={event => setView(event.target.value)}>

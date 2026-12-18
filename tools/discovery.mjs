@@ -81,6 +81,7 @@ ${sections.map(([h,text])=>'## '+h+'\n\n'+text).join('\n\n')}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sổ tay ${title} · ${name}</title><meta name="description" content="${escape(desc)}">
 <link rel="canonical" href="${url(slug)}">
+${social({title:'Sổ tay '+title+' · '+name,description:desc,url:url(slug),image:origin+'/og/so-tay-'+slug+'.jpg','image:alt':'Sổ tay '+title},'article')}
 <link rel="alternate" type="text/markdown" href="/${file}.md">
 <link rel="describedby" href="/llms.txt">
 <link rel="icon" href="/favicon.svg"><style>${css}</style></head>
@@ -92,13 +93,19 @@ ${sections.map(([h,text])=>'<section><h2>'+escape(h)+'</h2><p>'+escape(text)+'</
   }
   return files;
 }
+function social(tags,type='website'){
+  const og={...tags,'image:width':'1200','image:height':'630','image:type':'image/jpeg',site_name:name,locale:'vi_VN',type};
+  const twitter={card:'summary_large_image',title:tags.title,description:tags.description,image:tags.image,'image:alt':tags['image:alt']};
+  return [...Object.entries(og).map(([k,v])=>`<meta property="og:${k}" content="${escape(v)}">`),
+    ...Object.entries(twitter).map(([k,v])=>`<meta name="twitter:${k}" content="${escape(v)}">`)].join('\n');
+}
 function gamePage(html,key){
   const {title,description,url}=metadata(key);
   const links=listed.map(id=>`<a href="/${id}">${pages[id][0]}</a>`).join(' · ');
   return html.replace(/<title>.*?<\/title>/,`<title>${escape(title)}</title>`)
-    .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,'$1'+escape(description))
-    .replace(/(<meta property="og:title" content=")[^"]*/,'$1'+escape(title))
-    .replace(/(<meta property="og:url" content=")[^"]*/,'$1'+url)
+    .replace(/(<meta name="description" content=")[^"]*/,'$1'+escape(description))
+    .replace(/<meta (?:property="og:|name="twitter:)[^>]*>\s*/g,'')
+    .replace('</head>',social(metadata(key))+'\n</head>')
     .replace(/(<link rel="canonical" href=")[^"]*/,'$1'+url)
     .replace(/<div id="root">[\s\S]*?<\/div>/,`<div id="root"><main class="shell"><h1>${pages[key][0]}</h1>
     <p>${escape(description)}</p><nav>${links}</nav><h2>Sổ tay người chơi</h2><nav>${nav}</nav>
@@ -114,7 +121,6 @@ export const discovery={
   transformIndexHtml(html,ctx){
     const key=pageKey((ctx?.originalUrl||ctx?.path||'/').split('?')[0]);
     return gamePage(html.replace('</head>',`<link rel="canonical" href="${origin}/">
-    <meta property="og:url" content="${origin}/">
     <link rel="alternate" type="text/markdown" href="/index.md">
     <link rel="describedby" href="/llms.txt">
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">

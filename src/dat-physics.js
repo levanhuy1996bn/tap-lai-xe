@@ -1,3 +1,4 @@
+import {payloadRatio,specialistFor} from './game/special-career.js';
 import {inertiaFactor,rideProfile,nearbyFeature,roadOffset} from './game/ride.js';
 const SURFACES = {
   paved: { clear: .96, rain: .66, snow: .34, roughness: .008 },
@@ -47,10 +48,11 @@ export function updateDatBody(car, grip, previousSpeed, dt) {
   const lateral = car.lateralAcceleration ?? 0;
   const shake = (car.vehicle.swayFactor ?? 1) * Math.min(1, Math.abs(car.speed) / 5) * grip.roughness;
   const profile=rideProfile(car.vehicle);
-  const sway = (car.vehicle.swayFactor ?? 1)*profile.sway;
+  const spec=specialistFor(car.vehicle.id);
+  const sway = (car.vehicle.swayFactor ?? 1)*profile.sway*(spec?(.8+.2*spec.cg)*(1+.32*payloadRatio(car)):1);
   const rate = inertiaFactor(car.vehicle)*profile.rate*(car.vehicle.springRate??1)/Math.sqrt(Math.max(.5,car.vehicle.swayFactor??1));
   // Approximate load transfer from centre-of-mass height and axle spacing.
-  const height=grip.truck?1.12:car.vehicle.motor==='electric' ? .48 : profile.sway>.95 ? .69:.55;
+  const height=spec?spec.cg:grip.truck?1.12:car.vehicle.motor==='electric' ? .48 : profile.sway>.95 ? .69:.55;
   const transfer=height/(9.81*car.vehicle.wheelbase);
   body.frontLoad=Math.max(.18,Math.min(.86,.54-longitudinal*transfer));
   const track=2*(car.vehicle.tireOffset||.8);
@@ -106,7 +108,7 @@ export function roadSteering(car,grip,input){
   const maxAngle=Math.atan(wheelbase*grip.friction*8.6/Math.max(1,v*v));
   const angle=1-blend*(1-Math.min(1,maxAngle/steerLimit));
   const axis=Number(input.right||0)-Number(input.left||0);
-  const reversing=v>9 && car.steer*axis<0;
+  const reversing=car.steer*axis<0;
   const centering=!axis || reversing || Math.abs(car.steer)>steerLimit*angle;
   const rate=centering ? 1 : Math.min(1,Math.pow(9/Math.max(v,1),1.45));
   // Ease the first part of a correction, preserving full lock at parking speeds.
@@ -116,7 +118,11 @@ export function roadSteering(car,grip,input){
   // Caster brings the wheel back faster at cruise, with weaker alignment on snow.
   const alignment=Math.min(1,v/20)*Math.sqrt(Math.min(1,grip.friction));
   const weight=centering?1+.32*alignment:1+blend*(rideProfile(car.vehicle).steering-1);
-  return {steeringResponse:.72*rate*ease*weight,steeringAngleScale:reversing?0:angle*precision};
+  // Slow turn-in without delaying release or carrying momentum through centre.
+  // Keep sustained parking inputs responsive once past the first quarter turn.
+  const lock=Math.min(1,Math.abs(car.steer)/(steerLimit*.25));
+  const turnIn=centering?1:.8+.12*lock*(1-blend);
+  return {steeringResponse:.72*rate*ease*weight*turnIn,steeringAngleScale:reversing?0:angle*precision};
 }
 
 export function cornerForce(previous, demand, limit, speed, grip, dt) {

@@ -1,9 +1,14 @@
+import StreetHome from './street-home.jsx';
+import FuelStation from './fuel-station.jsx';
+import {passVehicle} from './highland-scenery.js';
+import CloudPass from './cloud-pass.jsx';
 import {ahead,nextCell,batchCells} from './game/streaming.js';
 import Expressway from './expressway.jsx';
 import Ferry from './ferry.jsx';
 import Airport from './airport.jsx';
 import Infrastructure from './infrastructure.jsx';
 import Railway from './railway.jsx';
+import {terrainGrid,terrainDetail} from './game/terrain-grid.js';
 import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
 import CityLot from './city-lot.jsx';
@@ -19,7 +24,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   DAT_BUILDING_DEPTH, DAT_BUILDING_WIDTH, DAT_POLE_WIDTH, DAT_RAIL_LENGTH, DAT_RAIL_WIDTH,
-  datPoint, datRoadWidth, datTrunkAt,
+  datPoint, datRoadWidth, datTrunkAt, datHighway,
 } from './dat.js';
 import { landscapeAt } from './dat-landscape.js';
 import { datHour,streetLightLevel } from './dat-clock.js';
@@ -39,16 +44,22 @@ import { WalkerModel } from './dat-people.jsx';
 import { RoadTrafficBody, TwoWheelerBody } from './dat-vehicles.jsx';
 import { DELIVERY_APRON, DELIVERY_BAY } from './dat-delivery.js';
 
-function surfaceGeometry(road, heightAt, left, right, lift) {
-  const segments = Math.ceil(road.length / .8);
-  const across = Math.max(6, Math.ceil((right(0) - left(0)) / 1.1));
+function surfaceGeometry(road, route, left, right, lift) {
+  const {heightAt}=route;
+  const segments = Math.ceil(road.length / (road.scenic?1.65:.8));
+  const across = road.scenic?3:Math.max(6, Math.ceil((right(0) - left(0)) / 1.1));
   const count=(segments+1)*(across+1);
-  const vertices=new Float32Array(count*3),uv=new Float32Array(count*2),edges=new Float32Array(count);
+  const vertices=new Float32Array(count*3),uv=new Float32Array(count*2),lanes=new Float32Array(count*4);
   const indices=count>=65536?new Uint32Array(segments*across*6):new Uint16Array(segments*across*6);
   let offset=0;
   for (let row = 0; row <= segments; row++) {
     const at = road.length * row / segments;
     const low = left(at), high = right(at);
+    const half=(high-low)*.5;
+    const trunk=road===route.main&&datTrunkAt(route,at);
+    const divided=road===route.main&&datHighway(route,at);
+    const inner=trunk?DAT_TRUNK_LANES.carCentres[0]:divided?1.775:half*.5;
+    const outer=trunk?DAT_TRUNK_LANES.carCentres[1]:divided?5.375:inner;
     for (let col = 0; col <= across; col++) {
       const { x, z } = datSurfacePoint(road, at, low + (high - low) * col / across);
       const current = row * (across + 1) + col;
@@ -57,7 +68,11 @@ function surfaceGeometry(road, heightAt, left, right, lift) {
       vertices[current*3+2]=z;
       uv[current*2]=x/13;
       uv[current*2+1]=z/13;
-      edges[current]=(high-low)*Math.min(col,across-col)/across;
+      // Interpolate signed offsets across the crown, even on a three-strip bend.
+      lanes[current*4]=low+(high-low)*col/across;
+      lanes[current*4+1]=half;
+      lanes[current*4+2]=inner;
+      lanes[current*4+3]=outer;
       if (row && col) {
         const previous = current - across - 1;
         indices[offset++]=previous-1;
@@ -72,7 +87,7 @@ function surfaceGeometry(road, heightAt, left, right, lift) {
   const mesh = new THREE.BufferGeometry();
   mesh.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
   mesh.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  mesh.setAttribute('edgeDistance',new THREE.BufferAttribute(edges,1));
+  mesh.setAttribute('roadProfile',new THREE.BufferAttribute(lanes,4));
   mesh.setIndex(new THREE.BufferAttribute(indices,1));
   mesh.computeVertexNormals();
   return mesh;
@@ -96,11 +111,11 @@ function RoadRange({geometry,session}){
 }
 
 function Surface({ session,finish,road, route, left, right, lift = .014, color, texture, roughness = .97 }) {
-  const geometry = useMemo(() => surfaceGeometry(road, route.heightAt, left ?? constant(-road.width), right ?? constant(road.width), lift), [road, route, left, right, lift]);
+  const geometry = useMemo(() => surfaceGeometry(road, route, left ?? constant(-road.width), right ?? constant(road.width), lift), [road, route, left, right, lift]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} receiveShadow>
     {session&&<RoadRange session={session} geometry={geometry}/>}
-    <meshStandardMaterial key={finish?'wet':'plain'} {...(finish?{onBeforeCompile:finish.compile}:{})} color={color} map={texture} roughness={roughness} side={THREE.DoubleSide} />
+    <meshStandardMaterial key={finish?.key??'plain'} {...(finish?{onBeforeCompile:finish.compile,customProgramCacheKey:()=>finish.key}:{})} color={color} map={texture} roughness={roughness} side={THREE.DoubleSide} />
   </mesh>;
 }
 
@@ -116,7 +131,7 @@ const terrainTints = {
 };
 
 const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, session}) {
-  const [tiles,setTiles] = useState(() => terrainWindow(session.current.onFoot??session.current).tiles);
+  const [tiles,setTiles] = useState(() => terrainWindow(session.current.onFoot??session.current).tiles.map(t=>terrainDetail(t)));
   const target = useRef(null);
   useFrame(() => {
     const car = session.current.onFoot ?? session.current;
@@ -125,12 +140,12 @@ const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, s
     }
     const view = target.current;
     if (view.ready) return;
-    const loaded=new Set(tiles.map(t=>t.key));
+    const loaded=new Map(tiles.map(t=>[t.key,t]));
     const missing=view.tiles.filter(t=>!loaded.has(t.key));
-    const kept=tiles.filter(t=>view.keys.has(t.key));
+    const kept=view.tiles.filter(t=>loaded.has(t.key)).map(t=>terrainDetail(t,loaded.get(t.key)));
     if(!missing.length){
       view.ready=true;
-      if(kept.length!==tiles.length)setTiles(kept);
+      if(kept.length!==tiles.length||kept.some(t=>t!==loaded.get(t.key)))setTiles(kept);
       return;
     }
     // Teleports need the near ground immediately. Spread the rest over frames.
@@ -138,7 +153,7 @@ const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, s
     const q=ahead(car);
     const priority=t=>Math.hypot(t.left+TILE/2-q.x,t.top+TILE/2-q.z);
     missing.sort((a,b)=>Number(b.distance<200)-Number(a.distance<200)||priority(a)-priority(b));
-    setTiles(kept.concat(missing.slice(0,count)));
+    setTiles(kept.concat(missing.slice(0,count).map(t=>terrainDetail(t))));
   });
   return tiles.map(tile => <Terrain key={tile.key} tile={tile} route={route} texture={texture} snow={snow}/>);
 });
@@ -147,7 +162,7 @@ const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
   const { left, right, top, bottom } = tile ?? route.bounds;
   const geometry = useMemo(() => {
     const cell = Math.max(3, (right - left) / 600, (bottom - top) / 250);
-    const ground = tile ? new THREE.PlaneGeometry(TILE,TILE,60,60) : new THREE.PlaneGeometry(right - left + 30, bottom - top + 30,
+    const ground = tile ? terrainGrid(tile.far) : new THREE.PlaneGeometry(right - left + 30, bottom - top + 30,
       Math.ceil((right - left) / cell), Math.ceil((bottom - top) / cell));
     ground.rotateX(-Math.PI / 2);
     ground.translate((left + right) / 2, 0, (top + bottom) / 2);
@@ -185,6 +200,15 @@ const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
             if (!regions.has(key)) regions.set(key, terrainTints[frontierBiome(route.seed, x, z, route.regions)]);
             tint.lerp(regions.get(key), Math.min(1, distance / 80));
           }
+        }
+        // Sample in world metres, including shared tile edges at both resolutions.
+        if(route.pass&&x>0&&x<2170&&z< -930&&z> -1660){
+          const blendEdge=THREE.MathUtils.smoothstep(Math.min(x,2170-x,-930-z,z+1660),0,48);
+          const moisture=Math.sin(x*.21+z*.14)+Math.cos(z*.28-x*.11);
+          const shade=THREE.MathUtils.smoothstep(moisture,-1.4,1.3)*blendEdge;
+          tint.r*=1+.16*blendEdge-.58*shade;
+          tint.g*=1-.19*shade;
+          tint.b*=1+.28*shade;
         }
         tint.multiplyScalar(1 + .085 * Math.sin(.065 * x + Math.sin(.04 * z)) * Math.cos(.09 * z));
         colors.setXYZ(i, tint.r, tint.g, tint.b);
@@ -886,6 +910,23 @@ function DatCityLife({ route, session, area }) {
   </React.Fragment>);
 }
 
+function PassTraffic({bot,route,session}){
+  const root=useRef();
+  useFrame(()=>{
+    const car=session.current,focus=car.onFoot??car;
+    const mesh=root.current;
+    mesh.visible=bot.visible&&(bot.x-focus.x)**2+(bot.z-focus.z)**2<160**2;
+    if(!mesh.visible)return;
+    const y=route.heightAt(bot.x,bot.z),length=bot.vehicle.wheelbase;
+    const front=route.heightAt(bot.x-Math.sin(bot.yaw)*length,bot.z-Math.cos(bot.yaw)*length);
+    mesh.position.set(bot.x,y,bot.z);
+    mesh.rotation.set(Math.atan2(front-y,length),bot.yaw,0,'YXZ');
+  });
+  return <mesh ref={root} visible={false} geometry={passVehicle(bot.vehicle)} dispose={null}>
+    <meshLambertMaterial vertexColors/>
+  </mesh>;
+}
+
 function DatTrafficVehicle({ bot, route, session }) {
   const root = useRef(null);
   const body = useRef(null);
@@ -1181,6 +1222,7 @@ function DeliveryMarkings({ route }) {
 
 function ServiceStop({ place, route, session }) {
   const { x,z,angle,direction,label,color,kind } = place;
+  if(kind==='energy')return <FuelStation {...{place,route,session}}/>;
   if(place.regional)return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
     <RegionalLot place={place}/>
   </group>;
@@ -1192,7 +1234,7 @@ function ServiceStop({ place, route, session }) {
   </group>;
   if(place.home)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
     <Box position={[0,-.07,0]} size={[8,.24,7.4]} color="#b9afa0"/>
-    <Box position={[-2,1.68,0]} size={[3.7,3.35,5.5]} color={place.home==='tile'?'#fff1c9':'#a6dace'}/>
+    <StreetHome place={place} session={session}/>
     {place.design==='apartment'?<group>
       {[1,2,3,4].map(i=><group key={i} position={[-2,3.35+(i-1)*2.85,0]}>
         <Box position={[0,1.42,0]} size={[3.7,2.85,5.5]} color={i%2?'#efe2cd':'#d6e2e1'}/>
@@ -1208,18 +1250,6 @@ function ServiceStop({ place, route, session }) {
       </>}
       <TileRoof width={3.7} depth={5.5} height={place.design==='duplex'?6.23:3.35} color="#b9422e"/>
     </group> }
-    <Box position={[-2,.23,0]} size={[3.78,.35,5.58]} color="#917b67"/>
-    <group position={[-2,1.68,-2.81]} rotation-y={Math.PI}>
-      <Shutters position={[0,0,0]} evening={false}/>
-      <Box position={[0,-.59,.055]} size={[1.92,.1,.25]} color="#ac7653"/>
-    </group>
-    {[-1.35,1.35].map(z=><group key={z} position={[-.10,1.66,z]} rotation-y={Math.PI/2}>
-      <Shutters position={[0,0,0]} evening={false}/>
-      <Box position={[0,.68,.08]} size={[1.96,.12,.32]} color="#855039"/>
-    </group>)}
-    <Box position={[-2.9,1.16,2.77]} size={[1.05,2.3,.09]} color="#654135"/>
-    <Shutters position={[-1.2,1.6,2.8]} evening={false}/>
-    <Sign text={label} rotation={0} post={false} position={[-2,2.88,2.84]} width={3.25} height={.6} color={color} ink="#ffffff"/>
     {offset>0 && <Box position={[2,-.08,-offset]} size={[4,.24,depth+.2]} color="#b9afa0"/>}
     {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,-offset]} size={[.09,.025,depth-.24]} color="#fff7de"/>)}
     <Box position={[2,.075,.05-depth/2-offset]} size={[3.75,.025,.1]} color="#ffe06b"/>
@@ -1312,7 +1342,11 @@ function useLocalWorld(source, session) {
   useFrame(() => {
     if (!source.continuous && !source.exploration) return;
     const { x, z } = session.current.onFoot ?? session.current;
-    if (Math.abs(center.x - x) > 85 || Math.abs(center.z - z) > 85) setCenter(ahead(session.current.onFoot??session.current));
+    if (Math.abs(center.x - x) > 85 || Math.abs(center.z - z) > 85) {
+      // ahead() returns the mutable car itself while stopped. Snapshot both axes.
+      const next=ahead(session.current.onFoot??session.current);
+      setCenter({x:next.x,z:next.z});
+    }
   });
   return useMemo(() => {
     if (!source.continuous && !source.exploration) return source;
@@ -1352,16 +1386,17 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
     const next = !kept.length || batch.source !== source ? local.sideRoads : kept.concat(added.slice(0, 1));
     setBatch({source, visible:next});
   });
-  return visible.map(branch => <React.Fragment key={roadKeys.get(branch)}>
+  return visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKeys.get(branch)}>
       {branch.kind !== 'trail' && <RoadPaint route={source} road={branch}/>}
       <Surface finish={branch.kind==='trail'?null:finish} road={branch} route={source}
-      color={branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
+      color={branch.scenic==='brook'?'#d4cbbc':branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
       roughness={branch.kind==='trail' ? .97:roughness} lift={branch.kind === 'trail' ? trailLift : .024} />
     </React.Fragment>);
 });
 
-export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
-  const finish=useMemo(()=>quality==='low'?null:roadFinish(),[quality==='low']);
+export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
+  const detailed=!reducedDetail&&quality!=='low'&&weather!=='snow';
+  const finish=useMemo(()=>detailed?roadFinish(roadReflection):null,[detailed,roadReflection]);
   const route = source;
   const streamed=route.exploration||route.continuous?session:null;
   const texture = useMemo(asphaltTexture, []);
@@ -1379,6 +1414,7 @@ export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, w
   const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
+    {route.pass&&<CloudPass session={session} route={route} low={reducedDetail||quality==='low'}/>}
     {route.expressway&&<Expressway session={session}/>}
     {route.ports&&<Ferry session={session}/>}
     {route.airport&&<Airport session={session}/>}
@@ -1389,7 +1425,7 @@ export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, w
       <planeGeometry args={[x1 - x0 + 150, z1 - z0 + 120]} />
       <meshStandardMaterial color={weather === 'snow' ? '#d9e2e1' : '#7f975b'} roughness={1} />
     </mesh>
-    {(source.continuous || source.exploration) && <DatFlora reduced={reducedDetail} route={source} session={session} />}
+    {(source.continuous || source.exploration) && <DatFlora reduced={reducedDetail||quality==='low'} route={source} session={session} />}
     {route.inBay && <Harbor route={route} />}
     {source.exploration || source.continuous
       ? <StreamingTerrain route={source} texture={grass} snow={weather === 'snow'} session={session}/>
@@ -1411,7 +1447,7 @@ export const DatWorld = memo(function DatWorld({ reducedDetail, route: source, w
     </>}
     {route.exploration && <><OutdoorLife route={route} session={session}/><Neighbors session={session} low={quality==='low'}/></>}
     {!route.exploration&&!route.continuous&&<DatCityLife route={route} session={session} />}
-    {session.current.blockCars?.map(bot => <DatTrafficVehicle key={bot.id} route={route} bot={bot} session={session} />)}
+    {session.current.blockCars?.map(bot => bot.passCar&&(quality==='low'||reducedDetail)?<PassTraffic key={bot.id} route={route} bot={bot} session={session}/>:<DatTrafficVehicle key={bot.id} route={route} bot={bot} session={session} />)}
     {session.current.datTraffic.map((bot, index) => <DatTrafficVehicle key={index} route={route} bot={bot} session={session} />)}
     {!route.exploration && !route.continuous && (() => {
       const p = datPoint(route.main, route.finishAt);

@@ -101,9 +101,36 @@ export function createExamAudio(folder = 'sa-hinh') {
     }
   }
 
-  function engine(frame) {
+  let sports,requested,closed=false;
+  function engine(frame,saver=false) {
     if(context?.state!=='running')return;
     const now=context.currentTime;
+    const profile=saver?undefined:frame?.profile;
+    if(profile!=null&&context.audioWorklet&&window.AudioWorkletNode&&context.sampleRate>=32000){
+      if(requested!==profile){
+        sports?.close();
+        sports=null;
+        requested=profile;
+        const fail=()=>{if(requested===profile){sports?.close();sports=null}};
+        import('./strada/audio.js').then(async({startMotor})=>{
+          if(closed||requested!==profile)return;
+          const active=await startMotor(context,ownBus??cabinFilter,profile,fail);
+          if(closed||requested!==profile)active?.close();
+          else sports=active;
+        }).catch(fail);
+      }
+      if(sports){
+        // Retire the temporary oscillator pair after the worklet fades in.
+        if(motor){
+          motor.gain.gain.setTargetAtTime(0,now,.025);
+          motor.oscillator.stop(now+.15);
+          motor.overtone.stop(now+.15);
+          motor=null;
+        }
+        sports.update(frame,lastCabin);
+        frame=null;
+      }
+    }else sports?.update(null);
     if(!frame){
       if(motor?.running){
         motor.gain.gain.setTargetAtTime(0,now,.035);
@@ -320,6 +347,8 @@ export function createExamAudio(folder = 'sa-hinh') {
     engine,
     stop,
     close() {
+      closed=true;
+      sports?.close();
       street?.quiet();
       controls(null);
       stop();

@@ -11,7 +11,7 @@ export function datPavementIndex(route, mainWidth, padding = 2) {
   const cell = coordinate => Math.floor(coordinate / size);
   const bins = new Map();
   for (const road of route.main ? [route.main, ...route.sideRoads] : route.sideRoads) {
-    const width = road === route.main ? 14 : road.width + padding;
+    const width = road === route.main ? 14 : (road.maxWidth??road.width) + padding;
     for (let i = 1; i < road.points.length; i++) {
       const a = road.points[i - 1], b = road.points[i];
       const dx = b.x - a.x, dz = b.z - a.z;
@@ -52,7 +52,7 @@ export function datPavementIndex(route, mainWidth, padding = 2) {
       const rx = px - t * dx, rz = pz - t * dz;
       const d2 = rx * rx + rz * rz;
       if (road === route.main && d2 > 196) continue;
-      const width = (road === route.main ? mainWidth(route, a.at + t * (b.at - a.at)) : road.width) + margin;
+      const width = (road === route.main ? mainWidth(route, a.at + t * (b.at - a.at)) : road.widthAt?.(a.at+t*(b.at-a.at))??road.width) + margin;
       if (width > 0 && d2 < width * width) return true;
     }
     return false;

@@ -11,7 +11,7 @@ try{
     p.setDefaultTimeout(14000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',autoReverse:true,batterySaver:true})));
+    await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',reverseOptIn:true,batterySaver:true})));
     await p.route('**/src/simulator.jsx*',async r=>{
       const response=await r.fetch();
       await r.fulfill({response,body:(await response.text()).replace('const quality = QUALITY[props.settings.quality];','window.driveProps=props;const quality = QUALITY[props.settings.quality];')});

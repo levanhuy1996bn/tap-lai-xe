@@ -86,3 +86,40 @@ test('a direction reversal passes through neutral without steering whip',()=>{
   step({left:true});
   assert.ok(car.steer<0 && car.steer>-.0001);
 });
+
+test('Small turns build gently and a low-speed reversal settles at neutral',()=>{
+  for(const controls of [{},{touchSteering:true},{analogSteering:true}]){
+    const run=flatRun(12),c=run.car;
+    const step=input=>advanceDat(run,{...controls,...input,progressiveSteering:true,weather:'clear'},dt);
+    const grip=datGrip('paved','clear',c.vehicle);
+    const start=roadSteering(c,grip,{...controls,right:1});
+    const release=roadSteering(c,grip,controls);
+    assert.ok(start.steeringResponse<=.58);
+    assert.ok(release.steeringResponse>=.72);
+    for(let i=0;i<24;i++)step({right:true});
+    if(!controls.analogSteering)assert.ok(c.steer>0&&c.steer<.019);
+    for(let i=0;i<120&&c.steer>0;i++)step({left:true});
+    assert.equal(c.steer,0);
+    step({left:true});
+    assert.ok(c.steer<0);
+  }
+});
+
+test('Repeated short corrections on a moving car return to straight without building steering angle',()=>{
+  for(const [kmh,limit] of [[20,1.04],[30,.8],[50,.39],[80,.2],[110,.13]]){
+    const run=flatRun(kmh),c=run.car;
+    const peaks=[];
+    for(let tap=0;tap<8;tap++){
+      let peak=0;
+      for(let i=0;i<60;i++){
+        c.speed=kmh/3.6;
+        advanceDat(run,{progressiveSteering:true,weather:'clear',right:tap%2===0&&i<24,left:tap%2===1&&i<24},dt);
+        peak=Math.max(peak,Math.abs(c.steer)*180/Math.PI);
+      }
+      assert.ok(peak>0&&peak<limit,kmh+' km/h, '+peak+' degrees');
+      assert.equal(c.steer,0);
+      peaks.push(peak);
+    }
+    assert.ok(Math.max(...peaks) < Math.min(...peaks)*1.02);
+  }
+});

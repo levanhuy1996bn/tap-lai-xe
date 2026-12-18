@@ -88,6 +88,10 @@ export function transitGeometry(vehicle){
           const doorWidth=i===0?Math.min(span-.06,-wheelbase-f-wheelRadius-.2):span-.06;
           const center=i===0?f+.15+doorWidth/2:z;
           part(dark,s*(w+.02),(top+.35)/2,center,.04,top-.35,doorWidth);
+          if(vehicle.special==='citybus'){
+            for(let step=0;step<3;step++)part(silver,w+.043,.43+step*.12,center,.026,.043,doorWidth-.07);
+            continue;
+          }
           for(const j of [-1,1])part(glass,s*(w+.044),(top+.66)/2,center+j*doorWidth*.235,.018,top-.86,doorWidth*.42);
           part(belt,s*(w+.043),.46,center,.018,.055,doorWidth-.05);
           part(silver,s*(w+.06),1.25,center+.084,.035,.36,.03);

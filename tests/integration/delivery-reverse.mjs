@@ -6,7 +6,7 @@ await server.listen();
 let browser;
 try{
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
-  for(const [vehicle,width,height] of [['dat-ebike',390,844],['dat-scooter',844,390],['vf3',1280,800]]){
+  for(const [vehicle,width,height] of [['dat-ebike',390,844],['dat-scooter',844,390],['vf3',390,844],['vf3',844,390],['vf3',1280,800]]){
     const p=await browser.newPage({viewport:{width,height},hasTouch:width<900,isMobile:width<900});
     const errors=[];
     p.on('pageerror',e=>{if(!errors.length)console.error(e.stack);errors.push(e.message)});
@@ -25,9 +25,8 @@ try{
     if(vehicle==='vf3'){
       await p.evaluate(()=>window.testCar.gear='R');
       const assist=p.locator('.reverse-assist');
-      await assist.click();
-      await p.locator('.reverse-assist.size-1').click();
-      await p.locator('.reverse-assist.size-2').waitFor();
+      await p.waitForTimeout(350);
+      assert.equal(await assist.count(),0);
       await p.evaluate(()=>window.testCar.gear='P');
       await assist.waitFor({state:'hidden'});
       await p.keyboard.press('Enter');

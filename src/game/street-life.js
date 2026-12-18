@@ -7,6 +7,10 @@ export function localWeather(seed, region, seconds) {
   const roll = datRandom(seed + ':weather:' + front)();
   if (region === 'desert') return 'fog';
   if (region === 'highlands' && roll < .45) return 'snow';
+  if (region === 'coast') return roll < .31 ? 'fog' : 'rain';
+  if (region === 'steppe' && roll < .38) return 'clear';
+  if (region === 'industry' && roll < .28) return 'fog';
+  if (region === 'plains' && roll < .18) return 'fog';
   return roll > .78 ? 'fog' : 'rain';
 }
 

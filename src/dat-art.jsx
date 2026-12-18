@@ -45,7 +45,8 @@ function canopy(variant){
   return mergeGeometries(shapes);
 }
 const groves=new Map();
-export const breeze={value:0},gust={value:1};
+import {breeze,gust} from './tree-wind.js';
+export {breeze,gust};
 function sway(shader){
   shader.uniforms.breeze=breeze;
   shader.uniforms.gust=gust;

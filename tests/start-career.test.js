@@ -44,7 +44,7 @@ test('new bicycle starts at pickup and cannot deliver moving or claim twice',()=
 });
 
 test('new prices, XP gates, batch routes and resale only to owned starter',()=>{
-  let p={...initialProfile(),balance:500000000};
+  let p={...initialProfile(),balance:1500000000};
   for(const [id,xp] of Object.entries(market(p).unlockXP)){
     if(!xp)continue;
     assert.throws(()=>guestAction({...p,xp:xp-1},'buy',id));
@@ -126,7 +126,7 @@ test('powered deliveries, passenger resume, energy and refill costs',()=>{
     const paid=guestAction(picked,'deliver',null,'a',car,drop);
     assert.equal(paid.balance-driver.balance,kind==='parcel'?378320:661520+15000+task.active.rush+task.active.demand);
     const full=guestAction(paid,'service','energy');
-    assert.equal(paid.balance-full.balance,kind==='parcel'?1200:2000);
+    assert.equal(paid.balance-full.balance,kind==='parcel'?1200:id==='dat-underbone'?7200:9000);
     assert.equal(full.garage[id].energy,100);
   }
 });

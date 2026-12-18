@@ -1,3 +1,6 @@
+import {inForecourt,pumpPosition} from './game/fuel.js';
+import {passCars,advancePassCars,loadShipment} from './game/highland.js';
+import {installPass,passSeed,passStart,passEdge} from './game/cloud-pass.js';
 import {trailerStep} from './game/semi.js';
 import {tollStep} from './game/expressway.js';
 import {advanceFerry,offDeck} from './game/ferry.js';
@@ -113,19 +116,33 @@ function solid(kind, name, point, length, width, extra = {}) {
 }
 
 // Fill only unoccupied city lots after reserving the original services and GPS points.
+function preparePumps(stations){
+  for(const site of stations){
+    site.obstacles=[-4,4].map(dx=>{
+      const {x,z}=pumpPosition(site,dx);
+      return {kind:'pump',name:'Trụ xăng',x,z,footprint:rectangleFootprint(x,z,site.angle,4,1.35)};
+    });
+    const sign=pumpPosition(site,-9.6*site.direction,9.3);
+    site.obstacles.push({...sign,name:'Biển giá',kind:'pump',footprint:rectangleFootprint(sign.x,sign.z,site.angle,1.5,.4)});
+  }
+}
+
 function openDriveways(route) {
   // Frontier copies already include fixed lots and the Hồ Sen bridge profile.
   const lots=route.corridor ? route.places.filter(p=>p.kind==='lot' &&
     !route.corridor.places.some(q=>q.id===p.id && q.x===p.x && q.z===p.z)) : route.places;
   if(lots.some(p=>p.kind==='lot'))route.heightAt=parkingSurface(route.heightAt,lots);
   const entrances=route.places.filter(p=>p.home || ['lot', 'garage', 'parking'].includes(p.kind));
-  const entrance = point => entrances.some(p => Math.abs(point.x-p.x)<10 && Math.abs(point.z-p.z)<10 &&
+  const stations=route.places.filter(p=>p.kind==='energy');
+  preparePumps(stations);
+  const court=point=>stations.some(site=>Math.abs(site.x-point.x)<20&&Math.abs(site.z-point.z)<20&&inForecourt(site,point,1));
+  const entrance = point => court(point)||entrances.some(p => Math.abs(point.x-p.x)<10 && Math.abs(point.z-p.z)<10 &&
     Math.abs((point.x-p.x)*Math.cos(p.angle)+(point.z-p.z)*Math.sin(p.angle)) < 3.8);
-  route.objects = route.objects.filter(o => o.kind !== 'sign' ||
+  route.objects = route.objects.filter(o=>!court(o)||o.boundary!=null).filter(o => o.kind !== 'sign' ||
     (!entrance(o) && !route.pavement(o.footprint, {margin: .8})));
   route.townSigns=route.objects.filter(o=>o.boundary!=null);
   route.kerbs = rampKerbs(route.kerbs.map(k => entrance(k) ? {...k, lowered:true} : k));
-  route.branchRails=route.branchRails.filter(rail=>!entrances.some(p=>
+  route.branchRails=route.branchRails.filter(rail=>!court(rail)&&!entrances.some(p=>
     Math.abs(rail.x-p.x)<10 && Math.abs(rail.z-p.z)<10 &&
     Math.abs((rail.x-p.x)*Math.cos(p.angle)+(rail.z-p.z)*Math.sin(p.angle))<5));
 }
@@ -825,6 +842,12 @@ function* connectSteps(routes, seed, exploration = null) {
     installRailway(world,datRoadWidth);
     installInfrastructure(world,datRoadWidth);
     installAirport(world);
+    if(seed===passSeed && world.firstSector===0){
+      installPass(world);
+      world.places.push(...world.pass.stations);
+      preparePumps(world.pass.stations);
+      world.pavement=datPavementIndex(world,datRoadWidth);
+    }
     if(world.seed==='vdo3'&&world.sideRoads.some(r=>r.worldId==='access/2/4'))world.farms=farmStops;
   }
   return world;
@@ -905,6 +928,7 @@ export function resumeExploration(saved, vehicle) {
   const world = generateDatExploration(saved.seed, saved.regions, saved);
   const run = newDatRun(world, vehicle);
   Object.assign(run.car, { x:saved.x, z:saved.z, yaw:saved.yaw });
+  if(world.pass&&saved.shipment&&!saved.bike)loadShipment(run.car,saved.shipment.id,saved.shipment.stage,saved.shipment.damage);
   run.car.energy = saved.energy ?? 100;
   run.car.damage = saved.damage ?? 0;
   run.car.dust=Number.isFinite(saved.dust)?Math.min(100,Math.max(0,saved.dust)):0;
@@ -1003,9 +1027,10 @@ function frontierScenery(roads, seed, pavement, regions) {
 // exterior grid moves, and it is always derived from the unmodified corridor.
 function streamFrontier(run) {
   const { car, route } = run;
-  const center = frontierCenter(car, route.frontier);
+  const center = route.pass && car.z < -450 && car.x > -100 && car.x < 2350
+    ? null : frontierCenter(car, route.frontier);
   if (center === (route.frontier ?? null)) {
-    if (!center && car.blockCars?.length) car.blockCars = [];
+    if (!center && !route.pass && car.blockCars?.length) car.blockCars = [];
     return;
   }
   const core = route.corridor ?? route;
@@ -1027,7 +1052,7 @@ function streamFrontier(run) {
     run.route = local;
   }
   car.course.heightAt=run.route.heightAt;
-  car.blockCars = blockCars(run.route,car.blockCars);
+  car.blockCars = !center&&route.pass?passCars(route.pass):blockCars(run.route,car.blockCars);
   car.examBounds = run.route.bounds;
 }
 
@@ -1171,6 +1196,7 @@ export function newDatRun(route, vehicle, saved) {
     id: 'chay-dat', title: route.title, lines: [], heightAt: route.heightAt,
     start: { ...start, yaw: -start.angle - Math.PI / 2 },
   }, route.bounds, vehicle);
+  if(route.pass)Object.assign(car,passStart(route.pass,vehicle),{blockCars:passCars(route.pass)});
   if (route.exploration) Object.assign(car, {energy:100,damage:0});
   car.datClock = saved?.seconds ?? 0;
   car.datStartedAt = saved?.started_at ? Date.parse(saved.started_at) : Date.now();
@@ -1231,7 +1257,8 @@ export function advanceDat(run, input, dt) {
     if(car.blockCars?.length) car.blockCars=[];
     car.datWalkers.clear();
   } else advanceDatTraffic(route, car, before.at, dt);
-  if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
+  if(car.blockCars?.[0]?.passCar)advancePassCars(route.pass,car,dt);
+  else if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
   if(advanceFerry(car,dt))return;
   const wet=input.weather==='rain'?1:0;
   car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
@@ -1280,7 +1307,8 @@ export function advanceDat(run, input, dt) {
   car.roadLimit = Math.min(speedLimit,car.freight?.limit??Infinity);
   if(route.exploration&&!run.tutorial)monitorRoad(car,route,before.at,onRoad,dt,datRoadWidth(route,before.at));
   // A posted limit informs the player. Only training runs enforce it.
-  const limit = (route.exploration ? (grip.truck?100:120) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
+  if(car.toolActive&&!car.vehicle.mobileTool&&(Math.abs(car.speed)>.1||input.throttle))car.toolActive=false;
+  const limit = (route.exploration ? (car.vehicle.topSpeed??(grip.truck?100:120)) : speedLimit) / 3.6 * (1 - .006 * (car.damage ?? 0));
   if (car.energy === 0 || car.damage >= 100) {
     car.engineOn = false;
     input = { ...input, throttle:false, brake:true, brakeLevel:1 };
@@ -1301,7 +1329,7 @@ export function advanceDat(run, input, dt) {
   const brakeRate=2.4+.5*Math.min(1,Math.abs(car.speed)/18);
   pedalPressure.throttle = moveTowards(pedalPressure.throttle, pressingGas ? (input.gasLevel ?? 1) : 0, dt * (pressingGas ? gasRate : input.brake?6:4));
   pedalPressure.brake = moveTowards(pedalPressure.brake, input.brake ? (input.brakeLevel || 1) : 0, dt * (input.brake ? brakeRate : 6));
-  const capForwardSpeed = !route.exploration && (!route.delivery || speedLimit === 50);
+  const capForwardSpeed = !!car.vehicle.topSpeed || (!route.exploration && (!route.delivery || speedLimit === 50));
   if (capForwardSpeed && car.speed > limit) car.speed = limit;
   advance(car, { ...input, handbrake: car.handbrake, slowClutch: true, pedalPressure,
     driveSpeed: limit, datGrip: grip, openRoad: !!route.exploration,
@@ -1328,7 +1356,7 @@ export function advanceDat(run, input, dt) {
   if (car.x !== previous.x || car.z !== previous.z) {
     const { halfWidth, front, rear } = car.vehicle.body;
     const reach = Math.max(Math.abs(front), rear) + 16;
-    const hitRidge = route.ridges.some(ridge => {
+    const hitRidge = (route.pass && passEdge(route.pass,car) && !passEdge(route.pass,previous)) || route.ridges.some(ridge => {
       // Skip distant ridges before calculating the positions of the vehicle corners.
       if (Math.abs(car.x - ridge.x) > ridge.radiusX + reach || Math.abs(car.z - ridge.z) > ridge.radiusZ + reach) return false;
       return [-halfWidth, halfWidth].some(side => [front, rear].some(end => {
@@ -1342,7 +1370,7 @@ export function advanceDat(run, input, dt) {
     const blocksObject = object => Math.abs(object.x - car.x) <= reach
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
-    let obstacle = car.roads?.obstacles.find(o=>blocking(o.footprint)) ?? car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    let obstacle = car.roads?.obstacles.find(o=>blocking(o.footprint)) ?? car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.pass?.obstacles.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
     if (!obstacle && route.places) {
       for (const place of route.places) {
         if (!place.obstacles || Math.abs(place.x-car.x)>reach) continue;
@@ -1368,7 +1396,9 @@ export function advanceDat(run, input, dt) {
         walkerNormal = blocking(walkerFootprint(pose));
         return walkerNormal;
       });
-    const water = offDeck(route,car,car) || route.inBay?.(car) && !route.pavement(car,{margin:.35}) &&
+    const inStream=route.pass && car.z < -950 && car.z > -1400 &&
+      route.pass.water(car.x,car.z)?.distance < 5 && !route.pavement(car,{margin:.3});
+    const water = inStream || offDeck(route,car,car) || route.inBay?.(car) && !route.pavement(car,{margin:.35}) &&
       !(route.inBay(previous) && !route.pavement(previous,{margin:.35}));
     if (water || hitRidge || obstacle || traffic || pedestrian) {
       if (run.delivery) run.delivery.contact = true;
@@ -1388,6 +1418,7 @@ export function advanceDat(run, input, dt) {
           || car.roads?.obstacles.some(o=>blocksSlide(o.footprint))
           || car.rail?.obstacles.some(o=>blocksSlide(o.footprint))
           || car.streetEvents?.some(e=>blocksSlide(e.footprint))
+          || route.pass?.obstacles.some(o=>blocksSlide(o.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))
           || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
           || rails.some(object => blocksSlide(object.footprint))

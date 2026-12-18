@@ -9,7 +9,13 @@ Vào **Cài đặt mô phỏng → Điều khiển → Thiết bị lái** khi x
 - Điện thoại cần HTTPS và quyền chuyển động. Chọn **Nghiêng điện thoại**, giữ máy thẳng, bấm **Đặt lại tâm lái**. Khi xoay ngang, giữ tư thế lái thẳng để lấy tâm mới. Ga và phanh vẫn dùng nút cảm ứng.
 - Vùng chết, độ nhạy, chiều lái và ánh xạ lưu theo mã thiết bị do trình duyệt cung cấp. Hai tay cầm cùng mã dùng chung thông số. Cảm biến cần bật lại khi vào chuyến mới.
 
-## Bật Facebook
+## Phase 42.5.1 · Đăng nhập Facebook · Pending
+
+18/12/2026 · Tạm dừng ở **Meta → Cài đặt ứng dụng → Thông tin cơ bản**. Đã tạo ứng dụng Thế Giới Tài Xế, chưa phát hành. Hai quyền `email` và `public_profile` đã sẵn sàng thử nghiệm. Giữ Facebook tắt mặc định.
+
+Khi tiếp tục, kiểm tra lại SQL 062, URI chuyển hướng đã lưu và cấu hình Supabase trước khi thử OAuth. Meta báo còn thiếu biểu tượng 1024 × 1024, URL chính sách quyền riêng tư, hướng dẫn xóa dữ liệu và hạng mục. Trước khi phát hành, còn xác minh doanh nghiệp và xét duyệt ứng dụng.
+
+### Các bước khi tiếp tục
 
 1. Sau 061, chạy [SQL 062](../supabase/migrations/202612180062_facebook.sql) và [kiểm tra 062](sql/check-062.sql). Kết quả mong đợi là `062 | true`. Kiểm tra riêng **Authentication → Auth Hooks → Before User Created** đang dùng `public.truong_lai_validate_signup`.
 2. Trong [Meta for Developers](https://developers.facebook.com/apps/), tạo ứng dụng Facebook Login, cấu hình quyền email và hồ sơ công khai. Dán URL callback lấy từ **Supabase → Authentication → Providers → Facebook** vào **Valid OAuth Redirect URIs** của Meta.

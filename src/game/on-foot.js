@@ -23,7 +23,7 @@ function nearby(route, point) {
     };
     for (const o of route.objects) add(o.footprint);
     for (const o of route.branchRails) add(o.footprint);
-    for (const place of route.places ?? []) place.obstacles?.forEach(add);
+    for (const place of route.places ?? []) if(!place.home||!route.homeSites)place.obstacles?.forEach(add);
     cache = {x:point.x, z:point.z, boxes};
     scenery.set(route, cache);
   }
@@ -37,6 +37,15 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
   if (route.inBay?.(point) && !route.pavement(point)) return false;
   if (route.ridges.some(r => ((point.x-r.x)/r.radiusX)**2 + ((point.z-r.z)/r.radiusZ)**2 < 1)) return false;
   const hits = other => other && overlapsFootprint(box, other);
+  // Keep the full vehicle obstacle intact. Only pedestrians can use the openings.
+  if(route.homeSites){
+    for(const site of route.homeSites){
+      if(!site.home||Math.abs(point.x-site.x)>7||Math.abs(point.z-site.z)>7)continue;
+      if(site.residence&&!car.onFoot?.bike&&box.halfLength<=.28){
+        if(site.residence.solids.some(hits))return false;
+      }else if(site.obstacles?.some(o=>hits(o.footprint??o)))return false;
+    }
+  }
   if(car.semi&&hits(trailerBox(car.semi)))return false;
   if(car.roads?.obstacles.some(o=>hits(o.footprint))||car.rail?.obstacles.some(o=>hits(o.footprint))||car.streetEvents?.some(e=>hits(e.footprint)))return false;
   if ((!door && !car.careerCycle && hits(carFootprint(car))) || nearby(route, point).some(hits)) return false;
@@ -149,7 +158,11 @@ export function walk(route,car,input,dt) {
 export function footCamera(route,car) {
   const p = car.onFoot;
   const eyePose = p.bike ? {x:p.x,z:p.z,yaw:p.yaw+p.bike.look} : p;
-  const boxes = nearby(route,p);
+  const boxes = [...nearby(route,p)];
+  for(const site of route.homeSites??[]){
+    if(Math.hypot(site.x-p.x,site.z-p.z)<12)
+      for(const obstacle of site.obstacles??[])boxes.push(obstacle.footprint??obstacle);
+  }
   const vehicle = carFootprint(car);
   let eye = worldPoint(eyePose,0,.42);
   for (let d=.6;d<=4.6;d+=.18) {

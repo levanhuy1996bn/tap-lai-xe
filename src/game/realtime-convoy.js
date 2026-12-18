@@ -7,6 +7,9 @@ import {spawn,guildModel} from './convoy.js';
 export const poseInterval=drivingMs.pose;
 const heartbeat=drivingMs.heartbeat;
 const errors={
+  'Hire crew first':'Tất cả tài xế sẵn sàng cần nhận lời thuê trước.',
+  'Equipment missing':'Đội còn thiếu xe chuyên dụng cho hợp đồng này.',
+  'Wrong work step':'Kiểm tra lượt, dừng trong 12 m, đi đủ 400 m và bật thiết bị bằng U.',
   'Invalid shared route':'Chọn 1–5 điểm, mỗi chặng tối đa 5 km, hai điểm cách nhau ít nhất 10 m.',
   'Route changed':'Tuyến đã thay đổi. Kiểm tra lại điểm hẹn.',
   'Waiting for crew':'Chờ các tài xế kết nối và dừng trong vòng 12 m.',
@@ -42,7 +45,7 @@ export function routeStops(run,type){
 }
 import {footPose,validFoot} from './appearance.js';
 export function validPose(p){
-  return p&&(p.foot==null||validFoot(p.foot,p))&&typeof p.id==='string'&&[p.x,p.z,p.yaw,p.speed,p.steer,p.clock].every(Number.isFinite)
+  return p&&(p.tool===undefined||typeof p.tool==='boolean')&&(p.foot==null||validFoot(p.foot,p))&&typeof p.id==='string'&&[p.x,p.z,p.yaw,p.speed,p.steer,p.clock].every(Number.isFinite)
     &&Math.abs(p.x)<1e7&&Math.abs(p.z)<1e7&&Math.abs(p.speed)<=50&&Math.abs(p.steer)<2
     &&Math.abs(p.yaw)<1e5&&[null,'left','right','both'].includes(p.signal);
 }
@@ -59,12 +62,13 @@ export function compactPose(frame){
   const pose={id,x:round(x,100),z:round(z,100),yaw:round(yaw,10000),speed:round(speed,100),
     steer:round(steer,1000),clock:round(clock,1000),signal};
   if(brake)pose.brake=true;
+  if(frame.tool)pose.tool=true;
   if(foot)pose.foot={...foot,x:round(foot.x,100),z:round(foot.z,100),
     facing:round(foot.facing,10000),stride:round(foot.stride,100)};
   return pose;
 }
 export function shouldSend(previous,next,ms){
-  return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake'].some(k=>previous[k]!==next[k]);
+  return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake','tool'].some(k=>previous[k]!==next[k]);
 }
 
 // PostgreSQL owns membership and the trip. Realtime packets only animate peers.
@@ -204,17 +208,20 @@ export function createConvoy(client,events){
     }).catch(()=>{if(!closed)events.status('Chưa thể đồng bộ đoàn xe.')});
     return queue;
   }
+  function sample(){
+    const {x,z,yaw,speed,toolActive}=net.run.car;
+    return {x,z,yaw,speed,tool:!!toolActive};
+  }
   function sync(){
     if(pending||closed||!net.run)return;
     pending=true;
-    const {x,z,yaw,speed}=net.run.car;
-    enqueue('sync',{x,z,yaw,speed}).finally(()=>{pending=false});
+    enqueue('sync',sample()).finally(()=>{pending=false});
   }
   net.retry=sync;
   net.pose=signal=>{
     if(closed||!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
     const {x,z,yaw,speed,steer,datClock}=net.run.car;
-    const frame=compactPose({foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal});
+    const frame=compactPose({tool:net.run.car.toolActive,foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal});
     const now=performance.now();
     if(!shouldSend(lastPose,frame,now-lastSent))return;
     lastPose=frame;lastSent=now;
@@ -222,12 +229,14 @@ export function createConvoy(client,events){
   };
   net.action=(op,data)=>{
     if(closed||!net.connected)return;
-    if(net.run?.car.onFoot&&!(op==='score'&&net.team.trip?.type==='expo')&&['rescue','askRide','allowRide','inviteRide','takeSeat','ready','tour','freight','crossCountry','parking','timed','score'].includes(op)){
+    if(net.run?.car.onFoot&&!(op==='score'&&net.team.trip?.type==='expo')&&['workStep','rescue','askRide','allowRide','inviteRide','takeSeat','ready','tour','freight','crossCountry','parking','timed','score'].includes(op)){
       events.status('Lên xe trước khi thực hiện thao tác này.');
       return;
     }
     events.status('');
-    if(['freight','tour','crossCountry'].includes(op))data={stops:routeStops(net.run,op)};
+    if(['freight','tour','crossCountry'].includes(op))data={...data,stops:routeStops(net.run,op)};
+    // Queue a fresh snapshot even if a heartbeat is already in flight.
+    if(op==='workStep')enqueue('sync',sample());
     if(['nearChat','freight','tour','crossCountry','parking','timed','score','inviteRide','takeSeat','askRide','allowRide','unseat','rescue'].includes(op))sync();
     enqueue(op,data);
   };

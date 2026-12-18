@@ -4,6 +4,8 @@
 
 **Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
 
+**18/12/2026** · [Ba tuyến ngoại thành và 24 mẫu xe chuyên dụng](docs/ngoai-thanh/README.md) · Đã triển khai bản đồ và 24 xe trong Khám phá cục bộ, có thể xem xe ở Showroom. Phase 44 đã kết nối 24 mẫu với gara và 36 công việc cục bộ.
+
 ## 1. Tầm nhìn và phạm vi
 
 Phát triển web game lái xe 3D thế giới mở lấy bối cảnh Việt Nam, trực tiếp trên trình duyệt máy tính, ưu tiên bàn phím và chuột, không yêu cầu cài ứng dụng. Tận dụng source code mô phỏng sát hạch hiện tại, không viết lại những module đang hoạt động. Game miễn phí khi ra mắt; mở rộng multiplayer, nghề nghiệp, tài sản và tùy chỉnh xe theo từng phase.
@@ -843,7 +845,7 @@ Phase 15 chuyển tên miền riêng vẫn ở backlog. Bản 30 kiểm tra phá
 
 ### Phase 35.2 · Quan sát đầu xe khi lùi
 
-- Khi vào số R, giữ camera phía sau làm khung chính và bổ sung ô nhìn từ trên xuống thấy toàn bộ thân xe, hai góc đầu xe và vật cản xung quanh. Giữ quy ước trái phải rõ ràng giữa ảnh lùi và sơ đồ.
+- Cập nhật 18/12/2026. Mặc định vào R giữ góc đang dùng như lúc tiến, kể cả khi có cấu hình cũ. Chỉ khi bật lại tùy chọn tự mở camera sau mới dùng camera phía sau làm khung chính và bổ sung ô nhìn từ trên xuống thấy toàn bộ thân xe, hai góc đầu xe và vật cản xung quanh. Giữ quy ước trái phải rõ ràng giữa ảnh lùi và sơ đồ.
 - Vẽ vùng đầu xe quét qua theo góc lái và kích thước từng xe. Làm nổi bật góc trước có nguy cơ va chạm, kể cả khi phía sau vẫn trống.
 - Cho phép phóng to hoặc thu gọn ô phụ. Không che vô lăng, ga, phanh hay cần số khi xoay điện thoại. Trả lại góc nhìn trước đó khi ra khỏi R nếu camera lùi bật tự động.
 - Kiểm tra ở Nghề nghiệp, Khám phá và Trường lái với xe ngắn và xe dài. Khi lùi đánh lái sát cột hoặc tường ở cả hai phía, người chơi phải thấy đầu xe văng về bên nào trước khi chạm. Kiểm tra cả chế độ tiết kiệm pin.
@@ -926,12 +928,14 @@ Bản 52 mở phiên chung mỗi 10 phút trong gara online. Người chơi xem 
 
 | Bản | Phạm vi dự kiến |
 |---|---|
-| 53 · Điều khiển và tài khoản · Đã triển khai cục bộ | 42.1 Tay cầm Xbox và PlayStation<br>42.2 Vô lăng vật lý trên trình duyệt tương thích<br>42.3 Hiệu chỉnh vùng chết và độ nhạy<br>42.4 Nghiêng điện thoại để lái<br>42.5 Cấu hình theo thiết bị<br>42.5.1 Đăng nhập Facebook |
+| 53 · Điều khiển và tài khoản · Đã triển khai cục bộ | 42.1 Tay cầm Xbox và PlayStation<br>42.2 Vô lăng vật lý trên trình duyệt tương thích<br>42.3 Hiệu chỉnh vùng chết và độ nhạy<br>42.4 Nghiêng điện thoại để lái<br>42.5 Cấu hình theo thiết bị<br>42.5.1 Đăng nhập Facebook · Pending |
 | 54 · Tối ưu kỹ thuật · [Đã triển khai cục bộ](docs/update-54.md) | 42.6 Hoàn tất đo WebGL 30–60 phút trên thiết bị thật từ Bản 42<br>42.7 Khôi phục cảnh khi mất WebGL context<br>42.8 Chuyển một phần tính toán giao thông sang Web Worker<br>42.9 Giảm dữ liệu đồng bộ trong phòng<br>42.10 Đo thời gian từng khung hình để tìm nguyên nhân giật |
 
 Bản 53 đã có cấu hình thiết bị và Facebook trong mã nguồn. Còn thử phần cứng và OAuth thật theo [hướng dẫn Bản 53](docs/update-53.md). Facebook mặc định tắt đến khi cấu hình máy chủ.
 
-#### Phase 42.5.1 · Đăng nhập Facebook
+#### Phase 42.5.1 · Đăng nhập Facebook · Pending
+
+18/12/2026 · Tạm dừng cấu hình và phát hành theo yêu cầu. [Mốc tiếp tục](docs/update-53.md).
 
 - Dùng Supabase Auth trên máy tính và điện thoại. Cấu hình ứng dụng Meta, Facebook Login, URL chuyển hướng OAuth và App ID, App Secret trong Supabase.
 - Lấy tên và ảnh khi được cấp quyền. Xử lý trường hợp thiếu email. Chỉ liên kết từ tài khoản đã xác thực, bảo toàn tiền, xe, nhà và tiến độ.
@@ -973,3 +977,80 @@ Mở bản đồ bằng M và chọn **Công trình giao thông** để dẫn đ
 - **37.4** Biển điện tử hai đầu cập nhật theo trạng thái công trình. Cảnh báo dừng dùng chung vùng hiển thị với chỉ dẫn GPS trên màn hình nhỏ.
 - **37.5** Một số đường nhánh có tuyến vòng cấm xe trên 3,5 t từ 6h đến trước 9h và từ 16h đến trước 19h theo giờ game. GPS chọn đường vòng theo khối lượng mô phỏng của mẫu xe. Chưa cộng riêng khối lượng từng kiện hàng.
 - Chu kỳ cầu và công trường chạy cục bộ, chưa đồng bộ trạng thái giữa nhiều máy trong Đoàn xe. Giữ Phase 15 ở backlog.
+
+## Lộ trình sau Bản 55 · Phase 44–50 · 18/12/2026
+
+Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền và 42.5.1 về đăng nhập Facebook vẫn tạm dừng độc lập.
+
+### Phase 44 · Đưa 24 xe chuyên dụng vào Nghề nghiệp · Đã triển khai cục bộ
+
+[Danh mục xe, giá, XP và việc phù hợp](src/game/special-career.js) dùng chung cho cả hai thế hệ hồ sơ. [Migration 063](supabase/migrations/202612180063_specialists.sql) đã kiểm thử cục bộ, chưa áp dụng lên máy chủ. Thiết bị chạy theo bước nhận, tác nghiệp và bàn giao. Các thay đổi vật lý lên vật thể ngoài xe nằm ở Phase 46–47.
+
+| Mốc | Phạm vi | Điều kiện nghiệm thu |
+|---|---|---|
+| 44.1 | Giao dịch từ Showroom | Xem xe, mở đúng mẫu ở gara, xác nhận mua hoặc bán theo hồ sơ đang chơi |
+| 44.2 | Giá và XP | Kiểm tra tiền, XP, quyền sở hữu và ca đang chạy ở máy khách và PostgreSQL |
+| 44.3 | Gara | Đặt mua, cất xe, chọn lại, lưu tình trạng và trả xe đang bán về xe khởi đầu |
+| 44.4 | Ghép xe với 36 công việc | Giữ xe cũ, lọc việc đúng loại, giữ các mốc XP và quy tắc thưởng |
+| 44.5 | Âm thanh | Phân biệt động cơ theo loại xe và thay đổi theo tải |
+| 44.6 | Vật lý | Cập nhật khối lượng, độ nghiêng và phanh khi nhận, giao hoặc hủy chuyến |
+| 44.7 | Khoang lái | Cụm thiết bị theo xe, hiển thị tải và trạng thái vận hành |
+| 44.8 | Tương tác | Gắn thiết bị với điểm tác nghiệp và tiến trình chuyến. Các mô phỏng chuyên sâu thuộc Phase 46–47 |
+
+### Phase 45 · Hoàn thiện ngoại thành · Đã triển khai cục bộ 18/12/2026
+
+[Ảnh trong game, hướng dẫn và số đo](docs/ngoai-thanh/README.md#phase-45--đèo-mây-và-vận-tải-vùng-cao). Có 13 điểm GPS. Ba hợp đồng trong Khám phá lưu tiến trình và chấm sao riêng. Đá sạt cố định, chưa có sạt lở động. Chưa phát hành hoặc đo FPS trên điện thoại thật.
+
+45.1 Ruộng lúa, ruộng bậc thang và vườn cây. 45.2 Làng, chợ và quán ven đường. 45.3 Thác, suối và cầu treo. 45.4 Đèo, vực và sạt lở. 45.5 Sương theo độ cao. 45.6 Xe ngược chiều và chỗ tránh. 45.7 Trạm nghỉ, bãi quay đầu và điểm ngắm cảnh. 45.8 Hợp đồng vận tải vùng cao.
+
+### Phase 46 · Công trình và nông nghiệp · Đã triển khai cục bộ 18/12/2026
+
+[Hướng dẫn và bảy ảnh trong game](docs/phase-46/README.md). Ba ca Nghề nghiệp có thao tác từng bước. Máy chạy theo đường định sẵn trong bãi. Lưu sau mỗi điểm GPS, quyết toán và tăng mốc xây dựng khi kết ca. Chưa phát hành.
+
+46.1 Xúc đất lên xe ben. 46.2 Đổ vật liệu. 46.3 Lu nền đường. 46.4 Đổ bê tông. 46.5 Cày ruộng. 46.6 Thu hoạch lúa. 46.7 Cập nhật diện mạo công trình theo tiến độ.
+
+### Phase 47 · Cứu hộ và dịch vụ công cộng · Đã triển khai cục bộ 18/12/2026
+
+[Hướng dẫn và tám ảnh trong game](docs/phase-47/README.md). Cứu hộ tại chỗ thay đổi theo loại xe. Xe thang bổ sung cứu người sau khi dập lửa. Hai ca vệ sinh chia từng điểm GPS thành hai bước. Máy chạy hoạt ảnh khi người chơi bấm thao tác, chỉ lưu khi xong điểm hoặc chuyến. Xe được tời tại chỗ, chưa có chặng kéo về gara.
+
+47.1 Kéo xe bằng cáp. 47.2 Đưa xe hỏng lên sàn. 47.3 Vận chuyển bệnh nhân. 47.4 Phun nước dập lửa. 47.5 Giải cứu bằng xe thang. 47.6 Ép rác, quét và tưới đường.
+
+### Phase 48 · Đồ họa 3D · Đã triển khai cục bộ 18/12/2026
+
+[Ảnh trong game và số liệu WebGL](docs/phase-48/README.md). Dùng shader cho trời, gió, bóng xe giản lược trên đường ướt và vật liệu xe chuyên dụng. Giới hạn bộ đệm vệt bánh và hạt bụi.
+
+48.1 Bình minh và hoàng hôn. 48.2 Phản chiếu khi mưa. 48.3 Bụi sau bánh. 48.4 Vệt bánh trên đất. 48.5 Cây theo gió. 48.6 Vật liệu thân xe, kính và kim loại.
+
+### Phase 49 · Chơi nhiều người · Đã triển khai cục bộ 18/12/2026
+
+[Hướng dẫn và ảnh hai người chơi](docs/phase-49/README.md). Công ty theo phòng, mời thuê có xác nhận và chia thưởng từng chuyến. Vận tải, cứu hộ và thi công dùng GPS đoàn. Đồng bộ 23 mẫu chuyên dụng và trạng thái thiết bị. Cần migration 064 sau 063 trước khi phát hành.
+
+49.1 Nhiệm vụ chung. 49.2 Phối hợp cứu hộ và thi công. 49.3 Thuê người chơi làm tài xế. 49.4 Công ty vận tải nhiều người. 49.5 Đồng bộ xe chuyên dụng và thiết bị.
+
+### Phase 50 · Tối ưu và phát hành · Đã kiểm tra cục bộ, chờ máy thật và phát hành
+
+[Bản 14.0.0 và số liệu kiểm tra](docs/phase-50/README.md). Đã đo WebGL, giảm chi tiết địa hình và cây xa, chạy 30 phút trên Chrome và mô phỏng 60 phút trong Node. Kiểm tra migration đến 064 và sổ giao dịch trên PGlite. Còn thử điện thoại cấu hình thấp thật, đối soát hệ thống đích và phát hành.
+
+50.1 Đo và tối ưu GPU, RAM, tải bản đồ. 50.2 Điều chỉnh chi tiết theo khoảng cách. 50.3 Thử điện thoại cấu hình thấp. 50.4 Lái liên tục 30–60 phút. 50.5 Kiểm tra migration, giao dịch và phát hành.
+
+### Bổ sung sau Phase 50 · 18/12/2026 · Trạm xăng, bản đồ và SEO
+
+- [Hướng dẫn và ảnh chụp](docs/tram-xang/README.md). Cuộn trong bản đồ từ 0,5× đến 4×. Trạm 3D có lối lái vào và hai trụ, tính 18.000 đồng/lít theo dung tích xe trong Nghề nghiệp.
+- HTML riêng cho 11 trang game và 5 trang sổ tay, có canonical, Open Graph và ảnh chia sẻ theo trang. Giữ phạm vi sitemap hiện hành.
+- Kiểm tra cục bộ. Còn áp dụng migration 065 sau 064 trên hệ thống đích, phát hành web và xác minh ảnh chia sẻ trên tên miền thật.
+
+### Lộ trình nâng cấp theo nghiên cứu Strada · 18/12/2026
+
+- **Phase 51 · Âm thanh động cơ cao cấp · Đã kiểm tra cục bộ.** [Ảnh, âm thanh và số đo](docs/phase-51/README.md). AudioWorklet cho BMW 330i, Mercedes GLC và ba xe thể thao Strada. Bổ sung Corsa 6S, Falco R, Strale 82 vào Showroom, Khám phá và gara Nghề nghiệp. Giá 650 triệu đến 1,45 tỷ đồng, mở khóa từ 4.200 đến 6.000 XP. Giữ bộ âm thanh nhẹ cho xe khác và chế độ tiết kiệm pin.
+- **Phase 52 · Tài nguyên 3D và vật liệu Strada · Đã kiểm tra cục bộ.** [Ảnh và kết quả thử](docs/phase-52/README.md). Dùng chung tài nguyên theo nhu cầu, hai mức chi tiết giữ trục bánh, vật liệu thân xe, giọt mưa, đá và vỏ cây. Còn đo VRAM và thử máy thật.
+- **Bổ sung Phase 52 · Tiếp nhiên liệu trên Đèo Mây.** Ba trạm xăng và sạc ở Chân đèo, Đồi Thông, Cầu Suối. Khám phá một mình có GPS tìm trạm theo đường đi, dự báo tiêu hao khi lên dốc và tiếp ứng 15% khi xe dừng hẳn lúc cạn bình.
+- **Phase 53 · Phản chiếu động · Đã kiểm tra cục bộ.** [Ảnh và kết quả Chrome](docs/phase-53/README.md). Lớp phủ sơn, kính và đèn Strada. Xe người chơi dùng CubeCamera từng mặt ở Cao và Ultra trong Khám phá. Giảm nhịp theo thời gian khung hình và chi phí CPU. Còn thử máy thật.
+- **Phase 54 · Nội thất · Đã kiểm tra cục bộ.** [Ảnh khoang lái của năm xe](docs/phase-54/README.md). Nội thất riêng cho Corsa 6S, Falco R và Strale 82. Đồng hồ vòng tua và ba gương trực tiếp cho cả ba xe cùng BMW 330i và Mercedes GLC. Còn thử trên điện thoại thật.
+- **Phase 55.1 · Mặt đường · Đã kiểm tra cục bộ.** [Ảnh khô, mưa và sau mưa](docs/phase-55.1/README.md). Độ nhám theo hạt nhựa, vệt mòn theo làn, nước đọng giảm trên dốc. Dùng lại ảnh phản chiếu Phase 53 trên Cao và Ultra. Còn thử máy thật.
+- **Phase 55.2 · Rừng và địa hình · Đã kiểm tra cục bộ.** [Ảnh và số đo Đèo Mây](docs/phase-55.2/README.md). Thông năm tầng, cây lá rộng, tre, bụi thấp, cỏ và đá ven vách. Giảm chi tiết theo khoảng cách và cấu hình. Còn thử điện thoại thật.
+- **Phase 55.3 · Ánh sáng · Đã kiểm tra cục bộ.** [Ảnh theo giờ trên Đèo Mây](docs/phase-55.3/README.md). Bóng tán cây theo gió và nắng, mây theo hướng sáng, sương sớm theo địa hình và thời tiết tự động theo vùng. Còn thử điện thoại thật.
+- **Phase 55.4 · Đèo Hải Vân.** Tuyến đèo ven biển, điểm ngắm cảnh, biển báo và hộ lan. Kết nối hai đầu tuyến với GPS.
+- **Phase 55.5 · Hầm Hải Vân.** Thêm nhánh xuyên núi song song đường đèo, cửa hầm, đèn, quạt, hốc dừng, âm vang, chuyển sáng và dẫn đường qua hầm. Kiểm tra sáu góc máy và va chạm hai chiều.
+- **Phase 56 · Máy ảnh.** Mở rộng chế độ chụp ảnh và góc máy điện ảnh, giữ chu kỳ phím X.
+- **Phase 57 · Hư hỏng.** Trầy xước và móp thân theo vị trí va chạm.
+- **Phase 58 · Hiệu năng.** Đo khung hình, GPU, RAM, pin và nhiệt trên điện thoại. So sánh theo từng phase trên cùng tuyến.

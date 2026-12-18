@@ -4,6 +4,10 @@ import { frontierBiome } from './dat-frontier.js';
 export const PATCH = 32;
 
 export function landscapeAt(route, x, z) {
+  if(route.pass && x>0 && x<2170 && z< -930 && z> -1660){
+    if(z< -1410 || z> -1090 || Math.sin(x*.033+z*.021)>.35)return 'highlands';
+    return 'steppe';
+  }
   const outer = frontierBiome(route.seed, x, z, route.regions);
   if (outer) return outer;
   const sector = route.sectors.findLast(s => s.x <= x) ?? route.sectors[0];
@@ -42,6 +46,10 @@ export function landscapePatch(route, i, j, includeFlowers=true) {
   const flowers = [], pines = [], rocks = [];
   for (let n = 0; n < 23; n++) {
     const x = (i + rng()) * PATCH, z = (j + rng()) * PATCH;
+    if(route.pass&&z< -900&&z> -1650){
+      const {sites,water}=route.pass;
+      if(water(x,z)?.distance<9||[5,6,7,8,10].some(id=>Math.abs(sites[id].x-x)<67&&Math.abs(sites[id].z-z)<76))continue;
+    }
     const biome = landscapeAt(route, x, z);
     if (biome === 'steppe') {
       // Preserve the RNG sequence for adjacent highlands without sampling terrain or roads.

@@ -31,7 +31,7 @@ function Exchange({profile:p,busy,act}){
       .finally(()=>{if(!ignore)load(false)});
     return ()=>{ignore=true};
   },[refresh,p.revision]);
-  const spare=fleet.filter(v=>!v.id.startsWith('dat-')&&p.owned.includes(v.id)&&prices[v.id]>0&&
+  const spare=fleet.filter(v=>!v.special&&!v.id.startsWith('dat-')&&p.owned.includes(v.id)&&prices[v.id]>0&&
     v.id!==p.vehicle&&!assigned(p,v.id)&&!ads.some(a=>a.mine&&a.model===v.id));
   const vehicle=spare.find(v=>v.id===model)??spare[0];
   const total=vehicle&&prices[vehicle.id]*percent/100;

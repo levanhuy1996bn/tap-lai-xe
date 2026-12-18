@@ -1,3 +1,4 @@
+import {payloadRatio} from './game/special-career.js';
 import {inertiaFactor} from './game/ride.js';
 import {brakeDemand,manualTop,roadBrakes,roadGear} from './game/drivetrain.js';
 import {cornerForce, roadDrag, roadSteering, updateDatBody} from './dat-physics.js';
@@ -244,7 +245,7 @@ function speedWithPedalPressure(car, input, dt, grade, direction, manual) {
     ? headroom*2+throttle*Math.max(0,resistance+direction*9.81*grade) : headroom;
   // Preserve full throttle while allowing finer low-speed parking inputs.
   const gas=input.openRoad&&direction<0?throttle*(.7+.3*throttle):throttle;
-  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration/(1+(car.semi?.attached?car.freight?.kg??0:0)/6000)*rpmPull*ratio*inertiaFactor(car.vehicle),
+  const power=input.brake?0:Math.max(0,Math.min(gas*car.vehicle.acceleration/(1+(payloadRatio(car)||(car.semi?.attached?car.freight?.kg??0:0)/6000))*rpmPull*ratio*inertiaFactor(car.vehicle),
     governor,input.longitudinalGrip??Infinity));
   const coast = moveTowards(car.speed, 0, resistance * dt);
   const creepForce = Math.max(.58, 1.15 + resistance - 9 * Math.max(0, grade * direction));

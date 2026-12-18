@@ -11,19 +11,11 @@ const white='#f7f7ef',red='#ca382d',steel='#536370',glass='#254656';
 export function MedicalVan({vehicle,exchange,pickup,signals}){
   const {front,rear,halfWidth:w}=vehicle.body;
   const length=rear-front,mid=(front+rear)/2;
-  const doors=useRef([]),cot=useRef(),legs=useRef(),patient=useRef(),medic=useRef(),pose=useRef({});
+  const doors=useRef([]);
   useFrame(()=>{
     const t=exchange?Math.min(1,(performance.now()-exchange.begin)/exchange.duration):0;
     const f=stretcherFrame(t,pickup);
     doors.current.forEach((door,i)=>{if(door)door.rotation.y=(i?1:-1)*f.door*2.6});
-    if(!exchange||!cot.current)return;
-    cot.current.position.set(0,f.height,rear+f.offset);
-    legs.current.scale.y=f.legs*(f.height-.08);
-    patient.current.position.y=.12-f.height*(1-f.lift)+.33*Math.sin(f.lift*Math.PI);
-    patient.current.position.x=.82*(1-f.lift);
-    medic.current.position.set(-.72,0,rear+Math.max(1.23,f.offset+.48));
-    pose.current.distance=f.roll*2;
-    pose.current.moving=f.roll>0&&f.roll<.52;
   });
   return <>
     <Box position={[0,.54,mid]} size={[2*w-.12,.48,length]} color={white}/>
@@ -49,7 +41,28 @@ export function MedicalVan({vehicle,exchange,pickup,signals}){
         <Box position={[-s*w*.8,.57,.05]} size={[.15,.05,.04]} color={steel}/>
       </group>
     </group>)}
-    {exchange&&<>
+    {exchange&&<Stretcher vehicle={vehicle} exchange={exchange} pickup={pickup}/>}
+  </>;
+}
+
+export function Stretcher({vehicle,exchange,pickup}){
+  const rear=vehicle.body.rear;
+  const cot=useRef(),legs=useRef(),patient=useRef(),medic=useRef(),pose=useRef({});
+  useFrame(()=>{
+    const t=exchange?Math.min(1,(performance.now()-exchange.begin)/exchange.duration):0;
+    const f=stretcherFrame(t,pickup);
+
+    if(!cot.current)return;
+    const align=vehicle.special==='ambulance'?f.roll:0;
+    cot.current.position.set(-.35*align,f.height+.78*align,rear+f.offset);
+    legs.current.scale.y=f.legs*(f.height-.08);
+    patient.current.position.y=.12-f.height*(1-f.lift)+.33*Math.sin(f.lift*Math.PI);
+    patient.current.position.x=.82*(1-f.lift);
+    medic.current.position.set(-.72,0,rear+Math.max(1.23,f.offset+.48));
+    pose.current.distance=f.roll*2;
+    pose.current.moving=f.roll>0&&f.roll<.52;
+  });
+  return <>
       <group ref={cot}>
         <Box position={[0,0,0]} size={[.66,.13,1.89]} color="#ecae36"/>
         <Box position={[0,.085,0]} size={[.62,.09,1.84]} color={white}/>
@@ -66,7 +79,7 @@ export function MedicalVan({vehicle,exchange,pickup,signals}){
         </group>
       </group>
       <group ref={medic} rotation-y={-Math.PI/2}><WalkerModel index={1} color="#238c8b" state={()=>pose.current}/></group>
-    </>}
+
   </>;
 }
 

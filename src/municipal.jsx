@@ -1,8 +1,11 @@
-import React,{useRef} from 'react';
+import {Matrix4,Vector3} from 'three';
+import {workProgress as progress} from './game/site-operations.js';
+import {equipmentPosition,ease} from './game/rescue.js';
+import React,{useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Box,Sign} from './yard.jsx';
 
-const progress=car=>car?.workingAt==null?0:Math.min(1,(performance.now()-car.workingAt)/3200);
+
 const steel='#34464a';
 export function WorkBody({kind,session}){
   const tool=useRef(),spray=useRef(),lamp=useRef();
@@ -13,10 +16,10 @@ export function WorkBody({kind,session}){
     lamp.current.color.set(t&&Math.floor(t*22)%2?'#fff8a7':'#fa930f');
     if(wash){
       for(const brush of tool.current.children)brush.rotation.y=t*42;
-      spray.current.visible=t>0&&t<1;
+      spray.current.visible=t>0&&t<1&&session.current.operation?.type==='wash';
       spray.current.scale.z=.8+Math.sin(t*52)*.25;
     }else if(lift)tool.current.rotation.x=-rise*1.15;
-    else tool.current.rotation.x=rise*1.85;
+    else tool.current.rotation.x=-(equipmentPosition(session.current)??rise)*1.85;
   });
   return <>
     <Box position={[0,1.08,-.5]} size={[2.04,.24,4]} color={steel}/>
@@ -51,6 +54,11 @@ export function WorkZone({mission,route,car}){
     if(light.current)light.current.color.set(t>.5?'#ffefaa':'#37424d');
   });
   if(!target)return null;
+  if(mission.operation?.group&&mission.ready(car)&&(car.workingAt!=null||mission.operation.index>0)){
+    return <group position={[car.x,route.heightAt(car.x,car.z)+.025,car.z]} rotation-y={car.yaw}>
+      {kind==='refuse'?<Compactor car={car}/>:<StreetWash car={car}/>}
+    </group>;
+  }
   return <group position={[target.x,route.heightAt(target.x,target.z)+.1,target.z]} rotation-y={-target.angle}>
     <mesh rotation-x={-Math.PI/2}><ringGeometry args={[2.65,3,42]}/><meshBasicMaterial color="#ffd253"/></mesh>
     <group position={[0,0,5]}>
@@ -66,4 +74,80 @@ export function WorkZone({mission,route,car}){
         size={[.55,.06,.53]} color={i%2?'#926744':'#bc955c'}/>)}</group>)}
     </group>
   </group>;
+}
+
+function Compactor({car}){
+  const bin=useRef(),lid=useRef(),waste=useRef(),press=useRef();
+  const rear=car.vehicle.body.rear;
+  useFrame(()=>{
+    const t=progress(car),lift=equipmentPosition(car)??0;
+    const compact=car.operation?.type==='compact';
+    const crush=compact?ease(t/.45):0;
+    bin.current.rotation.x=-lift*2.27;
+    lid.current.rotation.x=1.56*ease((lift-.58)/.39);
+    waste.current.scale.y=1-crush;
+    waste.current.visible=crush<1;
+    const a=lift*2.27,dump=ease((lift-.72)/.28);
+    const h=1.74-.53*Math.cos(a)+.66*Math.sin(a);
+    const depth=.12+.53*Math.sin(a)+.66*Math.cos(a);
+    waste.current.position.set(0,h+(1.6-h)*dump,rear+depth+(.13-depth)*dump);
+    press.current.position.y=2.36-.82*Math.sin(crush*Math.PI);
+    press.current.visible=compact&&t<.55;
+  });
+  return <>
+    <group ref={bin} position={[0,1.74,rear+.12]}>
+      <Box position={[0,-1,.66]} size={[1.32,1.12,.86]} color="#357458"/>
+      <Box position={[0,-.81,1.11]} size={[1.28,.17,.06]} color="#eac657"/>
+      <group ref={lid} position={[0,-.44,1.1]}>
+        <Box position={[0,0,-.44]} size={[1.4,.12,.93]} color="#f8b236"/>
+      </group>
+      {[-.49,.49].map(x=><mesh key={x} position={[x,-1.59,.82]} rotation-z={Math.PI/2}>
+        <cylinderGeometry args={[.135,.135,.12,10]}/><meshStandardMaterial color="#192e30"/>
+      </mesh>)}
+    </group>
+    <group ref={waste}>{[-1,0,1].map(i=><mesh key={i} position={[i*.37,.24,.28]}>
+      <dodecahedronGeometry args={[.3]}/><meshLambertMaterial color={i?'#404851':'#817159'}/>
+    </mesh>)}</group>
+    <group ref={press} position-z={rear+.37}><Box position={[0,0,0]} size={[1.51,.18,.75]} color="#e9a329"/></group>
+  </>;
+}
+
+function StreetWash({car}){
+  const litter=useRef(),wet=useRef(),water=useRef();
+  const matrix=useMemo(()=>new Matrix4(),[]),scale=useMemo(()=>new Vector3(),[]);
+  const rear=car.vehicle.body.rear;
+  useFrame(()=>{
+    const t=progress(car),wash=car.operation?.type==='wash';
+    litter.current.visible=!wash;
+    water.current.visible=wash&&t<1;
+    wet.current.visible=wash;
+    wet.current.scale.z=ease(t);
+    for(let i=0;i<36;i++){
+      if(wash){
+        const u=(i*.273+t*6)%1;
+        matrix.makeTranslation((i%9-4)*(.24+u*.32),.68*(1-u*u),rear+.12+u*2.1);
+        water.current.setMatrixAt(i,matrix);
+      }else{
+        const u=ease(t*1.7-i%6*.136),side=i%2?1:-1;
+        matrix.makeRotationY(i+u*6);
+        matrix.scale(scale.setScalar(1-u));
+        matrix.setPosition(side*(1.48+.72*Math.abs(Math.sin(i))-.84*u),.055+.18*Math.sin(u*Math.PI),(-3+i/8)*(1-u)-1.67*u);
+        litter.current.setMatrixAt(i,matrix);
+      }
+    }
+    (wash?water:litter).current.instanceMatrix.needsUpdate=true;
+  });
+  return <>
+    <instancedMesh ref={litter} args={[null,null,36]} frustumCulled={false}>
+      <boxGeometry args={[.27,.058,.15]}/><meshLambertMaterial color="#dba953"/>
+    </instancedMesh>
+    <instancedMesh ref={water} args={[null,null,36]} frustumCulled={false}>
+      <sphereGeometry args={[.058,5,4]}/><meshBasicMaterial color="#a6e8fb"/>
+    </instancedMesh>
+    <group ref={wet} position-z={rear}>
+      <mesh position={[0,.028,1.19]} rotation-x={-Math.PI/2}>
+        <planeGeometry args={[4.6,2.5]}/><meshStandardMaterial color="#355969" roughness={.18} transparent opacity={.67} depthWrite={false}/>
+      </mesh>
+    </group>
+  </>;
 }

@@ -1,3 +1,4 @@
+import {inForecourt} from './fuel.js';
 import {homes} from './homes.js';
 import { rectangleFootprint, overlapsFootprint } from '../driving.js';
 import { frontierBiome } from '../dat-frontier.js';
@@ -218,7 +219,8 @@ export function servicePoints(route, widthAt) {
 }
 
 export function nearbyService(car, places) {
-  return places.find(p => Math.hypot(p.stop.x-car.x,p.stop.z-car.z) < p.width+6);
+  return places.find(p=>p.kind==='energy'&&Math.abs(p.x-car.x)<17&&inForecourt(p,car))??
+    places.find(p => Math.hypot(p.stop.x-car.x,p.stop.z-car.z) < p.width+6);
 }
 
 export function serviceVehicle(car, place) {
@@ -234,11 +236,14 @@ export function drivingRange(vehicle){
   return vehicle.commercial ? 24 : vehicle.licence==='C1' ? 32 : vehicle.motor==='electric' ? 42 : 48;
 }
 
+export function tripEnergy(car,metres,climb,speed){
+  const effort=1+.32*(speed/22)**2+(car.damage??0)*.003;
+  return (metres*effort+Math.max(0,climb)*6)/(10*drivingRange(car.vehicle));
+}
+
 export function consumeEnergy(car, metres, climb) {
   if (!car.engineOn || !metres) return;
-  const range=drivingRange(car.vehicle);
-  const effort = 1 + .32*(car.speed/22)**2 + (car.damage ?? 0)*.003;
-  car.energy = Math.max(0,car.energy - (metres*effort + Math.max(0,climb)*6)/(10*range));
+  car.energy = Math.max(0,car.energy-tripEnergy(car,metres,climb,car.speed));
 }
 
 export function impactDamage(car, speed) {
