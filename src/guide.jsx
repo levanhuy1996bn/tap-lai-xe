@@ -5,7 +5,7 @@ import {lessons} from './game/first-drive.js';
 
 import {findActivities} from './game/guide-data.js';
 
-function ActivityGuide(){
+export function ActivityGuide(){
   const [query,search]=React.useState('');
   const activities=findActivities(query);
   const [index,choose]=React.useState(0);
@@ -19,8 +19,7 @@ function ActivityGuide(){
     {activities.length===0?<p role="status">Không tìm thấy hoạt động. Thử từ khóa khác hoặc xóa tìm kiếm.</p>:<>
     <div>{activities.map(([name],i)=><button key={name} aria-pressed={i===index} onClick={()=>choose(i)}>{name}</button>)}</div>
     <p aria-live="polite">{text}</p>
-    <a href={'/'+path}>Mở {{'doan-xe':'Chơi cùng bạn bè','kham-pha':'Khám phá',gara:'Gara','nghe-nghiep':'Nghề nghiệp'}[path]} <ArrowRight size={16}/></a>
-    <p><a href={'/so-tay/'+path+'.html'}>Đọc sổ tay theo chủ đề</a></p></>}
+    </>}
   </section>;
 }
 

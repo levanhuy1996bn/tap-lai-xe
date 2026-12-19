@@ -261,7 +261,7 @@ for(const [width,height] of [[320,640],[568,260]]){
      const pixels=()=>canvas.evaluate(c=>c.toDataURL('image/jpeg',.35));
      const initial=await pixels();
      assert.ok(initial.length>1800);
-     await studio.locator('select').selectOption('snow');
+     await studio.getByLabel('Thời tiết ảnh').selectOption('snow');
      await studio.getByRole('slider',{name:'Xoay'}).press('Home');
      await p.waitForFunction(value=>document.querySelector('.photo-stage canvas').toDataURL('image/jpeg',.35)!==value,initial);
      const save=studio.getByText('Lưu ảnh JPG');

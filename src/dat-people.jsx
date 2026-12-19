@@ -91,7 +91,7 @@ export function DatHead({ position, index, helmet, look, eyes }) {
   </group>;
 }
 
-export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
+export function WalkerModel({ color, index, state, look, visual, usingPhone, exchange }) {
   const hips = useRef(null);
   const thighs = useRef([]);
   const shins = useRef([]);
@@ -161,6 +161,14 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
         elbows.current[i].rotation.x=shake?.47:bend+(1.38-bend)*raised;
         arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
+        if(exchange?.hand===i&&exchange.reach>0){
+          const amount=exchange.reach;
+          const heightCorrection=(1-stature)*2.6;
+          arms.current[i].rotation.x=.2+amount*(.85+(exchange.lift??0)+heightCorrection-(i===1?.11:0));
+          arms.current[i].rotation.z=side*.065*(1-amount);
+          elbows.current[i].rotation.x=.28+amount*.34;
+          head.current.rotation.x=-.17*amount;
+        }
       }
     }
   });
@@ -207,6 +215,7 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone }) {
         <group ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
           <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={look?.top===1||look?.top===3?color:skin}/>
           <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
+          {exchange?.hand===i&&<group position={[0,-.23,-.024]} ref={exchange.socket}/>}
           {visual&&i===1&&<group ref={phone} visible={false} position={[0,-.23,-.064]} rotation-x={-1.96}>
             <RoundedPart size={[.082,.164,.015]} radius={.006} position={[0,0,0]} color="#18252e"/>
             <RoundedPart size={[.071,.141,.004]} radius={.002} position={[0,0,.009]} color="#84d9e3"/>

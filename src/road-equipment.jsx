@@ -1,3 +1,4 @@
+import {deformPanel} from './game/body-damage.js';
 import {beadOpacity,wipeAngle,wipePass} from './game/storm.js';
 import {engineFrame} from './game/engine-sound.js';
 import React, { useId, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -150,8 +151,9 @@ function paintScuffs(shell,geometry,x,z,side,level){
   for(let row=0;row<Math.min(level+1,5);row++){
     let last;
     for(let i=0;i<=16;i++){
-      const t=(i/16-.5)*(.24+.05*level)*(1-row*.1);
-      ray.ray.origin.set(x+(side?0:t),.56+row*.034+t*.14+.004*Math.sin(i*4+row),z+(side?t:0)).add(outward);
+      const t=(i/16-.5)*(.24+.05*level)*(.75+.25*Math.cos(row*3))+.038*Math.sin(row*5);
+      if((i*13+row*7)%19===2){last=null;continue}
+      ray.ray.origin.set(x+(side?0:t),.56+row*.029+t*(.12+.035*Math.sin(row))+.002*Math.sin(i*4+row),z+(side?t:0)).add(outward);
       const point=ray.intersectObject(surface,false)[0]?.point.addScaledVector(outward,.006);
       if(last&&point&&last.distanceTo(point)<.13)points.push(last,point);
       last=point;
@@ -162,46 +164,44 @@ function paintScuffs(shell,geometry,x,z,side,level){
   return ()=>{shell.remove(lines);lines.geometry.dispose();lines.material.dispose()};
 }
 
-export function VehicleLights({ vehicle, lit, reverse, exterior, damage, hit='front' }) {
+export function VehicleLights({ vehicle, lit, reverse, exterior, damage, dents, hit='front' }) {
   const aim = useMemo(() => new Object3D(), []);
   const { front, rear, halfWidth } = vehicle.body;
   const level = Math.floor(damage / 10);
   useLayoutEffect(() => {
     const shell = exterior.current?.getObjectByName('body-shell');
-    if (!shell || !level) return;
-    const original = shell.geometry;
-    const dent = original.clone();
-    const p = dent.attributes.position;
-    const side=hit==='left'||hit==='right';
-    const x=side?(hit==='left'?-halfWidth:halfWidth):halfWidth*.67;
-    const z=side?(front+rear)/2:hit==='rear'?rear:front;
-    for (let i = 0; i < p.count; i++) {
-      const distance = Math.hypot(p.getX(i)-x,p.getZ(i)-z,p.getY(i)-.75);
-      const depth=.032*level*Math.max(0,1-distance/.85)**2;
-      if(side)p.setX(i,p.getX(i)-Math.sign(x)*depth);
-      else p.setZ(i,p.getZ(i)+(hit==='rear'?-depth:depth));
-    }
+    if (!shell || !damage || !dents?.length) return;
+    const original=shell.geometry;
+    const dent=original.clone();
+    for(const mark of dents)deformPanel(dent.attributes.position,mark);
     dent.computeVertexNormals();
-    shell.geometry = dent;
-    const clear=paintScuffs(shell,dent,x,z,side,level);
-    return () => { clear();shell.geometry = original; dent.dispose(); };
-  }, [level, exterior, front, rear, halfWidth, hit, vehicle]);
+    dent.computeBoundingSphere();
+    shell.geometry=dent;
+    const cleanups=dents.map(({x,z,side,severity})=>
+      paintScuffs(shell,dent,x,z,side,Math.ceil(severity/10)));
+    return ()=>{
+      cleanups.forEach(clear=>clear());
+      shell.geometry=original;
+      dent.dispose();
+    };
+  }, [dents, exterior, vehicle, !!damage]);
+  const lampSide=(dents?.at(-1)?.x??1)<0?-1:1;
   return <>
     <primitive object={aim} position={[0, -.25, front - 13]}/>
     <spotLight position={[0, .81, front - .22]} target={aim} intensity={lit ? hit==='front'&&level>=3?170:340 : 0}
       angle={.52} penumbra={.72} distance={38} color="#fff6df"/>
     {[-1,1].map(side => <group key={side}>
-      {level>=3&&side===1&&(hit==='front'||hit==='rear')&&
-        <group position={[halfWidth*.68,hit==='front' ? .73:.76,hit==='front'?front-.055:rear+.065]}>
+      {level>=3&&side===lampSide&&(hit==='front'||hit==='rear')&&
+        <group position={[side*halfWidth*.68,hit==='front' ? .73:.76,hit==='front'?front-.055:rear+.065]}>
           <mesh><boxGeometry args={[.24,.08,.065]}/><meshStandardMaterial color="#282726"/></mesh>
           {[-1,1].map(k=><mesh key={k} rotation-z={k*.53}>
             <boxGeometry args={[.13,.009,.069]}/><meshBasicMaterial color="#a79e90"/>
           </mesh>)}
         </group>}
-      {lit && !(level>=3&&side===1&&hit==='front') && <mesh position={[side * halfWidth * .68, .73, front - .04]}>
+      {lit && !(level>=3&&side===lampSide&&hit==='front') && <mesh position={[side * halfWidth * .68, .73, front - .04]}>
         <boxGeometry args={[.23,.066,.05]}/><meshBasicMaterial color="#fff9db" toneMapped={false}/>
       </mesh>}
-      {lit && !(level>=3&&side===1&&hit==='rear') && <mesh position={[side * halfWidth * .68, .76, rear + .055]}>
+      {lit && !(level>=3&&side===lampSide&&hit==='rear') && <mesh position={[side * halfWidth * .68, .76, rear + .055]}>
         <boxGeometry args={[.23,.048,.035]}/><meshBasicMaterial color="#cc1824" toneMapped={false}/>
       </mesh>}
       {reverse && <mesh position={[side * halfWidth * .51, .665, rear + .075]}>

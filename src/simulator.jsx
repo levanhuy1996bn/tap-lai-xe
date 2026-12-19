@@ -1,3 +1,7 @@
+import {west,east,tunnelZ,refugeX} from './game/hai-van.js';
+import KeyDelivery from './key-delivery.jsx';
+import GarageLot from './garage-lot.jsx';
+import {dealerPoint,showroomPosition} from './game/dealer.js';
 import {atHome} from './game/walk-home.js';
 import {cameraDrag,bindCameraDrag} from './game/camera-drag.js';
 import {reflectionProbe} from './strada/reflection.js';
@@ -24,7 +28,7 @@ import {onPavement,pavementLift} from './game/road-joins.js';
 import {captureTrafficFrame} from './game/traffic-records.js';
 import {tyreCompression} from './game/instruments.js';
 import {chasePose} from './game/ride.js';
-import {photoPose,photoSession} from './game/photo.js';
+import {photoCrop,photoPose,photoSession} from './game/photo.js';
 import {photoFilm} from './photo-film.js';
 import {SeatedDriver,TyreWake,TailGlow} from './vehicle-detail.jsx';
 import {axleAngle,rollingDistance} from './game/ride.js';
@@ -213,10 +217,10 @@ function PathGuide({ session, view }) {
   </mesh>;
 }
 
-function PlayerBicycle({session,route,bike,outfit,handoff}) {
+function PlayerBicycle({session,route,bike,outfit,handoff,parked}) {
   const body=useRef(),rider=useRef(),wheels=useRef([]),guide=useRef();
   useFrame(()=>{
-    const p=session.current.onFoot;
+    const p=parked??session.current.onFoot;
     if(!p || p.bike!==bike)return;
     const rear=worldPoint(p,0,bike.vehicle.wheelbase/2);
     body.current.position.set(rear.x,route.heightAt(rear.x,rear.z)+.026,rear.z);
@@ -253,7 +257,7 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
     const step=car.doorStep;
     const now=performance.now();
     const pose=p&&step&&!reducedMotion&&!p.moving&&now-step.at<520?doorPose(step,p,now):null;
-    root.current.visible = (!!car.onFoot||!!(pose&&step.entering))&&!atHome(route,car.onFoot,.16);
+    root.current.visible = (!!car.onFoot||!!(pose&&step.entering));
     visual.current.person=p;
     visual.current.bend=pose?.bend??0;
     visual.current.step=pose?.stride??0;
@@ -273,7 +277,7 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
   });
   return <group ref={root}>
     <WalkerModel color={outfits[outfit][1]} index={outfit} look={(session.current.onFoot??boarding)?.look}
-      visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>
+      exchange={mission?.world?.delivery?.buyer} visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>
     {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
     <mesh rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>
       <circleGeometry args={[1,24]}/><meshBasicMaterial color="#192820" transparent opacity={.26} depthWrite={false}/>
@@ -670,16 +674,70 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     }
     const indoor=datRoute&&atHome(datRoute,car.onFoot,.16);
     if(indoor&&!photo){
-      const p=car.onFoot;
-      camera.position.set(p.x,heightAt(p.x,p.z)+1.59,p.z);
+      const p=car.onFoot, y=heightAt(p.x,p.z);
+      const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
+      // Shorten the boom at each wall and raise it when backing into a corner.
+      const limit=(v,d,max)=>Math.abs(d)<1e-6?Infinity:(Math.sign(d)*max-v)/d;
+      const distance=Math.max(.08,Math.min(2.1,limit(p.x-indoor.x,dx,1.69),limit(p.z-indoor.z,dz,2.59)));
+      camera.position.set(p.x+dx*distance,y+2.26,p.z+dz*distance);
       camera.up.set(0,1,0);
-      camera.rotation.set(-.155,p.yaw,0,'YXZ');
-      camera.fov=74;
-      camera.near=.035;
+      camera.lookAt(p.x-dx*.38,y+1.13,p.z-dz*.38);
+      camera.fov=79;
+      camera.near=.04;
     }
-    if(canDrag&&!working){
+    const shop=datRoute?.showroom;
+    const local=shop&&car.onFoot&&!bike&&!photo&&showroomPosition(shop,car.onFoot);
+    const shopView=local&&Math.abs(local.x+2.2)<2.5&&local.z<3.5&&local.z> -3;
+    const leaving=local&&car.freshKeys&&local.z>-.55&&local.z<5&&local.x>-4&&local.x<6;
+    if(leaving){
+      // Track the walk along the pavement, clear of the glass and the parked car.
+      const u=THREE.MathUtils.smoothstep(local.z,-.55,1.6);
+      const mix=(1-THREE.MathUtils.smoothstep(local.z,3,5))*(1-THREE.MathUtils.smoothstep(local.x,4,6))*THREE.MathUtils.smoothstep(local.x,-4,-3.45);
+      const eye=dealerPoint(shop,THREE.MathUtils.lerp(-2.48,local.x-3.25,u),1.14+.07*u);
+      const aim=dealerPoint(shop,THREE.MathUtils.lerp(-2.51,local.x+.7,u),THREE.MathUtils.lerp(-1.51,local.z+.5,u));
+      const floor=heightAt(shop.x,shop.z);
+      camera.position.lerp({x:eye.x,y:floor+1.83+.31*u,z:eye.z},mix);
+      camera.lookAt(THREE.MathUtils.lerp(car.onFoot.x,aim.x,mix),floor+1.1,THREE.MathUtils.lerp(car.onFoot.z,aim.z,mix));
+      camera.fov=57+mix*(size.width<size.height?16:0);
+    }else if(shopView){
+      const p=car.onFoot,t=mission?.world?.delivery?.time??0;
+      const zoom=THREE.MathUtils.smoothstep(t,0,1.45)-THREE.MathUtils.smoothstep(t,2.6,4);
+      const mix=1-THREE.MathUtils.smoothstep(local.z,.6,3.5);
+      const eye=dealerPoint(shop,-2.48,1.14-zoom*(size.width>size.height?1.17:.4));
+      const aim=dealerPoint(shop,-2.51,-1.51);
+      const floor=heightAt(shop.x,shop.z);
+      camera.position.lerp({x:eye.x,y:floor+1.83-.38*zoom,z:eye.z},mix);
+      camera.lookAt(p.x+(aim.x-p.x)*mix,floor+1.1+.28*zoom,p.z+(aim.z-p.z)*mix);
+      camera.fov=57+mix*(size.width<size.height?16:0)-zoom*9;
+    }
+    // Give a stopped driver a view beyond the overlook railing.
+    if(datRoute?.haiVan&&!car.onFoot&&view==='chase'&&!photo&&car.z<-1158&&Math.abs(car.x-480)<28){
+      const u=THREE.MathUtils.smoothstep(-car.z,1158,1166)*(1-THREE.MathUtils.smoothstep(Math.abs(car.x-480),20,28))
+        *THREE.MathUtils.smoothstep(Math.cos(car.yaw),.38,.92);
+      if(u>0){
+        camera.position.y+=6*u;
+        const target=worldPoint(car,0,-6);
+        camera.lookAt(target.x,ground+.5,target.z);
+        camera.fov+=12*u;
+      }
+    }
+    if(canDrag&&!working&&!indoor&&!shopView&&!leaving){
       const pivot=car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
       drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z):ground)+(car.onFoot?1.12:.85),heightAt);
+    }
+    // Pull the orbit inside the lining. Overhead uses the cutaway roof.
+    const subject=car.onFoot??car;
+    if(datRoute?.haiVan&&subject.x>west-10&&subject.x<east+10&&Math.abs(subject.z-tunnelZ)<10&&
+      !photo&&view!=='overhead'&&view!=='surround'&&camera.position.x>west&&camera.position.x<east){
+      const eye=camera.position;
+      const bay=refugeX.some(x=>Math.max(Math.abs(subject.x-x),Math.abs(eye.x-x))<14);
+      const limit=bay?8.85:4.88;
+      const z=THREE.MathUtils.clamp(eye.z,tunnelZ-limit,tunnelZ+limit);
+      const y=Math.min(eye.y,4.21);
+      if(y!==eye.y||z!==eye.z){
+        eye.set(eye.x,y,z);
+        camera.lookAt(subject.x,car.onFoot?1.12:.95,subject.z);
+      }
     }
     let shot;
     if(photo){
@@ -687,6 +745,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.up.set(0,1,0);
       camera.position.set(...shot.eye);
       camera.lookAt(...shot.target);
+      camera.rotateZ(photo.roll*Math.PI/180);
       camera.fov=photo.fov;
       camera.near=.08;
     }else if(datRoute){
@@ -771,11 +830,12 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const preview=photoCanvas.current;
       if(preview){
         const source=gl.domElement;
-        if(preview.width!==source.width||preview.height!==source.height){
-          preview.width=source.width;
-          preview.height=source.height;
+        const [x,y,w,h]=photoCrop(source.width,source.height,photo.ratio);
+        if(preview.width!==w||preview.height!==h){
+          preview.width=w;
+          preview.height=h;
         }
-        preview.getContext('2d').drawImage(source,0,0);
+        preview.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
       }
     }else if(film.current)film.current.draw(scene,camera,night);
     else gl.render(scene,camera);
@@ -817,6 +877,9 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   }, 1);
 
   return <>
+    {datRoute?.personalGarage&&<GarageLot lot={datRoute.personalGarage} session={session}/>}
+    {mission?.world?.delivery&&<KeyDelivery delivery={mission.world.delivery} person={session.current.onFoot} site={datRoute.showroom} finish={mission.world.finishDelivery}/>}
+    {session.current.parkedCycle&&<PlayerBicycle session={session} parked={session.current.parkedCycle} bike={session.current.parkedCycle.bike} outfit={avatar??0} route={datRoute} handoff/>}
     {bike && <PlayerBicycle handoff={mission?.exchange?.handoff} session={session} route={datRoute} bike={bike} outfit={avatar}/>}
     {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot mission={mission} session={session} route={datRoute}
       boarding={boarding} usingPhone={usingPhone} reducedMotion={reducedMotion} outfit={avatar??boarding.outfit}/>}
@@ -860,7 +923,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
         {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior headlights={lit} lite={low} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
       {/* Apply damage only after the exterior ref has mounted. */}
-      {datRoute && <VehicleLights hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
+      {datRoute && <VehicleLights dents={session.current.dents} hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>
   </>;
 }

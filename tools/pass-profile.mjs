@@ -6,7 +6,17 @@ const quality=process.env.PASS_QUALITY??'low';
 assert.ok(['low','normal','high'].includes(quality));
 const minutes=Number(process.env.MINUTES??0);
 assert.ok(Number.isFinite(minutes)&&minutes>=0&&minutes<=60);
-const server=await createServer({server:{host:'127.0.0.1',port:5262,open:false,hmr:false}});
+const server=await createServer({plugins:[{
+  name:'pass-fixture',enforce:'pre',transform(code,id){
+    if(id.endsWith('/src/dat.js'))return code.replace("if(seed==='vdo3'&&world.firstSector===0)installHaiVan(world,datRoadWidth);","").replace("if(seed===passSeed && world.firstSector===0)","if(seed==='vdo3' && world.firstSector===0)");
+    if(id.endsWith('/src/dat.jsx'))return code.replace('const session = useRef(car);',`$&
+      if(route.pass)window.drive50=(at,dir=1,road=-1)=>{
+        const path=road<0?route.pass.summit:route.pass.roads[road];
+        const pt=datPoint(path,at);
+        Object.assign(car,{x:pt.x,z:pt.z,yaw:-pt.angle-dir*Math.PI/2,speed:0});
+      };`);
+  }
+}],server:{host:'127.0.0.1',port:5262,open:false,hmr:false}});
 await server.listen();
 let browser;
 try{
@@ -52,21 +62,9 @@ try{
       };
     }
   },quality);
-  await page.route('**/src/dat.jsx*',async r=>{
-    const res=await r.fetch();
-    await r.fulfill({response:res,body:(await res.text()).replace('coldStart(next.car);',`
-      coldStart(next.car);
-      window.drive50=(at,dir=1,road=-1)=>{
-        const path=road<0?next.route.pass.summit:next.route.pass.roads[road];
-        const pt=datPoint(path,at);
-        Object.assign(next.car,{x:pt.x,z:pt.z,yaw:-pt.angle-dir*Math.PI/2,speed:0});
-      };`)});
-  });
-  await page.goto(server.resolvedUrls.local[0]+'kham-pha');
-  const button=page.getByText('Ngoại thành · Đèo Mây');
-  await button.waitFor();
+  // Use the single-page journey with Đèo Mây installed only in this local fixture.
   const start=Date.now();
-  await button.click();
+  await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(()=>window.drive50&&window.gl50);
   console.log('First draw ms',Date.now()-start,await page.evaluate(()=>{
     const gl=gl50,info=gl.getExtension('WEBGL_debug_renderer_info');

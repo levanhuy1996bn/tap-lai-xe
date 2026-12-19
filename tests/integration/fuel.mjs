@@ -20,7 +20,6 @@ try{
   await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
   const button=name=>p.getByRole('button',{name}).first();
   try{
-    await button('Hành trình của tôi').click();
     await p.waitForFunction(()=>window.car65);
     await p.locator('.drive-loading').waitFor({state:'hidden'});
     const move=(x,z,yaw)=>p.evaluate(o=>Object.assign(window.car65,o)&&true,{x,z,yaw,speed:0,gear:'P',handbrake:true});
@@ -47,6 +46,7 @@ try{
     assert.equal(await p.evaluate(()=>window.car65.energy),50);
     await button('5 L').click();
     await button('Bơm 5 L').click();
+    await button('Đồng ý').click();
     await button('Đã bơm').waitFor();
     assert.ok(Math.abs(await p.evaluate(()=>window.car65.energy)*.42-26)<1e-6);
     await p.screenshot({path:'/tmp/meter65.png'});

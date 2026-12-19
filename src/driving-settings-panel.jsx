@@ -116,9 +116,9 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
           for (const key of ['seatHeight', 'seatDepth', 'mirrorLeft', 'mirrorRight']) update(key, DEFAULT_SETTINGS[key]);
         }}>Đặt lại ghế và gương</button>
         {startPhoto&&<button type="button" className="button exam-primary" onClick={startPhoto}>Chụp ảnh điện ảnh</button>}
-        <button type="button" className="button button-light" onClick={() => { dialog.current.close(); toggleExpanded(); }}>
+        {toggleExpanded&&<button type="button" className="button button-light" onClick={() => { dialog.current.close(); toggleExpanded(); }}>
           {expanded ? 'Thu nhỏ sân' : 'Mở rộng sân'}
-        </button>
+        </button>}
       </div>
     </div>}
     {section === 'display' && <div className="setting-options">

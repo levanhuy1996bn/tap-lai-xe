@@ -5,7 +5,7 @@ import {personal} from './game/cloud.js';
 import {fold} from './game/journeys.js';
 import {deductions,licencePoints,findPicture,pictures} from './game/traffic-records.js';
 import {supplies,effectSeconds} from './game/supplies.js';
-import CarMarket from './car-market.jsx';
+import {closestDealer} from './game/dealer.js';
 import {rentalSlot,assigned,companies,drivers} from './game/business.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Music2,ShieldCheck,Backpack,ContactRound,CloudSun,LifeBuoy,ArrowLeft,MapPinned,BriefcaseBusiness,CarTaxiFront,Landmark,House,CarFront,MessagesSquare,Camera,UserRound,X,ChevronRight,Download} from 'lucide-react';
@@ -31,6 +31,7 @@ const apps=[
   ['traffic','Giao thông',ShieldCheck,'#235078'],['chat','Tin nhắn',MessagesSquare,'#308454'],['photo','Máy ảnh',Camera,'#454552'],['me','Hồ sơ',UserRound,'#994258']
 ];
 import {reputation,offences,sides,assistance} from './game/road-care.js';
+import {garageStop} from './game/garage-lot.js';
 import {recordWear as wearAtStop} from './game/garage.js';
 const labels={...auctionLabels,branch:'Mở chi nhánh',brand:'Tên và logo công ty',rent_out:"Cho thuê xe",rent_return:"Lãi cho thuê xe",parking_start:'Lấy vé đỗ xe',parking_pay:'Phí đỗ xe',toll:'Phí cao tốc Hồ Sen',ferry:'Vé phà Hồ Sen',fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
 function Row({title,detail,action,disabled,children}){
@@ -137,7 +138,6 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   };
   const back=()=>ask?setAsk(null):page==='home'?close():go('back');
   async function submit(action,key){
-    if(action==='returnGarage'){await rescue();return}
     const next=await act(action,key);
     if(!next)return;
     if(action==='contract'){setAsk(null);setInfo('Đã ký hợp đồng. Không giới hạn thời gian.');return}
@@ -245,7 +245,7 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
             detail={point.label+' · '+Math.round(Math.hypot(point.stop.x-vehicle.x,point.stop.z-vehicle.z))+' m đường thẳng'} action={()=>directions(point.stop)}/>;
         })}
         {!stopped&&<p>Lên xe và dừng hẳn để về gara.</p>}
-        <button className="mobile-primary" disabled={busy||!stopped} onClick={()=>setAsk({action:'returnGarage',title:'Về gara cá nhân?',detail:'Bạn sẽ rời màn lái và lưu tình trạng xe.'+(active?' Đơn đang làm được giữ, thời hạn vẫn chạy.':'')})}>Về gara cá nhân</button>
+        <button className="mobile-primary" disabled={busy||!!active} onClick={()=>directions(garageStop)}>GPS đến gara</button>
       </>}
       {page==='gps'&&<>
         {parkingRows}
@@ -320,10 +320,12 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         {p.homes?.map(key=><Row key={key} title={key==='room'?'Phòng trọ':homes[key]?.label} detail={p.estate?.leases?.[key]?'Đang cho thuê':p.home===key?'Điểm xuất phát':'Đã sở hữu'} disabled={!homePoint(key)} action={()=>directions(homePoint(key))}/>)}
         {Object.entries(homes).filter(([key])=>!p.homes?.includes(key)).map(([key,h])=>
           <Row key={key} title={(h.land?'Đất ':'')+h.label} detail={p.estate?.plots?.[key]==='land'?'Đã mua · Xây tại bảng việc':money(h.land??h.price)} disabled={!homePoint(key)} action={()=>directions(homePoint(key))}/>)}</>}
-      {page==='cars'&&<><CarMarket profile={p} online={online} act={act} busy={busy}/><h3>Đại lý</h3><p>{active?'Hoàn thành chuyến để giao dịch.':'Xe mua được gửi về gara. Đại lý trả 60% giá mới, hoặc 76% cho xe đấu giá đã phục chế.'}</p>
+      {page==='cars'&&<><h3>Đại lý</h3><p>{active?'Hoàn thành chuyến để giao dịch.':'Đến showroom để mua xe. Đại lý trả 60% giá mới, hoặc 76% cho xe đấu giá đã phục chế.'}</p>
         {fleet.map(v=>{
           const owned=p.owned.includes(v.id),sell=owned&&v.id!==base&&v.id!==p.vehicle;
           const price=sell?dealerPrice(prices[v.id],p.garage?.[v.id]):prices[v.id],locked=p.xp<unlockXP[v.id];
+          if(!owned)return <Row key={v.id} title={v.label} detail={money(price)+' · GPS đến showroom'} disabled={!!active}
+            action={()=>directions(closestDealer(run.route,run.car).stop)}/>;
           return <Row key={v.id} title={v.label} detail={p.business?.[rentalSlot(v.id)]?.shift?'Đang cho thuê':assigned(p,v.id)?'Đang chạy ca':sell?'Bán · '+money(price):owned?v.id===p.vehicle?'Đang lái':'Xe ban đầu':money(price)+(locked?' · Cần '+unlockXP[v.id]+' XP':p.balance<price?' · Thiếu tiền':'')}
             disabled={assigned(p,v.id)||!!active||(!sell&&(owned||locked||p.balance<price))}
             action={()=>setAsk({title:(sell?'Bán ':'Mua ')+v.label,detail:money(price)+(sell?' · Mất các nâng cấp và tùy chỉnh.':' · Giao về gara.'),action:sell?'sell':'order',key:v.id})}/>;

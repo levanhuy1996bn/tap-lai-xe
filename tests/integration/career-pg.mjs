@@ -1994,5 +1994,41 @@ for(const [model,cost,xp] of [['strale-82',650000000,4200],['corsa-6s',950000000
   driver=await call('sell',model,crypto.randomUUID(),driver.revision);
   assert.equal(driver.balance,cost*.6);
 }
+await db.exec('reset role');
+await db.exec(fs.readFileSync('supabase/migrations/202612190067_showroom.sql','utf8'));
+await db.exec('set role authenticated');
+await age();
+for(const action of ['buy','order','market_buy','auction_bid']){
+  for(const coords of [[],[0,0,0],[381.71,-6.8,.15]]){
+    await assert.rejects(call(action,'strale-82',crypto.randomUUID(),driver.revision,...coords),/Showroom stop required/);
+  }
+}
+await db.exec("reset role;update public.vdo_profiles set balance=1000000000,xp=5000 where owner=auth.uid();set role authenticated");
+const purchaseId=crypto.randomUUID();
+const carOrder=await call('order','strale-82',purchaseId,driver.revision,381.71,-6.8,0);
+assert.ok(carOrder.owned.includes('strale-82'));
+assert.equal(carOrder.vehicle,driver.vehicle);
+assert.equal((await call('order','strale-82',purchaseId,driver.revision)).balance,carOrder.balance);
+await db.exec('reset role');
+const migration68=fs.readFileSync('supabase/migrations/202612190068_market_delivery.sql','utf8');
+await db.exec(migration68);
+await db.exec(migration68);
+const seller68=crypto.randomUUID(),buyer68=crypto.randomUUID();
+for(const owner of [seller68,buyer68]){
+  await db.query('insert into auth.users values($1)',[owner]);
+  await db.query("insert into public.vdo_profiles(owner,balance,xp,vehicle,owned) values($1,50000000,1600,'dat-city-bike',array['dat-city-bike'])",[owner]);
+}
+await db.query("update public.vdo_profiles set owned=array_append(owned,'vf3') where owner=$1",[seller68]);
+await login(seller68);
+assert.equal((await market34('post','vf3:80')).vehicle,'dat-city-bike');
+await login(buyer68);
+const listing68=(await call('market_read')).find(row=>row.model==='vf3'&&!row.mine);
+const buyerRevision=(await call()).revision;
+const key68=crypto.randomUUID();
+const delivery68=await call('market_buy',listing68.id,key68,buyerRevision,381.71,-6.8,0);
+assert.equal(delivery68.vehicle,'vf3');
+assert.ok(delivery68.owned.includes('dat-city-bike'));
+assert.equal(delivery68.balance,50000000-listing68.price);
+assert.equal((await call('market_buy',listing68.id,key68,buyerRevision)).balance,delivery68.balance);
 console.log('SQL passed');
 await db.close();

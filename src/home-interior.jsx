@@ -1,11 +1,9 @@
-import {Cabinet} from './arcade.jsx';
-import {readBook} from './interior.jsx';
 import {readDecor,presets} from './game/decor.js';
 import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
 import {assigned} from './game/business.js';
 import React,{useEffect,useState} from 'react';
-import {Settings,ChevronDown,Armchair,Palette,Warehouse,KeyRound,Users,Landmark,Bookmark,Check,Box as Cube,Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
+import {Settings,ChevronDown,Armchair,Palette,Warehouse,KeyRound,Users,Landmark,Check,Box as Cube,Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
 import {market,money} from './game/career.js';
 import {equipment} from './game/garage.js';
 import WalkGarage from './walk-garage.jsx';
@@ -84,8 +82,8 @@ function InviteHome({home}){
 }
 const actions=[
   ['Xem nhà 3D',Cube],['Trang trí',Palette],['Phòng',Armchair,'Sắp xếp nội thất'],
-  ['Sân xe',CarFront,'Sân xe và nâng cấp gara'],['Gara 3D',Warehouse],
-  ['Tủ trưng bày',Bookmark],['Mời bạn',Users],['Cho thuê',KeyRound],['Bán nhà',Landmark]
+  ['Sân xe',CarFront,'Sân xe và nâng cấp gara'],['Gara 3D',Warehouse,'GPS đến gara'],
+  ['Mời bạn',Users],['Cho thuê',KeyRound],['Bán nhà',Landmark]
 ];
 export function HouseSettings({home,tab,setTab,busy}){
   const ref=React.useRef(),button=React.useRef();
@@ -111,7 +109,7 @@ export function HouseSettings({home,tab,setTab,busy}){
   </div>;
 }
 
-export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,drive,returning}){
+export default function Interior({garageGPS,p,home,decorKey,walkIn,act,close,busy,error,drive,returning}){
   const [decor,setDecor]=useState(()=>readDecor(decorKey));
   const [notice,notify]=useState('');
   function store(next){
@@ -140,7 +138,7 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
       <div className="house-title"><h1><House/> {label}</h1>
         <small>{home!=='room'&&homeType(home,design)+' · '}{clock} · {money(p.balance)}</small>
       </div>
-      {!lease&&<HouseSettings {...{home,tab,setTab}}/>}
+      {!lease&&<HouseSettings home={home} tab={tab} busy={busy} setTab={key=>key==='Gara 3D'&&garageGPS?garageGPS():setTab(key)}/>}
       <button disabled={busy} onClick={close}>{returning?'Quay lại':'Về bảng việc'}</button>
     </header>
     {error&&<p role="alert">{error}</p>}
@@ -148,9 +146,8 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
     {notice&&<p role="status">{notice}</p>}
-    {tab==='Tủ trưng bày'&&<Cabinet book={readBook()}/>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
-    {tab==='Xem nhà 3D'&&<HomeView lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={()=>setTab('Gara 3D')} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
+    {tab==='Xem nhà 3D'&&<HomeView lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={garageGPS??(()=>setTab('Gara 3D'))} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
     {tab==='Mời bạn'&&<InviteHome home={home}/>}
     {tab==='Bán nhà'&&<section>
       <h2>Bán lại {label}</h2>
@@ -162,7 +159,7 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
     {tab==='Phòng'&&<div className="apt-grid">
       <Room room={room} pick={setPick} busy={busy} night={clock<'06'||clock>='19'} place={i=>{
         if(price>p.balance)return;
-        if(!price||window.confirm('Mua '+furnishings[pick][0]+' với giá '+money(price)+'?'))send('furnish',pick,i);
+        send('furnish',pick,i);
       }}/>
       <section><h2>Màu tường và sàn · Miễn phí</h2>
         <div className="room-links">{Object.entries(themes).map(([id,[name,wood,,accent]])=>
@@ -178,9 +175,9 @@ export default function Interior({p,home,decorKey,walkIn,act,close,busy,error,dr
     {tab==='Gara 3D'&&<WalkGarage {...{p,home,busy,send,drive,error}} close={()=>setTab('Xem nhà 3D')} back={()=>setTab('Sân xe')}/>}
     {tab==='Sân xe'&&<section><h2>Sân xe · {slots} chỗ</h2>
       {home!=='room'&&fee&&<button disabled={busy||p.balance<fee} onClick={()=>{
-        if(window.confirm('Mở rộng lên '+(slots+3)+' chỗ với '+money(fee)+'?'))send('expand');
+        send('expand');
       }}>Mở rộng lên {slots+3} ô · {money(fee)}</button>}
-      <p>Chọn xe đưa vào sân rồi mở Gara 3D để đi bộ. Xe đang chạy ca sẽ trở lại khi bạn nhận lãi.</p>
+      <p>Chọn ô ưu tiên cho xe. GPS đến gara sẽ dẫn bạn tới lô đất riêng. Xe đang chạy ca sẽ trở lại khi bạn nhận lãi.</p>
       <select aria-label="Xe trong gara" value={vehicle} onChange={e=>setVehicle(e.target.value)}>{p.owned.map(id=><option key={id} value={id} disabled={assigned(p,id)}>{name(id)}{assigned(p,id)?' · Đang chạy ca':''}</option>)}</select>
       <p>Mỗi xe có một chỗ đỗ. Chọn ô trống để chuyển xe đến đây.</p>
       <div className="apt-yard">{Array.from({length:slots},(_,i)=>i+1).map(n=>{

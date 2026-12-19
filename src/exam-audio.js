@@ -167,15 +167,26 @@ export function createExamAudio(folder = 'sa-hinh') {
   const events=cabinEvents();
   const cues=new Set();
   let peers;
-  let mixTraffic,street,trafficBus,ambientBus,ownBus;
+  let mixTraffic,street,trafficBus,ambientBus,ownBus,echo;
   function streetMix(scene,car){
     if(!scene){street?.quiet();return}
     if(context?.state!=='running')return;
     if(!street){
       trafficBus=context.createGain();ambientBus=context.createGain();ownBus=context.createGain();
       for(const bus of [trafficBus,ambientBus,ownBus])bus.connect(cabinFilter);
+      if(context.createDelay){
+        const delay=context.createDelay(.4),feedback=context.createGain();
+        echo=context.createGain();
+        echo.gain.value=0;
+        delay.delayTime.value=.118;
+        feedback.gain.value=.32;
+        for(const bus of [ownBus,trafficBus])bus.connect(delay);
+        delay.connect(feedback).connect(delay);
+        delay.connect(echo).connect(cabinFilter);
+      }
       street=streetAudio(context,master,ambientBus);
     }
+    echo?.gain.setTargetAtTime((car.roads?.shade??0)*.38,context.currentTime,.09);
     const s=scene.settings,attenuation=scene.cabin?.52:1;
     trafficBus.gain.setTargetAtTime(attenuation*s.trafficVolume/100,context.currentTime,.06);
     ambientBus.gain.setTargetAtTime(attenuation*s.ambientVolume/100,context.currentTime,.06);

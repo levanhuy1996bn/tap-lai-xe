@@ -2,7 +2,7 @@
 .work-plan p{margin:0;font-size:14px}
 .saving-plan,.work-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:16px;align-items:center}
 .saving-plan{background:#193c34;color:#fffaf0;padding:18px;border-radius:16px}
-.saving-plan a{background:#ffdb80;color:#18392f;border-radius:10px;padding:12px;text-align:center;font-weight:700;text-decoration:none}
+.saving-plan>button,.world-panel-bar button.garage-entry{border:0;cursor:pointer;min-height:44px;font:inherit;white-space:nowrap;background:#ffdb80;color:#18392f;border-radius:10px;padding:12px;text-align:center;font-weight:700;text-decoration:none}
 .work-plan label,.saving-plan>div{display:grid;gap:6px;font-size:14px;font-weight:650;min-width:0}
 .work-plan select{min-width:0;width:100%;border-radius:9px;background:#fffdf6;color:#17392e;border:1px solid #cbd9cb;min-height:44px;padding:8px;font:inherit}
 .saving-plan progress{width:100%;height:10px;accent-color:#ffd462}
@@ -17,3 +17,22 @@
 @media(max-width:700px){.saving-plan,.work-filters{grid-template-columns:1fr;gap:8px}}
 .garage-parts article.goal-vehicle{border-color:#428465;background:#eff6ed}
 .goal-vehicle>small{color:#23674c;font-weight:750;letter-spacing:.05em}
+.saving-plan>button:hover,.world-panel-bar button.garage-entry:hover{background:#ffe7a8}
+.saving-plan>button:focus-visible,.world-panel-bar button.garage-entry:focus-visible{outline:3px solid white;outline-offset:3px}
+.trip-log{margin:24px 0 0;border:1px solid #d8e2d9;border-radius:16px;background:#fffefa;overflow:hidden}
+.trip-log header,.trip-log li{display:flex;align-items:center;gap:10px;padding:14px 18px;flex-wrap:wrap}
+.trip-log header{justify-content:space-between;background:#e7efe7;color:#234c40}
+.trip-log header h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.trip-log header span{font-size:13px}
+.trip-log ol{margin:0;padding:0;list-style:none}
+.trip-log li{border-top:1px solid #e3e9e0;font-size:15px}
+.trip-log li span{font-weight:600}
+.trip-log li small{color:#744a02;background:#fff0c9;border-radius:7px;padding:3px 7px}
+.trip-log li strong{margin-left:auto;font-variant-numeric:tabular-nums;color:#156345;white-space:nowrap}
+@media(max-width:600px){
+  .trip-log li{display:grid;grid-template-columns:1fr auto;gap:5px;padding:12px}
+  .trip-log li small{justify-self:start;grid-row:2}
+  .trip-log li strong{grid-area:1/2/3/3;font-size:14px}
+  .world-panel-bar{flex-wrap:wrap}
+  .world-panel-bar button{flex:auto;justify-content:center}
+}

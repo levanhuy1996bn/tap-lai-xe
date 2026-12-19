@@ -1,3 +1,7 @@
+import {merchant,offerDetail,meet} from './trade.jsx';
+import {exchangeAt} from './key-delivery.jsx';
+import {atCounter,closestDealer,parkCycle} from './game/dealer.js';
+import {garageStop,garageVehicle,prepareGarage} from './game/garage-lot.js';
 import {prepareHomes} from './game/walk-home.js';
 import {RegularCalls} from './regulars.jsx';
 import {contact,regulars} from './game/regulars.js';
@@ -5,7 +9,6 @@ import {Dispatch,ResponseReview} from './dispatch.jsx';
 import {dispatch,responseReview} from './game/dispatch.js';
 import {SprintMenu} from './time-trial.jsx';
 import {startRace} from './game/time-trial.js';
-import Arcade from './arcade.jsx';
 import {serviceAt} from './game/rescue.js';
 import {operationAt} from './game/site-operations.js';
 import {stages} from './game/construction.js';
@@ -14,7 +17,7 @@ import {complete,weight} from './game/depot.js';
 import {containerHint,tow} from './game/semi.js';
 import {testDrive} from './game/garage-tools.js';
 import {confirmReport,freightLoad} from './game/traffic-records.js';
-import {navigateToPage} from './game/routes.js';
+
 import Auction from './auction.jsx';
 import CarMarket from './car-market.jsx';
 import WorkPlan,{useGoal} from './work-plan.jsx';
@@ -87,7 +90,27 @@ export default function Career({user,garage,resume}) {
   </>;
 }
 
-function CareerBoard({user,onGuest,garage,resume}) {
+function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
+  const [delivery,deliverKeys]=useState(null);
+  const [quote,showQuote]=useState(null);
+  const [panel,setPanel]=useState(initialGarage?'garage':null);
+  const garage=panel==='garage'||panel==='dealer';
+  const dealer=panel==='dealer';
+  const reopenMenu=useRef(false);
+  async function openPanel(id){
+    if(id==='dealer'&&!atCounter(run))return;
+    showQuote(null);
+    if((id==='garage'||id==='dealer')&&run){
+      const kit=equipment(profile);
+      if(run.car.energy<kit.energy||run.car.damage>kit.damage){
+        if(!await act('park',active?.id??'roam',profile,true))return;
+      }
+    }
+    if(id==='business')openBusiness(true);
+    else if(id==='race')openSprint(true);
+    else setPanel(id);
+  }
+
   const selection=useGoal(user?.id??'guest');
   const [sort,order]=useState('');
   const [ready,filter]=useState(false);
@@ -125,8 +148,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const [exchange,setExchange]=useState(null);
 
   const [receipt,setReceipt]=useState(null);
-  const arcade=useRef(null);
-  const [playing,play]=useState(false);
+
+
   const timer=useRef(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   const [busy,setBusy]=useState(false);
@@ -134,6 +157,22 @@ function CareerBoard({user,onGuest,garage,resume}) {
   const [notice,setNotice]=useState('');
   const [retry,reload]=useState(0);
   const lock=useRef(false);
+  useEffect(()=>{
+    if(!run||!panel||inside||trial||busy)return;
+    function escape(e){
+      if(e.key!=='Escape'||e.repeat||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+      e.preventDefault();
+      if(dealer){
+        if(quote)showQuote(null);
+        else setPanel(null);
+        return;
+      }
+      reopenMenu.current=true;
+      setPanel(null);
+    }
+    window.addEventListener('keydown',escape);
+    return ()=>window.removeEventListener('keydown',escape);
+  },[run,panel,inside,trial,busy,quote]);
   const journey=useJourney(user&&!receipt?run:null,profile,lock);
   const retryAction=useRef(null);
   useEffect(()=>{
@@ -150,7 +189,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     if (!resume || launched.current || !profile) return;
     launched.current=true;
     const kit=equipment(profile);
-    if (kit.energy>0 && kit.damage<100) setRun(driveRun(profile));
+    if (kit.energy>0 && kit.damage<100) setRun(driveRun(profile));else setPanel("garage");
   },[profile,resume]);
   useEffect(()=>{ if(run) saveLobby(user?.id,'last','career'); },[run,user?.id]);
   useEffect(()=>{
@@ -169,10 +208,43 @@ function CareerBoard({user,onGuest,garage,resume}) {
   if(!profile) return <main className="shell">{error ? <p role="alert">{error} {retryButton} {user && <button className="button button-light" onClick={onGuest}>Chơi thử trên máy</button>}</p> : 'Đang mở hồ sơ…'}</main>;
 
   const {homes,fleet}=market(profile);
+  function garageGPS(){
+    const drive=run??driveRun(profile);
+    drive.homeDestination=garageStop;
+    setWalkIn(false);enter(null);setPanel(null);setRun(drive);
+  }
+  async function collectCar(){
+    const spot=garageVehicle(run.route,run.car.onFoot);
+    if(!spot||active||lock.current)return;
+    const kit=equipment(profile,spot.vehicle.id);
+    if(kit.damage>=100||kit.energy<=0){
+      setError('Xe cần bảo dưỡng hoặc nạp năng lượng trong Quản lý xe.');
+      return;
+    }
+    const saved=await act('park','roam',profile,true);
+    if(!saved)return;
+    const next=await act('select',spot.vehicle.id,saved);
+    if(!next||next.vehicle!==spot.vehicle.id)return;
+    const drive=driveRun(next,null,false,run);
+    const c=drive.car,b=spot.vehicle.body;
+    // Keep this bay free while its vehicle is driven out.
+    prepareGarage(drive.route,next,fleet,spot.slot);
+    Object.assign(c,{x:spot.x,z:spot.z+(b.front+b.rear)/2,yaw:Math.PI,
+      datClock:run.car.datClock,datStartedAt:run.car.datStartedAt,datWalkers:run.car.datWalkers,
+      datTraffic:run.car.datTraffic,engineOn:true,handbrake:true,speed:0});
+    if(c.careerCycle)Object.assign(c.onFoot,{x:spot.x,z:spot.z,yaw:Math.PI,facing:Math.PI});
+    drive.id=run.id;
+    setRun(drive);
+  }
   const cycle=careerBike(profile);
   const snapshot=profile;
-  async function act(action,key=null,profile=snapshot) {
+  async function act(action,key=null,profile=snapshot,keepRun=false) {
     if(lock.current)return;
+    if(['buy','order','market_buy','auction_bid'].includes(action)&&!atCounter(run)){
+      setError('Hãy dừng tại showroom để gặp nhân viên bán xe.');
+      return;
+    }
+    if(action==='order')action='buy';
     if(user&&!navigator.onLine){
       setError('Mất kết nối. Dữ liệu tài khoản chưa thay đổi. Kết nối lại rồi thử lại.');
       return;
@@ -186,6 +258,11 @@ function CareerBoard({user,onGuest,garage,resume}) {
     const previousOperation=run?.car.operation;
     let nextOperation=previousOperation;
     try {
+      const seller=['buy','market_buy'].includes(action)?null:merchant(action,key,profile);
+      if(seller){
+        const details=offerDetail(action,key,profile);
+        if(!await meet(seller,details))return;
+      }
       if(tool)tool.toolActive=true;
       if(action==='work_site'||action===operation?.action){
         run.car.operation=operation;
@@ -221,7 +298,9 @@ function CareerBoard({user,onGuest,garage,resume}) {
       let next;
       if(user){
         if(action==='deliver'&&(await journey.send(true))===false)return;
-        const pos=careerPosition(run?.car);
+        const pos=['buy','market_buy','auction_bid'].includes(action)&&run?.car.onFoot
+          ?{...run.car.onFoot,speed:run.car.onFoot.bike?.speed??run.car.speed}
+          :careerPosition(run?.car);
         next=await careerRpc({p_action:action,p_key:action==='deliver'&&current.handoff&&!cycle?JSON.stringify([pos.onFoot.x,pos.onFoot.z,pos.yaw]):key,p_id:id,p_revision:profile.revision,
           p_x:pos?.x,p_z:pos?.z,p_speed:pos?.speed,p_damage:run?.car.damage,p_energy:run?.car.energy});
         if(next.pending==='route'){
@@ -275,17 +354,18 @@ function CareerBoard({user,onGuest,garage,resume}) {
       }
       if((action==='fuel'||action==='service'&&key==='energy')&&run){
         run.car.energy=equipment(next).energy;
-        if(run.car.careerCycle)run.car.onFoot.bike.energy=run.car.energy;
+        if(run.car.careerCycle)(run.car.parkedCycle??run.car.onFoot).bike.energy=run.car.energy;
       }
       if(run&&(action==='service'&&key==='repair'||action==='roadfix'||action==='tow')){
         run.car.damage=equipment(next).damage;
         run.car.hitSide=null;
+        run.car.dents=null;
         if(action==='tow'){
           run.car.towing=performance.now();
           run.car.notice='Xe cứu hộ đang tới · Về gara';
           setProfile(next);
           await new Promise(done=>{timer.current=setTimeout(done,4400)});
-          setRun(null);navigateToPage('gara');
+          setRun(null);setPanel('garage');
         }
       }
       if(run?.car.vehicle.id==='tipper'&&['pickup','deliver','cancel'].includes(action)){
@@ -295,10 +375,32 @@ function CareerBoard({user,onGuest,garage,resume}) {
       setProfile(next);
       if(user&&['plate','equip_plate','buy','sell'].includes(action))
         window.dispatchEvent(new Event('registrationchange'));
+      if((action==='buy'&&next.vehicle===key)||(action==='market_buy'&&!profile.owned.includes(next.vehicle))){
+        const drive=driveRun(next,null,'showroom',run);
+        const person=run.car.onFoot;
+        const site=run.route.showroom;
+        if(drive.car.careerCycle)parkCycle(drive.car);
+        const handover=exchangeAt(site,person);
+        site.exchange=handover;
+        Object.assign(drive.car,{
+          datStartedAt:run.car.datStartedAt,datClock:run.car.datClock,
+          datWalkers:run.car.datWalkers,onFoot:person,freshKeys:true,
+          datTraffic:run.car.datTraffic.filter(bot=>Math.hypot(bot.x-drive.car.x,bot.z-drive.car.z)>14),
+        });
+        drive.id=run.id;
+        setRun(drive);
+        setPanel(null);
+        showQuote(null);
+        deliverKeys(handover);
+      }else if(run&&panel&&next.vehicle!==profile.vehicle)setRun(null);
+
+      if(action==='build'&&run)driveRun(next,run);
       if(action==='house'&&run)prepareHomes(run.route,next);
+      if(run&&['sell','paint','upgrade','yard','expand','auction_claim','house','branch'].includes(action))
+        prepareGarage(run.route,next,market(next).fleet,run.route.personalGarage?.departing);
       if(run&&['sellhome','lease'].includes(action))setRun(null);
       if(run&&action==='sleep')run.car.datStartedAt=Date.now()+(next.estate?.offset??0)-run.car.datClock*90000;
-      if(action==='park'){
+      if(action==='park'&&!keepRun){
         setReceipt(null);
         setRun(null);
         setNotice(active?'Đã lưu tình trạng xe. Chuyến đang làm vẫn được giữ.':'Đã lưu tình trạng xe.');
@@ -308,8 +410,8 @@ function CareerBoard({user,onGuest,garage,resume}) {
         setNotice(({upgrade:'Đã nâng cấp',service:'Đã bảo dưỡng',buy:'Đã mua xe',sell:'Đã bán xe',rescue:'Đã cứu hộ'})[action]
           +(delta?' · '+(delta>0?'+':'−')+money(Math.abs(delta)):''));
       }
-      if(action==='ride')setRun(driveRun(next,null,true));
-      if(action==='accept'){setReceipt(null);setRun(driveRun(next,run))}
+      if(action==='ride'){setPanel(null);setRun(driveRun(next,null,true))}
+      if(action==='accept'){setPanel(null);setReceipt(null);setRun(driveRun(next,run))}
       if(action==='deliver'){
         if(run.car.onFoot)run.car.onFoot.carrying=null;
         if(next.active)setRun(driveRun(next,run));
@@ -363,9 +465,13 @@ function CareerBoard({user,onGuest,garage,resume}) {
     return true;
   }
   async function returnToGarage(){
-    if(await exit())navigateToPage('gara');
+    if(await exit())setPanel('garage');
   }
-  const roadside={phone:{profile,act,online:!!user},repairCost:car=>serviceCost(recordWear(profile,car),'repair'),
+  const world={panel,collectCar,restock:()=>prepareGarage(run.route,profile,fleet),delivery,finishDelivery:()=>{
+    delete run.route.showroom.exchange;
+    deliverKeys(null);
+  },reopenMenu,openPanel,balance:money(profile.balance)};
+  const roadside={world,phone:{profile,act,online:!!user},repairCost:car=>serviceCost(recordWear(profile,car),'repair'),
     balance:profile.balance,repair:()=>act('service','repair')};
   function race(id){
     const drive=testDrive(profile,id);
@@ -373,6 +479,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     drive.run.id=newId();
     setTrial(drive);
   }
+
   if(sprint&&!trial)return <SprintMenu start={race} close={()=>openSprint(false)}/>;
   if(trial){
     const endTrial=()=>{setTrial(null);return true};
@@ -381,23 +488,26 @@ function CareerBoard({user,onGuest,garage,resume}) {
         retry:()=>race(trial.run.car.vehicle.id),title:(sprint?'Giải cá nhân · ':'Lái thử · ')+trial.label,
         detail:sprint?'900 m · Qua cổng xuất phát để tính giờ':'Xe nguyên bản · Không tính phí và không lưu tiến độ'}}/>;
   }
-  if(business&&!active&&!run)return <Business p={profile} busy={busy} act={act} error={error} close={()=>openBusiness(false)} retry={retryButton}/>;
+  if(business&&!active)return <Business p={profile} busy={busy} act={act} error={error} close={()=>openBusiness(false)} retry={retryButton}/>;
   if(inside && !active)return <Interior key={inside} decorKey={'vdo:decor:1:'+(user?.id??'guest')+':'+inside} p={profile} returning={!!run} walkIn={walkIn} home={inside} act={act} busy={busy} error={error}
-    close={()=>{if(run)prepareHomes(run.route,profile);setWalkIn(false);enter(null)}} drive={next=>{setWalkIn(false);enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
+    garageGPS={garageGPS} close={()=>{if(run){prepareHomes(run.route,profile);prepareGarage(run.route,profile,fleet)}setWalkIn(false);enter(null)}} drive={next=>{setPanel(null);setWalkIn(false);enter(null);if(equipment(next).energy>0 && equipment(next).damage<100)setRun(driveRun(next))}}/>;
+  let street=null;
   if(run && !active && !receipt){
-    return <DatDrive key={run.id} run={run} onExit={exit} rescue={returnToGarage} weather={weather} setWeather={setWeather}
+    street=<div inert={panel?true:undefined}><DatDrive key={run.id} run={run} onExit={exit} rescue={returnToGarage} weather={weather} setWeather={setWeather}
       mission={{...roadside,caller:run.route.firstSector===0&&canDrive(profile,'taxi')?regulars(profile)[0]:null,lots:homes,homes:profile.homes??[],home:profile.home,
         plots:profile.estate?.plots,
         homeSettings:key=><HouseSettings home={key} busy={busy} setTab={async tab=>{
+          if(tab==='Gara 3D'){garageGPS();return}
           if(await act('enter',key+':'+Math.round(datTimestamp(run.car)-Date.now()))){setWalkIn(tab);enter(key)}
         }}/>,
         leases:profile.estate?.leases,
         buyHome:key=>{
           const h=homes[key];
-          if(window.confirm('Mua '+(h.land?'đất ':'')+h.label+' với giá '+money(h.land??h.price)+'?'))act(h.land?'plot':'house',key);
+          act(h.land?'plot':'house',key);
         },
         parkHome:key=>act('homepark',key),free:true,title:'Hành trình của tôi',detail:money(profile.balance)+' · Mở bản đồ bằng phím M',busy,error:error||journey.status,
-      }}/>;
+      }}/></div>;
+    if(!panel)return <>{street}</>;
   }
   if(run && receipt){
     const activeBus=receipt.kind==='bus';
@@ -434,7 +544,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         <button className="button button-light" onClick={exit}>{garage?'Về gara':'Về bảng việc'}</button>
       </div>}}/>;
   }
-  if(run && active){
+  if(run && !panel && active){
     const pickup=active.status==='accepted';
     const boarding=pickup&&run.pickupBay;
     const site=workSite(active);
@@ -477,30 +587,49 @@ function CareerBoard({user,onGuest,garage,resume}) {
   }
   const kit=equipment(profile);
   const stranded=kit.energy<=0 || kit.damage>=100;
-  return <main className="shell career">
+  function resumeWorld(showroom=false){
+    const drive=run??driveRun(profile);
+    if(showroom)drive.homeDestination=closestDealer(drive.route,drive.car)?.stop;
+    setPanel(null);setRun(drive);
+  }
+  if(dealer)return <>{street}<aside className="world-panel dealer-panel" aria-label="Giao dịch tại showroom">
+    <header><strong>Minh · Tư vấn xe</strong><button disabled={busy} onClick={()=>setPanel(null)}>Đóng</button></header>
+    <p>Số dư · {money(profile.balance)}</p>
+    {error&&<p role="alert">{error}</p>}
+    {quote?<section>
+      <h2>{fleet.find(v=>v.id===quote).label}</h2>
+      <p>{money(market(profile).prices[quote])}</p>
+      <p>Xe mới sẽ đỗ trước cửa. Tôi sẽ cất xe cũ giúp bạn.</p>
+      <button disabled={busy} onClick={()=>showQuote(null)}>Để sau</button>
+      <button disabled={busy} onClick={()=>act('buy',quote)}>{busy?'Đang xác nhận…':'Đồng ý'}</button>
+    </section>:<>
+      <div className="dealer-stock">{fleet.filter(v=>!profile.owned.includes(v.id)).map(v=>{
+        const {prices,unlockXP}=market(profile);
+        const missing=profile.xp<unlockXP[v.id];
+        return <article key={v.id}><div><b>{v.label}</b><small>{money(prices[v.id])}</small></div>
+          <button disabled={busy||missing||profile.balance<prices[v.id]} onClick={()=>showQuote(v.id)}>
+            {missing?unlockXP[v.id]+' XP':profile.balance<prices[v.id]?'Thiếu tiền':'Mua xe'}</button></article>
+      })}</div>
+      <Auction profile={profile} online={!!user} busy={busy} act={act}/>
+      <CarMarket profile={profile} online={!!user} busy={busy} act={act}/>
+    </>}
+  </aside></>;
+  return <>{street}<div className="world-panel"><main key={panel} className="shell career">
+    <div className="world-panel-bar">
+      <button disabled={busy||stranded} onClick={()=>resumeWorld()}>Hành trình của tôi</button>
+      {!active&&<button className="garage-entry" disabled={busy} onClick={garageGPS}>GPS đến gara</button>}
+      {garage&&!dealer&&!active&&<button disabled={busy||stranded} onClick={()=>resumeWorld(true)}>GPS đến showroom</button>}
+
+    </div>
     <header className="career-wallet">
-      <div><h1>{garage?'Gara':'Nghề nghiệp'}</h1><small>{user?'Hồ sơ online':'Chơi thử · Lưu riêng trên máy, không chuyển tiền và xe sang tài khoản'}</small></div>
+      <div><h1>{dealer?'Showroom':garage?'Quản lý xe':'Công việc và nhà'}</h1><small>{user?'Hồ sơ online':'Chơi thử · Lưu riêng trên máy, không chuyển tiền và xe sang tài khoản'}</small></div>
       <Level xp={profile.xp}/>
       <strong>{money(profile.balance)}</strong>
     </header>
     {error && <p role="alert">{error} {retryButton}</p>}
     {notice && <p role="status">{notice}</p>}
     {stranded && <p role="alert">Xe chưa thể chạy. Hãy bảo dưỡng hoặc chọn cứu hộ trong gara.</p>}
-    <dialog ref={arcade} className="visit-room" aria-label="Khu vui chơi" onClose={()=>play(false)}>
-      {playing&&<Arcade close={()=>arcade.current.close()}/>}
-    </dialog>
-    <nav className="hub-links" aria-label="Lối tắt tài xế">
-      {!active && <button className="journey-link" disabled={busy||stranded}
-        onClick={()=>setRun(driveRun(profile))}><Route aria-hidden="true"/>Hành trình của tôi</button>}
-      <a href={garage?'/nghe-nghiep':'/gara'}>{garage?<ClipboardList aria-hidden="true"/>:<CarFront aria-hidden="true"/>}{garage?'Bảng việc':'Gara cá nhân'}</a>
-      <button disabled={!!active||busy} onClick={()=>openBusiness(true)}><BriefcaseBusiness aria-hidden="true"/>Kinh doanh</button>
-      <a href="/xem-xe"><Store aria-hidden="true"/>Showroom 3D</a>
-      {!garage&&<button disabled={busy||!!active} onClick={()=>openSprint(true)}><Flag aria-hidden="true"/>Giải đua cá nhân</button>}
-      {!garage&&<button disabled={busy} onClick={()=>{play(true);arcade.current.showModal()}}><Gamepad2 aria-hidden="true"/>Khu vui chơi</button>}
-    </nav>
-    {garage&&<Auction profile={profile} online={!!user} busy={busy} act={act}/>}
-    {garage&&<CarMarket profile={profile} online={!!user} busy={busy} act={act}/>}
-    {garage ? <Garage onTrial={id=>setTrial(testDrive(profile,id))} selection={selection} key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
+    {garage ? <Garage jobsPanel={()=>setPanel('jobs')} dealer={dealer} onTrial={id=>setTrial(testDrive(profile,id))} selection={selection} key={carePrefix+profile.vehicle} careKey={carePrefix+profile.vehicle} profile={profile} online={!!user} busy={busy} act={act}/> : <>
     {cycle && <section className="career-start">
       <div><small>{profile.home==='room'?'Phòng trọ · Nhà mái ngói':homes[profile.home]?.label} / {cycle.label}</small>
       <h2>{active?'Đơn đang giao':profile.xp?'Chọn đơn giao tiếp theo':'Nhận đơn đầu tiên'}</h2>
@@ -512,7 +641,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
     <Challenges profile={profile}/>
     <h2>{active?'Chuyến đang làm':'Bảng việc'}</h2>
     {active&&<small>Thời gian chuyến tính cả lúc tạm dừng và bàn giao.</small>}
-    {!active&&<WorkPlan selection={selection} profile={profile} sort={sort} order={order} ready={ready} filter={filter}/>}
+    {!active&&<WorkPlan vehicles={garageGPS} selection={selection} profile={profile} sort={sort} order={order} ready={ready} filter={filter}/>}
     {!active&&<PairedJobs profile={profile} disabled={busy||stranded} accept={key=>act('accept',key)}/>}
     <div className="job-grid career-offers">{jobList(profile,sort,ready).map(j=>{
       const kind=j.kind;
@@ -543,7 +672,7 @@ function CareerBoard({user,onGuest,garage,resume}) {
         {kind==='express'&&<small>Đúng giờ thưởng thêm 30.000 ₫</small>}
         <p>{profile.vehicle.startsWith('pro-')&&canDrive(profile,kind)?fleet.find(v=>v.id===profile.vehicle)?.label:kind==='tipper'?'Xe ben hoặc tải C1':j.airport?market(profile).fleet.find(v=>v.id===profile.vehicle)?.label:j.vehicle?fleet.find(v=>v.id===j.vehicle).label:cycle?cycle.label:kind==='bus'?'Có tải C1 · Mượn xe buýt':j.truck?'Tải C1':j.passenger?'Xe con':'Ô tô'} · {j.level} XP {active && (active.status==='accepted'?active.pickupAt?'· Hẹn '+appointmentLabel(active.pickupAt):'· Chưa nhận':'· Đã nhận')}</p>
         <div><button className="button exam-primary" disabled={busy||stranded||!active&&!canDrive(profile,kind)}
-          onClick={()=>active?setRun(driveRun(profile)):act('accept',kind)}>{active?'Tiếp tục':canDrive(profile,kind)?'Nhận việc':'Chưa đủ điều kiện'}</button>
+          onClick={()=>active?resumeWorld():act('accept',kind)}>{active?'Tiếp tục':canDrive(profile,kind)?'Nhận việc':'Chưa đủ điều kiện'}</button>
           {active && <button className="button button-light" disabled={busy} onClick={()=>act('cancel')}>Hủy chuyến</button>}</div>
       </article>
     })}</div>
@@ -558,21 +687,30 @@ function CareerBoard({user,onGuest,garage,resume}) {
           const cost=plan.cost*housingScale(profile);
           return <button key={style} className="button exam-primary" disabled={busy||!!active||profile.balance<cost}
             onClick={async()=>{
-              if(window.confirm('Xây '+plan.name+' tại '+h.label+' với '+money(cost)+'? Mẫu nhà được chọn một lần.')&&await act('build',key+':'+style))enter(key);
+              if(await act('build',key+':'+style))enter(key);
             }}>{plan.name} · {money(cost)}</button>;
         })}
         {profile.homes?.includes(key)&&<button className="button button-light" disabled={busy||!!active} onClick={()=>enter(key)}>
           {profile.estate?.leases?.[key]?'Hợp đồng thuê':'Vào nhà'}</button>}
         <button className="button button-light" disabled={busy||stranded||!!active}
           aria-label={'Dẫn đường đến '+h.label} onClick={()=>{
-            const drive=driveRun(profile);
+            const drive=run??driveRun(profile);setPanel(null);
             drive.homeDestination=drive.route.places.find(p=>p.home===key).stop;
             setRun(drive);
           }}>Dẫn đường</button>
       </div>)}
     </section>
 
-    {!!profile.history.length && <><h2>Chuyến đã hoàn thành</h2>{profile.history.map(h=><p key={h.id}>{jobs[h.kind]?.title??'Chuyến cũ'}{h.stars&&" · "+h.stars+"/5 ★"} · +{money(h.reward)}</p>)}</>}
+    {!!profile.history.length&&<section className="trip-log">
+      <header><h2>Chuyến đã hoàn thành</h2><span>{profile.history.length} chuyến gần nhất</span></header>
+      <ol>{profile.history.map(h=><li key={h.id}>
+        <span>{jobs[h.kind]?.title??'Chuyến cũ'}</span>
+        {h.stars>0&&<small aria-label={h.stars+' trên 5 sao'}>{h.stars}/5 ★</small>}
+        <strong>+{money(h.reward)}</strong>
+      </li>)}</ol>
+    </section>}
     </>}
-  </main>;
+
+
+  </main></div></>;
 }

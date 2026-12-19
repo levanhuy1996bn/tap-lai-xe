@@ -23,7 +23,7 @@ function nearby(route, point) {
     };
     for (const o of route.objects) add(o.footprint);
     for (const o of route.branchRails) add(o.footprint);
-    for (const place of route.places ?? []) if(!place.home||!route.homeSites)place.obstacles?.forEach(add);
+    for (const place of route.places ?? []) if(!place.home||!route.homeSites)(place.walkBoxes??place.obstacles)?.forEach(o=>add(o.footprint??o));
     cache = {x:point.x, z:point.z, boxes};
     scenery.set(route, cache);
   }
@@ -46,6 +46,9 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
       }else if(site.obstacles?.some(o=>hits(o.footprint??o)))return false;
     }
   }
+  if(hits(car.parkedCycle?.footprint))return false;
+  if(route.personalGarage?.obstacles.some(o=>hits(o.footprint)))return false;
+  if(car.onFoot?.bike&&route.showroom?.obstacles.some(o=>hits(o.footprint)))return false;
   if(car.semi&&hits(trailerBox(car.semi)))return false;
   if(car.roads?.obstacles.some(o=>hits(o.footprint))||car.rail?.obstacles.some(o=>hits(o.footprint))||car.streetEvents?.some(e=>hits(e.footprint)))return false;
   if ((!door && !car.careerCycle && hits(carFootprint(car))) || nearby(route, point).some(hits)) return false;
@@ -56,7 +59,7 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
   return true;
 }
 
-function doors(car) {
+export function doors(car) {
   const {halfWidth, front, rear} = car.vehicle.body;
   const z = Math.max(front+.5, Math.min(rear-.5, car.vehicle.eye[2]));
   return [-1,1].map(side => ({
@@ -159,6 +162,7 @@ export function footCamera(route,car) {
   const p = car.onFoot;
   const eyePose = p.bike ? {x:p.x,z:p.z,yaw:p.yaw+p.bike.look} : p;
   const boxes = [...nearby(route,p)];
+  for(const o of route.personalGarage?.obstacles??[])boxes.push(o.footprint);
   for(const site of route.homeSites??[]){
     if(Math.hypot(site.x-p.x,site.z-p.z)<12)
       for(const obstacle of site.obstacles??[])boxes.push(obstacle.footprint??obstacle);

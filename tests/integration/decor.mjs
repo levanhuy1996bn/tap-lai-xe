@@ -17,6 +17,8 @@ try{
   })),key);
   await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
   const button=name=>p.getByRole('button',{name,exact:true});
+  await button('Menu hành trình').tap();
+  await button('Công việc và nhà').tap();
   await button('Vào nhà').tap();
   await p.getByRole('button',{name:'Cài đặt nhà',exact:true}).click();
   await button('Trang trí').tap();

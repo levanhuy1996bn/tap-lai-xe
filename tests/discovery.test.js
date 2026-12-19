@@ -10,14 +10,14 @@ test('sitemap contains exactly the canonical HTML pages and no fragments',()=>{
   const pages=new Map(files);
   const {rewrites}=JSON.parse(readFileSync('vercel.json'));
   for(const key of Object.keys(game)){
-    if(key)assert.ok(rewrites.some(r=>r.source==='/'+key&&r.destination==='/'+key+'.html'));
+    if(key)assert.ok(rewrites.some(r=>r.source==='/'+key&&r.destination==='/index.html'));
     const html=discovery.transformIndexHtml(readFileSync('index.html','utf8'),{path:'/'+key});
-    assert.ok(html.includes('<h1>'+game[key][0]+'</h1>'));
+    assert.ok(html.includes('<h1>'+game[''][0]+'</h1>'));
     pages.set(key||'index.html',html);
   }
   const urls=[...files.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.equal(urls.length,12);
-  assert.equal(new Set(urls).size,12);
+  assert.equal(urls.length,5);
+  assert.equal(new Set(urls).size,5);
   for(const loc of urls){
     const u=new URL(loc);
     assert.equal(u.origin,origin);
@@ -62,8 +62,8 @@ test('school stays accessible without listing it in the public directories',()=>
   }
   assert.ok(files.has('so-tay/truong-lai.html'));
   for(const key of ['kham-pha','doan-xe','nghe-nghiep']){
-    assert.ok(files.get('sitemap.xml').includes('<loc>'+origin+'/'+key+'</loc>'));
-    assert.ok(files.get('llms.txt').includes(']('+origin+'/'+key+')'));
+    assert.ok(!files.get('sitemap.xml').includes('<loc>'+origin+'/'+key+'</loc>'));
+    assert.ok(!files.get('llms.txt').includes(']('+origin+'/'+key+')'));
   }
 });
 test('activity search handles Vietnamese accents, words in any order and empty results',()=>{

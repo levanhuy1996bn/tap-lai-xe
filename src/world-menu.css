@@ -1,0 +1,73 @@
+.world-menu,.trade-dialog{color:#f6faf9;background:linear-gradient(135deg,#173833,#101e26);border:1px solid #ffffff29;border-radius:22px;padding:22px;width:min(530px,94vw);max-height:92dvh;overflow:auto;box-shadow:0 24px 72px #0005;text-align:left}
+.world-menu::backdrop,.trade-dialog::backdrop{background:#04141199;backdrop-filter:blur(5px)}
+.world-menu>header,.world-identity,.world-panel-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.world-menu>header{font-size:21px}
+.world-identity{color:#ffda7d;margin:12px 0;font-weight:700}
+.world-menu>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.world-menu>section button,.world-menu>header button,.world-panel-bar button,.trade-dialog button,.sim-actions .world-open{display:flex;align-items:center;justify-content:flex-start;gap:9px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0e;color:#fff;min-height:44px;padding:11px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
+.world-menu>section svg{flex:none;width:19px;color:#9fdcc6}
+.world-menu>section button:hover,.world-panel-bar button:hover,.trade-dialog button:hover{background:#ffffff23}
+.world-menu>section button:first-child,.sim-actions .world-open,.trade-dialog button:last-child{background:#ffda81;color:#182721}
+.world-menu>section button:first-child svg{color:inherit}
+.world-menu>p,.trade-dialog p{font-size:14px;color:#bcd0cb;margin:16px 0 0}
+.world-menu[data-activity=true]{width:96vw;height:96dvh;padding:10px}
+.world-activity{overflow:auto;background:#faf8ef;color:#173932;width:100%;height:calc(100% - 54px);border:0;margin-top:8px;border-radius:12px}
+.world-panel-bar{position:sticky;top:0;z-index:12;background:#15342e;padding:10px 16px;border-radius:16px;color:white;margin-bottom:16px}
+.trade-dialog{width:min(390px,94vw)}
+.trade-dialog>div:first-child{height:195px;background:radial-gradient(ellipse at bottom,#5b8976,#233f40);border-radius:14px}
+.trade-dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.trade-dialog h2{color:white;font-size:22px;margin:16px 0 0}
+@media(max-width:480px){.world-menu{padding:14px}.world-menu>section button{font-size:13px;padding:9px 6px;gap:6px}}
+
+.sim-actions button.world-open,.dealer-talk{background:#ffda81;color:#182721;font-weight:700}
+.compact-sim .world-open span{display:none}
+.dealer-talk{position:absolute;z-index:8;bottom:35%;left:50%;transform:translateX(-50%);border:0;border-radius:14px;padding:12px 16px;cursor:pointer;white-space:nowrap}
+
+.compact-sim .in-house-menu{top:102px}
+.compact-sim .dat-viewport[data-inside-home] .job-hud{display:none}
+.world-menu .account-label{display:inline}
+.world-menu .account-link{width:auto;gap:6px}
+@media(max-height:440px){.compact-sim .in-house-menu{left:16px;right:auto;top:12px}.compact-sim .in-house-menu .house-options{left:0;right:auto}}
+
+.world-panel{position:fixed;inset:0;z-index:55;overflow:auto;overscroll-behavior:contain;background:#051c21a8;backdrop-filter:blur(6px);padding:3vh 3vw}
+.world-panel .career{max-width:1120px;background:#f8f7f1;border-radius:20px;padding:16px 22px 30px;box-shadow:0 20px 70px #0005}
+.world-panel .career-wallet h1{font-size:clamp(23px,3vw,36px);letter-spacing:-.04em}
+.world-panel .world-panel-bar{top:0;z-index:15}
+@media(max-width:650px){.world-panel{padding:8px}.world-panel .career{width:100%;padding:8px}.world-panel-bar{padding:8px;gap:6px}.world-panel-bar button{font-size:12px}}
+.world-panel.dealer-panel{inset:18px 18px auto auto;max-height:calc(100dvh - 36px);width:min(380px,95vw);padding:0 20px 20px;border-radius:20px;background:#102a2bf5;color:#fff;border:1px solid #ffffff26;box-shadow:0 16px 50px #0004}
+.dealer-panel header,.dealer-stock article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff24}
+.dealer-panel header{position:sticky;top:0;background:#102a2b;z-index:1}
+.dealer-panel h2{color:white;letter-spacing:normal}
+.dealer-stock small{display:block;margin-top:5px;color:#ffda81}
+.dealer-panel button{border:none;border-radius:12px;background:#ffffff18;color:white;cursor:pointer;padding:12px;font-weight:700}
+.dealer-panel section>button+button,.dealer-stock button{background:#ffda81;color:#162828;margin-left:8px}
+.dealer-panel button:disabled{opacity:.55;cursor:default}
+.dealer-hint,.key-caption{position:absolute;z-index:8;bottom:21%;left:50%;transform:translateX(-50%);background:#102a2bea;color:white;padding:12px 16px;border-radius:14px;text-align:center;font-weight:600;width:max-content;max-width:92%}
+.dealer-hint .dealer-talk{position:static;transform:none}
+.dealer-hint:has(button){padding:0}
+[data-handing-keys] :is(.foot-info,.foot-pad,.foot-look,.foot-run,.foot-tip,.dat-map,.job-hud,.gps-distance,.gps-hazard){display:none}
+@media(max-width:650px){.world-panel.dealer-panel{inset:auto 2.5vw 12px;max-height:50dvh}}
+.dealer-panel>section{padding:14px 0 4px;line-height:1.5}
+.dealer-panel>section p,.dealer-panel>p{margin:10px 0 16px}
+.dealer-panel>section p:first-of-type{font-weight:700;color:#ffda81}
+.dealer-panel>.car-market{color:#16342e;background:#f9f8ef;padding:10px;border-radius:12px;margin-top:12px}
+.dealer-panel .car-market button{background:#1c5448}
+.sim-expanded:has([data-handing-keys]) .sim-actions{visibility:hidden}
+.lot-actions{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:8px;background:#102a2bef;border:1px solid #ffffff2b;border-radius:16px;padding:8px;color:white;z-index:8;font-size:14px}
+.lot-actions span{padding:0 8px}
+.lot-actions button{border:0;border-radius:10px;padding:12px;background:#ffffff21;color:white;font:inherit;font-weight:700;cursor:pointer}
+.lot-actions button:first-child{background:#ffda81;color:#172f29}
+.world-menu>section.world-social{grid-template-columns:1fr;gap:12px;margin-top:20px}
+.world-menu>section.world-social button{padding:18px 14px;gap:14px;font-size:16px;background:#ffffff08;color:#fff;border-radius:16px}
+.world-menu>section.world-social button:hover{background:#ffffff16;border-color:#ffda81}
+.world-menu>section.world-social button>svg:first-child{box-sizing:content-box;width:24px;height:24px;padding:12px;background:#63e3bd1c;color:#96efd4;border-radius:14px}
+.world-menu>section.world-social button:nth-child(2)>svg:first-child{color:#ffdc85;background:#ffc4471c}
+.world-social small{display:block;color:#bad1cc;font-size:13px;font-weight:400;line-height:1.45;margin-top:5px}
+.world-social svg:last-child{margin-left:auto}
+.world-controls{display:flex;gap:10px;margin-top:14px;border-top:1px solid #ffffff26;padding-top:10px}
+.world-controls button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:#e4f5f1;background:transparent;border:1px solid #ffffff30;border-radius:12px;cursor:pointer;font:inherit;font-size:14px;font-weight:600}
+.world-controls button:hover{background:#ffffff17}
+.world-menu>header button{white-space:nowrap;font-size:13px;padding:8px}
+@media(max-width:410px){.world-menu>header{font-size:17px}.world-menu>section.world-social button{padding:14px 10px;gap:10px}}
+
+.world-menu>section:not(.world-social) button:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}

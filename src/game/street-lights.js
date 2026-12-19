@@ -32,7 +32,7 @@ export function streetGrid(route,mainWidth){
   }
   const paved=route.pavement??datPavementIndex(route,mainWidth);
   for(const road of [route.main,...route.sideRoads]){
-    if(road.kind==='trail')continue;
+    if(road.kind==='trail'||road.scenic==='hai-van-tunnel')continue;
     const main=road===route.main;
     let side=1;
     for(let at=Math.min(9,road.length/2);at<road.length;){

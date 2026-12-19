@@ -293,7 +293,8 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     fog.current.far = 180 - 132 * density;
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
     const tunnel=car.roads?.shade??0;
-    ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.73,tunnel);
+    fog.current.color.lerp(tunnelFog,tunnel*.88);
+    ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.86,tunnel);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
     sun.current.intensity*=1-.32*scattering;
     sun.current.color.copy(a.sun).lerp(b.sun, t);
@@ -383,3 +384,5 @@ export function DatEnvironment({ weather, session, route,quality,finish,lights,i
     {(weather === 'rain' || weather === 'snow') && <DatPrecipitation count={rain} key={weather} weather={weather} session={session} route={route} />}
   </>;
 }
+
+const tunnelFog=new THREE.Color('#273845');

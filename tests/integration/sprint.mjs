@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
-const server=await createServer({server:{host:'127.0.0.1',port:5254,open:false}});
+const server=await createServer({server:{host:'127.0.0.1',port:5254,open:false,hmr:false}});
 await server.listen();
 let browser;
 try{
@@ -17,7 +17,24 @@ try{
     await r.fulfill({response,body:(await response.text()).replace('const quality = QUALITY[props.settings.quality];','window.driveProps=props;const quality = QUALITY[props.settings.quality];')});
   });
   await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
+  await p.locator('.drive-loading').waitFor({state:'hidden'});
+  await p.getByRole('button',{name:'Menu hành trình'}).click();
+  await p.getByRole('button',{name:'Xuống xe',exact:true}).click();
+  await p.waitForFunction(()=>!!window.driveProps.session.current.onFoot);
+  await p.locator('.seat-button').click();
+  await p.waitForFunction(()=>!window.driveProps.session.current.onFoot);
+  await p.getByRole('button',{name:'Menu hành trình'}).click();
+  await p.getByText('Hoạt động khác',{exact:true}).click();
+  assert.equal(await p.locator('.world-social button').count(),2);
+  await p.screenshot({path:'/tmp/social.png'});
+  await p.getByText('Quay lại',{exact:true}).click();
   await p.getByText('Giải đua cá nhân',{exact:true}).click();
+  await p.locator('.race-board').waitFor();
+  for(const [width,height] of [[1366,880],[390,844],[844,390]]){
+    await p.setViewportSize({width,height});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.screenshot({path:'/tmp/sprint-'+width+'.png',fullPage:true});
+  }
   await p.getByText('VinFast VF 3',{exact:true}).click();
   await p.locator('.compact-drive').waitFor();
   await p.locator('.drive-loading').waitFor({state:'hidden'});

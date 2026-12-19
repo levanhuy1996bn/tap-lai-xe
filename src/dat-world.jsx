@@ -1,6 +1,7 @@
 import StreetHome from './street-home.jsx';
 import FuelStation from './fuel-station.jsx';
 import {passVehicle} from './highland-scenery.js';
+import HaiVan from "./hai-van.jsx";
 import CloudPass from './cloud-pass.jsx';
 import {ahead,nextCell,batchCells} from './game/streaming.js';
 import Expressway from './expressway.jsx';
@@ -15,7 +16,7 @@ import CityLot from './city-lot.jsx';
 import Park from './park.jsx';
 import {homePad} from './game/homes.js';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
-import {Attendant,RoadsideLot} from './roadside-life.jsx';
+import {Attendant,RoadsideLot,ShowroomFront} from './roadside-life.jsx';
 import { OutdoorLife, WaitingArea } from './street-life.jsx';
 import RegionalLot from './regional-lot.jsx';
 import DiscoveryScenery from './discovery-scenery.jsx';
@@ -1222,6 +1223,9 @@ function DeliveryMarkings({ route }) {
 
 function ServiceStop({ place, route, session }) {
   const { x,z,angle,direction,label,color,kind } = place;
+  if(place.id==='vdo3:0:1'&&kind==='showroom')return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
+    <group position-x={-3}><ShowroomFront place={place} session={session}/></group>
+  </group>;
   if(kind==='energy')return <FuelStation {...{place,route,session}}/>;
   if(place.regional)return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
     <RegionalLot place={place}/>
@@ -1414,6 +1418,7 @@ export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, r
   const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
+    {route.haiVan&&<HaiVan route={route} session={session}/>}
     {route.pass&&<CloudPass session={session} route={route} low={reducedDetail||quality==='low'}/>}
     {route.expressway&&<Expressway session={session}/>}
     {route.ports&&<Ferry session={session}/>}

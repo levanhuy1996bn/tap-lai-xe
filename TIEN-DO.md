@@ -1,6 +1,67 @@
 # Tiến độ Thế Giới Tài Xế
 
-Cập nhật ngày 18/12/2026. Trang chủ là sảnh 3D. Trường lái gồm lý thuyết, sân tập B và C1. Gara và Khám phá có lối vào Showroom.
+Cập nhật ngày 19/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+
+## 19/12/2026 · Phase 58 · Đã đo cục bộ, chờ điện thoại thật
+
+- [So sánh trên Hải Vân](docs/phase-58/README.md) tại 4 vị trí với Xforce nguyên vẹn và xe có hai vết va chạm. Gom 120 đèn thành 5 cụm. Trong hầm, xe nguyên vẹn giảm từ 431 xuống 399 lệnh vẽ mỗi khung, vẫn khoảng 60 FPS trên Chrome máy tính mô phỏng màn hình cảm ứng.
+- Thêm npm run bench:route đo FPS, P95, thời gian GPU, lệnh vẽ, tam giác và heap JS. Có chế độ Android qua ADB để lấy PSS, pin, trạng thái sạc và nhiệt độ pin. Đã chuyển phép đo Đèo Mây sang Hành trình của tôi.
+- npm test đạt 626/626, npm run build và git diff --check đạt. Chrome chạy test:pass, hai-van và bench:route. Vite còn cảnh báo dung lượng gói.
+- ADB không thấy điện thoại. Còn đo trên Android thật và thử chạy dài để đánh giá nhiệt, pin và RAM. So sánh theo tính năng trong cùng mã nguồn ở các điểm đứng yên. Chưa phát hành.
+
+## 19/12/2026 · Phase 56 và 57 · Đã kiểm tra cục bộ
+
+- [Phase 56 · Máy ảnh](docs/phase-56/studio.png) thêm 5 góc dựng sẵn, cuộn chuột chỉnh khoảng cách, nghiêng máy và cắt JPG theo khung gốc, 2.39:1, 16:9, 1:1, 4:5 hoặc 9:16. Giữ chu kỳ X khi lái.
+- [Phase 57 · Hư hỏng](docs/phase-57/xforce.png) ước lượng điểm tiếp xúc trên thân xe theo hướng và cạnh vật cản. Giữ tối đa 8 vùng trong lượt lái, cộng dồn cú va gần nhau, xóa vết khi sửa. Áp dụng cho mẫu có lưới body-shell. Hồ sơ chỉ lưu mức hỏng chung.
+- npm test đạt 624/624, npm run build và git diff --check đạt. Chrome photo-damage thử hai vết mô phỏng trên Xforce, đổi góc, đổi tỷ lệ, tải JPG, đặt lại và thoát bằng Esc. Vite còn cảnh báo dung lượng gói.
+- Chưa kiểm tra từng mẫu xe hoặc điện thoại thật, chưa phát hành. Tiếp theo là Phase 58 · Hiệu năng.
+
+## 19/12/2026 · Gara cá nhân và Phase 55.4–55.5 · Đã kiểm tra cục bộ
+
+- [Cửa cuốn](docs/hanh-trinh/world-lot.png) mở khi xe hoặc người đến gần, đóng khi lối vào trống. Thêm đèn báo, trụ phản quang, chỉ hướng và ánh sáng từng khoang. [Đi bộ đến sát xe](docs/hanh-trinh/world-lot-walk.png) rồi nhấn Enter để lên chiếc gần nhất. Bỏ nút Lấy xe, giữ giới hạn và phí mở rộng.
+- [Phase 55.4 · Đèo Hải Vân](docs/phase-55.4/README.md) có tuyến ven biển thu nhỏ, đài ngắm biển và GPS nối hai chân đèo. [Phase 55.5 · Hầm Hải Vân](docs/phase-55.5/README.md) có nhánh xuyên núi, đèn, quạt, hốc dừng, chuyển sáng và âm vang.
+- npm test đạt 622/622. Sau khi chỉnh trụ gara, chạy lại 6/6 bài gara và Hải Vân cùng npm run build. Chrome cục bộ đạt garage-lot và hai-van, gồm đổi xe bằng Enter, xe đạp ở 390 px, GPS và sáu góc máy. git diff --check đạt. Vite còn cảnh báo kích thước gói.
+- Chưa phát hành, chưa thử tài khoản máy chủ hoặc điện thoại thật và chưa nghe thử âm vang. Tiếp theo là Phase 56 · Máy ảnh.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Giao diện lái xe, hoạt động và giải đua
+
+- [Thanh điều khiển](docs/hanh-trinh/world-hud.png) đã bỏ nút X và Xuống xe trong Hành trình. Giữ phím X và Enter. Trên giao diện cảm ứng, mở Menu để đổi góc nhìn hoặc xuống xe.
+- [Hoạt động khác](docs/hanh-trinh/social.png) chỉ còn Chơi cùng bạn và Bảng xếp hạng. Đã gỡ trò bowling, bi-a, gắp thú, các lối mở và bài kiểm thử riêng. Giữ dữ liệu quà cũ trên kệ và lịch sử migration SQL.
+- [Giải đua](docs/hanh-trinh/sprint-1366.png) có hình minh họa riêng cho ba mẫu xe, thời gian mục tiêu, thành tích từng mùa và [bố cục điện thoại](docs/hanh-trinh/sprint-390.png). Đã thử Chrome với world-menu và sprint ở 1366, 844 và 390 px, kiểm tra xuống xe bằng cảm ứng, bắt đầu đua, lập kỷ lục và đua với xe bóng ma bằng dữ liệu chạy mô phỏng.
+- Gỡ 4 bài kiểm thử của khu vui chơi. Đạt 618/618 bài npm test, npm run build và git diff --check. Vite còn cảnh báo dung lượng gói. Chưa phát hành hoặc kiểm tra thiết bị cảm ứng thật.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Gara cá nhân trên lô đất riêng
+
+- Thay lối xem gara từ xa bằng GPS đến gara, có trong Esc, bảng việc, điện thoại, cài đặt nhà và bản đồ M. Đặt [lối vào giữa hai biển P](docs/hanh-trinh/world-lot.png) trên đường nối Bến Suối và Nhà mái ngói. Mọi nơi ở dùng chung lô đất này, kể cả phòng trọ.
+- [Đỗ ở làn giữa và đi bộ](docs/hanh-trinh/world-lot-walk.png) tới các xe sở hữu, [chọn Lấy xe](docs/hanh-trinh/world-lot-car.png) rồi lái ra ngay từ ô trên cùng cảnh 3D. Tự xếp xe theo sức chứa 3, 6, 9 chỗ, ưu tiên ô đã chọn trong Sân xe, loại xe đang dùng và xe đang chạy ca. Không thay phí mở rộng. Khi dựng xe hai bánh, nhân vật bước sang bên trống.
+- Chrome cục bộ đã thử garage-lot, world-menu và auction. Dùng tài khoản thử, đặt xe trên đường trước gara, lái vào, xuống xe, đi bộ đến VF 3, đổi xe và lái ra đường. Thử thêm phòng trọ và xe đạp ở 390 px. Kiểm tra va chạm, sức chứa và ô ưu tiên bằng tests/garage-lot.test.js. Chưa thử với tài khoản máy chủ thật. Phase kế tiếp vẫn là 55.4.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Lối vào gara và lịch sử chuyến
+
+- Đổi tên mục quản lý xe trong menu Esc thành Gara của tôi. Thêm nút Vào gara 3D cho nhà đang ở, kể cả phòng trọ, khi không chạy nhiệm vụ. Dùng lại sân xe và mức phí hiện có.
+- [Nút gara trên bảng việc](docs/hanh-trinh/world-goal.png) có nền vàng và chữ xanh đậm. [Lịch sử chuyến](docs/hanh-trinh/world-history.png) chia từng dòng, đánh giá riêng và căn phải tiền thưởng.
+- Đạt 12 bài kiểm thử gara, kế hoạch mua xe và đi bộ trong nhà, npm run build và git diff --check. Chrome world-menu đạt với nhà mái ngói và [phòng trọ trên màn hình 390 px](docs/hanh-trinh/world-garage.png). Chưa phát hành. Lối vào gara 3D dùng menu, chưa có cửa gara trên đường phố.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Nhận xe ngay trong showroom
+
+- Đã thay cảnh trao chìa khóa riêng bằng hoạt ảnh trên cùng màn chơi. Xuống xe hoặc dựng xe hai bánh, đi qua cửa bên trái, [gặp Minh](docs/hanh-trinh/world-front.png), [xác nhận giá](docs/hanh-trinh/world-dealer.png) và [nhận chìa khóa](docs/hanh-trinh/world-keys.png). Nhân vật vẫn ở quầy, tự đi [ra xe](docs/hanh-trinh/world-pickup.png) rồi nhấn Enter để lái. Xe cũ vẫn thuộc sở hữu người chơi.
+- Đạt 620/620 bài npm test, npm run build và git diff --check. Chrome cục bộ đạt world-menu và auction với dữ liệu thử. Bài world-menu đặt xe cũ trước showroom, dùng phím đi vào, hủy rồi mua VF 3, kiểm tra cùng canvas và vị trí sau giao dịch, đi ra, lên xe và tăng tốc. Đã kiểm tra ảnh hai tay trao chìa và camera theo người ra xe.
+- Chưa phát hành hoặc thử trên tài khoản thật. Ứng dụng yêu cầu đứng tại quầy, máy chủ vẫn kiểm tra phạm vi showroom theo migration 067. Giữ yêu cầu triển khai 067 và 068. Vite vẫn cảnh báo dung lượng gói. Phase tiếp theo là 55.4.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Một màn chơi và bàn giao chìa khóa
+
+- Đã thay sảnh khởi động và các trang chế độ bằng một màn chơi ở đường dẫn gốc. Đường dẫn game cũ dùng chung index.html, giữ thông số xác thực. Bỏ iframe và tab chuyển trang. Mở Xe của tôi, công việc và nhà trong bảng phủ trên cảnh đang tạm dừng. Menu Esc có tài khoản, cài đặt và hoạt động khác.
+- Xe mới dùng giao dịch mua chọn xe ngay. Xe cũ trên chợ dùng migration 068 để chuyển chủ và chọn xe trong cùng giao dịch. Sau khi xác nhận, [nhân viên trao chìa khóa](docs/hanh-trinh/world-keys.png), người chơi [đứng cạnh xe](docs/hanh-trinh/world-pickup.png) và nhấn Enter để [lên xe](docs/hanh-trinh/world-seated.png). GPS về nhà hoặc phòng trọ. Giữ quyền sở hữu xe cũ. Đấu giá vẫn nhận xe theo kết quả phiên.
+- Đạt 619/619 bài npm test, npm run test:db, npm run build và git diff --check. Chrome cục bộ đã kiểm tra world-menu, walk-home và decor. Bài thử world-menu đặt xe ở showroom, hủy lần đầu, mua VF 3, kiểm tra ví, xe cũ, lên xe, vào số D, nhả phanh tay, tăng tốc và truy cập lại /gara. Kiểm tra giao dịch xe cũ bằng SQL cục bộ.
+- Chưa phát hành. Cần áp dụng migration 067 và 068 theo thứ tự khi phát hành. Chưa thử giao dịch tài khoản thật, thiết bị di động thật hay toàn bộ bộ kiểm tra trình duyệt cũ. Vite cảnh báo gói career khoảng 1,49 MB trước nén. Cảnh riêng ở phiên bản này đã được thay thế trong bản cập nhật phía trên. Phase tiếp theo vẫn là 55.4.
+
+## 19/12/2026 · Bổ sung sau Phase 55.3 · Hành trình toàn màn hình
+
+- Giữ giao diện sảnh. Vào thế giới mở thẳng hành trình phủ cửa sổ. Dùng Menu hoặc Esc để mở và đóng, vào Gara cá nhân, công việc, nhà, kinh doanh, tài khoản và cài đặt. Esc từ gara hoặc bảng việc trở về menu. Đã bỏ hàng tab điều hướng trong hành trình.
+- Đi bộ ở góc thứ ba cả trong nhà. [Góc trong nhà](docs/hanh-trinh/home-inside.png) · [Menu](docs/hanh-trinh/world-menu.png) · [Di động](docs/hanh-trinh/world-mobile.png).
+- Dùng GPS đến [showroom](docs/hanh-trinh/world-front.png). Dừng xe gặp [nhân viên](docs/hanh-trinh/world-dealer.png) để đặt xe về gara, mua lại xe hoặc đấu giá. Thêm xác nhận bằng nhân vật 3D vẫy tay và bắt tay cho các giao dịch như nội thất, đất, xây nhà, mở rộng gara, đồ ăn và nhiên liệu. Migration 067 kiểm tra vị trí và tốc độ gửi lên khi mua xe hoặc đặt giá, giữ khả năng gửi lại yêu cầu đã xử lý.
+- Đã chạy npm test 616/616, npm run test:db, npm run build, git diff --check. Chrome cục bộ đạt world-menu, walk-home, decor, arcade, fuel và auction. Bài thử showroom đặt xe tại tọa độ điểm S, đấu giá dùng tài khoản mô phỏng.
+- Chưa phát hành hoặc áp dụng migration 067 lên máy chủ. Khám phá, Cộng đồng, Đoàn xe, Hướng dẫn và Trường lái dùng màn hình nhúng, vẫn giữ liên kết cũ. NPC xác nhận trong hộp thoại, chưa có trao vật phẩm trực tiếp cho mọi giao dịch. Chưa kiểm thử đăng nhập thật và thiết bị di động thật. Phase kế tiếp theo kế hoạch vẫn là 55.4.
 
 ## 18/12/2026 · Bổ sung sau Phase 55.3 · Đi bộ vào nhà và cài đặt nhà
 

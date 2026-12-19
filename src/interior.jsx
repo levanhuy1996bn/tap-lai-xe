@@ -1,4 +1,8 @@
-import {prizes} from './game/arcade.js';
+// Keep souvenirs earned in older saves visible on the shelf.
+const prizes={
+ strike:['Cúp bowling','#f8c45d'],eight:['Bi số 8','#27323b'],
+ honey:['Gấu mật ong','#f2af57'],berry:['Gấu dâu','#ff8da0'],mint:['Gấu bạc hà','#60d7b1']
+};
 import {lighting} from './game/decor.js';
 import {themes} from "./game/homes.js";
 import {roomsFor,roomNames,fixedRooms,furniturePoint,stepHeight,newResident,atLift,stepResident,callLift,upstairsRoom} from './game/indoor-walk.js';

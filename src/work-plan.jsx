@@ -14,7 +14,7 @@ export function useGoal(owner){
   return {goal,choose,temporary};
 }
 
-export default function WorkPlan({profile,selection,sort,order,ready,filter}){
+export default function WorkPlan({vehicles,profile,selection,sort,order,ready,filter}){
   const {goal,choose,temporary}=selection;
   const plan=purchasePlan(profile,goal);
   const {target,price,missing,xp,trips}=plan;
@@ -29,7 +29,7 @@ export default function WorkPlan({profile,selection,sort,order,ready,filter}){
         <small>Giá {money(price)}{trips>0?' · Khoảng '+trips+' chuyến theo cước trung bình, chưa trừ chi phí.':''}</small>
         {temporary&&<small>Không lưu được mục tiêu trên máy.</small>}
       </div>
-      <a href="/gara">Vào gara →</a>
+      <button onClick={vehicles}>GPS đến gara →</button>
     </div>}
     {plan.count>0&&<p>{plan.count} chuyến gần nhất · Tổng cước <b>{money(plan.total)}</b> · Trung bình <b>{money(plan.average)}</b>/chuyến</p>}
     <div className="work-filters">

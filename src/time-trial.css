@@ -1,10 +1,39 @@
-.sprint{padding-block:24px;color:#173c33}
-.sprint-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
-.sprint-options button{display:grid;gap:12px;text-align:left;padding:20px;background:#153e36;color:#fff;border:none;border-radius:14px;cursor:pointer}
-.sprint-options button:hover{background:#245a47}
-.sprint-options b{color:#ffd269;font-size:20px}
-.sprint select{padding:10px;border-radius:10px;background:#fff}
-.sprint article{padding:14px;border-top:1px solid #cbdbd4}
+.sprint{min-height:100dvh;color:#f3faf7;background:radial-gradient(ellipse at top right,#205048,transparent 60%),#091e23;padding:clamp(16px,4vw,50px) 5vw}
+.race-wrap{max-width:1120px;margin:auto}
+.sprint :is(header,h2,button,span){display:flex;gap:9px;align-items:center}
+.sprint header,.race-type,.race-start,.sprint article{justify-content:space-between}
+.sprint header{flex-wrap:wrap}
+.race-wrap>header span{font-size:12px;letter-spacing:.12em;font-weight:750;color:#ffd981}
+.sprint button,.sprint select{cursor:pointer;font:inherit;color:inherit;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff09;padding:11px 15px}
+.sprint button:focus-visible,.sprint select:focus-visible{outline:3px solid #ffda81;outline-offset:3px}
+.sprint h1{font-size:clamp(32px,4vw,52px);color:inherit;letter-spacing:-.045em;line-height:1.14;margin:26px 0 10px}
+.sprint p,.race-board small{line-height:1.55;color:#bfd4cf;margin:0}
+.sprint-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0}
+.sprint-options button{flex-direction:column;align-items:stretch;text-align:left;padding:20px;background:linear-gradient(154deg,#234643,#132c31 65%);border-radius:20px;box-shadow:0 9px 24px #00131736}
+.sprint-options button:hover,.race-wrap>header button:hover{border-color:#ffda81;background-color:#244745}
+.race-type{font-size:14px;font-weight:600;color:#c4e4da}
+.race-type em{color:#a9cfc2;font-size:18px;font-weight:800}
+.race-car{width:100%;height:clamp(108px,12vw,155px);background:repeating-linear-gradient(120deg,transparent 0 16px,#aacac609 16px 24px);border-radius:12px}
+.sprint-options b{font-size:clamp(19px,1.8vw,24px);letter-spacing:-.03em}
+.race-goal,.race-board article span,.race-board label{color:#bdd6d0;font-size:14px}
+.race-start{background:#ffda81;color:#142d2b;border-radius:12px;padding:13px 16px;margin-top:10px;font-weight:750}
+.sprint-options button:hover .race-start{background:#ffebad}
+.race-board{padding:18px 22px;border:1px solid #ffffff20;background:#ffffff08;border-radius:18px}
+.race-board h2{font-size:21px;letter-spacing:-.025em;color:white;margin:0}
+.race-board h2 svg,.race-board article b{color:#ffda81}
+.race-board select{color:#142e29;background:#f6faf6;font-weight:650;margin-left:6px}
+.race-board p,.race-board article{border-top:1px solid #ffffff22;padding:15px 0;margin-top:12px}
+.race-board article{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.race-board small{display:block;color:#9ab9b4}
+@media(max-width:760px){
+ .sprint-options{grid-template-columns:1fr;gap:12px;margin:16px 0}
+ .sprint-options button{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:6px 12px;padding:14px}
+ .race-car{grid-area:1/1/4/2;height:auto}
+ .race-start{grid-column:1/-1;margin-top:4px;padding:11px 14px}
+ .race-board{padding:15px}
+ .race-type em{font-size:14px}
+ .sprint p{font-size:14px}
+}
 .sprint-result{position:absolute;inset:0;background:#10262299;z-index:100;display:grid;place-items:center;overflow:auto;touch-action:pan-y}
 .sprint-result section{background:#fffdf4;color:#143b32;padding:16px;border-radius:16px;text-align:center}
 .sprint-result button{min-height:44px;margin:4px}

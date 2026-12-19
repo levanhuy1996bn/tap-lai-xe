@@ -18,11 +18,11 @@ try{
     const response=await r.fetch();
     await r.fulfill({response,body:(await response.text()).replace('const session = useRef(car);','const session = useRef(car);window.personCar=car;')});
   });
-  await p.goto(server.resolvedUrls.local[0]+'nghe-nghiep');
+  await p.goto(server.resolvedUrls.local[0]+'nghe-nghiep/tiep-tuc');
   const button=name=>p.getByRole('button',{name,exact:true});
   const shot=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'/tmp/home-'+name+'.png'})};
   try{
-    await button('Hành trình của tôi').click();
+
     await p.waitForFunction(()=>window.personCar);
     await p.locator('.drive-loading').waitFor({state:'hidden'});
     await p.keyboard.press('Enter');

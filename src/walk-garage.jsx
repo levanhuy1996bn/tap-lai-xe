@@ -17,7 +17,7 @@ import {stallBox,stallX,stallZ,entry,stepGarage,resetWalker} from './game/walk-g
 function Box({at,size,color,light=false}){
   return <mesh position={at}><boxGeometry args={size}/>{light?<meshBasicMaterial color={color}/>:<meshStandardMaterial color={color}/>}</mesh>;
 }
-function Parked({vehicle,plate}){
+export function Parked({vehicle,plate}){
   const front=useRef([]),wheels=useRef([]),signals=useRef({}),body=useRef(),rider=useRef();
   if(vehicle.kind==='motorcycle'||vehicle.kind==='bicycle')return <group position-z={vehicle.wheelbase/2}>
     <TwoWheelerBody parked bot={{vehicle,travel:0}} wheelRefs={wheels} bodyRef={body} riderRef={rider}/>

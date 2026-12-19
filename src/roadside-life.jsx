@@ -11,14 +11,14 @@ import {streetHours,rushLevel} from './game/street-life.js';
 export function Attendant({session,place}){
   const actor=useRef(), pose=useRef({});
   useFrame(()=>{
-    const car=session.current;
+    const car=session.current.onFoot??session.current;
     const near=Math.hypot(car.x-place.x,car.z-place.z)<11;
     actor.current.visible=Math.hypot(car.x-place.x,car.z-place.z)<90;
-    actor.current.rotation.y=Math.PI+Math.sin(car.datClock*1.3)*.18;
-    pose.current.waving=near && Math.abs(car.speed)<4;
+    actor.current.rotation.y=Math.PI+Math.sin(session.current.datClock*1.3)*.18;
+    pose.current.waving=near && Math.abs(car.bike?.speed??car.speed??0)<4;
   });
   return <group ref={actor} position={[-1.28,.04,0]}>
-    <WalkerModel index={3} color={place.color} state={()=>pose.current}/>
+    <WalkerModel index={place.kind==='showroom'?2:3} color={place.kind==='showroom'?'#337d84':place.color} state={()=>pose.current}/>
   </group>;
 }
 
@@ -122,4 +122,43 @@ export function RoadsideLot({session,place,route}){
       {open&&[0,1].map(i=><Resident key={i} session={session} index={i}/>)}
     </>}
   </>;
+}
+
+// Local +Z faces the carriageway. Leave the pavement clear in front of the counter.
+export function ShowroomFront({place,session}){
+  const wheels=useRef([]);
+  return <>
+    <Box position={[0,0,-1.6]} size={[8.4,.15,4.6]} color="#d4d3c7"/>
+    <Box position={[0,1.65,-3.8]} size={[8.4,3.35,.18]} color="#224553"/>
+    <Box position={[0,3.32,-1.45]} size={[8.65,.28,5.1]} color="#152e36"/>
+    <Box position={[0,2.93,.96]} size={[8.65,.62,.14]} color="#163942"/>
+    <Sign position={[0,2.93,1.045]} width={4.2} height={.58} text="SHOWROOM" post={false} color="#163942" ink="#ffdc92"/>
+    {[-4,4].map(x=><Box key={x} position={[x,1.59,-1.7]} size={[.23,3.2,4.17]} color="#274149"/>)}
+    {[-3.75,-.77,3.75].map(x=><Box key={x} position={[x,1.5,.39]} size={[.09,2.95,.1]} color="#152e36"/>)}
+    {[-2.9,-1.4,.1,1.6,3.1].map(x=><mesh key={x} position={[x,3.16,-1.6]}>
+      <boxGeometry args={[.095,.055,4]}/><meshBasicMaterial color="#fff8d8"/>
+    </mesh>)}
+    <group position={[.20,.09,-1.65]} rotation-y={-Math.PI/2}>
+      <RoadTrafficBody vehicle={DAT_CARS.find(v=>v.id==='dat-mpv')} wheelRefs={wheels}/>
+    </group>
+    <Salesperson place={place} session={session}/>
+    <Box position={[-2.45,.48,-2.98]} size={[2.65,.88,.64]} color="#ba8651"/>
+    <Box position={[-2.45,.95,-2.98]} size={[2.72,.085,.68]} color="#283c3f"/>
+    <Box position={[-2.86,1.22,-3.05]} size={[.76,.45,.05]} color="#17262a"/>
+    <Sign text="MINH   /   TƯ VẤN XE" post={false} position={[-2.45,2.18,-3.64]} width={2.5} height={.4} color="#163942" ink="#ffdc92"/>
+    <mesh position={[1.55,1.32,.38]}><boxGeometry args={[4.4,2.5,.025]}/><meshStandardMaterial transparent opacity={.13} depthWrite={false} color="#84dcff"/></mesh>
+  </>;
+}
+function Salesperson({place,session}){
+  const actor=useRef(),pose=useRef({});
+  useFrame((_,dt)=>{
+    const car=session.current,p=car.onFoot??car;
+    const near=Math.hypot(p.x-place.x,p.z-place.z)<10;
+    pose.current.waving=near&&!place.exchange&&!car.freshKeys&&Math.hypot(p.x-place.x,p.z-place.z)>6;
+    const yaw=place.exchange?-Math.PI/2:-Math.PI+.46;
+    actor.current.rotation.y+=(yaw-actor.current.rotation.y)*(1-Math.exp(-9*dt));
+  });
+  return <group ref={actor} position={[-2.92,.075,-1.52]} rotation-y={-Math.PI+.46}>
+    <WalkerModel index={2} color="#337d84" state={()=>pose.current} exchange={place.staff}/>
+  </group>;
 }

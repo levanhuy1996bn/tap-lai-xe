@@ -1049,8 +1049,8 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 - **Phase 55.1 · Mặt đường · Đã kiểm tra cục bộ.** [Ảnh khô, mưa và sau mưa](docs/phase-55.1/README.md). Độ nhám theo hạt nhựa, vệt mòn theo làn, nước đọng giảm trên dốc. Dùng lại ảnh phản chiếu Phase 53 trên Cao và Ultra. Còn thử máy thật.
 - **Phase 55.2 · Rừng và địa hình · Đã kiểm tra cục bộ.** [Ảnh và số đo Đèo Mây](docs/phase-55.2/README.md). Thông năm tầng, cây lá rộng, tre, bụi thấp, cỏ và đá ven vách. Giảm chi tiết theo khoảng cách và cấu hình. Còn thử điện thoại thật.
 - **Phase 55.3 · Ánh sáng · Đã kiểm tra cục bộ.** [Ảnh theo giờ trên Đèo Mây](docs/phase-55.3/README.md). Bóng tán cây theo gió và nắng, mây theo hướng sáng, sương sớm theo địa hình và thời tiết tự động theo vùng. Còn thử điện thoại thật.
-- **Phase 55.4 · Đèo Hải Vân.** Tuyến đèo ven biển, điểm ngắm cảnh, biển báo và hộ lan. Kết nối hai đầu tuyến với GPS.
-- **Phase 55.5 · Hầm Hải Vân.** Thêm nhánh xuyên núi song song đường đèo, cửa hầm, đèn, quạt, hốc dừng, âm vang, chuyển sáng và dẫn đường qua hầm. Kiểm tra sáu góc máy và va chạm hai chiều.
-- **Phase 56 · Máy ảnh.** Mở rộng chế độ chụp ảnh và góc máy điện ảnh, giữ chu kỳ phím X.
-- **Phase 57 · Hư hỏng.** Trầy xước và móp thân theo vị trí va chạm.
-- **Phase 58 · Hiệu năng.** Đo khung hình, GPU, RAM, pin và nhiệt trên điện thoại. So sánh theo từng phase trên cùng tuyến.
+- **Phase 55.4 · Đèo Hải Vân · Đã kiểm tra cục bộ.** [Ảnh và kiểm tra](docs/phase-55.4/README.md). Tuyến đèo ven biển, điểm ngắm cảnh, biển báo và hộ lan. Kết nối hai đầu tuyến với GPS.
+- **Phase 55.5 · Hầm Hải Vân · Đã kiểm tra cục bộ.** [Ảnh và kiểm tra](docs/phase-55.5/README.md). Thêm nhánh xuyên núi song song đường đèo, cửa hầm, đèn, quạt, hốc dừng, âm vang, chuyển sáng và dẫn đường qua hầm. Kiểm tra sáu góc máy và va chạm hai chiều.
+- **Phase 56 · Máy ảnh · Đã kiểm tra cục bộ.** [Khung ảnh](docs/phase-56/studio.png). Mở rộng chế độ chụp ảnh và góc máy điện ảnh, giữ chu kỳ phím X.
+- **Phase 57 · Hư hỏng · Đã kiểm tra cục bộ trên Xforce.** [Ảnh hông xe](docs/phase-57/xforce.png). Trầy xước và móp thân theo vị trí va chạm.
+- **Phase 58 · Hiệu năng · Đã đo cục bộ, chờ thiết bị thật.** [So sánh trên Hải Vân](docs/phase-58/README.md). Đo khung hình, GPU, RAM, pin và nhiệt trên điện thoại. So sánh theo từng phase trên cùng tuyến.

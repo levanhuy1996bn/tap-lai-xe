@@ -105,63 +105,103 @@
   "rewrites": [
     {
       "source": "/nghe-nghiep",
-      "destination": "/nghe-nghiep.html"
+      "destination": "/index.html"
     },
     {
       "source": "/kham-pha",
-      "destination": "/kham-pha.html"
+      "destination": "/index.html"
     },
     {
       "source": "/doan-xe",
-      "destination": "/doan-xe.html"
+      "destination": "/index.html"
     },
     {
       "source": "/truong-lai",
-      "destination": "/truong-lai.html"
+      "destination": "/index.html"
     },
     {
       "source": "/ly-thuyet",
-      "destination": "/ly-thuyet.html"
+      "destination": "/index.html"
     },
     {
       "source": "/lai-tu-do",
-      "destination": "/lai-tu-do.html"
+      "destination": "/index.html"
     },
     {
       "source": "/gara",
-      "destination": "/gara.html"
+      "destination": "/index.html"
     },
     {
       "source": "/xem-xe",
-      "destination": "/xem-xe.html"
+      "destination": "/index.html"
     },
     {
       "source": "/cong-dong",
-      "destination": "/cong-dong.html"
+      "destination": "/index.html"
     },
     {
       "source": "/huong-dan",
-      "destination": "/huong-dan.html"
+      "destination": "/index.html"
     },
     {
       "source": "/nghe-nghiep/:path*",
-      "destination": "/nghe-nghiep.html"
+      "destination": "/index.html"
     },
     {
       "source": "/kham-pha/:path*",
-      "destination": "/kham-pha.html"
+      "destination": "/index.html"
     },
     {
       "source": "/lai-tu-do/:path*",
-      "destination": "/lai-tu-do.html"
+      "destination": "/index.html"
     },
     {
       "source": "/xem-xe/:path*",
-      "destination": "/xem-xe.html"
+      "destination": "/index.html"
     },
     {
       "source": "/doan-xe/:path*",
-      "destination": "/doan-xe.html"
+      "destination": "/index.html"
+    },
+    {
+      "source": "/nghe-nghiep.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/kham-pha.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/doan-xe.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/truong-lai.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ly-thuyet.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lai-tu-do.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gara.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/xem-xe.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cong-dong.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/huong-dan.html",
+      "destination": "/index.html"
     }
   ]
 }

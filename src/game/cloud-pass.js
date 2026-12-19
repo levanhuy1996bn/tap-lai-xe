@@ -11,7 +11,7 @@ const road=(id,width,points,radius=65)=>({
 
 // Only index segments in the mountain belt. Both the terrain sampler and the
 // vehicle query this index, including when crossing a tile boundary backwards.
-function projection(road){
+export function projection(road){
   const bins=new Map();
   const cell=x=>Math.floor(x/32);
   for(let i=1;i<road.points.length;i++){

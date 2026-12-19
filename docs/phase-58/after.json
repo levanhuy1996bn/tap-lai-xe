@@ -1,0 +1,146 @@
+{
+  "device": "Chrome desktop · simulated mobile viewport",
+  "chrome": "159.0.8154.108",
+  "frames": 60,
+  "scene": "current",
+  "start": null,
+  "runs": [
+    {
+      "place": "west",
+      "damaged": false,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.2,
+      "slow": 0,
+      "gpuMs": 2.02,
+      "gpuSamples": 60,
+      "calls": 351,
+      "triangles": 163326,
+      "heapMiB": 224
+    },
+    {
+      "place": "tunnel",
+      "damaged": false,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.4,
+      "slow": 0,
+      "gpuMs": 1.86,
+      "gpuSamples": 60,
+      "calls": 399,
+      "triangles": 150788,
+      "heapMiB": 215
+    },
+    {
+      "place": "bay",
+      "damaged": false,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.5,
+      "slow": 0,
+      "gpuMs": 1.75,
+      "gpuSamples": 60,
+      "calls": 381,
+      "triangles": 137182,
+      "heapMiB": 229
+    },
+    {
+      "place": "summit",
+      "damaged": false,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.3,
+      "slow": 0,
+      "gpuMs": 1.92,
+      "gpuSamples": 60,
+      "calls": 373,
+      "triangles": 113700,
+      "heapMiB": 231
+    },
+    {
+      "place": "west",
+      "damaged": true,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.5,
+      "slow": 0,
+      "gpuMs": 1.86,
+      "gpuSamples": 60,
+      "calls": 360,
+      "triangles": 163498,
+      "heapMiB": 258
+    },
+    {
+      "place": "tunnel",
+      "damaged": true,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.3,
+      "slow": 0,
+      "gpuMs": 1.7,
+      "gpuSamples": 60,
+      "calls": 408,
+      "triangles": 150960,
+      "heapMiB": 271
+    },
+    {
+      "place": "bay",
+      "damaged": true,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.4,
+      "slow": 0,
+      "gpuMs": 1.7,
+      "gpuSamples": 60,
+      "calls": 390,
+      "triangles": 137354,
+      "heapMiB": 284
+    },
+    {
+      "place": "summit",
+      "damaged": true,
+      "size": [
+        1266,
+        585
+      ],
+      "frames": 60,
+      "fps": 60,
+      "p95ms": 17.3,
+      "slow": 0,
+      "gpuMs": 1.79,
+      "gpuSamples": 60,
+      "calls": 382,
+      "triangles": 113872,
+      "heapMiB": 290
+    }
+  ],
+  "end": null
+}

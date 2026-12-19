@@ -1,3 +1,4 @@
+import {tunnelLight} from './hai-van.js';
 import {datPoint} from '../dat-geometry.js';
 import {datHour} from '../dat-clock.js';
 import {operatingMass} from './ride.js';
@@ -86,7 +87,7 @@ function onDeck(s,p,trailer=false){
 }
 export function updateInfrastructure(run,dt){
   const {route,car}=run;
-  if(!route.infrastructure?.length)return;
+  if(!route.infrastructure?.length&&!route.haiVan)return;
   const state=car.roads??={signals:new Map(),obstacles:[]};
   const {signals,obstacles}=state;
   if(state.source!==route.infrastructure){
@@ -98,6 +99,12 @@ export function updateInfrastructure(run,dt){
   state.alert=null;
   const focus=car.onFoot??car;
   const hour=datHour(car);
+  if(route.haiVan&&focus.z< -740){
+    state.shade=tunnelLight(focus.x,focus.z);
+    for(const wall of route.haiVan.walls){
+      if(Math.abs(focus.x-wall.x)<wall.w/2+28&&Math.abs(focus.z-wall.z)<28)obstacles.push(wall);
+    }
+  }
   for(const s of route.infrastructure){
     if(s.kind==='tunnel'){
       if(distance(s,focus)<48){

@@ -93,7 +93,7 @@ export default function Lobby({links,user,ready,Navigation}){
   const saved=useMemo(()=>readWorld(),[]);
   const kit=profile && equipment(profile);
   const stranded=kit && (kit.energy<=0 || kit.damage>=100);
-  const [href,label]=continuation(profile,saved,readLobby(id,'last'),!user);
+  const [href,label]=continuation(profile,null,'career',!user);
   const repair=stranded && href==='nghe-nghiep/tiep-tuc';
   const level=levelInfo(profile?.xp??0);
   const name=[user?.user_metadata?.full_name,user?.user_metadata?.name].find(n=>typeof n==='string'&&n.trim()) || (user?'Tài xế':'Khách');
@@ -177,7 +177,7 @@ export default function Lobby({links,user,ready,Navigation}){
     </section>
     <div className="lobby-bottom">
       <nav aria-label="Chế độ chơi" style={{'--mode-count':links.length}}>{links.map(([key,text,Icon])=>
-        <a key={key} href={'/'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
+        <a key={key} href={key==='nghe-nghiep'?'/nghe-nghiep/tiep-tuc':'/'+key}><Icon/><span>{text}</span><ChevronRight size={16}/></a>)}</nav>
       <footer>{[['news',Newspaper],['daily',CalendarCheck],['badges',Medal]].map(([tab,Icon])=>
         <button key={tab} disabled={!ready} onClick={()=>show(tab)}><Icon size={17}/>{tabs[tab]}{tab==='daily' && checked && <Check size={15}/>}</button>)}<BetaButton lobby/></footer>
     </div>

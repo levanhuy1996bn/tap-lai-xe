@@ -44,7 +44,7 @@ function Workshop({careKey,busy,state,set,online,act}){
     <small role="status">{note||'Lốp mòn giảm độ bám. Má phanh mòn tăng quãng đường phanh.'}</small>
   </section>;
 }
-export default function Garage({onTrial,selection,profile,busy,act,careKey,online}){
+export default function Garage({jobsPanel,dealer,onTrial,selection,profile,busy,act,careKey,online}){
   const [view,setView]=useState('front');
   const capture=useRef();
   React.useEffect(()=>{
@@ -92,7 +92,8 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
   const best=!profile.active&&jobList(profile,'fare',true)[0];
   const stranded=kit.energy<=0||kit.damage>=100;
   return <section className="career-garage">
-    <h2>Gara cá nhân <small>{profile.owned.length}/{fleet.length} xe</small>
+    {!dealer&&<>
+    <h2>Xe của tôi <small>{profile.owned.length}/{fleet.length} xe</small>
       <strong aria-live="polite">{money(profile.balance)}</strong>
     </h2>
     <GarageTools {...{profile,careKey,online,busy,onTrial}} condition={local}/>
@@ -103,7 +104,7 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
       <button className="button exam-primary" disabled={busy||!refill||refill>profile.balance} onClick={()=>act('service','energy')}>
         {refill?(electric?'Sạc đầy':'Đổ đầy')+' · '+money(refill):'Đã đầy'}</button>
       {stranded&&<button className="button button-light" disabled={busy} onClick={()=>act('rescue')}>Cứu hộ miễn phí · 10%</button>}</>:<p>{model.id===base?'Giao báo hoặc bánh mì để tích tiền đổi xe.':'Mở đơn giao theo lô. Cước tăng theo quãng đường từ điểm nhận đến nơi giao.'}</p>}</div>
-      <a href="/nghe-nghiep">Bảng việc →</a>
+      <button onClick={jobsPanel}>Bảng việc →</button>
     </div>:<><div className="garage-show">
       <div className="garage-model">
         <Canvas dpr={[1,2]} frameloop="demand" camera={{near:.035,far:255}}
@@ -210,20 +211,21 @@ export default function Garage({onTrial,selection,profile,busy,act,careKey,onlin
       </article>;
     })}</div>
     </>}
-    <h3>Bộ sưu tập</h3>
+    </>}
+    <h3>{dealer?'Chọn xe tại đại lý':'Bộ sưu tập'}</h3>
     <p>Đại lý trả 60% giá mới, hoặc 76% cho xe đấu giá đã phục chế. Chi phí nâng cấp không được hoàn lại.</p>
-    <div className="job-grid garage-parts">{fleet.map(({id,label})=>{
+    <div className="job-grid garage-parts">{fleet.filter(v=>dealer!==profile.owned.includes(v.id)).map(({id,label})=>{
       const working=assigned(profile,id);
       const own=profile.owned.includes(id), selected=profile.vehicle===id;
       const xp=unlockXP[id], waiting=profile.xp<xp;
       const goal=id===plan.target?.id;
       return <article id={id} key={id} className={goal||location.hash==="#"+id?'goal-vehicle':''}>{goal&&<small>MỤC TIÊU MUA XE</small>}<h3>{label}</h3><p>{own?'Đã sở hữu':money(prices[id])}</p>
-        {specialistFor(id)&&<p><a href={'/xem-xe/'+id}>Xem 3D</a> · {xp} XP · {specialistFor(id).jobs.map(k=>jobs[k].title).join(' · ')}</p>}
+        {specialistFor(id)&&<p>{xp} XP · {specialistFor(id).jobs.map(k=>jobs[k].title).join(' · ')}</p>}
         {Object.values(jobs).some(j=>j.vehicle===id)&&<p>Tự động · {Object.values(jobs).filter(j=>j.vehicle===id).map(j=>j.title).join(' · ')}</p>}
         {goal&&plan.missing>0&&best&&<p>{best.title} · Cần khoảng {Math.ceil(plan.missing/best.quoted)} chuyến nếu giữ mức cước {money(best.quoted)}, chưa trừ chi phí.</p>}
         {goal&&selection.temporary&&<small>Chỉ giữ mục tiêu trong phiên này.</small>}
         <div><button className="button button-light" disabled={locked||working||selected||(!own && (waiting||prices[id]>profile.balance))}
-          onClick={()=>{if(own||!specialistFor(id)||confirm('Mua '+label+' với giá '+money(prices[id])+'?'))act(own?'select':'buy',id)}}>{profile.business?.[rentalSlot(id)]?.shift?'Đang cho thuê':working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
+          onClick={()=>{act(own?'select':'buy',id)}}>{profile.business?.[rentalSlot(id)]?.shift?'Đang cho thuê':working?'Đang chạy ca':selected?'Đang lái':own?'Chọn xe':waiting?
             xp<100?'Mở ở '+xp+' XP':'Mở ở cấp '+(1+xp/100):prices[id]>profile.balance?'Thiếu '+money(prices[id]-profile.balance):'Mua xe'}</button>
         {!own&&!goal&&<button className="button button-light" onClick={()=>selection.choose(id)}>Đặt mục tiêu</button>}
         {own && prices[id]>0 && <button className="button button-light" disabled={locked||working}

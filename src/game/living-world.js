@@ -1,3 +1,4 @@
+import {dealerPoint} from './dealer.js';
 import {inForecourt} from './fuel.js';
 import {homes} from './homes.js';
 import { rectangleFootprint, overlapsFootprint } from '../driving.js';
@@ -213,6 +214,23 @@ export function servicePoints(route, widthAt) {
     if (seen.has(place.id) && place.id.includes(':district:')) {
       place.id += '/'+place.stop.x.toFixed(2)+'/'+place.stop.z.toFixed(2);
     }
+    if(place.id==='vdo3:0:1'&&place.kind==='showroom'){
+      const offset=1.8*place.direction;
+      const along=3*place.direction;
+      const x=place.x+along*Math.cos(place.angle)-offset*Math.sin(place.angle);
+      const z=place.z+along*Math.sin(place.angle)+offset*Math.cos(place.angle);
+      place.obstacles=[{x,z,name:place.label,footprint:rectangleFootprint(x,z,place.angle,8.4,4.1)}];
+      route.showroom=place;
+      place.staff={hand:1,reach:0,socket:{current:null}};
+      place.walkBoxes=[
+        [0,-3.8,8.4,.18],[-4,-1.7,.23,4.17],[4,-1.7,.23,4.17],
+        [1.55,-1.65,4.45,1.84],[1.54,.39,4.6,.12],[-3.84,.39,.27,.12],
+        [-2.92,-1.52,.52,.48],[-2.45,-2.98,2.65,.65]
+      ].map(([dx,dz,w,d])=>{
+        const point=dealerPoint(place,dx,dz);
+        return rectangleFootprint(point.x,point.z,place.angle,w,d);
+      });
+    }
     seen.add(place.id);
   }
   return places;
@@ -226,7 +244,7 @@ export function nearbyService(car, places) {
 export function serviceVehicle(car, place) {
   if (!place || Math.abs(car.speed) > .1 || !nearbyService(car,[place])) return false;
   if (place.kind === 'energy') car.energy = 100;
-  else if (place.kind === 'garage') car.damage = 0;
+  else if (place.kind === 'garage') Object.assign(car,{damage:0,dents:null,hitSide:null});
   else return false;
   return true;
 }

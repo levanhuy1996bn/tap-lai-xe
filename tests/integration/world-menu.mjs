@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+const server=await createServer({server:{host:'127.0.0.1',port:5594,hmr:false}});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
+  const p=await browser.newPage({viewport:{width:1366,height:880}});
+  const errors=[];
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,180))});
+  p.setDefaultTimeout(12000);
+  await p.addInitScript(()=>{
+    localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:116470000,owned:['xforce'],xp:5000,station:0,vehicle:'xforce',paints:{},active:null,revision:2,history:Array.from({length:12},(_,i)=>({id:String(i),kind:"taxi",reward:225000+i*100,stars:i%6})),homes:location.pathname==='/gara'?['room']:['room','tile'],home:location.pathname==='/gara'?'room':'tile',estate:{rooms:{tile:{bed:0,desk:1,sofa:2,plant:3,lamp:4,rug:5}}}}));
+    localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'normal',adaptive:false,autoGraphics:false}));
+  });
+  await p.route('**/src/dat.jsx*',async r=>{
+    const response=await r.fetch();
+    await r.fulfill({response,body:(await response.text()).replace('const session = useRef(car);','const session = useRef(car);window.personCar=car;window.testRoute=route;')});
+  });
+  await p.goto(server.resolvedUrls.local[0]);
+
+  const button=name=>p.getByRole('button',{name,exact:true});
+  const shot=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'/tmp/world-'+name+'.png'})};
+  try{
+
+    await p.waitForFunction(()=>window.personCar);
+    await p.locator('.drive-loading').waitFor({state:'hidden'});
+    assert.equal(await p.locator('.site-header').count(),0);
+    assert.equal(await p.locator('.sim-actions .seat-button').count(),0);
+    assert.ok(!await p.locator('.sim-actions').getByText('X',{exact:true}).count());
+    await shot('hud');
+    assert.ok(await p.locator('.sim-expanded').evaluate(el=>el.clientHeight>=innerHeight-5));
+    await p.keyboard.press('Escape');
+    await button('GPS đến gara').waitFor();
+    await shot('menu');
+    await p.keyboard.press('Escape');
+    await p.locator('.world-menu').waitFor({state:'hidden'});
+    await p.keyboard.press('Escape');
+    await button('Tài khoản').click();
+    await p.keyboard.press('Escape');
+    await button('Công việc và nhà').click();
+    await button('Vào nhà').waitFor();
+    await p.locator('.saving-plan button').scrollIntoViewIfNeeded();
+    await shot('goal');
+    assert.equal(await p.locator('.trip-log li').count(),12);
+    await p.locator('.trip-log').scrollIntoViewIfNeeded();
+    await shot('history');
+    await p.locator('.saving-plan button').click();
+    await p.locator('.gps-distance').filter({hasText:'Gara của tôi'}).waitFor();
+    await p.keyboard.press('Escape');
+    await button('GPS đến showroom').click();
+    await p.locator('.drive-loading').waitFor({state:'hidden'});
+    await button('Menu hành trình').waitFor();
+    assert.equal(await p.locator('.dealer-talk').count(),0);
+    await p.evaluate(()=>{
+      const site=testRoute.showroom,c=Math.cos(site.angle),s=Math.sin(site.angle);
+      Object.assign(personCar,{x:site.x-3.4*c-7*s,z:site.z-3.4*s+7*c,speed:0,yaw:-site.angle});
+      window.local=()=>{const p=personCar.onFoot;return {x:(p.x-site.x)*c+(p.z-site.z)*s+3,z:(p.z-site.z)*c-(p.x-site.x)*s}};
+      window.originalCanvas=document.querySelector('.dat-viewport canvas');
+    });
+    const move=async (key,until)=>{
+      await p.keyboard.down(key);
+      try{await p.waitForFunction(until)}finally{await p.keyboard.up(key)}
+    };
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>!!personCar.onFoot);
+    await move('w',()=>local().z< -1.25);
+    await p.locator('.dealer-talk').waitFor();
+    await shot('front');
+    await p.locator('.dealer-talk').click();
+    await button('Mua xe').first().click();
+    await button('Đồng ý').waitFor();
+    await shot('dealer');
+    await p.keyboard.press('Escape');
+    await button('Đồng ý').waitFor({state:'hidden'});
+    const owned=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).owned.length);
+    assert.equal(await owned(),1);
+    await button('Mua xe').first().click();
+    await button('Đồng ý').click();
+    await p.locator('[data-handing-keys]').waitFor();
+    await p.waitForFunction(()=>testRoute.showroom.exchange.time>=1.5);
+    await shot('keys');
+    await p.locator('[data-handing-keys]').waitFor({state:'hidden'});
+    assert.ok(await p.evaluate(()=>originalCanvas===document.querySelector('.dat-viewport canvas')&&local().z<-.7));
+    await shot('after');
+    await move('s',()=>local().z>2.15);
+    await move('d',()=>local().x>1.85);
+    await button('Lên xe lái về · Enter').waitFor();
+    await p.locator('.drive-loading').waitFor({state:'hidden'});
+    await shot('pickup');
+    assert.ok(await p.evaluate(()=>personCar.vehicle.id==='vf3'&&personCar.onFoot&&Math.hypot(personCar.x-381.71,personCar.z+6.8)<12));
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>!personCar.onFoot&&personCar.engineOn);
+    await shot('seated');
+    await p.keyboard.press('b');
+    await p.keyboard.down('Space');
+    await p.keyboard.press('d');
+    await p.waitForFunction(()=>personCar.gear==='D');
+    await p.keyboard.press('f');
+    await p.keyboard.up('Space');
+    await p.keyboard.down('w');
+    await p.waitForFunction(()=>Math.abs(personCar.speed)>.5);
+    await p.keyboard.up('w');
+    const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')));
+    assert.equal(saved.vehicle,'vf3');
+    assert.equal(saved.balance,81470000);
+    assert.ok(saved.owned.includes('xforce'));
+    assert.equal(await owned(),2);
+    assert.equal(new URL(p.url()).pathname,'/');
+    assert.equal(await p.locator('iframe,.site-header,.lobby-hero').count(),0);
+    await p.setViewportSize({width:390,height:844});
+    await button('Menu hành trình').click();
+    await shot('mobile');
+    await button('Cài đặt').click();
+    await p.locator('dialog[open]').first().waitFor();
+    await p.keyboard.press('Escape');
+    await p.locator('dialog[open]').first().waitFor({state:'hidden'});
+    assert.equal(await p.locator('.sim-expanded').count(),1);
+    await p.goto(new URL('/gara',server.resolvedUrls.local[0]).href);
+    await button('Menu hành trình').waitFor();
+    assert.equal(new URL(p.url()).pathname,'/');
+    await button('Menu hành trình').click();
+    await button('GPS đến gara').click();
+    await p.locator('.gps-distance').filter({hasText:'Gara của tôi'}).waitFor();
+    assert.deepEqual(errors,[]);
+    console.log('World menu passed');
+  }catch(e){
+    console.log(await p.evaluate(()=>[document.body.innerText.slice(-400),window.personCar?.onFoot&&window.local?.()]));
+    await shot('failure');throw e;
+  }
+}finally{await browser?.close();await server.close()}

@@ -4,9 +4,7 @@ import {lessons} from '../src/game/first-drive.js';
 import {origin,name,pages,metadata,isListed} from '../src/game/routes.js';
 export {origin};
 const summary=pages[''][1];
-const slugs=Object.keys(pages);
-const listed=slugs.filter(isListed);
-const gameLinks=listed.slice(1).map(key=>`- [${pages[key][0]}](${origin}/${key}): ${pages[key][1]}`).join('\n');
+const gameLinks='Nhấn Esc trong hành trình để quản lý xe, nhận việc, xem sổ tay hoặc mở cài đặt.';
 const topics=[
   ['truong-lai','Trường lái','Ôn lý thuyết hạng B, luyện sa hình B và C1, tập điều khiển xe số tự động trong game.'],
   ['kham-pha','Khám phá','Ba chế độ khám phá, thể thao công viên, chụp ảnh và đường đua Hải Vân.'],
@@ -57,7 +55,7 @@ ${pageLinks}
 `);
   files.set('index.md',`# ${name}\n\n> ${summary}\n\n[Chơi ngay](${origin}/)\n\n${gameLinks}\n\n## Hướng dẫn\n\n${pageLinks}\n`);
   files.set('robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`);
-  const locations=[...listed.map(key=>origin+'/'+key),...publicTopics.map(([slug])=>url(slug))];
+  const locations=[origin+'/',...publicTopics.map(([slug])=>url(slug))];
   files.set('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${locations.map(loc=>'  <url><loc>'+escape(loc)+'</loc></url>').join('\n')}
@@ -72,7 +70,7 @@ ${locations.map(loc=>'  <url><loc>'+escape(loc)+'</loc></url>').join('\n')}
 
 > ${desc}
 
-[Trang HTML](${url(slug)}) · [Mở ${title}](${origin}/${slug})
+[Trang HTML](${url(slug)}) · [Vào hành trình](${origin}/)
 
 ${sections.map(([h,text])=>'## '+h+'\n\n'+text).join('\n\n')}
 `);
@@ -86,9 +84,9 @@ ${social({title:'Sổ tay '+title+' · '+name,description:desc,url:url(slug),ima
 <link rel="describedby" href="/llms.txt">
 <link rel="icon" href="/favicon.svg"><style>${css}</style></head>
 <body><main><a href="/"><strong>${name}</strong></a><nav aria-label="Sổ tay">${nav}</nav>
-<h1>${title}</h1><p>${escape(desc)}</p><a class="play" href="/${slug}">Mở ${title} →</a>
+<h1>${title}</h1><p>${escape(desc)}</p><a class="play" href="/">Vào hành trình →</a>
 ${sections.map(([h,text])=>'<section><h2>'+escape(h)+'</h2><p>'+escape(text)+'</p></section>').join('\n')}
-<a href="/huong-dan">Hướng dẫn trong game</a></main></body></html>
+<a href="/">Vào game</a></main></body></html>
 `);
   }
   return files;
@@ -99,16 +97,16 @@ function social(tags,type='website'){
   return [...Object.entries(og).map(([k,v])=>`<meta property="og:${k}" content="${escape(v)}">`),
     ...Object.entries(twitter).map(([k,v])=>`<meta name="twitter:${k}" content="${escape(v)}">`)].join('\n');
 }
-function gamePage(html,key){
+function gamePage(html){
+  const key='';
   const {title,description,url}=metadata(key);
-  const links=listed.map(id=>`<a href="/${id}">${pages[id][0]}</a>`).join(' · ');
   return html.replace(/<title>.*?<\/title>/,`<title>${escape(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/,'$1'+escape(description))
     .replace(/<meta (?:property="og:|name="twitter:)[^>]*>\s*/g,'')
     .replace('</head>',social(metadata(key))+'\n</head>')
     .replace(/(<link rel="canonical" href=")[^"]*/,'$1'+url)
     .replace(/<div id="root">[\s\S]*?<\/div>/,`<div id="root"><main class="shell"><h1>${pages[key][0]}</h1>
-    <p>${escape(description)}</p><nav>${links}</nav><h2>Sổ tay người chơi</h2><nav>${nav}</nav>
+    <p>Đang vào hành trình…</p>
     <noscript>Bật JavaScript để chơi.</noscript></main></div>`);
 }
 function pageKey(path){
@@ -118,24 +116,20 @@ function pageKey(path){
 export const discovery={
   name:'public-guides',
   enforce:'post',
-  transformIndexHtml(html,ctx){
-    const key=pageKey((ctx?.originalUrl||ctx?.path||'/').split('?')[0]);
+  transformIndexHtml(html){
     return gamePage(html.replace('</head>',`<link rel="canonical" href="${origin}/">
     <link rel="alternate" type="text/markdown" href="/index.md">
     <link rel="describedby" href="/llms.txt">
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
-  </head>`),key);
+  </head>`));
   },
-  generateBundle:{order:'post',handler(options,bundle){
+  generateBundle:{order:'post',handler(){
     for(const [fileName,source] of documents())this.emitFile({type:'asset',fileName,source});
-    for(const key of slugs.slice(1))this.emitFile({
-      type:'asset',fileName:key+'.html',source:gamePage(bundle['index.html'].source,key)
-    });
   }},
   configurePreviewServer(server){
     server.middlewares.use((req,res,next)=>{
       const path=req.url.split('?')[0];
-      if(pageKey(path))req.url='/'+pageKey(path)+'.html'+req.url.slice(path.length);
+      if(pageKey(path))req.url='/index.html'+req.url.slice(path.length);
       if(path==='/llms.txt')res.setHeader('Content-Type','text/markdown; charset=utf-8');
       if(path==='/sitemap.xml')res.setHeader('Content-Type','application/xml; charset=utf-8');
       next();

@@ -1,3 +1,6 @@
+import {recordDent} from './game/body-damage.js';
+import {installHaiVan,haiVanZone} from './game/hai-van.js';
+import {stepShutter} from './game/garage-lot.js';
 import {inForecourt,pumpPosition} from './game/fuel.js';
 import {passCars,advancePassCars,loadShipment} from './game/highland.js';
 import {installPass,passSeed,passStart,passEdge} from './game/cloud-pass.js';
@@ -842,6 +845,7 @@ function* connectSteps(routes, seed, exploration = null) {
     installRailway(world,datRoadWidth);
     installInfrastructure(world,datRoadWidth);
     installAirport(world);
+    if(seed==='vdo3'&&world.firstSector===0)installHaiVan(world,datRoadWidth);
     if(seed===passSeed && world.firstSector===0){
       installPass(world);
       world.places.push(...world.pass.stations);
@@ -1027,7 +1031,7 @@ function frontierScenery(roads, seed, pavement, regions) {
 // exterior grid moves, and it is always derived from the unmodified corridor.
 function streamFrontier(run) {
   const { car, route } = run;
-  const center = route.pass && car.z < -450 && car.x > -100 && car.x < 2350
+  const center = route.haiVan&&haiVanZone(car)||route.pass && car.z < -450 && car.x > -100 && car.x < 2350
     ? null : frontierCenter(car, route.frontier);
   if (center === (route.frontier ?? null)) {
     if (!center && !route.pass && car.blockCars?.length) car.blockCars = [];
@@ -1242,6 +1246,7 @@ export function advanceDat(run, input, dt) {
   }
   const { route, car } = run;
   car.datClock += dt;
+  stepShutter(route.personalGarage,car,dt);
   car.rail=nearbyRail(route,car);
   if(!run.race&&!run.tutorial)updateInfrastructure(run,dt);
   if (run.trafficNotice && car.datClock >= run.trafficNotice.until) {
@@ -1371,6 +1376,7 @@ export function advanceDat(run, input, dt) {
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
     let obstacle = car.roads?.obstacles.find(o=>blocking(o.footprint)) ?? car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.pass?.obstacles.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    if(!obstacle)obstacle=route.personalGarage?.obstacles.find(o=>blocking(o.footprint));
     if (!obstacle && route.places) {
       for (const place of route.places) {
         if (!place.obstacles || Math.abs(place.x-car.x)>reach) continue;
@@ -1420,6 +1426,7 @@ export function advanceDat(run, input, dt) {
           || car.streetEvents?.some(e=>blocksSlide(e.footprint))
           || route.pass?.obstacles.some(o=>blocksSlide(o.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))
+          || route.personalGarage?.obstacles.some(o=>blocksSlide(o.footprint))
           || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
           || rails.some(object => blocksSlide(object.footprint))
           || nearbyPeople.some(({ pose }) => pose && Math.hypot(pose.x - slide.x, pose.z - slide.z) < 5
@@ -1458,6 +1465,7 @@ export function advanceDat(run, input, dt) {
         }
         if(route.exploration&&car.damage>damageBefore){
           car.hitSide=crashSide(car,contactNormal);
+          recordDent(car,contact?.footprint,damageBefore);
           if(car.damage-damageBefore>=8){
             if(car.reports?.length<10)car.reports.push(car.hitSide);
             car.flashCrash=true;

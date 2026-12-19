@@ -1,3 +1,5 @@
+import {toggleOnFoot} from './on-foot.js';
+import {prepareGarage} from './garage-lot.js';
 import {prepareHomes} from './walk-home.js';
 import {specialistFor,extendMarket} from './special-career.js';
 import {courierBike} from './bicycle.js';
@@ -452,8 +454,8 @@ export function syncBikeLoad(car,active){
   b.load=kind==='taxi'?65:freightLoad(active)?.kg??0;
   b.passenger=kind==='taxi';
 }
-export function careerRun(profile,previous,arrival=false) {
-  const route=previous?.route??generateDatExploration('vdo3',['city','industry','plains','coast']);
+export function careerRun(profile,previous,arrival=false,street=null) {
+  const route=street?.route??previous?.route??generateDatExploration('vdo3',['city','industry','plains','coast']);
   for(const site of route.places.filter(s=>s.plot)){
     const style=profile.estate?.plots?.[site.home];
     site.design=style==='land'?null:style;
@@ -461,12 +463,14 @@ export function careerRun(profile,previous,arrival=false) {
     site.obstacles=site.design?site.walls:[];
   }
   prepareHomes(route,profile);
+  prepareGarage(route,profile,market(profile).fleet);
   const contract=profile.active ? offer(profile,profile.active.kind) : null;
   const find=key=>{
     const place=route.places.find(p=>p.id==='vdo3:'+key);
     return {...place.stop,side:place.direction,width:place.width};
   };
-  const pickup=contract ? find(contract.pickup) : arrival ? find(stations[profile.station][0]) : null;
+  const delivery=arrival==='showroom';
+  const pickup=contract ? find(contract.pickup) : delivery ? find('0:1') : arrival ? find(stations[profile.station][0]) : null;
   const destination=contract?find(contract.drop):null;
   const drop=contract?.handoff&&!careerBike(profile)?handoffBay(destination):destination;
   const pickupBay=contract?.passenger&&profile.active.kind!=='ambulance'?handoffBay(pickup):null;
@@ -490,9 +494,10 @@ export function careerRun(profile,previous,arrival=false) {
   Object.assign(run.car,{energy,damage,stations:stops.map(site=>site.stop),reports:[],freight:freightLoad(profile.active,vehicle),ticketCount:profile.road?.due?.length??0});
   if (pickup && (arrival || cycle || profile.active.status==='picked_up'||profile.station!=null)) {
     // Branch stations use their own tangent and chainage, not the main road's.
-    const offset=Math.min(2,pickup.width/2);
+    const offset=delivery?pickup.side*(pickup.width-2.3):Math.min(2,pickup.width/2);
     Object.assign(run.car,{x:pickup.x-Math.sin(pickup.angle)*offset,
       z:pickup.z+Math.cos(pickup.angle)*offset,yaw:-pickup.angle-Math.PI/2});
+    if(delivery&&pickup.side<0)run.car.yaw+=Math.PI;
     if(cycle && drop && (drop.x-pickup.x)*Math.cos(pickup.angle)+(drop.z-pickup.z)*Math.sin(pickup.angle)<0)run.car.yaw+=Math.PI;
     if(pickupBay&&profile.active.status==='accepted'){
       const {x,z,yaw}=pickupBay;
@@ -515,17 +520,27 @@ export function careerRun(profile,previous,arrival=false) {
     Object.assign(run.car,worldPoint(origin,0,-3),{yaw:origin.yaw});
   }
   coldStart(run.car);
+  if(delivery){
+    run.homeDestination=route.places.find(site=>site.home===lot)?.stop;
+    run.car.datTraffic=run.car.datTraffic.filter(bot=>Math.hypot(bot.x-run.car.x,bot.z-run.car.z)>22);
+    if(!cycle){
+      if(!street)toggleOnFoot(run,0);
+      delete run.car.doorStep;
+      run.car.freshKeys=true;
+      if(!street)run.car.notice='Đã nhận chìa khóa · Lên xe để lái về nhà';
+    }
+  }
   if(cycle){
     run.car.careerCycle=true;
     const {x,z,yaw}=run.car;
-    if(!startBike(run,cycle,0,{x,z,yaw,stamina:100,travel:0}))throw Error('No bicycle spawn');
+    if(!startBike(run,cycle,0,{x,z,yaw,stamina:100,travel:0,pushing:delivery}))throw Error('No bicycle spawn');
     syncBikeLoad(run.car,profile.active);
   }
   return {...run,id:arrival?'ride-'+profile.revision:run.id,pickup:arrival?null:pickup,drop,pickupBay};
 }
 export function careerPosition(car){
   if(!car?.careerCycle)return car;
-  const p=car.onFoot;
+  const p=car.parkedCycle??car.onFoot;
   return {x:p.x,z:p.z,yaw:p.yaw,speed:p.bike.speed,stations:car.stations,pushing:!!p.bike.side,vehicle:p.bike.vehicle,damage:0,energy:car.energy};
 }
 export function canStop(car,goal) {

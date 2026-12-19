@@ -21,3 +21,7 @@ dialog.photo-mode[open] {
   dialog.photo-mode[open]{grid-template-columns:100%;grid-template-rows:48% minmax(0,1fr)}
   .photo-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
+.photo-shots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.photo-shots button {font-size:13px;padding:5px;border:1px solid #ffffff16}
+.photo-shots button:first-child {grid-column:1/-1;background:#1f554b}
+.photo-shots button:is(:hover,:focus-visible) {background:#ffda77;color:#142b27}
