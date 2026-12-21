@@ -2,6 +2,12 @@
 
 Cập nhật ngày 21/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+## 21/12/2026 · Phase 63.3 · Làm mượt camera khi bắt đầu lặn · Hoàn thành cục bộ
+
+- Thu khoảng cách trong 0,4 giây và hạ máy theo thời gian trong 0,86 giây ở sông lười. Giữ tiến độ chuyển góc nếu người bơi ngoi sớm. Thêm kiểm thử cho cả hai trường hợp.
+- Chrome RIVER_LAP=1 RIVER_DRAG=both đạt 2.435 khung hình, hai lần lặn và ngoi khi kéo ngang lẫn dọc. Không phát hiện tâm máy dưới nước vượt bờ. Khi lặn, bước dịch lớn nhất mỗi khung ở cua ngoài giảm từ 41,3 xuống 27,6 cm, cua trong từ 22,7 xuống 18,4 cm. Khi kết thúc ngoi là 9,5 và 3,9 cm. Số đo gồm chuyển động do kéo chuột.
+- Node aqua và dive-view đạt 18/18, build đạt với cảnh báo gói lớn, git diff --check sạch. Chưa thử trên điện thoại thật.
+
 ## 21/12/2026 · Phase 63.3 · Chuyển camera khi kéo xuống thấp lúc ngoi · Hoàn thành cục bộ
 
 - Khi ngoi ở sông lười, nâng camera qua mép bờ trước khi lùi, trả dần góc kéo và hoàn tất chuyển động trước khi xóa trạng thái lặn. Bổ sung kiểm tra khung hình kết thúc ngoi và đảo chiều kéo dọc.

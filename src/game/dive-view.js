@@ -20,6 +20,12 @@ export function diveView(p,orbit=0,tilt=0,time){
   const elapsed=rising?time-dive.up:0;
   const depth=rising?dive.riseDepth:dive?.depth;
   if(!depth||!p.water||p.bank)return;
+  // Depth already eases with the swimmer. Use elapsed time for the camera
+  // so a second easing curve does not compress the descent into a few frames.
+  const entering=p.water.id==='river'&&time!=null&&dive.start!=null;
+  const age=(dive.up??time)-dive.start;
+  const entry=entering?smooth(age/.86):smooth(depth/.43);
+  const retract=entering?smooth(age/.4):entry;
   const sea=p.water.id==='sea',yaw=p.yaw+orbit;
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
   // Clip the boom against both banks of the lazy river and the four pool rims.
@@ -53,6 +59,6 @@ export function diveView(p,orbit=0,tilt=0,time){
   // Finish both blends before the dive state is cleared at 1.62 seconds.
   const pullMix=smooth((elapsed-.58)/1.02);
   const settle=smooth((elapsed-.68)/.92);
-  return {liftMix,pullMix,settle,x:p.x+arm*dx,z:p.z+arm*dz,y,
+  return {entry,retract,liftMix,pullMix,settle,x:p.x+arm*dx,z:p.z+arm*dz,y,
     target:surface-.29-depth*1.95,sea,submerge,under:depth>=.43&&y<surface,depth};
 }

@@ -930,12 +930,12 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     const underwater=!photo&&swimmerRoot.current&&diveView(viewer,canDrag?drag.yaw:0,canDrag?drag.tilt:0,car.datClock);
     if(underwater){
       const v=underwater;
-      const blend=THREE.MathUtils.smoothstep(v.depth,0,.43);
+      const blend=v.entry;
       // Lift clear of the bank before easing back to the dragged surface pose.
       const rimLift=Math.max(0,2.2-camera.position.y)*v.liftMix*(1-v.settle);
       const eyeY=THREE.MathUtils.lerp(camera.position.y+rimLift,v.y,blend*(1-v.liftMix));
       const surface=viewer.water.surface;
-      const armBlend=blend*(1-v.pullMix);
+      const armBlend=v.retract*(1-v.pullMix);
       camera.position.x+=(v.x-camera.position.x)*armBlend;
       camera.position.y=eyeY;
       v.under=v.under&&eyeY<surface;

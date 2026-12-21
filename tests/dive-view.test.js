@@ -93,3 +93,26 @@ test('Kéo qua tiếp tuyến bờ trong không làm camera bật ra xa hoặc c
     }
   }
 });
+
+test('Camera thu vào trước khi chìm và giữ chuyển động liên tục khi ngoi sớm ở sông lười',()=>{
+  const p={x:-538,z:737,yaw:0,water:waterAt(-538,737,0),dive:{start:0,depth:0}};
+  let last=0;
+  for(let i=1;i<=54;i++){
+    const t=i/60;
+    stepDive(p,t);
+    const v=diveView(p,0,.7,t);
+    assert.ok(v.entry>=last&&v.entry-last<.03);
+    assert.ok(v.retract>=v.entry);
+    if(i>=24)assert.equal(v.retract,1);
+    last=v.entry;
+  }
+  assert.equal(last,1);
+  p.dive={start:1,depth:0};
+  stepDive(p,1.25);
+  const before=diveView(p,0,-.7,1.25);
+  p.dive.up=1.25;
+  stepDive(p,1.25);
+  const after=diveView(p,0,-.7,1.25);
+  assert.equal(after.entry,before.entry);
+  assert.equal(after.retract,before.retract);
+});
