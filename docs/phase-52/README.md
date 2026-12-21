@@ -4,8 +4,8 @@ Ngày 18/12/2026, thử Corsa 6S trong mưa trên Chrome cục bộ bằng `test
 
 | Cấu hình | Mở cảnh | P95 khung hình | Khung lâu nhất | Texture | Geometry |
 |---|---:|---:|---:|---:|---:|
-| [Cao](strada52-high.png) | 1.269 ms | 18 ms | 805 ms | 25 | 74 |
-| [Thấp, tiết kiệm pin](strada52-low.png) | 971 ms | 34 ms | 722 ms | 12 | 53 |
+| Cao | 1.269 ms | 18 ms | 805 ms | 25 | 74 |
+| Thấp, tiết kiệm pin | 971 ms | 34 ms | 722 ms | 12 | 53 |
 
 Bản cao tải xe chi tiết, vân đá, vỏ cây và giọt nước. Bản thấp chỉ tải 0-lite.car trong nhóm tài nguyên Strada. Cả ba mẫu xe nhẹ giữ trục bánh và dùng dưới 10% số tam giác so với bản chi tiết. Kiểm thử xác nhận giải phóng tài nguyên sau khi thành phần cuối cùng ngừng sử dụng. Các số đếm trên chưa cho biết dung lượng VRAM. Còn khung hình dài khi mở cảnh, cần đo khi lái lâu trên điện thoại thật.
 

@@ -18,7 +18,11 @@ export function sway(shader){
     #endif
     if(weight>0.){
       float phase=breeze+dot(base,vec2(.16,.08));
-      vec2 drift=vec2(.095,.036)*gust*weight*(.48+sin(phase)+.28*sin(2.3*phase));
+      float wave=sin(.32*breeze+dot(base,vec2(.054,.027)));
+      float flutter=sin(phase*3.4+position.y*1.6+position.x);
+      vec2 drift=gust*weight*(vec2(.145,.058)*(.52+sin(phase)+.32*wave+.19*sin(2.3*phase))
+        +vec2(.017,.026)*flutter);
+      transformed.y-=length(drift)*.075;
       #ifdef USE_INSTANCING
         transformed+=vec3(drift.x,0.,drift.y)*mat3(instanceMatrix);
       #else

@@ -89,7 +89,7 @@ function Hall({wing,bays,p,keys,walker,open,select}){
       {[-1,1].map(s=><Box key={s} at={[s*2.27,.025,0]} size={[.075,.024,11.5]} color="#f7e6a4"/>)}
       <Box at={[0,.026,5.76]} size={[4.6,.025,.13]} color="#ffca5c"/>
       {[-4,0,4].map(z=><Box key={z} at={[0,5.21,z]} size={[3.4,.08,.26]} color="#fff9db" light/>)}
-      {v&&<group position-y={.035}><Parked key={v.id} vehicle={v} plate={p.plates?.[v.id]?.[0]??'VDO'}/></group>}
+      {v&&<group position-y={.035}><Parked key={v.id} vehicle={v} plate={p.plates?.[v.id]?.[0]??'VNL'}/></group>}
     </group>)}
     <group ref={actor}><WalkerModel state={()=>walker.current} index={shirt} color={outfits[shirt][1]} look={look}/></group>
   </>;

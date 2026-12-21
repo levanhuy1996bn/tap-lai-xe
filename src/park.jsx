@@ -1,6 +1,7 @@
 import {useFrame} from '@react-three/fiber';
 import React from 'react';
 import * as T from 'three';
+import {sway} from './tree-wind.js';
 import {staticModel} from './static-model.js';
 import {tiles} from './game/neighborhood.js';
 import {trees,benches,lights} from './game/parks.js';
@@ -72,7 +73,7 @@ function Roundabout(){
 function garden({court,feature='fountain'}){
   const key=feature+court;
   if(cache.has(key))return cache.get(key);
-  const {box,disk,bush,add,finish}=staticModel();
+  const {box,disk,bush,add,finish}=staticModel(true);
   const cream='#ffedc6',iron='#214c53',wood='#b96c37',yellow='#ffb92e',red='#e24a32';
   box('#85b954',0,-.14,0,26,.3,20);
   box('#e2be92',0,.025,0,2.5,.04,20);
@@ -166,7 +167,7 @@ function garden({court,feature='fountain'}){
 
 export default function Park({park,route,evening}){
   return <group position={[park.x,route.heightAt(park.x,park.z),park.z]} rotation-y={-park.angle}>
-    <mesh geometry={garden(park)} receiveShadow><meshStandardMaterial vertexColors/></mesh>
+    <mesh geometry={garden(park)} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={sway}/></mesh>
     {!park.court&&<Roundabout/>}
     {lights.map(([x,z])=><mesh key={x+':'+z} position={[x,3.4,z]}>
       <sphereGeometry args={[.305,8,6]}/><meshStandardMaterial color="#ffefce" emissive="#ffca64" emissiveIntensity={evening?1.7:0}/>

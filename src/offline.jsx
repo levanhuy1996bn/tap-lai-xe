@@ -45,7 +45,7 @@ export default function Offline(){
     {canInstall?<button className="panel-row" onClick={async()=>{
       const event=promptEvent;if(!event)return;
       promptEvent=null;refresh();await event.prompt();
-    }}>Cài Thế Giới Tài Xế</button>:!matchMedia('(display-mode: standalone)').matches&&
+    }}>Cài Việt Nam Life</button>:!matchMedia('(display-mode: standalone)').matches&&
       <p>Nếu trình duyệt hỗ trợ, chọn “Thêm vào màn hình chính” trong menu hoặc Chia sẻ.</p>}
     {available&&<button disabled={busy} className="panel-row" onClick={prepare}>Tải bản chơi ngoại tuyến</button>}
     <p>{available?'Sảnh, Khám phá và Showroom dùng được ngoại tuyến sau khi tải.':'Tải ngoại tuyến cần bản phát hành và trình duyệt hỗ trợ.'} Giao dịch tài khoản và Đoàn xe cần mạng.</p>

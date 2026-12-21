@@ -1,3 +1,4 @@
+import ParishShelf from './parish-shelf.jsx';
 // Keep souvenirs earned in older saves visible on the shelf.
 const prizes={
  strike:['Cúp bowling','#f8c45d'],eight:['Bi số 8','#27323b'],
@@ -228,7 +229,7 @@ function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
   </group>;
 }
 
-export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=false,lights={},setLights}){
+export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,guest=false,lights={},setLights}){
   const [area,choose]=useState('living');
   const [opening,open]=useState('');
   const [seated,sit]=useState(null);
@@ -298,7 +299,7 @@ export function HomeView({room,night,sleep,busy,home,design,theme,garage,guest=f
       {multi&&<StairWing person={person} floor={floor}/>}
       <Resident seated={seated} controls={controls} room={furnished} shirt={shirt} look={look} wave={wave} person={person} multi={multi} onChange={onChange}/>
     </>}>{Object.entries(display).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
-      {area==='living'&&!guest&&<Shelf book={book}/>}
+      {area==='living'&&!guest&&<><Shelf book={book}/><ParishShelf gifts={gifts} position={[-3.27,1.85,.2]} rotation-y={Math.PI/2}/></>}
       <RoomDetails area={area} opening={opening} water={water}/>
     </Room>
     <div className="home-move" aria-label="Đi lại trong nhà bằng WASD">

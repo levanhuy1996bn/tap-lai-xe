@@ -1,3 +1,6 @@
+import {journal} from './game/parish-journal.js';
+import {goods as parishGoods} from './game/gift-shop.js';
+import {parishPlan as giftParishes} from './game/parish-plan.js';
 import {auctionLabels,dealerPrice} from './game/auction.js';
 import {RegularCalls} from './regulars.jsx';
 import {floors,occupied,parkingFee} from './game/smart-parking.js';
@@ -33,7 +36,23 @@ const apps=[
 import {reputation,offences,sides,assistance} from './game/road-care.js';
 import {garageStop} from './game/garage-lot.js';
 import {recordWear as wearAtStop} from './game/garage.js';
-const labels={...auctionLabels,branch:'Mở chi nhánh',brand:'Tên và logo công ty',rent_out:"Cho thuê xe",rent_return:"Lãi cho thuê xe",parking_start:'Lấy vé đỗ xe',parking_pay:'Phí đỗ xe',toll:'Phí cao tốc Hồ Sen',ferry:'Vé phà Hồ Sen',fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
+const giftLabels=Object.fromEntries(giftParishes.flatMap(site=>parishGoods.map(item=>
+  [site.id+':'+item.id,item.name+' · '+site.name])));
+const labels={resort:'Ẩm thực & lưu trú Hồ Sen',gift:'Mua quà lưu niệm',...auctionLabels,branch:'Mở chi nhánh',brand:'Tên và logo công ty',rent_out:"Cho thuê xe",rent_return:"Lãi cho thuê xe",parking_start:'Lấy vé đỗ xe',parking_pay:'Phí đỗ xe',toll:'Phí cao tốc Hồ Sen',ferry:'Vé phà Hồ Sen',fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
+function ParishJournal(){
+  const [id,select]=useState(giftParishes[0].id);
+  const rows=journal(id);
+  return <details>
+    <summary>Nhật ký giáo xứ</summary>
+    <select aria-label="Giáo xứ" value={id} onChange={e=>select(e.target.value)}>
+      {giftParishes.map(site=><option key={site.id} value={site.id}>{site.name}</option>)}
+    </select>
+    <p>Hang đá Đức Mẹ ở giữa sân sau nhà thờ. Nhật ký giữ 200 lần gần nhất trên máy, theo giờ game.</p>
+    {!rows.length&&<p>Chưa có lần thắp nến hay dự lễ tại đây.</p>}
+    {rows.map(({at,kind,title},i)=><Row key={i} title={({light:'Thắp nến',mass:'Dự Thánh lễ',passion:'Nghi thức Thương Khó'})[kind]}
+      detail={[new Date(at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),title].filter(Boolean).join(' · ')}/>)}
+  </details>;
+}
 function Row({title,detail,action,disabled,children}){
   const Tag=action?'button':'div';
   return <Tag className="mobile-row" disabled={disabled} onClick={action}><span><b>{title}</b>{detail&&<small>{detail}</small>}</span>{children}{action&&<ChevronRight size={16}/>}</Tag>;
@@ -168,7 +187,7 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   return <dialog className="career-phone" ref={dialog} aria-label="Điện thoại" onCancel={e=>{e.preventDefault();if(!busy)back()}}>
     <header>
       {!home&&<button disabled={busy} aria-label="Quay lại" onClick={back}><ArrowLeft size={18}/></button>}
-      <b>{home?'Thế Giới Tài Xế':apps.find(([key])=>key===page)[1]}</b>
+      <b>{home?'Việt Nam Life':apps.find(([key])=>key===page)[1]}</b>
       <time>{new Date(time).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</time>
       <button disabled={busy} aria-label="Đóng điện thoại" onClick={close}><X size={19}/></button>
     </header>
@@ -264,6 +283,11 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         })}
       </>}
       {page==='bag'&&<>
+        <ParishJournal/>
+        {p.driver_life?.gifts&&<>
+          <h3>Kỷ vật giáo xứ · {Object.keys(p.driver_life.gifts).length}/{Object.keys(giftLabels).length}</h3>
+          {Object.keys(p.driver_life.gifts).map(key=><Row key={key} title={giftLabels[key]}/>)}
+        </>}
         <p>Ghé Vòm Lá, chợ hoặc phố đi bộ để mua đồ. Dùng tùy thích khi dừng xe.</p>
         {Object.entries(supplies).map(([id,item])=>{
           const left=effectSeconds(vehicle,id);
@@ -313,7 +337,7 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
       </>)}
       {page==='wallet'&&<><h3>Giao dịch gần đây</h3>
         {(p.transactions??p.history.map(h=>({action:'deliver',amount:h.reward,kind:h.kind}))).map((e,i)=>
-          <Row key={e.revision??i} title={labels[e.action]??e.action} detail={['recruit','payout'].includes(e.action)?drivers[e.kind?.replace('fleet_','').split(':')[0]]?.name:e.action==='plate'?e.kind:companies[e.kind?.split(':')[0]]?.name??jobs[e.kind]?.title??fleet.find(v=>v.id===e.kind?.split(':')[0])?.label??homes[e.kind?.split(':')[0]]?.label??stations.find(([id])=>id===e.kind)?.[1]}>
+          <Row key={e.revision??i} title={labels[e.action]??e.action} detail={e.action==='gift'?giftLabels[e.kind]:['recruit','payout'].includes(e.action)?drivers[e.kind?.replace('fleet_','').split(':')[0]]?.name:e.action==='plate'?e.kind:companies[e.kind?.split(':')[0]]?.name??jobs[e.kind]?.title??fleet.find(v=>v.id===e.kind?.split(':')[0])?.label??homes[e.kind?.split(':')[0]]?.label??stations.find(([id])=>id===e.kind)?.[1]}>
             <b className={e.amount>0?'credit':'debit'}>{e.amount>0?'+':'−'}{money(Math.abs(e.amount))}</b></Row>)}
         {!p.transactions?.length&&!p.history.length&&<p>Chưa có giao dịch.</p>}</>}
       {page==='homes'&&<><p>Chọn địa chỉ để dẫn đường. Dừng trước nhà trong lái tự do để mua.</p>

@@ -373,7 +373,7 @@ export function Exterior(props) {
   const {vehicle}=props;
   const service=!vehicle.special&&['ambulance','mechanic','fire'].includes(props.service)?props.service:null;
   const shell=useMemo(()=>service?{...vehicle,paint:service==='fire'?'#c82926':service==='mechanic'?'#f5ad22':'#fafafa'}:vehicle,[vehicle,service]);
-  const plate=props.plate === undefined ? '' : props.plate || 'VDO';
+  const plate=props.plate === undefined ? '' : props.plate || 'VNL';
   const {front,rear}=vehicle.body;
   const truck=vehicle.commercial||vehicle.licence==='C1';
   const xforce=vehicle.id==='xforce';

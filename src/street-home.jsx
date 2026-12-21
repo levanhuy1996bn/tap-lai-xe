@@ -1,3 +1,4 @@
+import ParishShelf from './parish-shelf.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -164,6 +165,7 @@ export default function StreetHome({place,session,children}){
   return <group position-x={-2}>
     <mesh geometry={shell} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={.8}/></mesh>
     <group ref={inside}>
+      <ParishShelf gifts={home?.gifts} position={[-1.49,1.76,1.02]} rotation-y={Math.PI/2}/>
       {room&&<mesh geometry={room} receiveShadow><meshStandardMaterial vertexColors roughness={.77}/></mesh>}
       <mesh position={[0,3.13,0]}><cylinderGeometry args={[.32,.32,.07,28]}/><meshBasicMaterial color="#ffdda0"/></mesh>
     </group>

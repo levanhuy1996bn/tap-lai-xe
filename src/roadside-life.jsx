@@ -5,6 +5,7 @@ import {Box,Sign} from './yard.jsx';
 import {WalkerModel} from './dat-people.jsx';
 import {RoadTrafficBody} from './dat-vehicles.jsx';
 import {DAT_CARS} from './dat-vehicle-types.js';
+import {eveningLight} from './game/christmas.js';
 import {datHour} from './dat-clock.js';
 import {streetHours,rushLevel} from './game/street-life.js';
 
@@ -18,7 +19,7 @@ export function Attendant({session,place}){
     pose.current.waving=near && Math.abs(car.bike?.speed??car.speed??0)<4;
   });
   return <group ref={actor} position={[-1.28,.04,0]}>
-    <WalkerModel index={place.kind==='showroom'?2:3} color={place.kind==='showroom'?'#337d84':place.color} state={()=>pose.current}/>
+    <WalkerModel festive index={place.kind==='showroom'?2:3} color={place.kind==='showroom'?'#337d84':place.color} state={()=>pose.current}/>
   </group>;
 }
 
@@ -35,7 +36,7 @@ function Resident({session,index}){
     actor.current.rotation.y=t===1?0:phase<7?-Math.PI/2:Math.PI/2;
     Object.assign(pose.current,{distance:t*5.6,moving:t<1,waving:t===1&&index===0});
   });
-  return <group ref={actor}><WalkerModel index={index+1} color={index?'#208591':'#b74740'} state={()=>pose.current}/></group>;
+  return <group ref={actor}><WalkerModel festive index={index+1} color={index?'#208591':'#b74740'} state={()=>pose.current}/></group>;
 }
 
 function Parking({place,route}){
@@ -78,7 +79,7 @@ function Market({open}){
       {Array.from({length:7},(_,n)=><Box key={n} position={[(n-3)*.52,2.58,0]} size={[.52,.13,3.2]}
         rotation={[.13,0,0]} color={n%2?'#fff2cf':i?'#328577':'#cf5233'}/>)}
       {open && <>
-        <group position={[0,.08,-.14]} rotation-y={Math.PI}><WalkerModel index={i} color={i?'#ad4c84':'#368d93'} state={()=>null}/></group>
+        <group position={[0,.08,-.14]} rotation-y={Math.PI}><WalkerModel festive index={i} color={i?'#ad4c84':'#368d93'} state={()=>null}/></group>
         {Array.from({length:12},(_,n)=><mesh key={n} position={[(n%6-2.5)*.5,1.04,.61+Math.floor(n/6)*.38]}>
           <icosahedronGeometry args={[.213,0]}/><meshStandardMaterial color={['#e2472d','#f9b52d','#78a344'][Math.floor(n%6/2)]}/>
         </mesh>)}
@@ -126,8 +127,15 @@ export function RoadsideLot({session,place,route}){
 
 // Local +Z faces the carriageway. Leave the pavement clear in front of the counter.
 export function ShowroomFront({place,session}){
-  const wheels=useRef([]);
+  const wheels=useRef([]),counter=useRef(),display=useRef();
+  useFrame(()=>{
+    const dusk=eveningLight(datHour(session.current));
+    counter.current.intensity=1+9*dusk;
+    display.current.intensity=2+13*dusk;
+  });
   return <>
+    <pointLight ref={counter} position={[-2.36,2.58,-.44]} color="#ffe2ae" distance={5}/>
+    <pointLight ref={display} position={[1.46,2.73,.04]} color="#fff2db" distance={6}/>
     <Box position={[0,0,-1.6]} size={[8.4,.15,4.6]} color="#d4d3c7"/>
     <Box position={[0,1.65,-3.8]} size={[8.4,3.35,.18]} color="#224553"/>
     <Box position={[0,3.32,-1.45]} size={[8.65,.28,5.1]} color="#152e36"/>
@@ -159,6 +167,6 @@ function Salesperson({place,session}){
     actor.current.rotation.y+=(yaw-actor.current.rotation.y)*(1-Math.exp(-9*dt));
   });
   return <group ref={actor} position={[-2.92,.075,-1.52]} rotation-y={-Math.PI+.46}>
-    <WalkerModel index={2} color="#337d84" state={()=>pose.current} exchange={place.staff}/>
+    <WalkerModel festive index={2} color="#337d84" state={()=>pose.current} exchange={place.staff}/>
   </group>;
 }

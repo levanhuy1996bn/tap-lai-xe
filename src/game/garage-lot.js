@@ -38,7 +38,7 @@ export function prepareGarage(route,p,fleet,departing=0){
     const vehicle=tuned(model,p),b=vehicle.body;
     const item=obstacle([bayXs[i],0,b.halfWidth*2,b.rear-b.front],vehicle.label);
     obstacles.push(item);
-    return {...item,vehicle,plate:p.plates?.[model.id]?.[0]??'VDO',slot:i+1};
+    return {...item,vehicle,plate:p.plates?.[model.id]?.[0]??'VNL',slot:i+1};
   });
   const shutter=route.personalGarage?.shutter??{height:0,gate:obstacle([0,5.9,48.5,.13],'Cửa cuốn')};
   if(shutter.height<4.35)obstacles.push(shutter.gate);

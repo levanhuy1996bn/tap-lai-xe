@@ -94,6 +94,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; font: 
 .hud-speed small { font-size: 11px; font-weight: 550; color: #e3e9d8; }
 .hud-rpm { font-size: 13px; color: #f0e7ca; text-align: right; }
 .hud-rpm small { font-size: 10px; }
+.sermon-caption {
+  position:absolute; z-index:2; left:50%; transform:translateX(-50%);
+  bottom:max(8%, 56px); width:max-content; max-width:min(88%, 42em);
+  padding:.55em 1em; border-radius:.6em; pointer-events:none;
+  background:rgba(12,17,23,.84); color:#fffaee; text-align:center;
+  font-size:clamp(15px,1.4vw,21px); line-height:1.45; text-wrap:balance;
+}
+.dat-viewport:has(.foot-pad) .sermon-caption { bottom:120px; }
 .notice, .done { position: absolute; z-index: 1; display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 9px; color: #fff4d1; background: #323421ed; font-size: 13px; }
 .notice { right: 14px; bottom: 15px; max-width: calc(100% - 186px); }
 .done { inset: auto 14px 15px auto; border: 1px solid #96a990; color: #f2f5e9; background: #314b3a; }
@@ -1685,3 +1693,21 @@ body:has(#game-menu[open]) {overflow:hidden}
 .world-status .fuel-alert {pointer-events:auto;color:#ffe5a7;font:inherit;padding:0;background:none;border:0;text-decoration:underline}
 .dat-map-heading .fuel-route {background:#175345;color:white;font-size:13px;padding:6px 10px;border-radius:9px}
 .fuel-route small {display:block;color:#ffe5a7}
+
+.driving-settings .season-option {
+  grid-column:1/-1; padding:12px 16px; background:#153d35; color:#fff9e9; border-radius:14px;
+}
+.driving-settings .season-option label {
+  display:flex; justify-content:space-between; align-items:center; gap:12px; color:inherit; cursor:pointer;
+}
+.driving-settings .season-option small { display:block; margin-top:5px; color:#d2e6df; line-height:1.45 }
+.driving-settings .season-option input[role=switch] {
+  flex:none; appearance:none; width:48px; height:28px; min-height:0; padding:3px; margin:0;
+  background:#58726e; border:1px solid #94aca7; border-radius:20px; cursor:pointer;
+}
+.driving-settings .season-option input::before {
+  content:''; display:block; width:20px; height:20px; border-radius:50%; background:white;
+}
+.driving-settings .season-option input:checked { background:#ffd477; border-color:#ffe2a1 }
+.driving-settings .season-option input:checked::before { transform:translateX(20px); background:#193e36 }
+.driving-settings .season-option input:focus-visible { outline:3px solid white; outline-offset:3px }

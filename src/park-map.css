@@ -1,0 +1,35 @@
+.sen-guide{color:#f8fff8;max-width:800px;margin:auto}
+.sen-guide header,.sen-directory label,.sen-guide button{display:flex;align-items:center;gap:10px}
+.sen-guide header{margin-bottom:14px}
+.sen-guide h2{font-size:clamp(19px,3vw,28px);letter-spacing:-.035em;margin:0}
+.sen-guide small{display:block;font-size:13px;color:#bbd8d3}
+.sen-guide header small{font-size:10px;font-weight:800;letter-spacing:.15em;color:#ffda85}
+.sen-guide button{background:#ffffff12;color:white;cursor:pointer;padding:10px;border:1px solid #ffffff24;border-radius:12px;font:inherit}
+.sen-guide header button:last-child{margin-left:auto}
+.sen-columns{display:grid;grid-template-columns:44% 1fr;gap:20px;height:min(590px,calc(100dvh - 135px));min-height:275px}
+.sen-columns svg[role=group]{width:100%;height:100%;min-height:0;fill:#17484d;font:700 14px system-ui;text-anchor:middle}
+.sen-columns g[role=button]{cursor:pointer}
+.sen-columns g[role=button]:is(:hover,:focus) circle{stroke:#ffb72f;stroke-width:4}
+.sen-directory{display:flex;flex-direction:column;min-height:0;gap:9px;min-width:0}
+.sen-directory label{background:#f6faf7;padding:10px 13px;border-radius:12px;color:#175650}
+.sen-directory input{background:transparent;color:#173736;border:0;min-width:0;width:100%;font:inherit;font-size:16px}
+.sen-list{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.sen-list h3{font-size:14px;color:#ffda85;margin:12px 0 5px}
+.sen-list button{width:100%;text-align:left;padding:7px;margin-bottom:4px;border-color:transparent}
+.sen-list b{font-size:13px;padding:6px;border-radius:7px}
+.sen-guide button:hover,.sen-list button[aria-pressed=true]{border-color:#ffda85;background:#ffffff21}
+.sen-directory footer{border-top:1px solid #ffffff40;padding-top:8px;display:grid;gap:4px}
+.sen-directory footer button{background:#ffda85;color:#123c37;font-weight:800;justify-content:center;margin-top:4px}
+.sen-directory footer button:hover{background:#ffe8b8}
+@media(max-width:620px) and (orientation:portrait){
+  .sen-columns{display:flex;flex-direction:column;gap:10px;height:auto}
+  .sen-columns svg[role=group]{height:47dvh}
+  .sen-list{order:2;flex:none;max-height:38dvh}
+  .sen-directory footer{position:sticky;bottom:0;background:#163832;padding:10px;border-radius:12px}
+}
+@media(max-height:475px){
+  .sen-columns{min-height:0;height:calc(100dvh - 100px);grid-template-columns:35% 1fr}
+  .sen-directory{gap:4px;font-size:13px}
+  .sen-guide header{margin-bottom:6px}
+  .sen-directory label,.sen-directory footer button{padding:6px}
+}

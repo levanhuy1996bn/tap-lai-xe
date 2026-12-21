@@ -1,9 +1,11 @@
+import {resortStop} from './game/resort.js';
+import {snowStop} from './game/winter.js';
 import {garageStop} from './game/garage-lot.js';
 import {closestDealer} from './game/dealer.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useRef,useState} from 'react';
 import {AccountButton} from './account.jsx';
-import {Menu,CarFront,Store,BriefcaseBusiness,Flag,Settings,Users,LayoutGrid,ArrowLeft,ClipboardList,Trophy,ChevronRight,Camera,DoorOpen} from 'lucide-react';
+import {MapPinned,Snowflake,Menu,CarFront,Store,BriefcaseBusiness,Flag,Settings,Users,LayoutGrid,ArrowLeft,ClipboardList,Trophy,ChevronRight,Camera,DoorOpen} from 'lucide-react';
 import './world-menu.css';
 
 const Convoy=React.lazy(()=>import('./convoy.jsx'));
@@ -12,7 +14,7 @@ const activities=[
   [Users,'Chơi cùng bạn',Convoy,'Tạo đoàn xe hoặc tham gia cùng bạn bè'],
   [Trophy,'Bảng xếp hạng',Friends,'Xem thứ hạng và thành tích của các tài xế']
 ];
-export default function WorldMenu({reopenMenu,setMenuOpen,openPanel,route,car,navigate,settings,clear,disabled,free,balance,seat,cycleCamera}){
+export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,route,car,navigate,settings,clear,disabled,free,balance,seat,cycleCamera}){
   const menu=useRef(),trigger=useRef();
   useEffect(()=>{
     if(reopenMenu.current){
@@ -42,6 +44,7 @@ export default function WorldMenu({reopenMenu,setMenuOpen,openPanel,route,car,na
     [Store,'GPS đến showroom',()=>navigate(dealer.stop),!free||!dealer],
     [BriefcaseBusiness,'Kinh doanh',()=>openPanel('business'),!free],
     [Flag,'Giải đua cá nhân',()=>openPanel('race'),!free],
+    ...(route.district?[[MapPinned,'Bản đồ công viên',openPark,!free],[Snowflake,'GPS sân tuyết Hồ Sen',()=>navigate(snowStop),!free],[Store,'GPS ẩm thực & nghỉ dưỡng',()=>navigate(resortStop.stop),!free]]:[]),
     [Settings,'Cài đặt',settings],
     [LayoutGrid,'Hoạt động khác',null]
   ];

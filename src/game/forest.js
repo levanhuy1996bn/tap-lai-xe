@@ -1,3 +1,4 @@
+import {inArcade} from './lotus-park.js';
 import {datRandom} from '../dat-geometry.js';
 import {landscapeAt,PATCH} from '../dat-landscape.js';
 
@@ -16,7 +17,7 @@ export function forestFloor(route,i,j){
     const tall=n<4&&thicket>.2;
     const bush=!tall&&n<19&&thicket>-.6;
     const scale=.67+rng()*.62;
-    if(route.pavement({x,z},{margin:tall?2.7:bush?1.75:1.05}))continue;
+    if(route.district&&inArcade(x,z,2)||route.inBay?.({x,z})||route.pavement({x,z},{margin:tall?2.7:bush?1.75:1.05}))continue;
     const ground=route.terrainAt(x,z);
     if(ground<route.heightAt(x,z)-.15)continue;
     const color=tall?'#acc867':bush?(n%2?'#729346':'#47815a'):thicket>.65?'#c5bb66':'#91ac51';

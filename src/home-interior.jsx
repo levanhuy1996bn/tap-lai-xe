@@ -147,7 +147,7 @@ export default function Interior({garageGPS,p,home,decorKey,walkIn,act,close,bus
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
     {notice&&<p role="status">{notice}</p>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
-    {tab==='Xem nhà 3D'&&<HomeView lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={garageGPS??(()=>setTab('Gara 3D'))} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
+    {tab==='Xem nhà 3D'&&<HomeView gifts={p.driver_life?.gifts} lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={garageGPS??(()=>setTab('Gara 3D'))} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
     {tab==='Mời bạn'&&<InviteHome home={home}/>}
     {tab==='Bán nhà'&&<section>
       <h2>Bán lại {label}</h2>

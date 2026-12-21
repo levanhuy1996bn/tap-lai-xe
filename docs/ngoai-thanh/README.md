@@ -6,8 +6,6 @@ Trong **Khám phá**, chọn xe rồi bấm **Ngoại thành · Đèo Mây**. Đ
 
 ## Phase 45 · Đèo Mây và vận tải vùng cao
 
-![Ruộng bậc thang bên đèo và xe ngược chiều](phase45-deo.png)
-
 **Chọn tuyến.** Trong Khám phá, chọn ô tô, chọn **Hợp đồng vùng cao** rồi nhấn **Ngoại thành · Đèo Mây**. Để **Lái tự do** nếu chỉ muốn ngắm cảnh. Xe hai bánh đi tự do.
 
 | Hàng | Nơi nhận | Nơi giao | Phương tiện |
@@ -22,13 +20,8 @@ Trong **Khám phá**, chọn xe rồi bấm **Ngoại thành · Đèo Mây**. Đ
 
 | Cầu Suối | Thác Bạc |
 |---|---|
-| ![Cầu treo](phase45-0.png) | ![Thác và suối](phase45-7.png) |
 | **Chợ ven suối** | **Làng Lúa** |
-| ![Quầy trái cây](phase45-5.png) | ![Làng và đồng lúa](phase45-8.png) |
 | **Đỉnh Mây** | **Trạm nghỉ Đồi Chè** |
-| ![Bãi quay đầu](phase45-2.png) | ![Quán và chỗ đỗ](phase45-6.png) |
-
-[Vườn cam](phase45-10.png) · [Giao diện ngang trước Phase 45](deo-may-ngang.png)
 
 **Đo cảnh xuất phát.** Chrome 1000 × 600, mức thấp, xe đứng yên ở đầu chuyến tự do. Đếm lệnh vẽ WebGL và ước lượng tam giác từ số đỉnh hoặc chỉ mục, có nhân số bản sao. Trước Phase 45 là 185 lượt vẽ và khoảng 102.533 tam giác mỗi khung. Sau khi gộp cảnh và đơn giản hóa xe ngược chiều là 190 và khoảng 104.483. Đây là một điểm đo, chưa đo FPS trên điện thoại thật.
 
@@ -41,8 +34,6 @@ Trong **Khám phá**, chọn xe rồi bấm **Ngoại thành · Đèo Mây**. Đ
 Từ Gara nhánh Bắc, người chơi chạy qua cầu, leo lên trên tầng mây rồi đổ dốc xuống chợ. Lúc quay về, có thể men theo suối để ngắm ruộng và ghé Bến Đá nhận hàng. Xe khách và xe tải dài có đường vòng qua chân đồi.
 
 ## Ba đường nối thành nhiều vòng
-
-![Sơ đồ từ Gara nhánh Bắc qua Cầu Suối, Đèo Mây và Chợ ven suối](tuyen.png)
 
 Gara nhánh Bắc là mốc có sẵn trong [dữ liệu nghề nghiệp](../../src/game/career.js). Các điểm còn lại là địa danh đề xuất. Sơ đồ thể hiện các ngã rẽ, chưa theo tỷ lệ hay tọa độ địa hình. Các đoạn băng qua dòng nước dùng cầu.
 
@@ -68,15 +59,13 @@ Gara nhánh Bắc là mốc có sẵn trong [dữ liệu nghề nghiệp](../../
 
 Với 23 mẫu ô tô và máy chuyên dụng, bấm **U** hoặc nút thiết bị trên màn hình. Dừng xe trước khi mở cửa, nâng thang, thao tác gầu hoặc hạ sàn. Khi đạp ga, những bộ phận này tự thu lại. Guồng gặt, bồn trộn, chổi quét, tưới nước, rung lu và đèn đón khách hoạt động được khi xe đang chạy. Xe máy giao hàng có thùng phản quang cố định.
 
-[Thang cứu hỏa khi nâng](xe-thang.png) · [Xe trộn trên đường đến Cầu Suối](xe-tron.png) · [Xe giao hàng trên Đèo Mây](xe-giao-hang.png)
+Thang cứu hỏa khi nâng · Xe trộn trên đường đến Cầu Suối · [Xe giao hàng trên Đèo Mây](xe-giao-hang.png)
 
 Trong Khám phá, xe vẫn mượn miễn phí và dùng chung ô lưu. Trong Nghề nghiệp, chọn **Showroom → Gara và mua xe** để mở đúng mẫu, xem XP, việc phù hợp và xác nhận mua. Đổi xe tại gara hoặc đặt mua qua điện thoại. [Bảng giá và phân công](../../src/game/special-career.js) bao phủ 36 công việc.
 
 Phase 44 đã chạy cục bộ. Xe có tải tăng tốc chậm hơn, cần quãng đường phanh dài hơn và nghiêng nhiều hơn. Cabin xe chuyên dụng dùng bảng điều khiển xe tải có thanh tải vàng và đèn xanh báo thiết bị. Nhấn **U** để dùng thiết bị, hoặc làm theo bước tác nghiệp trong chuyến. Xem hướng dẫn [công trình và nông nghiệp](../phase-46/README.md) và [cứu hộ và dịch vụ công cộng](../phase-47/README.md) để chọn xe và làm nhiệm vụ theo từng bước.
 
 ## Bộ mẫu 01 · Cứu hộ, đồng ruộng và công trường
-
-![Mười hai mẫu xe cứu thương, cứu hỏa, cứu hộ, nông nghiệp, xây dựng và thu gom rác](xe-1.png)
 
 | Nhóm xe | Chi tiết cần thấy khi lái | Tương tác đề xuất |
 |---|---|---|
@@ -87,8 +76,6 @@ Phase 44 đã chạy cục bộ. Xe có tải tăng tốc chậm hơn, cần qu�
 | Ép rác | Càng nâng phía sau và đèn cảnh báo | Lùi sát điểm thu gom, nâng thùng rồi ép rác |
 
 ## Bộ mẫu 02 · Đường phố, vận tải và sân bay
-
-![Mười hai mẫu xe vệ sinh, vận tải, chở khách, phục vụ sân bay và giao hàng](xe-2.png)
 
 | Nhóm xe | Chi tiết cần thấy khi lái | Tương tác đề xuất |
 |---|---|---|

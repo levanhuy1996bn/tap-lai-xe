@@ -1,3 +1,6 @@
+import {checkParkVisit} from './game/winter-tickets.js';
+import {stepParish} from './game/parish.js';
+import {installChurches,churchSolids,stepChurchDoors,inChurchLot} from './game/churches.js';
 import {recordDent} from './game/body-damage.js';
 import {installHaiVan,haiVanZone} from './game/hai-van.js';
 import {stepShutter} from './game/garage-lot.js';
@@ -845,7 +848,10 @@ function* connectSteps(routes, seed, exploration = null) {
     installRailway(world,datRoadWidth);
     installInfrastructure(world,datRoadWidth);
     installAirport(world);
-    if(seed==='vdo3'&&world.firstSector===0)installHaiVan(world,datRoadWidth);
+    if(seed==='vdo3'&&world.firstSector===0){
+      installHaiVan(world,datRoadWidth);
+      installChurches(world,datRoadWidth);
+    }
     if(seed===passSeed && world.firstSector===0){
       installPass(world);
       world.places.push(...world.pass.stations);
@@ -1047,7 +1053,7 @@ function streamFrontier(run) {
     const sideRoads = [...core.sideRoads, ...extra];
     const local = { ...core, exploration: route.exploration, corridor: core, frontier: center, bounds, sideRoads };
     local.pavement = datPavementIndex(local, datRoadWidth);
-    local.objects = [...core.objects, ...frontierScenery(extra, core.seed, local.pavement, core.regions).filter(o=>!core.airport||!airportLot(o.x,o.z))];
+    local.objects = [...core.objects, ...frontierScenery(extra, core.seed, local.pavement, core.regions).filter(o=>!inChurchLot(core.churches,o)&&(!core.airport||!airportLot(o.x,o.z)))];
     const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
       && !local.pavement(rail, { margin: .14 }));
     local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
@@ -1246,6 +1252,9 @@ export function advanceDat(run, input, dt) {
   }
   const { route, car } = run;
   car.datClock += dt;
+  checkParkVisit(car);
+  if(route.churches)stepParish(route,car,dt);
+  stepChurchDoors(route,car.onFoot,dt,car);
   stepShutter(route.personalGarage,car,dt);
   car.rail=nearbyRail(route,car);
   if(!run.race&&!run.tutorial)updateInfrastructure(run,dt);
@@ -1376,6 +1385,7 @@ export function advanceDat(run, input, dt) {
       && Math.abs(object.z - car.z) <= reach && blocking(object.footprint);
     const rails = railsByCar(route.branchRails, car);
     let obstacle = car.roads?.obstacles.find(o=>blocking(o.footprint)) ?? car.rail?.obstacles.find(o=>blocking(o.footprint)) ?? car.streetEvents?.find(blocksObject) ?? route.pass?.obstacles.find(blocksObject) ?? route.objects.find(blocksObject) ?? rails.find(blocksObject);
+    if(!obstacle)obstacle=churchSolids(route,car)?.find(o=>blocking(o.footprint));
     if(!obstacle)obstacle=route.personalGarage?.obstacles.find(o=>blocking(o.footprint));
     if (!obstacle && route.places) {
       for (const place of route.places) {
@@ -1426,6 +1436,7 @@ export function advanceDat(run, input, dt) {
           || car.streetEvents?.some(e=>blocksSlide(e.footprint))
           || route.pass?.obstacles.some(o=>blocksSlide(o.footprint))
           || route.objects.some(object => blocksSlide(object.footprint))
+          || churchSolids(route,car)?.some(o=>blocksSlide(o.footprint))
           || route.personalGarage?.obstacles.some(o=>blocksSlide(o.footprint))
           || route.places?.some(p=>p.obstacles?.some(o=>blocksSlide(o.footprint)))
           || rails.some(object => blocksSlide(object.footprint))

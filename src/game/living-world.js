@@ -160,7 +160,7 @@ export function servicePoints(route, widthAt) {
   }
   // Fill service gaps only after the original mission stops have been reserved.
   for (const road of route.sideRoads) {
-    if (road.expressway || road.kind==='trail' || road.length<95) continue;
+    if (road.parishId || road.expressway || road.kind==='trail' || road.length<95) continue;
     const first=road.points[0];
     const id=road.worldId ?? road.labId ?? [first.x.toFixed(2),first.z.toFixed(2),road.length.toFixed(2)].join('/');
     const random=datRandom(route.seed+':repair:'+id);
@@ -174,7 +174,7 @@ export function servicePoints(route, widthAt) {
   }
   // Spread local destinations along paved loops and connecting streets.
   for(const road of route.sideRoads){
-    if(road.expressway||road.kind==='trail'||road.length<115)continue;
+    if(road.parishId||road.expressway||road.kind==='trail'||road.length<115)continue;
     const p=road.points[0];
     const key='district:'+(road.worldId??road.labId??[p.x.toFixed(2),p.z.toFixed(2),road.length.toFixed(2)].join('/'));
     const random=datRandom(route.seed+':district:'+key);

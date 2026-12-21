@@ -135,6 +135,13 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
           <option value="center">Giữa</option><option value="right">Phải</option>
         </select>
       </label>
+      {dat&&<div className="season-option">
+        <label><span>Trang trí Giáng sinh</span>
+          <input type="checkbox" role="switch" checked={settings.christmas!==false}
+            onChange={e=>update('christmas',e.target.checked)}/>
+        </label>
+        <small>Đèn, cây thông, trang phục và Jingle Bells ở Hồ Sen và lúc 19h ngày 24/12 tại nhà thờ. Giờ lễ vẫn giữ nguyên. <a href={import.meta.env.BASE_URL+'audio/credits.html'} target="_blank" rel="noreferrer">Nguồn âm thanh</a></small>
+      </div>}
       {check('autoGraphics','Tự chọn cấu hình theo thiết bị và pin')}
       {graphics&&<DeviceSummary graphics={graphics}/>}
       <label>Chất lượng đồ họa
@@ -173,6 +180,8 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
         {range('ambientVolume','Đường phố và thiên nhiên',0,100,5,'%')}
         <small>Đóng cài đặt để nghe. Nhạc quán cà phê phát khi bạn ở gần quán đang mở và radio trong xe tắt.</small>
         {check('streetVoices','Tiếng trò chuyện (cần giọng Việt trên máy)')}
+        {check('sermonVoice','Giọng linh mục trong nhà thờ')}
+        {check('sermonCaptions','Phụ đề bài giảng khi ngồi')}
         <label>Radio trong xe<select value={settings.radioStation} onChange={e=>update('radioStation',e.target.value)}>
           {Object.entries(stations).map(([key,label])=><option key={key} value={key}>{label}</option>)}
         </select></label>

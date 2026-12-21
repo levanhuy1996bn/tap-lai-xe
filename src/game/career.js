@@ -1,3 +1,6 @@
+import {payResort} from './resort.js';
+import {buyTicket as buyWinterTicket} from './winter-tickets.js';
+import {buyGift} from './gift-shop.js';
 import {toggleOnFoot} from './on-foot.js';
 import {prepareGarage} from './garage-lot.js';
 import {prepareHomes} from './walk-home.js';
@@ -292,6 +295,9 @@ export function guestAction(profile,action,key,id,car,goal) {
   return {...next,transactions:[entry,...(profile.transactions??[])].slice(0,20)};
 }
 function transition(profile,action,key,id,car,goal) {
+  if(action==='resort')return payResort(profile,key,car);
+  if(action==='winter_ticket')return buyWinterTicket(profile,key,car?.onFoot);
+  if(action==='gift')return buyGift(profile,key,car?.onFoot);
   if(action==='attendance')return claimAttendance(profile);
   if(action==='contract'){
     if(profile.active||profile.driver_life?.contract!=null||key!=='five')throw Error('Invalid contract');

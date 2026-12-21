@@ -22,7 +22,7 @@ export function residence(site,profile){
   if(room.plant!=null)furniture.push(['plant',-1.4,-.145,.41,.41]);
   const solids=[...walls,...furniture.map(f=>f.slice(1))].map(([a,b,w,d])=>
     rectangleFootprint(x+a*sign,z+b*sign,0,w,d));
-  return {key,x,z,sign,walls,furniture,solids,room,theme};
+  return {key,x,z,sign,walls,furniture,solids,room,theme,gifts:profile.driver_life?.gifts};
 }
 
 export function localPoint(h,p){

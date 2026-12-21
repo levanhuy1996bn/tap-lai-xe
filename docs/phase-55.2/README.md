@@ -1,12 +1,8 @@
 # Phase 55.2 · Rừng và địa hình
 
-Cùng một điểm trên đường rừng ở Đèo Mây, cách đầu nhánh thứ ba 135 m. [Ảnh trước khi sửa](before.png) và [ảnh sau khi sửa](forest.png).
-
-![Rừng hỗn hợp và bụi cây bên đường](forest.png)
+Cùng một điểm trên đường rừng ở Đèo Mây, cách đầu nhánh thứ ba 135 m. Ảnh trước khi sửa và ảnh sau khi sửa.
 
 Thông có năm tầng tán. Cây lá rộng mọc theo cụm xen với thông. Tre, bụi thấp và cỏ chỉ hiện trong chín ô địa hình gần người lái, mỗi ô rộng 32 m. Vị trí cây lặp lại theo mã bản đồ và tọa độ ô. Màu nền ở Đèo Mây thay đổi theo cùng quy luật với mật độ bụi cây.
-
-![Cỏ và đá dọc vách đèo](summit.png)
 
 Cỏ bám theo các đỉnh lưới của sườn đèo. Đá ven vách có thêm các khối nhỏ. Các chi tiết này dùng chung lượt vẽ với đoạn địa hình dài 100 m và được ẩn khi tâm đoạn cách vị trí cập nhật từ 151 m. Đồ họa Thấp và chế độ giảm chi tiết giữ cây đơn giản. Không sửa tim đường, độ cao vật lý hoặc vùng va chạm.
 
@@ -21,4 +17,4 @@ Dùng `tools/pass-profile.mjs` trên Apple M4, Chrome giả lập màn hình c�
 | Rừng | 146.983 → 171.572 | 265 → 271 | 61,6 → 60,8 | 2,56 ms |
 | Đỉnh đèo | 134.547 → 144.189 | 279 → 279 | 60,3 → 59,4 | 1,86 ms |
 
-Ở đoạn rừng, số tam giác tăng 16,7%, bộ đệm JS tăng từ 65,77 lên 66,94 MiB. [Mức Thấp](low.png) có 111.583 tam giác, 197 lượt vẽ và 24,8 FPS tại đây. Không mất ngữ cảnh WebGL ở bốn điểm. Bảng dùng lượt đo riêng. Khi chạy đồng thời bộ kiểm thử, đoạn rừng đạt 48,4 FPS ở mức Cao.
+Ở đoạn rừng, số tam giác tăng 16,7%, bộ đệm JS tăng từ 65,77 lên 66,94 MiB. Mức Thấp có 111.583 tam giác, 197 lượt vẽ và 24,8 FPS tại đây. Không mất ngữ cảnh WebGL ở bốn điểm. Bảng dùng lượt đo riêng. Khi chạy đồng thời bộ kiểm thử, đoạn rừng đạt 48,4 FPS ở mức Cao.

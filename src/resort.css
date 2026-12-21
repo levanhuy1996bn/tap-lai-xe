@@ -1,0 +1,15 @@
+.sen-service,.sen-status{position:absolute;z-index:12;bottom:12%;right:4%;background:#102e2bf5;color:#fffbef;border:1px solid #ffffff42;box-shadow:0 14px 40px #07171555;border-radius:20px;padding:20px}
+.sen-service{width:min(370px,92%);max-height:76%;overflow:auto;text-align:left}
+.sen-service small{letter-spacing:.13em;color:#fcd487;font-weight:700}
+.sen-service h2{color:inherit;margin:8px 0;font-size:24px;letter-spacing:-.03em}
+.sen-service p{color:#e5f2ea;font-size:14px;line-height:1.45;margin:8px 0 14px}
+.sen-service button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;padding:13px 12px;background:#fff9e8;color:#12362e;border-radius:11px;cursor:pointer;margin-top:8px;font-size:14px;text-align:left}
+.sen-service strong{white-space:nowrap}
+.sen-service button:hover{background:#ffdb85}
+.sen-service .sen-close{background:transparent;color:white;justify-content:center;padding-bottom:3px}
+.sen-service .sen-close:hover{background:#ffffff20}
+.sen-service [role=alert]{color:#ffbe98}
+.sen-status{pointer-events:none;right:50%;transform:translateX(50%);text-align:center}
+.sen-status strong{display:block;color:#ffda86;margin-top:4px}
+.sen-status.sleep{inset:0;transform:none;display:grid;place-items:center;background:#071a28;animation:sen-sleep 2.8s both}
+@keyframes sen-sleep{0%,100%{opacity:0}25%,80%{opacity:1}}

@@ -42,7 +42,7 @@ export default function ManualQualification({ renderExam }) {
       {enrolled && <span>Đăng ký ngày {DATE.format(new Date(profile.enrolled_at))}</span>}
     </div>
     {alreadyManual ? <p className="manual-profile-status"><Check size={17} aria-hidden="true" />
-      Bạn đã có kết quả sát hạch B số sàn trong Trường Lái Ảo.</p> : <>
+      Bạn đã có kết quả sát hạch B số sàn trong Việt Nam Life.</p> : <>
       <div className="dat-targets">
         {Object.entries(DAT_TARGETS).map(([key, target]) => <div key={key}>
           <strong>B {key === 'manual' ? 'số sàn' : 'số tự động'}</strong>
@@ -79,7 +79,7 @@ export default function ManualQualification({ renderExam }) {
   return <main className="shell qualification">
     <header className="intro"><div>
       <h1>Hồ sơ học B số sàn<span>.</span></h1>
-      <p>Lộ trình mô phỏng dành cho người đã đạt B số tự động trong Trường Lái Ảo.</p>
+      <p>Lộ trình mô phỏng dành cho người đã đạt B số tự động trong Việt Nam Life.</p>
     </div></header>
     {error && <p className="qualification-notice" role="alert">{error}{!profile && <> <button type="button" onClick={() => load()}>Thử lại</button></>}</p>}
     {!profile && busy && <p role="status">Đang tải hồ sơ…</p>}

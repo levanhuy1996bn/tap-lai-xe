@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // One vertex-coloured geometry per static design, shared by all its placements.
-export function staticModel(){
+export function staticModel(wind=false){
   const parts=[];
   function add(shape,color,x,y,z,w,h,d,rx=0,rz=0){
     const g=shape.index?shape.toNonIndexed():shape;
@@ -11,6 +11,16 @@ export function staticModel(){
     const c=new T.Color(color),colors=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
     for(let i=0;i<colors.count;i++)colors.setXYZ(i,c.r,c.g,c.b);
     g.setAttribute('color',colors);
+    if(wind){
+      const weight=new Float32Array(colors.count);
+      if(shape.type==='DodecahedronGeometry'){
+        for(let i=0;i<weight.length;i++){
+          const height=g.attributes.position.getY(i);
+          weight[i]=Math.min(1,Math.max(0,height/(y<.6?3:6)));
+        }
+      }
+      g.setAttribute('canopy',new T.BufferAttribute(weight,1));
+    }
     parts.push(g);
   }
   const box=(...args)=>add(new T.BoxGeometry(),...args);

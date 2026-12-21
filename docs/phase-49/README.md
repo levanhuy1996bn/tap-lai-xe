@@ -16,8 +16,6 @@
 
 ![Xe kéo và xe sàn trượt tại hiện trường](rescue49.png)
 
-![Máy xúc và xe lu tại công trường](site49.png)
-
 ## Phạm vi và thưởng
 
 Công ty tồn tại trong phòng tối đa bốn người và kết thúc khi trưởng đoàn rời phòng. Hợp đồng dùng cơ chế thưởng giao hàng chung, chia đều trực tiếp cho từng tài xế đăng nhập. Nếu có khách trong đội tham gia, chuyến chạy thử không có thưởng. Giữa hai lần nhận thưởng cần cách nhau 10 phút. Chưa có quỹ riêng, lương định kỳ hay hợp đồng lao động xuyên phòng.

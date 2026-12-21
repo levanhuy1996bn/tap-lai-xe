@@ -1,3 +1,4 @@
+import {inArcade} from './game/lotus-park.js';
 import { datRandom } from './dat-geometry.js';
 import { frontierBiome } from './dat-frontier.js';
 
@@ -62,7 +63,7 @@ export function landscapePatch(route, i, j, includeFlowers=true) {
         const angle = rng() * Math.PI * 2, radius = Math.sqrt(rng()) * 3;
         const p = { x: x + Math.cos(angle) * radius, z: z + Math.sin(angle) * radius * .72,
           scale: .55 + rng() * .84, yaw: rng() * 6.28, color: petals[rng() < .8 ? tint : 0] };
-        if (route.pavement(p, { margin: 1.25 }) || landscapeAt(route, p.x, p.z) !== biome) continue;
+        if (route.district&&inArcade(p.x,p.z,1)||route.inBay?.(p) || route.pavement(p, { margin: 1.25 }) || landscapeAt(route, p.x, p.z) !== biome) continue;
         const y = route.terrainAt(p.x, p.z);
         if (y < route.heightAt(p.x, p.z) - .15) continue;
         flowers.push({ ...p, y: y - .15 });
@@ -72,7 +73,7 @@ export function landscapePatch(route, i, j, includeFlowers=true) {
       const pine = rng() < .58;
       const scale = .55 + rng() * 1.18;
       const yaw = rng() * Math.PI * 2;
-      if (route.pavement({ x, z }, { margin: 2 })) continue;
+      if (route.district&&inArcade(x,z,3)||route.inBay?.({x,z}) || route.pavement({ x, z }, { margin: 2 })) continue;
       const y = route.terrainAt(x, z);
       if (y < route.heightAt(x, z) - .15) continue;
       (pine ? pines : rocks).push({ x, y: y - .31, z, scale, yaw,

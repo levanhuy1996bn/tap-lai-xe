@@ -1,3 +1,6 @@
+import {resortPrice} from './game/resort.js';
+import {validCounter} from './game/winter-tickets.js';
+import {giftShopAt,shopTarget} from './game/gift-shop.js';
 import {merchant,offerDetail,meet} from './trade.jsx';
 import {exchangeAt} from './key-delivery.jsx';
 import {atCounter,closestDealer,parkCycle} from './game/dealer.js';
@@ -144,7 +147,7 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
     window.addEventListener('pagehide',save);
     return ()=>{save();window.removeEventListener('pagehide',save)};
   },[run]);
-  const [weather,setWeather]=useState('clear');
+  const [weather,setWeather]=useState('season');
   const [exchange,setExchange]=useState(null);
 
   const [receipt,setReceipt]=useState(null);
@@ -240,6 +243,12 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
   const snapshot=profile;
   async function act(action,key=null,profile=snapshot,keepRun=false) {
     if(lock.current)return;
+    if(action==='resort'&&!resortPrice(run?.car,key))return;
+    if(action==='winter_ticket'&&!validCounter(run?.car.onFoot,key))return;
+    if(action==='gift'){
+      const p=run?.car.onFoot,site=run&&giftShopAt(p,run.route);
+      if(!site||shopTarget(p,site)!=='counter'||!key?.startsWith(site.id+':'))return;
+    }
     if(['buy','order','market_buy','auction_bid'].includes(action)&&!atCounter(run)){
       setError('Hãy dừng tại showroom để gặp nhân viên bán xe.');
       return;
@@ -298,7 +307,7 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
       let next;
       if(user){
         if(action==='deliver'&&(await journey.send(true))===false)return;
-        const pos=['buy','market_buy','auction_bid'].includes(action)&&run?.car.onFoot
+        const pos=['resort','winter_ticket','gift','buy','market_buy','auction_bid'].includes(action)&&run?.car.onFoot
           ?{...run.car.onFoot,speed:run.car.onFoot.bike?.speed??run.car.speed}
           :careerPosition(run?.car);
         next=await careerRpc({p_action:action,p_key:action==='deliver'&&current.handoff&&!cycle?JSON.stringify([pos.onFoot.x,pos.onFoot.z,pos.yaw]):key,p_id:id,p_revision:profile.revision,
@@ -395,7 +404,7 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
       }else if(run&&panel&&next.vehicle!==profile.vehicle)setRun(null);
 
       if(action==='build'&&run)driveRun(next,run);
-      if(action==='house'&&run)prepareHomes(run.route,next);
+      if(['house','gift'].includes(action)&&run)prepareHomes(run.route,next);
       if(run&&['sell','paint','upgrade','yard','expand','auction_claim','house','branch'].includes(action))
         prepareGarage(run.route,next,market(next).fleet,run.route.personalGarage?.departing);
       if(run&&['sellhome','lease'].includes(action))setRun(null);

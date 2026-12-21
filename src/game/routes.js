@@ -1,5 +1,5 @@
 export const origin='https://tap-lai-xe.vercel.app';
-export const name='Thế Giới Tài Xế';
+export const name='Việt Nam Life';
 export const showSchool=false;
 export const isListed=key=>showSchool||!['truong-lai','ly-thuyet','lai-tu-do'].includes(key);
 export const pages={

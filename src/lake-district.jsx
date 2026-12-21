@@ -4,13 +4,14 @@ import {lakeSites,guests} from './game/lake-life.js';
 import {datHour} from './dat-clock.js';
 import React,{useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
+import {sway} from './tree-wind.js';
 import {staticModel} from './static-model.js';
 import {facades} from './lake-district.js';
 import {Sign} from './yard.jsx';
 
 const ivory='#ffedcc',glass='#27586a',steel='#384e59',coral='#da6148',gold='#ffbb48';
 function streets(){
-  const {box,disk,bush,finish}=staticModel();
+  const {box,disk,bush,finish}=staticModel(true);
   const tree=(x,z)=>{
     disk('#855033',x,1.45,z,.23,3);
     bush('#428958',x,4,z,2,2.6);
@@ -153,7 +154,7 @@ export function LakeDistrict({evening,session}){
   });
   return <group>
     {lakeSites.filter(s=>s.label).map(s=><Entrance key={s.id} session={session} x={s.x} type={s.type}/>)}
-    <mesh geometry={geometry}><meshStandardMaterial vertexColors/></mesh>
+    <mesh geometry={geometry}><meshStandardMaterial vertexColors onBeforeCompile={sway}/></mesh>
     <mesh ref={rotor} geometry={ride} position={[-480,12,281]}><meshBasicMaterial vertexColors/></mesh>
     <mesh ref={roof} position={[-205,4,320]}><boxGeometry args={[12.2,.55,44]}/><meshStandardMaterial color={steel}/></mesh>
     <mesh ref={deck} position={[-280,4,337]}><boxGeometry args={[42,.4,28]}/><meshStandardMaterial color={steel}/></mesh>

@@ -42,10 +42,10 @@ export function WaitingArea({ place, session }) {
       <Box position={[0,.48,-.46]} size={[2.85,.14,.46]} color="#cc8549"/>
       {[-1,1].map(side=><Box key={side} position={[side*1.45,1.16,-.46]} size={[.09,2.32,.09]} color="#334b63"/>)}
     </>}
-    <group ref={arriving} visible={false}><WalkerModel color="#386594" index={3} state={()=>arrivalPose.current}/></group>
+    <group ref={arriving} visible={false}><WalkerModel festive color="#386594" index={3} state={()=>arrivalPose.current}/></group>
     <group ref={people}>
-      <group position={[-.76,.06,.37]} rotation-y={Math.PI}><WalkerModel color="#c14e45" index={2} state={()=>step.current}/></group>
-      {bus && <group position={[.85,.06,.39]} rotation-y={Math.PI}><WalkerModel color="#efaa42" index={1} state={()=>step.current}/></group>}
+      <group position={[-.76,.06,.37]} rotation-y={Math.PI}><WalkerModel festive color="#c14e45" index={2} state={()=>step.current}/></group>
+      {bus && <group position={[.85,.06,.39]} rotation-y={Math.PI}><WalkerModel festive color="#efaa42" index={1} state={()=>step.current}/></group>}
     </group>
   </>;
 }

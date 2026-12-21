@@ -10,7 +10,7 @@ function Preview({vehicle,index}){
   const wheels=React.useRef([]);
   const turn=Number(new URLSearchParams(location.search).get('turn')??-.69);
   return <section>
-    <h2><small>THẾ GIỚI TÀI XẾ　/　0{index+1}</small>{vehicle.label}</h2>
+    <h2><small>Việt Nam Life　/　0{index+1}</small>{vehicle.label}</h2>
     <Canvas shadows dpr={1} camera={{position:[13.7,5.7,0],fov:32}} gl={{preserveDrawingBuffer:true}}
       onCreated={({camera})=>camera.lookAt(0,1.86,0)}>
       <hemisphereLight intensity={2.1} groundColor="#bcc4cc"/>

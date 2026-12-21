@@ -1,3 +1,4 @@
+import {ChristmasEnabled} from './season.js';
 import {limb,oval} from './game/model-parts.js';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -91,13 +92,18 @@ export function DatHead({ position, index, helmet, look, eyes }) {
   </group>;
 }
 
-export function WalkerModel({ color, index, state, look, visual, usingPhone, exchange }) {
+export function WalkerModel({ festive=false,color, index, state, look, visual, usingPhone, exchange }) {
+  const seasonal=React.useContext(ChristmasEnabled);
+  festive=festive&&seasonal;
+  const wool=index%2?'#156149':'#b51934';
+  if(festive)color=index%3===0?'#14604a':index%3===1?'#a22338':'#28465e';
   const hips = useRef(null);
   const thighs = useRef([]);
   const shins = useRef([]);
   const shoes = useRef([]);
   const arms = useRef([]);
   const elbows=useRef([]),eyes=useRef([]),head=useRef();
+  const tapers=useRef([]);
   const salute=useRef(0);
   const gait=useRef(0),phone=useRef(),raise=useRef(0);
   const pose = useLimbPose();
@@ -108,16 +114,21 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
     if (!hips.current) return;
     const current = state();
     const distance = current?.distance ?? 0;
-    const walking = Boolean(current?.moving);
-    const lean = current?.reaction?.lean ?? 0;
-    const sitting=!!current?.activity?.seat;
+    const rite=current?.activity?.rite;
+    const walking = Boolean(current?.moving||rite?.walking)&&!current?.water;
+    const lean = current?.ride?.id==='ski'&&current.ride.height!=null?.66:current?.reaction?.lean ?? 0;
+    const prayer=current?.activity?.prayer;
+    const k=rite?.kneel??prayer?.kneel??0,light=prayer?.reach??0;
+
+    const riding=current?.ride?.height!=null;
+    const sitting=['serve','eat'].includes(current?.order?.phase)||current?.slide?.seated|| (rite?rite.sit>.5:!!current?.activity?.seat||(riding&&current.ride.id!=='ski'&&current.ride.inside!==false));
     const stretch=current?.activity?.exercise;
     const throwing=performance.now()<current?.throwUntil;
     const reach=visual?.current.reach??0;
     const step=visual?.current.step??0;
     const board=current?.boarding;
-    const crouch = board ? board.bend*.24:sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
-    const angle = current?.stride ?? distance * 9.6;
+    const crouch = current?.bank?.kind==='climb'?.16*Math.sin(Math.PI*current.bank.u):rite ? .21*rite.sit+.34*k : prayer?.kind==="kneel" ? .34*k : board ? board.bend*.24:sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
+    const angle = rite?.walking?clock.elapsedTime*8:current?.stride ?? distance * 9.6;
     const time=clock.elapsedTime+index*.79;
     const carrying=!!current?.carrying;
     raise.current=THREE.MathUtils.damp(raise.current,usingPhone&&!carrying&&!current?.bike?1:0,14,dt);
@@ -138,6 +149,22 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
       (breathing?Math.sin(time*2.4)*.007:0);
     head.current.rotation.y=-twist*.8+(breathing ? .105*Math.sin(time*.85):0);
     head.current.rotation.x=visual?.current.nod??(raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0);
+    if(prayer||rite){
+      hips.current.rotation.z=0;
+      hips.current.rotation.x=-.09*k-.055*light;
+      head.current.rotation.x=-.32*k-.16*light-.32*(rite?.bow??0);
+      head.current.rotation.y=0;
+    }
+    const bank=current?.bank;
+    const swim=bank?0:current?.water?.depth??0;
+    const stroke=Math.max(current?.water?.stroke??0,.47*(current?.dive?.depth??0));
+    if(swim){
+      const tilt=swim*(.24+.78*stroke);
+      hips.current.rotation.x=0;
+      hips.current.rotation.z=swim*.09*Math.sin(time*4);
+      head.current.rotation.x=tilt*.9+.36*(current.dive?.breath??0)-.5*(current.dive?.depth??0);
+      head.current.rotation.y=.46*(current.dive?.breath??0);
+    }
     const blink=look&&time%4.6<.115 ? .08:1;
     for(const eye of eyes.current)if(eye)eye.scale.y=blink;
     for (let i = 0; i < 2; i++) {
@@ -148,6 +175,27 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
       const kick=i===1&&current?.kickUntil>performance.now()?Math.sin(Math.PI*(current.kickUntil-performance.now())/480):0;
       const foot = [x, .085 + lift + kick*.32, sitting?-.405:swing * .24-kick*.59];
       const knee = sitting?[x,.58,-.39]:[x, .45 + lift * .4 - crouch/2, swing * .13 - .075 - crouch-kick*.2];
+      if(swim){
+        foot[2]=swim*.15*Math.sin(time*9)*side;
+        knee[2]=-.08+foot[2]*.52;
+      }
+      if(bank){
+        const stride=Math.max(0,Math.min(1,(bank.u-(i?.08:.39))/.59));
+        const amount=bank.kind==='jump'?Math.sin(Math.PI*bank.u):Math.sin(Math.PI*stride);
+        knee[2]-=.35*amount;
+        foot[1]+=.4*amount;
+        foot[2]+=(bank.kind==='jump'?.15:-.28)*amount;
+      }
+      if(rite?.sit){
+        foot[2]=-.405*rite.sit;
+        knee[1]=.45+.13*rite.sit;
+        knee[2]=-.075-.315*rite.sit;
+      }
+      if(k){
+        foot[2]=.35*k;
+        knee[1]=.45-.36*k;
+        knee[2]=-.075+.055*k;
+      }
       pose(thighs.current[i], [x, .80 - crouch, 0], knee);
       pose(shins.current[i], knee, foot);
       if (shoes.current[i]) shoes.current[i].position.set(x, foot[1] - .035, foot[2] - .04);
@@ -161,6 +209,52 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
         elbows.current[i].rotation.x=shake?.47:bend+(1.38-bend)*raised;
         arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
+        arms.current[i].rotation.y=side*.72*k;
+        if(k){
+          arms.current[i].rotation.x=.88*k;
+          elbows.current[i].rotation.x=.14+1.34*k;
+          arms.current[i].rotation.z=-side*.14*k;
+          shoes.current[i].rotation.x=-.39*k;
+        }
+        if(swim){
+          const cycle=time*4.2+Math.PI*i;
+          arms.current[i].rotation.x=swim*(1.35+stroke*1.54*Math.sin(cycle));
+          arms.current[i].rotation.z=side*swim*(.66+.46*Math.cos(cycle));
+          elbows.current[i].rotation.x=.42+.32*Math.cos(cycle);
+        }
+        if(bank){
+          const jump=bank.kind==='jump',u=bank.u;
+          arms.current[i].rotation.x=jump?2.34*Math.sin(Math.PI*u):1.27*(1-u)**2;
+          arms.current[i].rotation.z=side*(jump?.63:.19)*Math.sin(Math.PI*u);
+          elbows.current[i].rotation.x=jump?.31:.87*Math.sin(Math.PI*u);
+        }
+        if(current?.feeding&&i===1){
+          arms.current[i].rotation.x=1.6*Math.sin(Math.PI*current.feeding);
+          elbows.current[i].rotation.x=.38;
+        }
+        if(current?.order?.phase==='eat'&&i===1){
+          arms.current[i].rotation.x=.82+.28*Math.sin(time*4);
+          elbows.current[i].rotation.x=1.61+.42*Math.sin(time*4);
+        }
+        const admission=current?.admission;
+        if(i===1&&admission?.motion){
+          const t=admission.motion;
+          const reach=Math.sin(Math.PI*(admission.stage==='scan'?t:(t*2)%1));
+          arms.current[i].rotation.x=.52+reach*.91;
+          arms.current[i].rotation.z=0;
+          elbows.current[i].rotation.x=.49-.23*reach;
+        }
+        if(rite?.receive){
+          arms.current[i].rotation.x=1.1*rite.receive;
+          arms.current[i].rotation.y=side*.57*rite.receive;
+          elbows.current[i].rotation.x=.74*rite.receive+1.14*(rite.lift??0);
+        }
+        if(tapers.current[i])tapers.current[i].visible=side===prayer?.side&&light>.15;
+        if(light&&side===prayer.side){
+          arms.current[i].rotation.x=1.02*light;
+          arms.current[i].rotation.z=0;
+          elbows.current[i].rotation.x=.14+.55*light;
+        }
         if(exchange?.hand===i&&exchange.reach>0){
           const amount=exchange.reach;
           const heightCorrection=(1-stature)*2.6;
@@ -199,8 +293,20 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
         <RoundedPart position={[0,.985,0]} size={[.332,.055,.26]} radius={.021} color="#3e3535"/>
       </>}
       <Oval position={[0, 1.421, -.01]} scale={[.062, .099, .063]} color={skin} />
+      {festive&&<>
+        <Oval position={[0,1.399,-.019]} scale={[.152,.052,.139]} color={wool}/>
+        <RoundedPart position={[-.089,1.269,-.154]} size={[.078,.24,.036]} radius={.015} color={wool}/>
+        <RoundedPart position={[-.089,1.175,-.155]} size={[.08,.024,.038]} radius={.008} color="#ffe4a7"/>
+      </>}
       <group ref={head} position={[0,1.555,-.02]}>
         <DatHead position={[0,0,0]} index={index} look={look} eyes={eyes}/>
+        {festive&&<>
+          <Oval position={[0,.109,.009]} scale={[.139,.043,.15]} color="#fff5e7"/>
+          <mesh position={[.021,.205,.01]} rotation-z={-.26}>
+            <coneGeometry args={[.133,.231,14]}/><meshStandardMaterial color={wool}/>
+          </mesh>
+          <Oval position={[.06,.303,.012]} scale={[.048,.048,.048]} color="#fff5e7"/>
+        </>}
       </group>
       {(look?look.accessory===1:index % 3 === 1) && <RoundedPart position={[0, 1.17, .155]} size={[.27, .35, .125]} radius={.04} color="#566373" />}
       {look?.accessory===1&&<>
@@ -216,6 +322,10 @@ export function WalkerModel({ color, index, state, look, visual, usingPhone, exc
           <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={look?.top===1||look?.top===3?color:skin}/>
           <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
           {exchange?.hand===i&&<group position={[0,-.23,-.024]} ref={exchange.socket}/>}
+          {visual&&<group ref={node=>{tapers.current[i]=node}} visible={false} position={[0,-.208,-.014]}>
+            <mesh position={[0,-.109,0]}><cylinderGeometry args={[.013,.019,.25,8]}/><meshStandardMaterial color="#e7ba6d"/></mesh>
+            <mesh position={[0,-.244,0]}><sphereGeometry args={[.028,8,6]}/><meshBasicMaterial color="#ffbd49"/></mesh>
+          </group>}
           {visual&&i===1&&<group ref={phone} visible={false} position={[0,-.23,-.064]} rotation-x={-1.96}>
             <RoundedPart size={[.082,.164,.015]} radius={.006} position={[0,0,0]} color="#18252e"/>
             <RoundedPart size={[.071,.141,.004]} radius={.002} position={[0,0,.009]} color="#84d9e3"/>

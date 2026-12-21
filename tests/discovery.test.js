@@ -31,7 +31,7 @@ test('sitemap contains exactly the canonical HTML pages and no fragments',()=>{
 });
 test('llms links resolve to public files, covering every in-game guide topic',()=>{
   const llms=files.get('llms.txt');
-  assert.match(llms,/^# Thế Giới Tài Xế\n\n> /);
+  assert.match(llms,/^# Việt Nam Life\n\n> /);
   for(const [,href] of llms.matchAll(/\]\(([^)]+)\)/g)){
     const u=new URL(href);
     assert.equal(u.origin,origin);

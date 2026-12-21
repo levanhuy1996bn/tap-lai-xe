@@ -170,7 +170,7 @@ export default function Lobby({links,user,ready,Navigation}){
       </div>
     </header>
     <section className="lobby-hero">
-      <h1 aria-label="Thế Giới Tài Xế"><img src="/favicon.svg" alt="" />THẾ GIỚI<br/><span>TÀI XẾ</span></h1>
+      <h1 aria-label="Việt Nam Life"><img src="/favicon.svg" alt="" />VIỆT NAM<br/><span>LIFE</span></h1>
       <p><CarFront size={19}/>{profile?vehicle.label:'Xe trưng bày'}</p>
       {ready && (profile||failed) ? <a href={repair?'/gara':'/'+href}>{repair?'Bảo dưỡng xe':label}<ArrowRight/></a> : <span>Đang mở sảnh…</span>}
       <a className="guide-entry" href="/huong-dan">Hướng dẫn cho người mới <ChevronRight size={16}/></a>

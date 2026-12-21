@@ -164,7 +164,7 @@ function TrainingOffice({ position = [24.2, 0, -2.1], yaw = -Math.PI / 2 }) {
       <Box size={[1.93, 1.18, 0.11]} position={[0, 0, 0.03]} color="#53686a" metalness={0.15} />
       <Box size={[0.045, 1.19, 0.12]} position={[0, 0, 0.075]} color="#cac8b6" />
     </group>)}
-    <Sign text="TRƯỜNG LÁI ẢO" position={[0, 2.73, 2.34]} width={5.25} height={0.59}
+    <Sign text="Việt Nam Life" position={[0, 2.73, 2.34]} width={5.25} height={0.59}
       color="#324339" ink="#f3e7b8" />
   </group>;
 }

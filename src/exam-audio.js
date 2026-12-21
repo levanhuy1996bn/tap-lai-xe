@@ -1,3 +1,8 @@
+import {dolphinShow,performance as dolphinAct,wildlife} from './game/wildlife.js';
+import {boom} from './game/festival.js';
+import {gardenAudio} from './game/garden-audio.js';
+import {churchBells} from './game/bells.js';
+import {parishAudio} from './game/parish-audio.js';
 import {streetAudio} from './game/street-audio.js';
 import {trafficMixer} from './game/spatial.js';
 import {stormAt,windAt,rainStrength} from './game/storm.js';
@@ -167,9 +172,9 @@ export function createExamAudio(folder = 'sa-hinh') {
   const events=cabinEvents();
   const cues=new Set();
   let peers;
-  let mixTraffic,street,trafficBus,ambientBus,ownBus,echo;
+  let mixTraffic,street,parish,bells,garden,trafficBus,ambientBus,ownBus,echo;
   function streetMix(scene,car){
-    if(!scene){street?.quiet();return}
+    if(!scene){street?.quiet();garden?.quiet();parish?.quiet();bells?.quiet();return}
     if(context?.state!=='running')return;
     if(!street){
       trafficBus=context.createGain();ambientBus=context.createGain();ownBus=context.createGain();
@@ -188,10 +193,16 @@ export function createExamAudio(folder = 'sa-hinh') {
     }
     echo?.gain.setTargetAtTime((car.roads?.shade??0)*.38,context.currentTime,.09);
     const s=scene.settings,attenuation=scene.cabin?.52:1;
-    trafficBus.gain.setTargetAtTime(attenuation*s.trafficVolume/100,context.currentTime,.06);
-    ambientBus.gain.setTargetAtTime(attenuation*s.ambientVolume/100,context.currentTime,.06);
-    ownBus.gain.setTargetAtTime(s.engineSound?s.engineVolume/100:0,context.currentTime,.04);
+    setLevel(trafficBus.gain,attenuation*s.trafficVolume/100,context.currentTime,.06);
+    setLevel(ambientBus.gain,attenuation*s.ambientVolume/100,context.currentTime,.06);
+    setLevel(ownBus.gain,s.engineSound?s.engineVolume/100:0,context.currentTime,.04);
     peers=scene.net;
+    if(car.parish&&!parish)parish=parishAudio(context,ambientBus);
+    parish?.update(scene,car);
+    if(!garden&&car.parish?.garden)garden=gardenAudio(context,ambientBus);
+    garden?.update(scene,car);
+    if(car.liturgy&&!bells)bells=churchBells(context,ambientBus);
+    bells?.update(scene,car);
     street.update(scene,car);
   }
   function controls(car,belt,equipment){
@@ -276,13 +287,23 @@ export function createExamAudio(folder = 'sa-hinh') {
   }
 
   let environment;
+  // Constant mix levels need one automation event per change, not one per tick.
+  const levels=new WeakMap();
+  function setLevel(param,value,now,tau){
+    if(levels.get(param)===value)return;
+    levels.set(param,value);
+    param.setTargetAtTime(value,now,tau);
+  }
   function ambient(scene) {
     if (context?.state !== 'running') return;
     const now = context.currentTime;
     if (!scene) {
-      environment?.rumble.gain.setTargetAtTime(0,now,.035);
-      environment?.gain.gain.setTargetAtTime(0,now,.04);
-      environment?.drops.gain.setTargetAtTime(0,now,.03);
+      if(environment)setLevel(environment.rumble.gain,0,now,.035);
+      if(environment){
+        if(environment.applause)setLevel(environment.applause.gain,0,now,.04);
+        setLevel(environment.gain.gain,0,now,.04);
+        setLevel(environment.drops.gain,0,now,.03);
+      }
       return;
     }
     if (!environment) {
@@ -327,11 +348,44 @@ export function createExamAudio(folder = 'sa-hinh') {
     environment.pan.pan.setTargetAtTime(.36*Math.cos(scene.yaw??0)+.12*Math.sin(time*.42),now,.23);
     const city = biome==='city' || biome==='industry';
     const sea = biome==='coast', rain = weather==='rain';
-    environment.rumble.gain.setTargetAtTime(rain?.78*stormAt(time).thunder:0,now,.065);
-    environment.drops.gain.setTargetAtTime(rain ? rainStrength(time)*(scene.cabin ? .21 : .11) : 0,now,.12);
+    const shell=scene.route?.district&&scene.settings?.ambientVolume!==0?boom(hour,scene.listener):0;
+    const listener=scene.listener;
+    const distance=scene.route?.district&&listener?Math.hypot(listener.x-wildlife.x,listener.z-805):Infinity;
+    const applause=distance<32&&scene.settings?.ambientVolume!==0?dolphinAct(dolphinShow(hour)).clap:0;
+    if(applause&&!environment.applause){
+      // Reuse one crowd recording synthesized from staggered, short palm impacts.
+      const sound=context.createBufferSource(),level=context.createGain(),band=context.createBiquadFilter();
+      sound.buffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate);
+      const data=sound.buffer.getChannelData(0);
+      for(let i=0;i<16;i++){
+        const pace=.23+Math.random()*.14;
+        for(let t=Math.random()*pace;t<2;t+=pace){
+          const start=Math.floor(t*context.sampleRate);
+          for(let j=0;j<context.sampleRate*.065&&start+j<data.length;j++){
+            data[start+j]+=.47*(Math.random()*2-1)*Math.exp(-74*j/context.sampleRate);
+          }
+        }
+      }
+      band.type='bandpass';
+      band.frequency.value=1550;
+      band.Q.value=.65;
+      level.gain.value=0;
+      sound.loop=true;
+      sound.connect(band).connect(level).connect(ambientBus??cabinFilter);
+      sound.start();
+      environment.applause=level;
+    }
+    if(environment.applause)setLevel(environment.applause.gain,applause*.57*Math.max(0,1-distance/32),now,.09);
+    // Reuse the filtered noise source, keeping headroom when thunder overlaps.
+    const thunder=rain?.78*stormAt(time).thunder:0;
+    const wet=listener?.water&&scene.settings?.ambientVolume!==0;
+    const under=wet?listener.dive?.depth??0:0;
+    const splash=wet?Math.max(0,1-(time-(listener.splash??-10))/.68):0;
+    setLevel(environment.rumble.gain,Math.max(.34*under,thunder+shell*(1-thunder)),now,.035);
+    setLevel(environment.drops.gain,Math.max(.64*splash,rain ? rainStrength(time)*(scene.cabin ? .21 : .11) : 0),now,splash?.03:.12);
     const level = rain ? .026+.007*windAt(time).speed : sea ? .061 + .036*Math.sin(time*.88) : city ? .055 : .024;
-    filter.frequency.setTargetAtTime(rain ? 3800 : sea ? 1150 : city ? 235 : 550,now,.3);
-    gain.gain.setTargetAtTime(level,now,.18);
+    setLevel(filter.frequency,under>.5?190:rain ? 3800 : sea ? 1150 : city ? 235 : 550,now,.3);
+    setLevel(gain.gain,level,now,.18);
     if (now>=environment.next && !rain && !city && biome!=='desert' && hour>=6 && hour<18) {
       environment.next=now+4+Math.random()*7;
       for (const delay of [0,.19]) {
@@ -361,6 +415,7 @@ export function createExamAudio(folder = 'sa-hinh') {
       closed=true;
       sports?.close();
       street?.quiet();
+      parish?.quiet(true);bells?.quiet();garden?.dispose();
       controls(null);
       stop();
       motor?.oscillator.stop();

@@ -30,6 +30,9 @@ export function streetGrid(route,mainWidth){
     if(place.stop)insert(blocks,{...place.stop,radius:3});
     insert(blocks,{...place,radius:place.feature?13:5});
   }
+  for(const {junction:j} of route.churches??[]){
+    if(j)for(const side of [-1,1])insert(blocks,{x:j.x+j.dir*9,z:j.z+side*7,radius:3});
+  }
   const paved=route.pavement??datPavementIndex(route,mainWidth);
   for(const road of [route.main,...route.sideRoads]){
     if(road.kind==='trail'||road.scenic==='hai-van-tunnel')continue;
@@ -43,6 +46,7 @@ export function streetGrid(route,mainWidth){
       const bend=Math.abs(Math.sin(datPoint(road,Math.min(road.length,at+gap)).angle-mid.angle))>.28;
       for(const sign of [side,-side]){
         const p=datPoint(road,at,sign*(width+1.25));
+        if(route.churches?.some(c=>Math.abs(p.x-c.x)<21&&Math.abs(p.z-c.stop.z)<7))continue;
         if(paved(p,{margin:.75})||route.inBay?.(p)||!clear(p,.65))continue;
         const head=datPoint(road,at,sign*(width-.55));
         insert(cells,{...head,base:p,warm:!main,side:sign});

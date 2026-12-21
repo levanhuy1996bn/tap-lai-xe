@@ -4,7 +4,7 @@ import {PowerUnit} from '../src/strada/sonic-power.js';
 import {motorBank,levels} from '../src/strada/bank.js';
 import {SPORTS_CARS} from '../src/vehicles.js';
 const rate=48000,frames=rate*6,block=128;
-const dir='docs/phase-51';
+const dir='test-results/phase-51';
 mkdirSync(dir,{recursive:true});
 for(const {id,sports,redline} of SPORTS_CARS){
   const unit=new PowerUnit(rate,motorBank(rate,sports));

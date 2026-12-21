@@ -5,6 +5,8 @@ export function cameraDrag(){
   const center=new Vector3(),offset=new Vector3(),right=new Vector3(),rotation=new Quaternion();
   let yaw=0,tilt=0;
   return {
+    get yaw(){return yaw},
+    get tilt(){return tilt},
     reset(){yaw=tilt=0},
     move(dx,dy,width,height){
       yaw=(yaw-2*Math.PI*dx/Math.max(1,width))%(2*Math.PI);
@@ -36,10 +38,11 @@ export function cameraDrag(){
 
 export function bindCameraDrag(canvas,drag){
   let pointer=null,x,y;
-  const previous=canvas.style.cursor;
+  const previous=canvas.style.cursor,previousTouch=canvas.style.touchAction;
+  canvas.style.touchAction='none';
   canvas.style.cursor='grab';
   function start(e){
-    if(e.pointerType!=='mouse'||e.button!==0||pointer!==null)return;
+    if(e.button!==0||pointer!==null)return;
     pointer=e.pointerId;x=e.clientX;y=e.clientY;
     canvas.setPointerCapture(pointer);
     canvas.style.cursor='grabbing';
@@ -65,5 +68,6 @@ export function bindCameraDrag(canvas,drag){
     for(const [type,fn] of Object.entries(handlers))canvas.removeEventListener(type,fn);
     window.removeEventListener('blur',stop);
     canvas.style.cursor=previous;
+    canvas.style.touchAction=previousTouch;
   };
 }

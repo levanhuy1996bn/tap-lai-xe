@@ -4,15 +4,9 @@ Corsa 6S đứng tại điểm xuất phát của tuyến `release-30` trong Kh�
 
 ### Khô · 0%
 
-![Hai vệt bánh trong mỗi làn ô tô](asphalt-high-dry.png)
-
 ### Đang mưa · 93%
 
-![Phản chiếu cảnh phố và đèn hậu](asphalt-high-rain.png)
-
 ### Sau khi tạnh · 79%
-
-![Vũng nước thu hẹp khi mặt đường khô dần](asphalt-high-drying.png)
 
 ## Phạm vi
 

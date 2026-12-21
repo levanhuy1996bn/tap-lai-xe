@@ -38,7 +38,7 @@ export default function Qualification({ progress, lockedStage, track, overview }
     </ol>
     {completed && <section className="card qualification-summary" aria-labelledby="qualification-results">
       <h2 id="qualification-results">Phiếu kết quả kỳ sát hạch</h2>
-      <p>Bạn đã đạt cả ba phần thi trong Trường Lái Ảo.</p>
+      <p>Bạn đã đạt cả ba phần thi trong Việt Nam Life.</p>
       <dl>{stages.map(stage => <div key={stage.kind}>
         <dt>{stage.title}</dt>
         <dd>{score(stage.passed)} điểm · {DATE.format(new Date(stage.passed.date))}</dd>

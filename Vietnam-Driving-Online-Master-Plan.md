@@ -1,4 +1,4 @@
-# Thế Giới Tài Xế — Master Plan V1.0
+# Việt Nam Life — Master Plan V1.0
 
 > Một tay lái, vạn hành trình.
 
@@ -200,7 +200,6 @@ Không chờ tất cả phase mới cho người dùng thử. Sau mỗi mốc, l
 
 **Trạng thái ban đầu:** tài liệu kế hoạch, chưa phải source code đã triển khai. Chưa có repository để xác minh cấu trúc, dependency, tính năng hoàn thành hoặc hiệu năng thực tế.
 
-
 <a id="vdo-life"></a>
 ## Phase 5.12–10.0 · Cuộc sống trong thế giới mở Việt Nam
 
@@ -323,7 +322,6 @@ Giữ Vercel và Supabase. Các phase con bổ sung năm tính năng ưu tiên, 
 - Chiếu sáng mặt đường dưới đèn, chuyển vùng sáng mềm khi xe di chuyển. Điều chỉnh theo giờ, thời tiết và mật độ dân cư, tránh lóa khi mưa hoặc sương mù.
 - Dùng chung cho Khám phá, Nghề nghiệp và Đoàn xe. Giới hạn số nguồn sáng động gần xe, dùng hiệu ứng nhẹ cho đèn xa và máy yếu.
 - Nghiệm thu bằng cách lái cả hai chiều từ đường chính vào nhánh qua khúc cua lúc tối, khi trời khô và mưa. So sánh độ rõ, hiện tượng nhấp nháy và FPS trước và sau trên máy tính, điện thoại và chế độ tiết kiệm pin.
-
 
 ### Phase 13.2.2 · Âm thanh đường phố và radio trong xe · Đã triển khai cục bộ ngày 16/12/2026
 
@@ -1051,6 +1049,59 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 - **Phase 55.3 · Ánh sáng · Đã kiểm tra cục bộ.** [Ảnh theo giờ trên Đèo Mây](docs/phase-55.3/README.md). Bóng tán cây theo gió và nắng, mây theo hướng sáng, sương sớm theo địa hình và thời tiết tự động theo vùng. Còn thử điện thoại thật.
 - **Phase 55.4 · Đèo Hải Vân · Đã kiểm tra cục bộ.** [Ảnh và kiểm tra](docs/phase-55.4/README.md). Tuyến đèo ven biển, điểm ngắm cảnh, biển báo và hộ lan. Kết nối hai đầu tuyến với GPS.
 - **Phase 55.5 · Hầm Hải Vân · Đã kiểm tra cục bộ.** [Ảnh và kiểm tra](docs/phase-55.5/README.md). Thêm nhánh xuyên núi song song đường đèo, cửa hầm, đèn, quạt, hốc dừng, âm vang, chuyển sáng và dẫn đường qua hầm. Kiểm tra sáu góc máy và va chạm hai chiều.
-- **Phase 56 · Máy ảnh · Đã kiểm tra cục bộ.** [Khung ảnh](docs/phase-56/studio.png). Mở rộng chế độ chụp ảnh và góc máy điện ảnh, giữ chu kỳ phím X.
-- **Phase 57 · Hư hỏng · Đã kiểm tra cục bộ trên Xforce.** [Ảnh hông xe](docs/phase-57/xforce.png). Trầy xước và móp thân theo vị trí va chạm.
+- **Phase 56 · Máy ảnh · Đã kiểm tra cục bộ.** Khung ảnh. Mở rộng chế độ chụp ảnh và góc máy điện ảnh, giữ chu kỳ phím X.
+- **Phase 57 · Hư hỏng · Đã kiểm tra cục bộ trên Xforce.** Ảnh hông xe. Trầy xước và móp thân theo vị trí va chạm.
 - **Phase 58 · Hiệu năng · Đã đo cục bộ, chờ thiết bị thật.** [So sánh trên Hải Vân](docs/phase-58/README.md). Đo khung hình, GPU, RAM, pin và nhiệt trên điện thoại. So sánh theo từng phase trên cùng tuyến.
+
+## Phase 59 · Giáng sinh và nhà thờ · Đã duyệt
+
+- **59.1 · Kiến trúc 3D · Đã triển khai cục bộ.** [Ánh Sao, An Bình và Thiên Ân](docs/phase-59.1/README.md), sân xe, lối đi, cổng, hàng rào, cửa tự mở và GPS.
+- **59.2 · Nội thất và đi lại · Đã kiểm tra cục bộ.** Ảnh ba nhà thờ. Ghế gỗ, bàn thờ, bục giảng, nến, đèn chùm, trần vòm và ngồi bằng Enter trong góc nhìn thứ ba.
+- **59.3 · Trang trí Giáng sinh · Đã kiểm tra cục bộ.** [Ảnh ban đêm của ba nhà thờ](docs/phase-59.3/README.md). Cây thông, hang đá, máng cỏ, ngôi sao, quà, vòng lá, đèn theo giờ và tuyết nhẹ ở Thiên Ân.
+- **59.4 · Linh mục và giáo dân · Đã kiểm tra cục bộ.** Ảnh và âm thanh tại ba nhà thờ. Linh mục giảng, giáo dân tìm ghế, ca đoàn và organ chạy theo vòng thử trước khi tích hợp lịch lễ ở 59.6.
+- **59.5 · Bài giảng tiếng Việt · Đã kiểm tra cục bộ.** [Nghe thử ba bài](docs/phase-59.5/README.md). Giọng Nam Minh, phụ đề tùy chọn, âm thanh định hướng và độ vang riêng theo nhà thờ.
+- **59.6 · Giờ lễ · Đã kiểm tra cục bộ.** [Lịch, chuông và ảnh đêm 24/12](docs/phase-59.6/README.md). Ba nhà thờ dùng giờ Việt Nam trong game, có chuông báo và 12 tiếng lúc giao ngày.
+- **59.7 · Giáng sinh toàn thành phố · Đã kiểm tra cục bộ.** Hồ Sen và các khu phố. Cây thông, vòm sao, đèn phố và công viên, showroom, nhà dân, mũ và khăn NPC, nhạc không lời soạn riêng.
+- **59.8 · Hoàn thiện · Đã kiểm tra cục bộ.** [Công tắc, camera, âm thanh và số đo Chrome](docs/phase-59.8/README.md). Giữ nhà thờ và lịch lễ khi tắt trang trí. Chưa đo trên điện thoại thật.
+
+## Phase 61 · Đời sống giáo xứ và nâng cấp độ chân thực
+
+Áp dụng cho 10 giáo xứ. Giữ các hoạt động trong cùng thế giới 3D và bảo toàn lối đi giữa các hàng ghế. Mục 61.10 còn chờ kiểm tra thiết bị.
+
+- **61.1 · Nội thất thánh đường · Đã kiểm tra cục bộ.** [Ảnh 10 cung thánh](docs/phase-61.1/README.md). Đặt tượng Chúa Giêsu chịu đóng đinh trên thánh giá ở trung tâm phía sau bàn thờ, nhìn rõ từ cộng đoàn. Tạo hình điêu khắc trang nghiêm, có khăn choàng, bảng INRI. Mỗi nơi có phối cảnh cung thánh, bàn thờ, kính màu và hoa văn riêng. Bố trí tranh 14 chặng Đàng Thánh Giá dọc hai bên nhà thờ.
+- **61.2 · Giáo dân đến dự lễ · Đã triển khai cục bộ.** Hai ô tô và hai xe máy đến từ đường nối mỗi giáo xứ. Giáo dân gửi xe, đi bộ vào thánh đường và ra về sau lễ.
+- **61.3 · Nghi thức Thánh lễ · Đã triển khai bản rút gọn.** Đoàn rước, giúp lễ, đọc sách, đáp ca, dâng lễ, truyền phép và hiệp lễ. [Hình ảnh và phạm vi mô phỏng](docs/phase-61.3/README.md).
+- **61.4 · Nhân vật giáo xứ · Đã triển khai tại sân và trong lễ.** Ngoại hình, trang phục, giọng nói và lịch riêng của linh mục, nữ tu, giáo dân. [Lịch và lời chào](docs/phase-61.4/README.md).
+- **61.5 · Sinh hoạt tại nhà mục vụ và nhà xứ · Đã triển khai cục bộ.** Nhân viên văn phòng, hai lớp giáo lý và sinh hoạt theo giờ ở 160 phòng. [Ảnh và lịch phòng](docs/phase-61.5/README.md).
+- **61.6 · Lịch phụng vụ · Đã triển khai bản rút gọn.** Chúa nhật, Mùa Vọng, Giáng sinh, Mùa Chay, Phục sinh và các ngày lễ lớn. [Giờ lễ và phạm vi](docs/phase-61.6/README.md).
+- **61.7 · Đưa đón trẻ · Đã triển khai cục bộ.** Phụ huynh đi ô tô và xe máy, dắt con vào lớp buổi sáng và đón về buổi chiều ở 10 trường. [Lịch và ảnh](docs/phase-61.7/README.md).
+- **61.8 · Sân vườn · Đã triển khai cục bộ.** 240 ghế đá, 20 đài phun nước, chim bồ câu, cây lá và âm thanh môi trường. [Ảnh và hướng dẫn](docs/phase-61.8/README.md).
+- **61.9 · Kỷ vật và lịch sử · Đã triển khai cục bộ.** Kệ 40 món, nhật ký thắp nến và dự lễ trên máy theo giáo xứ, hang đá Đức Mẹ và 8 giáo dân mỗi nơi. [Ảnh](docs/phase-61.9/).
+- **61.10 · Đã tối ưu cục bộ, chờ đo trên điện thoại thật.** Giảm tải NPC, hình học và ánh sáng đêm. Hang đá hai tầng tại 10 giáo xứ. [Kết quả Chrome](docs/phase-61.10/README.md). Còn đo RAM, nhiệt độ, FPS và tải tài nguyên trên thiết bị.
+
+## Phase 62 · Nghệ thuật và đời sống giáo xứ
+
+- **62.1 · Đã triển khai cục bộ.** Tượng Chúa Giêsu, Đức Mẹ Lộ Đức, Thánh Giuse và Thánh Phêrô tại 10 giáo xứ. [Ảnh và nguồn](docs/phase-62.1/README.md).
+- **62.2 · Đã triển khai cục bộ.** Núi đá, rêu, dây leo, thác nước, đèn đêm và máng cỏ với bò, lừa, chiên tại 10 hang đá Đức Mẹ. [Ảnh ngày và đêm](docs/phase-62.2/README.md).
+- **62.3 · Đã triển khai cục bộ.** Đá, gỗ, mái ngói, kính màu và nắng qua cửa tại 10 giáo xứ. Ảnh kiểm tra.
+- **62.4 · Đã duyệt.** Ngoại hình và sinh hoạt NPC.
+- **62.5–62.7 · Đã duyệt.** Nghi thức, âm thanh không gian và hoạt động giáo xứ.
+- **62.8–62.10 · Đã duyệt.** Sự kiện, tương tác và tối ưu theo khoảng cách, đo trên thiết bị thật.
+
+## Phase 63 · Công viên Hồ Sen và du lịch · Hoàn thành 21/12/2026
+
+- **63.1 · Hoàn thành 21/12/2026** Mở rộng về phía nam với [Đại lộ Hồ Sen](docs/winter/README.md#đại-lộ-hồ-sen), 5 phân khu và 10 lô cho 63.2.
+- **63.2 · Hoàn thành 21/12/2026** Thêm 10 trò trên đại lộ, mỗi khu hai trò. Tổng cộng 20 trò dùng vé công viên và cáp treo bán vé riêng.
+- **63.3 · Hoàn thành 21/12/2026** [Công viên nước Hồ Sen](docs/winter/README.md#công-viên-nước-hồ-sen) với hồ bơi, hồ sóng, sông lười, bốn máng trượt và NPC. Vé trọn gói hiện bao gồm 24 trò.
+- **63.4 · Hoàn thành 21/12/2026** [Phố ẩm thực](docs/winter/README.md#phố-ẩm-thực-và-sen-retreat) với 3 quán, 6 món và NPC phục vụ.
+- **63.5 · Hoàn thành 21/12/2026** Sen Retreat có lễ tân, 2 phòng, 1 villa, nhận chìa khóa, ngủ và trả phòng.
+- **63.6 · Hoàn thành 21/12/2026** [Ba đảo Vịnh Ngọc](docs/winter/README.md#tham-quan-ba-đảo) có bãi tắm, bến du thuyền và quầy vé NPC.
+- **63.7 · Hoàn thành 21/12/2026** Tuyến 4 ga Hồ Sen, San Hô, Hải Âu và Ngọc Trai. Xuống tham quan và lên lại cabin trong phiên.
+- **63.8 · Hoàn thành 21/12/2026** [Lễ hội pháo hoa](docs/winter/README.md#lễ-hội-pháo-hoa) tại Hồ Sen và Vịnh Ngọc, ba suất mỗi tối.
+- **63.9 · Hoàn thành 21/12/2026** Gia đình chuyền bóng, nhóm bạn chụp ảnh và khán giả tụ tập xem pháo hoa.
+- **63.10 · Hoàn thành 21/12/2026** Giảm tải cảnh ven biển, NPC, pháo hoa và âm thanh. [Đo hiệu năng đêm hội](docs/winter/README.md#đo-hiệu-năng-đêm-hội). Còn xác nhận trên điện thoại thật.
+
+- **63.11 · Hoàn thành 21/12/2026** [Bản đồ công viên](docs/winter/README.md#bản-đồ-công-viên) gồm 7 khu, biển chỉ dẫn và GPS tới 26 quầy. Đổi tên hiển thị thành Việt Nam Life.
+- **63.12 · 21/12/2026** [Vườn thú và thủy cung](docs/winter/README.md#vườn-thú-và-thủy-cung) tại khu thứ tám, quầy 27, có NPC mua vé và năm suất cá heo mỗi ngày. Mở rộng 63.12 gồm máng ăn, máy thả thức ăn cho cá, ghế khán đài, nhảy vòng, đẩy bóng và vỗ tay. [Safari](docs/winter/README.md#safari-phía-sau-hồ-cá-heo) nối sau khán đài, thêm 10 loài trong 10 sinh cảnh.
+
+Phần bổ sung trước 63.1 nâng cấp trải nghiệm của 10 trò hiện có. Tham khảo [cách chơi](docs/winter/README.md).

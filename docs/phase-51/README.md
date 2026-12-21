@@ -2,13 +2,11 @@
 
 Trong **Showroom → Xe thể thao**, chọn xe rồi bấm **Nghe tiếng máy**. Mỗi lượt nghe kéo dài 6,5 giây, có thể dừng sớm. Thử lái miễn phí trong Khám phá. Trong Nghề nghiệp cần đủ tiền và XP để mua tại gara.
 
-| Xe | Động cơ mô phỏng | Giá trong game | XP | Bình | Mẫu âm thanh |
-|---|---|---:|---:|---:|---|
-| [Strale 82](strale-82.png) | V6 turbo | 650.000.000 ₫ | 4.200 | 60 L | [WAV](strale-82.wav) |
-| [Corsa 6S](corsa-6s.png) | 6 xi-lanh đối đỉnh tăng áp kép | 950.000.000 ₫ | 5.000 | 64 L | [WAV](corsa-6s.wav) |
-| [Falco R](falco-r.png) | V10 hút khí tự nhiên | 1.450.000.000 ₫ | 6.000 | 80 L | [WAV](falco-r.wav) |
-
-![Falco R trong Khám phá](drive51.png)
+| Xe | Động cơ mô phỏng | Giá trong game | XP | Bình |
+|---|---|---:|---:|---:|
+| Strale 82 | V6 turbo | 650.000.000 ₫ | 4.200 | 60 L |
+| Corsa 6S | 6 xi-lanh đối đỉnh tăng áp kép | 950.000.000 ₫ | 5.000 | 64 L |
+| Falco R | V10 hút khí tự nhiên | 1.450.000.000 ₫ | 6.000 | 80 L |
 
 Giá, XP, dung tích và gia tốc là thông số cân bằng trò chơi. Cả ba dùng khoang lái chung hiện có. Nội thất theo từng mẫu thuộc Phase 54. Xe thể thao chỉ xuất hiện trong Showroom, Khám phá cá nhân và Nghề nghiệp, chưa mở trong Đoàn xe và thi sát hạch.
 

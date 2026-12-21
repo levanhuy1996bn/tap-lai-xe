@@ -36,7 +36,7 @@ export function usePlate(id,preview=false){
 export function ConvoyPlate({id}){
   const number=usePlate(id);
   return <div className="plate-editor"><strong>Biển số trong đoàn</strong>
-    <output>{number||'VDO'}</output>
+    <output>{number||'VNL'}</output>
     <small>Chỉ dùng biển được máy chủ xác nhận khi vào phòng. <a href="/gara">Mở gara</a></small>
   </div>;
 }
@@ -87,7 +87,7 @@ export default function PlateEditor({id,profile,online,act,locked=false}){
       {owned.map(n=><option key={n}>{n}</option>)}</select></label>}
     <label>Biển số xe<input type="text" disabled={locked} value={raw} maxLength={16} placeholder="99A-123.45"
       onChange={e=>change(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();save(number)}}}/></label>
-    <output>{number||active||'VDO'}</output>
+    <output>{number||active||'VNL'}</output>
     {offer&&<small>{mine?'Đã sở hữu':offer.tier+' · '+money(price)}{ready&&!mine&&profile.balance<price?' · Thiếu '+money(price-profile.balance):''}</small>}
     <div className="plate-actions">
       {!confirm&&<button type="button" className="button button-light" disabled={!number||number===saved} onClick={()=>save(number)}>Lưu bản thử</button>}

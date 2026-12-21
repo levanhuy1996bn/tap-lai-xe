@@ -1,3 +1,15 @@
+import {blockedRoom,stepResort} from './resort.js';
+import {outsideGate} from './wildlife.js';
+import {islandAt,islandWalk} from './islands.js';
+import {stepBank,stepDive,tryClimb} from './swimming.js';
+import {waterAt,stepSlide} from './aqua.js';
+import {stepAdmission} from './winter-tickets.js';
+import {stepRide} from './winter.js';
+import {stepPrayer} from './shrine.js';
+import {giftShopAt} from './gift-shop.js';
+import {schoolAt} from './preschool.js';
+import {nearbyHouse,canEnterHouse,updateLanding,flight,stairWidth} from './parish-houses.js';
+import {churchSolids} from './churches.js';
 import {trailerBox} from './semi.js';
 import {offDeck} from './ferry.js';
 import {carFootprint, overlapsFootprint, rectangleFootprint, worldPoint} from '../driving.js';
@@ -31,8 +43,15 @@ function nearby(route, point) {
 }
 
 export function clearForPlayer(route, car, point, door = false, box = bodyAt(point)) {
+  if(route.district&&outsideGate(car.onFoot??car,point))return false;
+  if(car.voyage){
+    const a=islandAt(point.x,point.z);
+    return !!a&&islandWalk(a,point.x,point.z);
+  }
   const {left,right,top,bottom} = route.bounds;
   if (point.x<left+.3 || point.x>right-.3 || point.z<top+.3 || point.z>bottom-.3) return false;
+  if(route.district&&(car.onFoot?.carrying||car.onFoot?.bike)&&waterAt(point.x,point.z,car.datClock))return false;
+  if(route.district&&blockedRoom(car,point))return false;
   if (offDeck(route,car,point))return false;
   if (route.inBay?.(point) && !route.pavement(point)) return false;
   if (route.ridges.some(r => ((point.x-r.x)/r.radiusX)**2 + ((point.z-r.z)/r.radiusZ)**2 < 1)) return false;
@@ -46,7 +65,9 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
       }else if(site.obstacles?.some(o=>hits(o.footprint??o)))return false;
     }
   }
+  if(!canEnterHouse(route,car.onFoot,point,box))return false;
   if(hits(car.parkedCycle?.footprint))return false;
+  if(churchSolids(route,point,!car.onFoot?.bike)?.some(o=>hits(o.footprint)))return false;
   if(route.personalGarage?.obstacles.some(o=>hits(o.footprint)))return false;
   if(car.onFoot?.bike&&route.showroom?.obstacles.some(o=>hits(o.footprint)))return false;
   if(car.semi&&hits(trailerBox(car.semi)))return false;
@@ -122,30 +143,61 @@ export function doorPose(step,p,now){
 
 export function walk(route,car,input,dt) {
   const p = car.onFoot;
+  if(p.bank){stepBank(p,car.datClock);p.footprint=bodyAt(p);return}
+  if(p.order){stepResort(car,input);p.footprint=bodyAt(p);return}
+  if(p.slide){stepSlide(car,dt);p.footprint=bodyAt(p);return}
+  if(p.admission?.stage==='counter'&&(input.brake||input.throttle||input.left||input.right)){
+    delete p.admission;
+    car.notice='';
+  }
+  if(p.admission){stepAdmission(car,dt);p.footprint=bodyAt(p);return}
+  if(p.ride){stepRide(car,input,dt);p.footprint=bodyAt(p);return}
+  if(p.activity?.prayer)return stepPrayer(route,p,dt,car);
+  if(p.feeding){
+    p.feeding=Math.max(0,1-(car.datClock-car.feed.start)/1.2);
+    if(p.feeding)return;
+    delete p.feeding;
+  }
+  if(p.activity?.seat?.arena||p.activity?.seat?.garden||p.activity?.seat?.church)return;
   p.yaw += (Number(!!input.lookLeft)-Number(!!input.lookRight))*dt*2.4;
   const x = Number(input.right || 0)-Number(input.left || 0);
   const z = Number(input.brake || 0)-Number(input.throttle || 0);
   p.moving = false;
   p.running = false;
+  const water=route.district&&waterAt(p.x,p.z,car.datClock);
+  const stroke=p.water?.stroke??0;
+  if(water||p.water)p.water=water;
   // A short burst above the original sprint speed. Never penalise normal movement.
-  const sprinting=input.sprint&&(x||z)&&!p.carrying;
+  const sprinting=!water&&input.sprint&&(x||z)&&!p.carrying;
   const burst=sprinting&&car.sprintReserve>0;
   if(car.sprintReserve!=null)car.sprintReserve=Math.max(0,Math.min(100,car.sprintReserve+(sprinting?-8:6)*dt));
-  if (!x && !z) return;
+  if (!x && !z && !water) return;
   delete p.activity;
   const boosted=car.boostUntil>car.datClock||car.coffeeUntil>Date.now();
-  const speed=!input.sprint?1.65:p.carrying?2.8:(boosted?5.4:4.65)+(burst?.25:0);
+  const speed=water?(input.sprint?2.4:1.52):!input.sprint?1.65:p.carrying?2.8:(boosted?5.4:4.65)+(burst?.25:0);
   const scale=speed*dt/Math.max(1,Math.hypot(x,z));
   const next = worldPoint(p,x*scale,z*scale);
+  if(water){
+    next.x+=water.vx*dt;next.z+=water.vz*dt;
+    if(p.glideUntil>car.datClock)next.z+=dt*5*(p.glideUntil-car.datClock);
+  }
   if(car.convoy&&distance(next,car)>40&&distance(next,car)>=distance(p,car)){
     car.notice='Trong đoàn, hãy ở trong vòng 40 m quanh xe.';
     return;
   }
+  if(water&&(x||z)&&tryClimb(p,car.datClock,next.x-p.x,next.z-p.z,q=>clearForPlayer(route,car,q)))return;
   const start = {x:p.x,z:p.z};
   for (const axis of ['x','z']) {
     const candidate = {x:p.x,z:p.z,[axis]:next[axis]};
     if (clearForPlayer(route,car,candidate)) p[axis] = next[axis];
   }
+  if(route.district&&(water||car.voyage||p.z>=640&&p.z<=851)){
+    p.water=waterAt(p.x,p.z,car.datClock);
+    if(p.water)p.water.stroke=stroke+(Number(!!(x||z))-stroke)*Math.min(1,dt*5);
+    if(!water&&p.water)p.splash=car.datClock;
+  }
+  stepDive(p,car.datClock);
+  updateLanding(route,p);
   const step = distance(start,p);
   if (step < 1e-7) return;
   const angle = Math.atan2(start.x-p.x,start.z-p.z)-p.facing;
@@ -153,27 +205,63 @@ export function walk(route,car,input,dt) {
   p.footprint = bodyAt(p);
   p.distance += step;
   p.stride = (p.stride ?? 0) + step * (input.sprint ? 3.9 : 5.3);
-  p.moving = true;
-  p.running = !!input.sprint;
+  p.moving = !!(x||z);
+  p.running = !p.water&&!!input.sprint;
   car.notice = '';
 }
 
-export function footCamera(route,car) {
-  const p = car.onFoot;
-  const eyePose = p.bike ? {x:p.x,z:p.z,yaw:p.yaw+p.bike.look} : p;
-  const boxes = [...nearby(route,p)];
-  for(const o of route.personalGarage?.obstacles??[])boxes.push(o.footprint);
+// Clip a horizontal camera ray against the two axes of an oriented wall.
+// Use a padded lens instead of sampling the path every 18 cm.
+export function cameraClearance(p,dx,dz,box,limit){
+  const x=p.x-box.x,z=p.z-box.z,c=box.cos,s=box.sin;
+  const u=x*c+z*s,v=z*c-x*s,du=dx*c+dz*s,dv=dz*c-dx*s;
+  const w=box.halfLength+.21,h=box.halfWidth+.21;
+  let start=0,end=limit;
+  if(Math.abs(du)<1e-7){
+    if(Math.abs(u)>w)return limit;
+  }else{
+    const a=(-w-u)/du,b=(w-u)/du;
+    start=Math.max(start,Math.min(a,b));
+    end=Math.min(end,Math.max(a,b));
+  }
+  if(Math.abs(dv)<1e-7){
+    if(Math.abs(v)>h)return limit;
+  }else{
+    const a=(-h-v)/dv,b=(h-v)/dv;
+    start=Math.max(start,Math.min(a,b));
+    end=Math.min(end,Math.max(a,b));
+  }
+  return start<=end?start:limit;
+}
+
+export function footCamera(route,car,rig,dt=0,orbit=0) {
+  const p=car.onFoot,yaw=p.yaw+(p.bike?.look??0);
+  const dx=Math.sin(yaw+orbit),dz=Math.cos(yaw+orbit);
+  let length=4.56;
+  const clip=box=>{length=cameraClearance(p,dx,dz,box,length)};
+  if(schoolAt(p,route)||giftShopAt(p,route))length=2.67;
+  const house=nearbyHouse(route,p);
+  if(house){
+    const stair=Math.abs(p.x-house.x)<stairWidth&&Math.abs(p.z-house.z)<flight;
+    length=stair?2.05:3.1;
+    for(const o of house.levels[Number(p.upperHouse===house.key)])if(!o.low)clip(o.footprint);
+    // Keep the lens in the open stairwell as the walker passes the slab.
+    if(stair&&dz>0&&p.z<house.z+1.5)length=Math.min(length,(house.z+flight-p.z-.22)/dz);
+  }
+  for(const box of nearby(route,p))clip(box);
+  for(const o of churchSolids(route,p,true)??[])if(!o.low)clip(o.footprint);
+  for(const o of route.personalGarage?.obstacles??[])clip(o.footprint);
   for(const site of route.homeSites??[]){
-    if(Math.hypot(site.x-p.x,site.z-p.z)<12)
-      for(const obstacle of site.obstacles??[])boxes.push(obstacle.footprint??obstacle);
+    if(Math.abs(site.x-p.x)<12&&Math.abs(site.z-p.z)<12)
+      for(const obstacle of site.obstacles??[])clip(obstacle.footprint??obstacle);
   }
-  const vehicle = carFootprint(car);
-  let eye = worldPoint(eyePose,0,.42);
-  for (let d=.6;d<=4.6;d+=.18) {
-    const q = worldPoint(eyePose,0,d);
-    const probe = bodyAt(q);
-    if (boxes.some(box=>overlapsFootprint(probe,box)) || overlapsFootprint(probe,vehicle)) break;
-    eye = q;
+  clip(carFootprint(car));
+  // Retract immediately, ease back out only once the obstruction has cleared.
+  if(rig){
+    if(rig.person===p&&dt>0&&dt<.25&&rig.length<length)
+      length+=(rig.length-length)*Math.exp(-7*dt);
+    rig.person=p;
+    rig.length=length;
   }
-  return eye;
+  return worldPoint({x:p.x,z:p.z,yaw},0,Math.max(.09,length));
 }

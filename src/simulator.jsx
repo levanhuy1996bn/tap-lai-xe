@@ -1,3 +1,13 @@
+import {diveView} from './game/dive-view.js';
+import {createDiveRenderer} from './dive-render.js';
+import {waterRig,transitionRig} from './game/swimming.js';
+import {inWildlife} from './game/wildlife.js';
+import {enclosedNave} from './game/church-view.js';
+import {giftShopAt} from './game/gift-shop.js';
+import {schoolAt} from './game/preschool.js';
+import {nearbyHouse,houseHeight,storey,flight,stairWidth} from './game/parish-houses.js';
+import {snowPark} from './game/winter.js';
+import {ChristmasEnabled,LightBudget} from './season.js';
 import {west,east,tunnelZ,refugeX} from './game/hai-van.js';
 import KeyDelivery from './key-delivery.jsx';
 import GarageLot from './garage-lot.jsx';
@@ -37,6 +47,7 @@ import {frameBudget,frameDue,detailBudget} from './game/frame-budget.js';
 import {wheelTravel,datGrip} from './dat-physics.js';
 import StreetEvents from './street-events.jsx';
 import {createDriveFilm,cameraResponse,vehicleFinish} from './drive-film.js';
+import {festival,venues} from './game/festival.js';
 import {datHour} from './dat-clock.js';
 import {TwoWheelerBody} from './dat-vehicles.jsx';
 import { footCamera, outfits } from './game/on-foot.js';
@@ -248,9 +259,9 @@ function PlayerBicycle({session,route,bike,outfit,handoff,parked}) {
   </>;
 }
 
-function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reducedMotion}) {
+function PlayerOnFoot({session, route, root, outfit, mission,boarding,usingPhone,reducedMotion}) {
   const visual=useRef({});
-  const root=useRef(),cargo=useRef();
+  const cargo=useRef();
   const carrying=(session.current.onFoot??boarding)?.carrying;
   useFrame(() => {
     const car=session.current,p=car.onFoot??boarding;
@@ -258,6 +269,7 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
     const now=performance.now();
     const pose=p&&step&&!reducedMotion&&!p.moving&&now-step.at<520?doorPose(step,p,now):null;
     root.current.visible = (!!car.onFoot||!!(pose&&step.entering));
+    if(p?.ride?.inside)root.current.visible=false;
     visual.current.person=p;
     visual.current.bend=pose?.bend??0;
     visual.current.step=pose?.stride??0;
@@ -265,10 +277,29 @@ function PlayerOnFoot({session, route, outfit, mission,boarding,usingPhone,reduc
     if (!p) return;
     const kerb = route.kerbs.find(k => Math.abs(k.x-p.x)<3 && Math.abs(k.z-p.z)<3 &&
       onPavement(k,p));
-    root.current.position.set(p.x,route.heightAt(p.x,p.z)+(kerb ? pavementLift(kerb,p)-.009 : .026),p.z);
+    const house=nearbyHouse(route,p);
+    root.current.position.set(p.x,route.heightAt(p.x,p.z)+(house?houseHeight(house,p):0)+(kerb ? pavementLift(kerb,p)-.009 : .026),p.z);
+    if(p.ride?.height!=null)root.current.position.y=p.ride.height;
+    if(['serve','eat'].includes(p.order?.phase)){
+      root.current.position.set(p.order.site.x,.13,p.order.site.z);
+    }
+    if(p.slide)root.current.position.y=p.slide.height-(p.slide.seated?.45:0);
+    root.current.rotation.order="YXZ";
+    root.current.rotation.x=0;
+    if(p.bank||p.water){
+      const {y,offset,lean}=p.bank?transitionRig(p):waterRig(p);
+      root.current.rotation.x=-lean;
+      root.current.position.set(p.x+Math.sin(p.facing)*offset,y,p.z+Math.cos(p.facing)*offset);
+    }
     if(pose){root.current.position.x=pose.x;root.current.position.z=pose.z}
+    const devotion=p.activity?.prayer;
+    if(devotion)root.current.position.y+=.065+.076*(devotion.kneel??0);
     const seat=p.activity?.seat;
-    if(seat)root.current.position.set(seat.x,route.heightAt(seat.x,seat.z)+.026,seat.z);
+    if(seat){
+      const rite=p.activity.rite;
+      const shift=rite&&!p.activity.procession ? .82*(1-rite.sit) : 0;
+      root.current.position.set(seat.x,route.heightAt(seat.x,seat.z)+(seat.lift??.05),seat.z-shift);
+    }
     root.current.rotation.y = seat?.facing??p.facing;
     if(cargo.current){
       const reach=visual.current.reach;
@@ -316,7 +347,11 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current,!!datRoute?.pass);
     return ()=>{finish.current?.dispose();finish.current=null;film.current?.dispose();film.current=null};
   },[settings.quality,settings.batterySaver,vehicle,datRoute?.pass]);
-  const chaseRig=useRef({});
+  const swimmerRoot=useRef(),diveRenderer=useRef();
+  const surfaceRotation=useMemo(()=>new THREE.Quaternion(),[]);
+  useLayoutEffect(()=>()=>{diveRenderer.current?.dispose();diveRenderer.current=null},[quality,settings.batterySaver]);
+  const chaseRig=useRef({}),walkRig=useRef({});
+  const pewRig=useMemo(()=>({eye:new THREE.Vector3(),aim:new THREE.Vector3(),target:new THREE.Vector3()}),[]);
   const cameraImpact = useRef({ car: null, event: null, time: 1 });
   // Third-person mobile starts without mounting a hidden dashboard.
   // Keep it after first use so camera changes don't recompile materials.
@@ -324,11 +359,12 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     [session,photo?.hour,photo?.weather]);
   const invalidatePhoto=useThree(s=>s.invalidate);
   const canvas=useThree(s=>s.gl.domElement);
-  const drag=useMemo(cameraDrag,[]);
-  const canDrag=!hidden&&!photo&&!mission?.exchange&&view!=='rear'&&view!=='surround';
+  const drag=useMemo(cameraDrag,[]),seatView=useRef(false);
+  const canDrag=!hidden&&!photo&&!mission?.exchange&&(!!session.current.onFoot||view!=='rear'&&view!=='surround');
   useEffect(()=>{
     if(canDrag)return bindCameraDrag(canvas,drag);
   },[canvas,drag,canDrag,view]);
+  const showFrame=useRef(0),wildlifeFrame=useRef(0);
   const zoom=useRef({target:1,current:1});
   useLayoutEffect(()=>{
     drag.reset();
@@ -384,6 +420,15 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     if(hidden||document.hidden||gl.getContext().isContextLost())return;
     const tickStart=performance.now();
     const car = session.current;
+    // The cabin meshes have already sampled this clock in their frame callbacks.
+    const passenger=car.onFoot;
+    const firstPersonRide=!!passenger?.ride?.inside;
+    const rideId=passenger?.ride?.id,seatPitch=passenger?.ride?.pitch??0;
+    const seatX=passenger?.x,seatZ=passenger?.z,seatY=passenger?.ride?.height,seatYaw=passenger?.yaw;
+    if(firstPersonRide!==seatView.current){
+      seatView.current=firstPersonRide;
+      drag.reset();
+    }
     const dt = 1 / 120;
     if (exam) tickExam();
     remaining.current += Math.min(delta, 0.08);
@@ -446,18 +491,28 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     camera.near = driver || view === 'cabin' ? .045 : .38;
     const cabinView = vehicle.cabinView;
     const cabin = view === 'cabin' && (vehicle.id === 'xforce' || cabinView);
+    const wing=datRoute&&nearbyHouse(datRoute,car.onFoot);
+    const floorLift=car.onFoot?.slide?.height??(car.onFoot?.water?-.57*car.onFoot.water.depth:undefined)??car.onFoot?.ride?.height??(wing?houseHeight(wing,car.onFoot):0);
     if (datRoute && car.onFoot) {
       const p = car.onFoot;
-      const eye = footCamera(datRoute,car);
-      const groundY = heightAt(p.x,p.z);
+      const eye = footCamera(datRoute,car,walkRig.current,reducedMotion?0:delta,canDrag?drag.yaw:0);
+      const groundY = heightAt(p.x,p.z)+floorLift;
       camera.near = .06;
-      camera.fov = 57;
+      camera.fov = wing||schoolAt(p,datRoute)||giftShopAt(p,datRoute)?71:57;
       camera.up.set(0,1,0);
       camera.position.set(eye.x,Math.max(groundY,heightAt(eye.x,eye.z))+2.48,eye.z);
+      const parish=datRoute.churches?.find(q=>Math.abs(p.x-q.x)<19&&p.z>q.z&&p.z<q.z+36);
+      if(parish&&!p.bike){
+        const distance=p.z-parish.z;
+        const facing=Math.max(0,Math.cos(p.yaw));
+        const framing=Math.min(1,distance/19,(36-distance)/6)*facing**4;
+        camera.fov+=framing*21;
+        camera.lookAt(p.x,groundY+1.12+framing*1.52,p.z);
+      }
       const shot=car.shot;
       if(shot&&car.datClock-shot.start<2&&!p.moving){
         camera.lookAt((p.x+shot.target.x)/2,groundY+(shot.kind==='football' ? .85:2.02),(p.z+shot.target.z)/2);
-      }else camera.lookAt(p.x,groundY+1.12,p.z);
+      }else if(!parish||p.bike)camera.lookAt(p.x,groundY+1.12,p.z);
     } else if (driver || cabin) {
       const [driverX,eyeY,eyeZ]=vehicle.eye;
       const passenger=!!convoy?.net.riding;
@@ -721,9 +776,109 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         camera.fov+=12*u;
       }
     }
+    const pew=car.onFoot?.activity?.seat;
+    const seated=pew?.church&&!photo;
+    const prayer=car.onFoot?.activity?.prayer;
+    if(!seated)pewRig.seat=null;
+    if(pew?.arena&&!photo){
+      camera.position.set(pew.x+(pew.x+601)*.14,pew.lift+2.45,pew.z-2.6);
+      camera.lookAt(-601,2.65,821);
+      camera.fov=57;
+    }else if(pew?.garden&&!photo){
+      camera.lookAt(pew.x,heightAt(pew.x,pew.z)+.97,pew.z);
+    }else if(prayer&&!photo){
+      const p=car.onFoot,floor=heightAt(p.x,p.z);
+      const lighting=prayer.kind==='light';
+      camera.position.set(p.x+(lighting?prayer.side*1.22:1.2),floor+(lighting?2.03:1.7),p.z+(lighting?1.08:3.17));
+      camera.lookAt(p.x+(lighting ? prayer.side*.12 : 0),floor+(lighting?1.13:1.72),p.z-(lighting ? .41 : 3.5));
+      camera.fov=lighting?62:65;
+    }else if(seated){
+      const floor=heightAt(pew.x,pew.z);
+      const aisle=car.onFoot.activity.procession;
+      camera.position.set(pew.x+(aisle?1.05:0),floor+2.04,pew.z+2.58);
+      pewRig.target.set(pew.x*.68+pew.center*.32,floor+1.67,pew.z-3.8);
+      camera.fov=69;
+      if(aisle){
+        const blend=THREE.MathUtils.smoothstep(car.parish.z-pew.z,14.6,16.15);
+        camera.position.set(pew.x+1.05+1.06*blend,floor+2.04-.32*blend,pew.z+2.58-1.87*blend);
+        pewRig.target.set(pew.center,floor+1.64-.45*blend,pew.z-3.8+3.42*blend);
+      }
+      const reset=pewRig.seat!==pew||reducedMotion||pewRig.eye.distanceToSquared(camera.position)>16;
+      const follow=reset?1:1-Math.exp(-delta*8);
+      pewRig.seat=pew;
+      pewRig.eye.lerp(camera.position,follow);
+      pewRig.aim.lerp(pewRig.target,follow);
+      camera.position.copy(pewRig.eye);
+      camera.lookAt(pewRig.aim);
+    }else if(car.onFoot&&!photo&&datRoute?.churches?.some(c=>Math.abs(c.x-car.onFoot.x)<c.width&&car.onFoot.z<c.z&&car.onFoot.z>c.z-22)){
+      const p=car.onFoot;
+      const length=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);
+      const depth=Math.max(0,car.parish?.z-p.z||0);
+      const blend=THREE.MathUtils.smoothstep(depth,0,2.4);
+      camera.lookAt(p.x,heightAt(p.x,p.z)+1.12+blend*Math.min(1,length/4)*1.18,p.z);
+      camera.fov=57+13*blend;
+    }
     if(canDrag&&!working&&!indoor&&!shopView&&!leaving){
-      const pivot=car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
-      drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z):ground)+(car.onFoot?1.12:.85),heightAt);
+      const pivot=seated||pew?.garden||pew?.arena?pew:car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
+      drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z)+floorLift:ground)+(car.onFoot?1.12:.85),heightAt);
+    }
+    if(datRoute&&car.onFoot&&!photo&&(schoolAt(car.onFoot,datRoute)||giftShopAt(car.onFoot,datRoute))){
+      const p=car.onFoot,y=heightAt(p.x,p.z);
+      camera.position.y=Math.min(camera.position.y,y+2.6);
+      camera.lookAt(p.x,y+1.18,p.z);
+    }
+    const visitor=car.onFoot;
+    const order=visitor?.order;
+    if(order?.site&&!photo){
+      const {x,z,items}=order.site;
+      const desk=items.length===3;
+      camera.position.set(x+(desk?-3.6:3.2),desk?2.32:2.22,z+(desk?-2.2:1.85));
+      camera.lookAt(x,1.1,z+(desk?1:-1.25));
+      camera.fov=60;
+    }
+    if(!photo&&['counter','pending','exchange','scan'].includes(visitor?.admission?.stage)){
+      const {x,z,yaw}=visitor;
+      const c=Math.cos(yaw),s=Math.sin(yaw);
+      camera.position.set(x+2.2*c+.97*s,1.97,z-2.2*s+.97*c);
+      camera.lookAt(x-.52*s,1.19,z-.52*c);
+      camera.fov=48;
+    }
+    if(car.onFoot?.ride?.height!=null&&!photo){
+      const p=car.onFoot,h=p.ride.height;
+      const {id}=p.ride;
+      if(id==='cable'){
+        camera.position.set(p.x-3,2.1,p.z+2.65);
+        camera.fov=72;
+      }else if(id==='wheel'){
+        camera.position.set(p.x+5,h+3,p.z-8);
+      }else if(id==='train'){
+        const side=Math.atan2((p.x-snowPark.x)/31,(p.z-snowPark.z)/56);
+        camera.position.set(p.x+8*Math.sin(side),h+4.7,p.z+8*Math.cos(side));
+      }else if(id==='tower'){
+        camera.position.set(p.x+5,h+3.2,p.z-6);
+      }else{
+        const side=id==='coaster'?2.8:0;
+        camera.position.set(p.x+Math.sin(p.yaw)*5+Math.cos(p.yaw)*side,h+3.1,p.z+Math.cos(p.yaw)*5-Math.sin(p.yaw)*side);
+      }
+      if(id==='cable')camera.lookAt(p.x,1.77,p.z);
+      else camera.lookAt(p.x,h+1,p.z);
+    }
+    if(firstPersonRide&&!photo){
+      camera.near=.04;
+      camera.fov=80;
+      const eye=rideId==='ski'?1.52:1.28;
+      const forward=rideId==='cable'?.22:.12;
+      camera.position.set(seatX-forward*Math.sin(seatYaw),seatY+eye,seatZ-forward*Math.cos(seatYaw));
+      const pitch=rideId==='cable'?-.28:rideId==='ski'?-.26:-.16;
+      camera.rotation.set(pitch+(reducedMotion?0:seatPitch),seatYaw,0,'YXZ');
+      if(canDrag)drag.apply(camera,true);
+    }
+    if(wing&&!photo){
+      const p=car.onFoot,base=heightAt(p.x,p.z);
+      const stair=Math.abs(p.x-wing.x)<stairWidth&&Math.abs(p.z-wing.z)<=flight;
+      const ceiling=stair?2*storey:floorLift+storey;
+      camera.position.y=Math.min(camera.position.y,base+ceiling-.35);
+      camera.lookAt(p.x,base+floorLift+(stair?1.57:1.25),p.z);
     }
     // Pull the orbit inside the lining. Overhead uses the cutaway roof.
     const subject=car.onFoot??car;
@@ -752,10 +907,47 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const {x,y,z,w}=camera.quaternion;
       car.soundYaw=Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y));
     }
+    // Open the skyline for spectators without changing the player's chosen yaw.
+    const viewer=car.onFoot;
+    const watching=viewer&&datRoute?.district&&!photo&&!viewer.activity&&!viewer.water&&
+      festival(datHour(car)).active&&(firstPersonRide?['yacht','cable'].includes(rideId):
+        !viewer.ride&&!viewer.moving&&venues.some(v=>Math.hypot(viewer.x-v.x,viewer.z-v.z)<36));
+    showFrame.current=THREE.MathUtils.damp(showFrame.current,watching?1:0,4,delta);
+    if(viewer&&!photo&&!reducedMotion&&showFrame.current>.001){
+      camera.rotateX((firstPersonRide?.27:.425)*showFrame.current);
+      if(!firstPersonRide)camera.fov+=21*showFrame.current;
+    }
+    const visiting=viewer&&datRoute?.district&&!photo&&!viewer.ride&&!pew?.arena&&viewer.z>657&&inWildlife(viewer.x,viewer.z);
+    wildlifeFrame.current=reducedMotion?Number(!!visiting):THREE.MathUtils.damp(wildlifeFrame.current,visiting?1:0,5,delta);
+    if(viewer&&!photo&&wildlifeFrame.current>.001){
+      camera.rotateX(.205*wildlifeFrame.current);
+      camera.fov+=14*wildlifeFrame.current;
+    }
     const framing=zoom.current;
     framing.current=settings.reduceMotion?framing.target:THREE.MathUtils.damp(framing.current,framing.target,18,delta);
     if(Math.abs(framing.current-framing.target)<.001)framing.current=framing.target;
     camera.zoom=photo?1:framing.current;
+    const underwater=!photo&&swimmerRoot.current&&diveView(viewer,canDrag?drag.yaw:0,canDrag?drag.tilt:0,car.datClock);
+    if(underwater){
+      const v=underwater;
+      const blend=THREE.MathUtils.smoothstep(v.depth,0,.43);
+      // Lift clear of the bank before easing back to the dragged surface pose.
+      const rimLift=Math.max(0,2.2-camera.position.y)*v.liftMix*(1-v.settle);
+      const eyeY=THREE.MathUtils.lerp(camera.position.y+rimLift,v.y,blend*(1-v.liftMix));
+      const surface=viewer.water.surface;
+      const armBlend=blend*(1-v.pullMix);
+      camera.position.x+=(v.x-camera.position.x)*armBlend;
+      camera.position.y=eyeY;
+      v.under=v.under&&eyeY<surface;
+      camera.position.z+=(v.z-camera.position.z)*armBlend;
+      if(v.settle>0)surfaceRotation.copy(camera.quaternion);
+      camera.lookAt(viewer.x,THREE.MathUtils.lerp(1.12+floorLift,v.target,blend*(1-v.liftMix)),viewer.z);
+      if(v.settle>0)camera.quaternion.slerp(surfaceRotation,v.settle);
+      camera.fov=THREE.MathUtils.lerp(camera.fov,camera.aspect<1?78:68,armBlend);
+    }
+    const inNave=!photo&&enclosedNave(car,camera.position);
+    camera.far=inNave?36:car.onFoot?.ride?.id==='cable'?220:190;
+    if(inNave)body.current.visible=false;
     camera.updateProjectionMatrix();
 
     const mirrorRects = photo||working?[]:mirrorRefs.current.map(el => el?.getBoundingClientRect());
@@ -779,11 +971,16 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       exterior.current.visible = true;
       const autoShadows = gl.shadowMap.autoUpdate;
       gl.shadowMap.autoUpdate = false;
+      let drawnMirror=false;
       for (const [i, rect] of feeds.entries()) {
         if (!rect?.width || !rect.height) continue;
         const mirrorCamera = mirror.cameras[i];
         if(low||reducedDetail){
-          if(mirror.targets[i]&&now-mirrorCamera.userData.lastDraw<50)continue;
+          // Stagger secondary views rather than drawing all mirrors on one frame.
+          const interval=reducedDetail?100:66;
+          if(mirror.targets[i]&&now-mirrorCamera.userData.lastDraw<interval)continue;
+          if(mirror.targets[i]&&drawnMirror&&now-mirrorCamera.userData.lastDraw<interval*2)continue;
+          drawnMirror=true;
           mirrorCamera.userData.lastDraw=now;
         }
         mirrorCamera.aspect = rect.width / rect.height;
@@ -837,6 +1034,9 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         }
         preview.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
       }
+    }else if(underwater?.under){
+      diveRenderer.current??=createDiveRenderer(reducedDetail||quality==='low');
+      diveRenderer.current.draw(gl,camera,swimmerRoot.current,car,underwater,night,reducedMotion);
     }else if(film.current)film.current.draw(scene,camera,night);
     else gl.render(scene,camera);
 
@@ -881,7 +1081,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     {mission?.world?.delivery&&<KeyDelivery delivery={mission.world.delivery} person={session.current.onFoot} site={datRoute.showroom} finish={mission.world.finishDelivery}/>}
     {session.current.parkedCycle&&<PlayerBicycle session={session} parked={session.current.parkedCycle} bike={session.current.parkedCycle.bike} outfit={avatar??0} route={datRoute} handoff/>}
     {bike && <PlayerBicycle handoff={mission?.exchange?.handoff} session={session} route={datRoute} bike={bike} outfit={avatar}/>}
-    {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot mission={mission} session={session} route={datRoute}
+    {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot root={swimmerRoot} mission={mission} session={session} route={datRoute}
       boarding={boarding} usingPhone={usingPhone} reducedMotion={reducedMotion} outfit={avatar??boarding.outfit}/>}
     {events?.length>0 && <StreetEvents events={events} route={datRoute} session={session}/>}
     {datRoute?.farms&&mission?.phone?.profile&&<Farms mission={mission} session={session} route={datRoute}/>}
@@ -899,7 +1099,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       <CompanySite route={datRoute} goal={convoy.net.team.goal} trip={convoy.net.team.trip}/>}
     {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
       <ConvoyCar key={member.id} member={member} net={convoy.net} route={datRoute}/>)}
-    {datRoute ? <DatWorld roadReflection={roadReflection} reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
+    {datRoute ? <DatWorld reducedMotion={reducedMotion} roadReflection={roadReflection} reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
       : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} layout={result?.roadLayout} />
       : <Yard course={course} guides={guides} fullYard={exam || tour} lights={result?.intersectionLights}
         weather={settings.weather} scenery={settings.scenery} profile={examProfile(vehicle)} />}
@@ -921,7 +1121,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
         {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
-        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior headlights={lit} lite={low} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VDO' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior headlights={lit} lite={low} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VNL' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
       {/* Apply damage only after the exterior ref has mounted. */}
       {datRoute && <VehicleLights dents={session.current.dents} hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>
@@ -1024,11 +1224,15 @@ export const Simulator = memo(function Simulator(props) {
   const [dpr,setDpr]=React.useState(limit);
   useLayoutEffect(()=>{setDpr(limit);setReduced(false)},[sample,limit]);
   return <><Canvas key={generation} style={props.view==='rear'&&!props.photo?{transform:'scaleX(-1)'}:{transform:'none'}} onCreated={({gl})=>{monitor(gl);props.settings.onGpu?.(gl.capabilities.maxTextureSize);if(!ready.current)setStage(1)}} frameloop={suspended?'never':saver||props.photo?'demand':'always'} dpr={Math.min(limit,dpr)} shadows={quality.shadows?'percentage':false} camera={{ near: 0.045, far: 190 }}
-    gl={{ antialias: !saver || props.settings.quality!=='low', powerPreference: saver?'low-power':'high-performance' }}
+    gl={{ antialias: props.settings.quality!=='low'||(!saver&&!props.settings.device?.touch), powerPreference: saver?'low-power':'high-performance' }}
     fallback={<p className="render-fallback">Trình duyệt cần bật WebGL 2 để hiển thị sân tập 3D.</p>}>
     {saver&&!suspended&&!props.photo&&<BatteryLoop fps={fps}/>}
     {!props.photo&&<FrameMonitor history={history} telemetry={props.settings.telemetry} detail={detail} onDetail={setReduced} sample={sample} onResolution={setDpr} output={output}/>}
+    <ChristmasEnabled.Provider value={!!props.datRoute?.churches&&props.settings.christmas!==false}>
+    <LightBudget.Provider value={saver||adaptive&&reduced?'economy':props.settings.quality==='low'?'low':'normal'}>
     <DriveScene history={history} {...props} reducedDetail={saver||(adaptive&&reduced)} hidden={suspended} onReady={onReady} />
+    </LightBudget.Provider>
+    </ChristmasEnabled.Provider>
   </Canvas>
     {props.view==='rear'&&!props.session.current.semi&&props.session.current.gear==='R'&&!props.photo&&!props.mission?.exchange&&
       <ReverseAssist session={props.session} route={props.datRoute} saver={saver}/>}

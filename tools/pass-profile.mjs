@@ -8,7 +8,7 @@ const minutes=Number(process.env.MINUTES??0);
 assert.ok(Number.isFinite(minutes)&&minutes>=0&&minutes<=60);
 const server=await createServer({plugins:[{
   name:'pass-fixture',enforce:'pre',transform(code,id){
-    if(id.endsWith('/src/dat.js'))return code.replace("if(seed==='vdo3'&&world.firstSector===0)installHaiVan(world,datRoadWidth);","").replace("if(seed===passSeed && world.firstSector===0)","if(seed==='vdo3' && world.firstSector===0)");
+    if(id.endsWith('/src/dat.js'))return code.replace("installHaiVan(world,datRoadWidth);","").replace("installChurches(world);","").replace("if(seed===passSeed && world.firstSector===0)","if(seed==='vdo3' && world.firstSector===0)");
     if(id.endsWith('/src/dat.jsx'))return code.replace('const session = useRef(car);',`$&
       if(route.pass)window.drive50=(at,dir=1,road=-1)=>{
         const path=road<0?route.pass.summit:route.pass.roads[road];

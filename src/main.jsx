@@ -25,7 +25,7 @@ function App(){
   scopeAccount(user?.id);
   const id=user?.id??'guest';
   useEffect(()=>{
-    document.title='Hành trình của tôi · Thế Giới Tài Xế';
+    document.title='Hành trình của tôi · Việt Nam Life';
     const events=['popstate','hashchange','vdo-navigation'];
     events.forEach(type=>window.addEventListener(type,normalizeLocation));
     return ()=>events.forEach(type=>window.removeEventListener(type,normalizeLocation));

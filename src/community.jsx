@@ -24,7 +24,7 @@ export default function Community(){
   },[attempt]);
   return <main className="shell community">
     <header className="career-wallet">
-      <div><small>TRƯỜNG LÁI ẢO　/　BẢN THỬ NGHIỆM</small>
+      <div><small>Việt Nam Life　/　BẢN THỬ NGHIỆM</small>
         <h1>Hẹn nhau trên đường</h1>
         <p>Kết bạn bằng mã, gửi link phòng qua tin nhắn riêng rồi cùng đi phượt hoặc giao hàng nhóm.</p>
         <div className="convoy-buttons"><a className="button exam-primary" href="/doan-xe">Chơi cùng bạn</a><a className="button button-light" href="/kham-pha">Tự khám phá</a></div>

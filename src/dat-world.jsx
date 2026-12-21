@@ -1,3 +1,10 @@
+import Wildlife from './wildlife.jsx';
+import Festival from './festival.jsx';
+import SkyLoop from './sky-loop.jsx';
+import {enclosedNave} from './game/church-view.js';
+import Christmas from './christmas.jsx';
+import {plaza,showroom,residence} from './game/city-christmas.js';
+import Churches from "./churches.jsx";
 import StreetHome from './street-home.jsx';
 import FuelStation from './fuel-station.jsx';
 import {passVehicle} from './highland-scenery.js';
@@ -13,6 +20,10 @@ import {terrainGrid,terrainDetail} from './game/terrain-grid.js';
 import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
 import CityLot from './city-lot.jsx';
+import Resort from './resort.jsx';
+import AquaPark from './aqua-park.jsx';
+import LotusAvenue from './lotus-avenue.jsx';
+import SnowPark from './snow-park.jsx';
 import Park from './park.jsx';
 import {homePad} from './game/homes.js';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
@@ -861,7 +872,7 @@ function DatPedestrian({ route, person, session, index }) {
     }
   });
   return <group ref={walker} visible={false}>
-    <WalkerModel color={person.color} index={index} state={state} />
+    <WalkerModel festive color={person.color} index={index} state={state} />
   </group>;
 }
 
@@ -883,7 +894,7 @@ function Checkpoint({route,junction,officer,session}){
     <Box position={[0,3.82,-1.2]} size={[.56,.26,.25]} color="#e3e7e6"/>
     <Box position={[-.29,3.82,-1.2]} size={[.08,.17,.18]} color="#17252d"/>
     {officer&&<group position={[-1,0,0]} rotation-y={.8}>
-      <WalkerModel index={2} color="#dfc081" state={()=>pose.current}/>
+      <WalkerModel festive index={2} color="#dfc081" state={()=>pose.current}/>
       <Box position={[0,1.16,0]} size={[.38,.075,.25]} color="#e4ff60"/>
       <Box position={[0,.98,0]} size={[.37,.08,.26]} color="#43302a"/>
       <Box position={[0,1.72,-.19]} size={[.075,.075,.018]} color="#d53124"/>
@@ -1221,10 +1232,11 @@ function DeliveryMarkings({ route }) {
   </>;
 }
 
-function ServiceStop({ place, route, session }) {
+function ServiceStop({ place, route, session, reducedMotion }) {
   const { x,z,angle,direction,label,color,kind } = place;
   if(place.id==='vdo3:0:1'&&kind==='showroom')return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
-    <group position-x={-3}><ShowroomFront place={place} session={session}/></group>
+    <group position-x={-3}><ShowroomFront place={place} session={session}/>
+      <Christmas site={place} display={showroom} session={session} reducedMotion={reducedMotion}/></group>
   </group>;
   if(kind==='energy')return <FuelStation {...{place,route,session}}/>;
   if(place.regional)return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
@@ -1239,6 +1251,7 @@ function ServiceStop({ place, route, session }) {
   if(place.home)return <group position={[x,route.heightAt(x,z),z]} rotation-y={direction>0?Math.PI:0}>
     <Box position={[0,-.07,0]} size={[8,.24,7.4]} color="#b9afa0"/>
     <StreetHome place={place} session={session}/>
+    <group position-x={-2}><Christmas site={place} display={residence} session={session} reducedMotion={reducedMotion}/></group>
     {place.design==='apartment'?<group>
       {[1,2,3,4].map(i=><group key={i} position={[-2,3.35+(i-1)*2.85,0]}>
         <Box position={[0,1.42,0]} size={[3.7,2.85,5.5]} color={i%2?'#efe2cd':'#d6e2e1'}/>
@@ -1290,7 +1303,7 @@ function ServiceStop({ place, route, session }) {
   </group>;
 }
 
-function ExplorationScenery({ route, session, reduced }) {
+function ExplorationScenery({ route, session, reduced, reducedMotion }) {
   const [level,setLevel]=useState(()=>Math.round(streetLightLevel(datHour(session.current))*4));
   const evening=level>=2;
   const [chunk, setChunk] = useState(() => {
@@ -1321,13 +1334,20 @@ function ExplorationScenery({ route, session, reduced }) {
   return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
     <DatSidewalks route={route} area={area}/>
     {route.district && area.intersects({minX:-550,maxX:-180,minZ:200,maxZ:410}) && <LakeDistrict evening={evening} session={session}/>}
+    {route.district&&area.intersects({minX:-440,maxX:-230,minZ:225,maxZ:275})&&
+      <group position={[-415,0,250]}><Christmas site={route.district[0]} display={plaza} session={session} reducedMotion={reducedMotion}/></group>}
+    {route.district&&area.intersects({minX:-531,maxX:-442,minZ:594,maxZ:687})&&<Resort session={session}/>}
+    {route.district&&area.intersects({minX:-621,maxX:-532,minZ:624,maxZ:999})&&<Wildlife session={session} reducedMotion={reducedMotion}/>}
+    {route.district&&area.intersects({minX:-582,maxX:-528,minZ:632,maxZ:852})&&<AquaPark session={session} reducedMotion={reducedMotion}/>}
+    {route.district&&area.intersects({minX:-593,maxX:-529,minZ:360,maxZ:641})&&<LotusAvenue session={session} reducedMotion={reducedMotion}/>}
+    {route.district&&area.intersects({minX:-619,maxX:-545,minZ:256,maxZ:384})&&<SnowPark session={session} reducedMotion={reducedMotion}/>}
     <DatCityLife route={route} session={session} area={area}/>
     {route.cityLots?.filter(area.contains)
       .map(p=><CityLot key={p.id} session={session} lot={p} route={route} evening={evening}/>)}
     {route.parks?.filter(area.contains)
       .map(p=><Park key={p.id} park={p} route={route} evening={evening}/>)}
     {route.places?.filter(area.contains)
-      .map(p => <ServiceStop key={p.id} place={p} route={route} session={session} />)}
+      .map(p => <ServiceStop reducedMotion={reducedMotion} key={p.id} place={p} route={route} session={session} />)}
     {neighborhood.map(id => railsByChunk.has(id) &&
       <BranchGuardrails key={id} route={route} rails={railsByChunk.get(id)} />)}
     {neighborhood.map(id => objectsByChunk.has(id) &&
@@ -1398,7 +1418,9 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
     </React.Fragment>);
 });
 
-export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
+export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
+  const outside=useRef();
+  useFrame(({camera})=>{outside.current.visible=!enclosedNave(session.current,camera.position)});
   const detailed=!reducedDetail&&quality!=='low'&&weather!=='snow';
   const finish=useMemo(()=>detailed?roadFinish(roadReflection):null,[detailed,roadReflection]);
   const route = source;
@@ -1418,14 +1440,17 @@ export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, r
   const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
+    {route.churches&&<Churches weather={weather} reducedMotion={reducedMotion} sites={route.churches} session={session}/>}
+    <DatEnvironment reducedMotion={reducedMotion} quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
+    <group ref={outside}>
     {route.haiVan&&<HaiVan route={route} session={session}/>}
     {route.pass&&<CloudPass session={session} route={route} low={reducedDetail||quality==='low'}/>}
+    {source.district&&<><SkyLoop session={session} compact={quality==='low'}/><Festival session={session} compact={!detailed} reducedMotion={reducedMotion}/></>}
     {route.expressway&&<Expressway session={session}/>}
     {route.ports&&<Ferry session={session}/>}
     {route.airport&&<Airport session={session}/>}
     {route.infrastructure?.length>0&&<Infrastructure route={route} session={session}/>}
     {route.railway?.length>0&&<Railway route={route} session={session}/>}
-    <DatEnvironment quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <mesh position={[(x0 + x1) / 2, -3, (z0 + z1) / 2]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[x1 - x0 + 150, z1 - z0 + 120]} />
       <meshStandardMaterial color={weather === 'snow' ? '#d9e2e1' : '#7f975b'} roughness={1} />
@@ -1444,7 +1469,7 @@ export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, r
     <LocalBranches finish={finish} source={source} session={session} texture={texture} asphalt={asphalt} roughness={roughness}/>
     <RoadPaint session={streamed} route={route} road={route.main} />
     {route.delivery && <DeliveryMarkings route={route} />}
-    {route.exploration || route.continuous ? <ExplorationScenery reduced={reducedDetail||quality==='low'} route={source} session={session} /> : <>
+    {route.exploration || route.continuous ? <ExplorationScenery reducedMotion={reducedMotion} reduced={reducedDetail||quality==='low'} route={source} session={session} /> : <>
       {route.sectors ? route.sectors.map(sector => <group key={sector.at} position={[sector.x, 0, sector.z]}>
         <Scenery route={sector.route} />
       </group>) : <Scenery route={route} />}
@@ -1459,5 +1484,6 @@ export const DatWorld = memo(function DatWorld({ roadReflection,reducedDetail, r
       return <Box position={[p.x, getHeight(route, p, .053), p.z]} size={[.3, .018, right(route.finishAt) * 2]}
         rotation={[0, -p.angle, 0]} color="#fff1cc" />;
     })()}
+    </group>
   </>;
 });

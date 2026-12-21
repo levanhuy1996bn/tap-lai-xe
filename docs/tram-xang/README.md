@@ -8,8 +8,6 @@ Nhấn **M** để mở bản đồ. Đưa chuột vào vùng bản đồ rồi 
 
 Lái vào sân, dừng hẳn bên trụ rồi chọn **Bơm xăng**. Có thể chọn 1, 5, 10 lít, nhập số lít lẻ hoặc đổ đầy. Bấm hủy trước khi thanh toán để giữ nguyên tiền và nhiên liệu. Trong Nghề nghiệp, 5 lít × 18.000 đồng = 90.000 đồng. Khám phá một mình vẫn miễn phí. Xe điện dùng pin.
 
-![Xforce sau khi bơm 5 lít](bom.png)
-
 ## Thiết kế và dữ liệu
 
 - Sân 22 × 11,2 m, hai đảo bơm, mái che, vòi, bình chữa cháy và biển giá. Bố cục tham khảo [tài liệu cửa hàng xăng dầu Petrolimex, trang 8](https://fs.petrolimex.com.vn/Downloads/69101F1F5C544E138EBD26CB2D19E5A7/1/QuyChuanTkCHXD.pdf#page=8). Dùng chung hình học giữa các trạm.

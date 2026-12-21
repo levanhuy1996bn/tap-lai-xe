@@ -1,3 +1,9 @@
+import {inWildlife,inReserve} from './game/wildlife.js';
+import {parkFixtures} from './game/lotus-park.js';
+import {islandAt} from './game/islands.js';
+import {coastX} from './game/sky-loop.js';
+import {counters,stationPoint} from './game/winter-guests.js';
+import {snowPark,pines,snowStop} from './game/winter.js';
 import {installExpressway} from './game/expressway.js';
 import {ports,inRiver} from './game/ferry.js';
 import {path} from './exam-layout.js';
@@ -21,7 +27,7 @@ export function installDistrict(world,width){
   if(!west)return;
   const entrance=west.points.reduce((a,b)=>Math.abs(a.x+535)<Math.abs(b.x+535)?a:b);
   const clear=o=>Math.abs(o.x-entrance.x)>10||o.z<entrance.z-4||o.z>196;
-  world.objects=world.objects.filter(clear);
+  world.objects=world.objects.filter(o=>clear(o)&&!inWildlife(o.x,o.z,4));
   world.branchRails=world.branchRails.filter(clear);
   function road(points,w=4.8){
     world.sideRoads.push({...path('dat-branch',null,points),kind:'connector',width:w,district:true});
@@ -49,20 +55,26 @@ export function installDistrict(world,width){
   }
   installExpressway(world,road,block);
   world.pavement=datPavementIndex(world,width);
+  const oldBay=world.inBay;
+  world.inBay=p=>p.x<coastX(p.z)||!!oldBay?.(p);
   for(const key of ['heightAt','terrainAt']){
     const base=world[key];
     world[key]=(x,z)=>{
+      if(key==='heightAt'&&islandAt(x,z))return .12;
+      if(x< -700&&x<coastX(z))return -4*smooth((coastX(z)-x)/9);
       if(key==='terrainAt'&&inRiver(world,{x,z}))return -2;
-      const mix=smooth(Math.min((x+570)/20,(-155-x)/25,(z-150)/50,(925-z)/40));
+      const mix=Math.max(smooth(Math.min((x+633)/14,(-155-x)/25,(z-150)/50,(925-z)/40)),
+        inReserve(x,z,9)?smooth(Math.min(x+630,-523-x,1008-z)/8):0);
       if(!mix)return base(x,z);
       const deck=key==='terrainAt' ? smooth((16-Math.abs(x+325))/5)*smooth((10-Math.abs(z-390))/3) : 0;
       return (1-mix)*base(x,z)+mix*districtLevel(x,z)*(1-deck);
     };
   }
   world.district=[
-    ['Vòng xuyến Hồ Sen',-435,252,'↻'],['Công viên ven hồ',-478,252,'♣'],
+    ['Vòng xuyến Hồ Sen · Quảng trường Giáng sinh',-435,252,'↻'],['Công viên ven hồ',-478,252,'♣'],
     ['Phố giải trí',-330,252,'♪'],['Hầm phía đông',-207,315,'H'],
-    ['Cầu vượt · 90 km/h',-325,392,'90'],['Bãi xe tầng 1',-275,343,'P1'],['Bãi xe tầng 2',-275,315,'P2']
+    ['Cầu vượt · 90 km/h',-325,392,'90'],['Bãi xe tầng 1',-275,343,'P1'],['Bãi xe tầng 2',-275,315,'P2'],
+    ['Sân tuyết Hồ Sen',snowStop.x,snowStop.z,'❄']
   ].map(([label,x,z,icon],i)=>({label,id:'sen-'+i,x,z,stop:{x,z},icon,color:'#166e65'}));
   function block(name,x,z,w,d){
     const nx=Math.ceil(w/12),nz=Math.ceil(d/12);
@@ -80,6 +92,18 @@ export function installDistrict(world,width){
     for(const z of [475,485])block('Lan can bến phà',-325+side*45,z,10,.3);
   }
   block('Hồ Sen',-480,326,56,48);
+  for(const [x,z] of [...pines,[-6,-11],[6,-11]])block('Sân tuyết',snowPark.x+x,snowPark.z+z,1.4,1.4);
+  parkFixtures(block);
+  block('Dốc trượt',snowPark.x-17,snowPark.z,13,84);
+  for(const side of [-1,1])for(let j=0;j<4;j++)block('Nhà gỗ',snowPark.x-9+j*10,snowPark.z+side*60.5,8,5);
+  block('Đu quay',snowPark.x-3,snowPark.z+30,1.08,1.08);
+  for(const r of counters){
+    const ticket=stationPoint(r,-5,-5),desk=stationPoint(r,2.35,-1.27);
+    const side=Math.abs(Math.sin(r.angle))>.5;
+    block('Quầy vé',snowPark.x+ticket.x,snowPark.z+ticket.z,side?1.92:2.65,side?2.65:1.92);
+    if(r.id!=='entrance')block('Bàn vận hành',snowPark.x+desk.x,snowPark.z+desk.z,side?.6:1.1,side?1.1:.6);
+  }
+  block('Tháp tuyết',snowPark.x+12,snowPark.z+32,3,3);
   block('Vòng quay',-480,281,19,4);
   for(const s of [-1,1]){
     block('Hầm',-205+s*5.8,320,.6,44);

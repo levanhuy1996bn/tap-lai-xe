@@ -1,6 +1,6 @@
 const HOUR_MS = 3_600_000;
-const VIETNAM_OFFSET = 7 * HOUR_MS;
-const SIMULATION_RATE = 90;
+export const VIETNAM_OFFSET = 7 * HOUR_MS;
+export const SIMULATION_RATE = 90;
 
 export const DAT_WEATHER = {
   clear: { label: 'Nắng', mist: 0 },

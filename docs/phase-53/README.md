@@ -2,8 +2,6 @@
 
 Trong Khám phá, chọn đồ họa Cao hoặc Ultra, tắt tiết kiệm pin và chuyển sang góc nhìn ngoài xe. Thử đi sát vách núi rồi ra đoạn thoáng để quan sát màu trời và sườn núi trên sơn và kính.
 
-![Corsa 6S trong mưa ở Đèo Mây](strada53-high.png)
-
 ## Cách dựng
 
 - Camera đặt gần nóc xe ghi lần lượt sáu hướng, tối đa một mặt mỗi khung hình. Xe người lái được ẩn trong lượt ghi. Phản chiếu động hòa dần vào vật liệu sau khi đủ sáu mặt.
@@ -17,8 +15,8 @@ Chạy `tests/integration/strada-assets.mjs` trên Đèo Mây trong mưa. Số l
 
 | Xe và ảnh | Số mặt đã dựng | P95 khung hình | Khung dài nhất |
 |---|---:|---:|---:|
-| [Corsa 6S · Cao](strada53-high.png) | 78 | 18 ms | 846 ms |
-| [Xforce · Ultra](strada53-ultra.png) | 155 | 17 ms | 810 ms |
-| [Corsa 6S · Thấp, tiết kiệm pin](strada53-low.png) | 0 | 34 ms | 790 ms |
+| Corsa 6S · Cao | 78 | 18 ms | 846 ms |
+| Xforce · Ultra | 155 | 17 ms | 810 ms |
+| Corsa 6S · Thấp, tiết kiệm pin | 0 | 34 ms | 790 ms |
 
 Bài thử kiểm tra thứ tự sáu mặt, ẩn xe khi ghi và lỗi WebGL. Các lượt khác xe và giới hạn FPS nên không dùng bảng này để xếp hạng cấu hình. Còn khung hình dài lúc mở cảnh. Cần thử lái nhanh qua vùng sáng tối trên điện thoại thật để kiểm tra độ trễ giữa các mặt.

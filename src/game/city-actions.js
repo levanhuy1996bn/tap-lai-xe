@@ -47,6 +47,7 @@ export function cityAction(route,car){
     return {site,kind:'bus',label:trip?'Trả khách':'Đón khách'};
   }
   if(p.carrying||p.bike&&(!p.bike.side||Math.abs(p.bike.speed)>.08))return;
+  if(p.activity?.seat?.arena||p.activity?.seat?.garden||p.activity?.seat?.church||p.activity?.prayer)return;
   if(p.activity)return {kind:'stop',label:p.activity.seat?'Đứng dậy':'Dừng tập'};
   let best,range=Infinity;
   function add(site,kind,label,point,r,extra){

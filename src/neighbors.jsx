@@ -1,3 +1,4 @@
+import {ChristmasEnabled} from './season.js';
 import {ballAt} from './game/city-actions.js';
 import React,{useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -14,7 +15,7 @@ const up=new T.Vector3(0,1,0);
 const max=crowdLimit.ultra;
 
 // Transform local joints using one root matrix per person. Two batches for the whole neighborhood.
-function painter(){
+function painter(seasonal){
   const root=new T.Object3D(),part=new T.Object3D(),color=new T.Color();
   const vector=new T.Vector3(),matrix=new T.Matrix4();
   let boxes,round,bi,ri;
@@ -84,6 +85,16 @@ function painter(){
     shape(true,hair[s%3],0,shoulder+.324,.006,.247,.183,.228);
     shape(true,skin,0,shoulder+.215,-.145,.034,.043,.032);
     shape(false,'#823d37',0,shoulder+.173,-.131,.053,.009,.014);
+    const festive=seasonal&&!run&&!seller&&role!=='host'&&s%4!==3;
+    if(festive){
+      const wool=s%2?'#b9233c':'#13604f';
+      shape(true,wool,0,shoulder+.4,0,.269,.2,.265);
+      shape(true,white,0,shoulder+.35,0,.287,.066,.286);
+      shape(true,white,.04,shoulder+.505,0,.089,.091,.089);
+      shape(true,wool,0,shoulder+.069,-.018,.309,.105,.285);
+      shape(false,wool,-.086,shoulder-.058,-.15,.078,.239,.045);
+      shape(false,'#ffdc89',-.086,shoulder-.14,-.153,.08,.028,.048);
+    }
     if(role==='host'){
       shape(false,white,0,shoulder-.12,-.14,.11,.28,.025);
       shape(false,'#e74339',0,shoulder-.04,-.16,.14,.06,.02);
@@ -96,7 +107,7 @@ function painter(){
     if(seller){
       shape(true,white,0,shoulder+.37,0,.29,.14,.31);
       shape(false,white,0,hip+.18,-.147,.26,.41,.03);
-    }else if(run||s%5===0){
+    }else if(!festive&&(run||s%5===0)){
       shape(true,shirt,0,shoulder+.338,0,.271,.169,.27);
       shape(false,shirt,0,shoulder+.309,-.143,.233,.024,.16);
     }
@@ -183,7 +194,8 @@ function painter(){
 
 export default function Neighbors({session,low,indoor=false}){
   const boxes=useRef(),round=useRef(),ball=useRef(),shuttle=useRef();
-  const draw=useMemo(painter,[]);
+  const seasonal=React.useContext(ChristmasEnabled);
+  const draw=useMemo(()=>painter(seasonal),[seasonal]);
   const capacity=low?crowdLimit.low:max;
   const rounded=useMemo(()=>new RoundedBoxGeometry(1,1,1,1,.16),[]);
   React.useEffect(()=>()=>rounded.dispose(),[rounded]);
@@ -208,11 +220,11 @@ export default function Neighbors({session,low,indoor=false}){
       <mesh position-y={-.07}><sphereGeometry args={[.04,8,6]}/><meshStandardMaterial color="#e9ac27"/></mesh>
     </group>
     <mesh ref={ball} visible={false}><sphereGeometry args={[.123,12,8]}/><meshStandardMaterial color="#e56620"/></mesh>
-    <instancedMesh ref={boxes} args={[null,null,capacity*14]} frustumCulled={false}>
+    <instancedMesh ref={boxes} args={[null,null,capacity*16]} frustumCulled={false}>
       <primitive object={rounded} attach="geometry"/>
       <meshStandardMaterial/>
     </instancedMesh>
-    <instancedMesh ref={round} args={[null,null,capacity*34]} frustumCulled={false}>
+    <instancedMesh ref={round} args={[null,null,capacity*38]} frustumCulled={false}>
       <sphereGeometry args={[.5,low?6:8,low?5:6]}/><meshStandardMaterial/>
     </instancedMesh>
   </>;

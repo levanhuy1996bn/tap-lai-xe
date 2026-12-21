@@ -1,6 +1,394 @@
-# Tiến độ Thế Giới Tài Xế
+# Tiến độ Việt Nam Life
 
-Cập nhật ngày 19/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+Cập nhật ngày 21/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+
+## 21/12/2026 · Phase 63.3 · Chuyển camera khi kéo xuống thấp lúc ngoi · Hoàn thành cục bộ
+
+- Khi ngoi ở sông lười, nâng camera qua mép bờ trước khi lùi, trả dần góc kéo và hoàn tất chuyển động trước khi xóa trạng thái lặn. Bổ sung kiểm tra khung hình kết thúc ngoi và đảo chiều kéo dọc.
+- Chạy Chrome một vòng thử và hai vòng trên bản cuối với RIVER_LAP=1 và RIVER_DRAG=both hoặc reverse. Hai vòng cuối có 2.439 và 2.437 khung hình, không phát hiện tâm camera dưới nước vượt bờ. Khi kéo thấp, bước chuyển về góc mặt nước ở cua trong còn 3,9 cm và 0,19°, cua ngoài 6,2 cm và 0,28°. Không lặp lại cú nhảy gần 2 m. Chuyển động nhanh nhất khi bắt đầu lặn ở cua ngoài vẫn đạt 41,3 cm/khung với thao tác kéo hai trục.
+- Node aqua và dive-view đạt 17/17, build đạt với cảnh báo gói lớn, git diff --check sạch. Chưa thử trên điện thoại thật.
+
+## 21/12/2026 · Phase 63.3 · Kéo ngang và dọc khi bơi sông lười · Còn giật sau khi ngoi
+
+- CHROME_CHANNEL=chrome RIVER_LAP=1 RIVER_DRAG=both node tests/integration/snow-park.mjs. Bổ sung kéo hai trục đồng thời và kiểm tra cả hai trục có chuyển động khi lặn và ngoi ở mỗi cua. Chrome hoàn thành 2.438 khung hình, không phát hiện tâm camera dưới nước vượt thành sông.
+- Cua ngoài khi ngoi xoay tối đa 5,74°/khung, cua trong khi ngoi dịch tối đa 48,1 cm/khung. Ngay khi kết thúc ngoi ở cua trong, camera nhảy gần 2 m trong một khung ở độ cao y=0,58 m. Cần kiểm tra hệ số lùi camera khi góc kéo thấp và chuyển về góc bơi mặt nước. Lượt này chỉ thay đổi kiểm thử, git diff --check sạch.
+
+## 21/12/2026 · Phase 63.3 · Xoay camera sát bờ trong sông lười · Hoàn thành cục bộ
+
+- Thu dần khoảng cách camera theo hướng nhìn so với tiếp tuyến bờ trong, giữ kiểm tra giao với thành sông. Thêm kiểm thử xoay 360° từng bước 2° tại 96 vị trí, kiểm tra cả đoạn từ người bơi đến camera.
+- Chrome RIVER_LAP=1 RIVER_DRAG=1 hoàn tất một vòng 2.438 khung hình, lặn và ngoi ở cả hai cua trong khi kéo ngang. Không ghi nhận tâm camera dưới nước vượt thành. Ở cua trong, mức thay đổi khoảng cách ngang lớn nhất mỗi khung khi lặn/ngoi giảm từ 60,9/40,3 cm xuống 4,5/9,0 cm. Góc xoay sau khi trừ thao tác kéo giảm từ 4,41°/3,78° xuống 1,27°/1,14°.
+- Node aqua và dive-view đạt 17/17, build đạt với cảnh báo kích thước gói, git diff --check sạch. Chưa thử kéo dọc trên Chrome hay cảm ứng điện thoại thật.
+
+## 21/12/2026 · Phase 63.3 · Kéo xoay khi lặn và ngoi ở hai cua · Còn giật ở cua trong
+
+- CHROME_CHANNEL=chrome RIVER_LAP=1 RIVER_DRAG=1 node tests/integration/snow-park.mjs. Giữ chuột và mô phỏng pointermove ngang trên canvas, bơi liên tục 360°, hai lần lặn và tự ngoi. Không thấy tâm camera dưới nước vượt thành sông trong 2.437 khung hình. git diff --check sạch.
+- Sau khi trừ góc kéo ngang, góc đổi lớn nhất mỗi khung lúc lặn/ngoi ở cua ngoài là 1,27°/1,22°, cua trong 4,41°/3,78°. Ở cua trong ngay trước khi ngoi, camera dịch 66,1 cm, khoảng cách ngang tới người bơi thay đổi 60,9 cm. Khi ngoi, khoảng cách thay đổi tối đa 40,3 cm. Cần làm mượt việc thu và duỗi camera khi xoay sát bờ trong. Lượt này bổ sung phép đo, chưa thay đổi camera hay thử kéo dọc.
+
+## 21/12/2026 · Phase 63.3 · Làm mượt camera khi ngoi ở cua sông lười · Hoàn thành cục bộ
+
+- Giữ độ sâu lúc bắt đầu ngoi để nâng camera theo thời gian, rồi lùi dần khi đã vượt mặt nước. Tinh chỉnh điểm giới hạn camera sát thành bằng tìm kiếm nhị phân.
+- Chrome RIVER_LAP chạy hai vòng, mỗi vòng 2.438 khung hình, lặn và ngoi ở hai cua. Không ghi nhận tâm camera dưới nước xuyên bờ. Vòng đo riêng từng lần ngoi ghi 98 khung hình mỗi cua. Cực đại mỗi khung ở cua ngoài 11,2 cm và 1,15°, cua trong 10,0 cm và 1,16°. Bước lớn nhất toàn vòng 29,1 cm ở lúc xuất phát.
+- Node aqua và dive-view đạt 16/16. Build đạt, còn cảnh báo kích thước gói. git diff --check sạch. Chưa đo trên điện thoại thật hoặc khi vừa ngoi vừa kéo xoay camera.
+
+## 21/12/2026 · Phase 63.3 · Bơi trọn vòng sông lười trên Chrome · Đã kiểm tra, còn chuyển góc nhanh
+
+- Thêm CHROME_CHANNEL=chrome RIVER_LAP=1 node tests/integration/snow-park.mjs. Tự lái bằng đầu vào bơi, giữ hướng camera cố định, không đặt lại nhân vật giữa vòng. Lặn hai lần và tự ngoi ở hai cua khi độ sâu tương đối giảm xuống 0,752 và 0,760.
+- Chrome hoàn tất 360° trong 2.437 khung hình lấy mẫu. Không ghi nhận tâm camera ra ngoài thành sông khi ở dưới nước. Dịch chuyển lớn nhất 0,433 m giữa hai khung tại cua ngoài, góc đổi lớn nhất 6,02° tại cua trong khi ngoi. Có thể thấy khựng khi nâng máy. Chưa phân tách ảnh hưởng của thời gian khung hình và chuyển động camera. Chưa thay đổi camera trong lượt kiểm tra này. git diff --check sạch.
+
+## 21/12/2026 · Phase 63.3 · Góc máy khi ngoi sát bờ sông lười · Hoàn thành cục bộ
+
+- Nâng dần camera theo độ nông và khoảng trống phía sau người bơi. Khi máy vượt mặt nước, chuyển sang cảnh trên mặt sông. Giữ góc lặn khi còn đủ chỗ.
+- Chrome RIVER_DIVE kiểm tra 132 mẫu ở hai bờ, thêm kiểm tra thả người bơi theo dòng đến khi ngoi xong. Đã xem ảnh lúc ngoi và sau khi ngoi ở cả hai bờ. Node aqua và dive-view đạt 15/15, build đạt (cảnh báo gói lớn), git diff --check sạch. Chưa thử điện thoại thật.
+
+## 21/12/2026 · Phase 63.3 · Kiểm tra camera sông lười trên Chrome · Đạt
+
+- Thêm RIVER_DIVE vào tests/integration/snow-park.mjs. Lặn bằng Enter giữa dòng, sau đó cố định tư thế ở bờ trong và ngoài cách mép 99 cm và 54 cm để mô phỏng lặn và ngoi ở vùng nông.
+- CHROME_CHANNEL=chrome RIVER_DIVE=1 node tests/integration/snow-park.mjs đạt 132 mẫu (32 góc và điểm khép vòng mỗi vị trí). Camera dưới mặt nước, nằm trong hai thành sông. Đã xem bốn ảnh. Chưa thử trên điện thoại thật hoặc bơi tự do toàn vòng.
+
+## 21/12/2026 · Phase 63.3 và 63.6 · Camera lặn và cảnh dưới nước · Hoàn thành cục bộ
+
+- Camera xuống theo người lặn, thu khoảng cách khi xoay sát thành hồ và hai bờ sông lười, trở lên khi ngoi thở. Hồ có đáy lát gạch, hồ sáu làn có vạch và phao.
+- Ba đảo có đáy cát, san hô, đàn cá bơi theo tuyến riêng, rùa biển và cá đuối. Tia nắng và vệt sáng chuyển động theo sóng.
+- Chrome AQUA và ISLAND đã đạt ở lượt trước, đã xem ảnh hồ và rạn. Node đạt 1.073/1.073. Sau khi chỉnh khoảng cách sát bờ đã chạy riêng dive-view đạt 2/2 với hai vị trí bổ sung, build đạt (cảnh báo gói lớn), git diff --check sạch.
+- Đã kiểm tra lại Chrome ở mục trên. Chưa đo FPS trên điện thoại thật hay triển khai máy chủ.
+
+## 21/12/2026 · Mở rộng Phase 63.3 và 63.6 · Bơi lặn · Hoàn thành cục bộ
+
+- [Công viên nước Hồ Sen](docs/winter/README.md#công-viên-nước-hồ-sen) có thao tác nhảy từ mép hồ, lặn và ngoi lên bằng Enter hoặc nút cảm ứng. Tự ngoi sau 6 giây hay khi tới nước nông. Bơi về thành hồ để tự trèo lên. Có kiểm tra vật cản, chuyển tư thế, nước bắn, bóng người và bọt khí.
+- Bốn NPC ở hồ sáu làn thực hiện cả chuỗi theo lượt. Tại bãi biển trên đảo có lặn, ngoi thở và bờ thoải. Hồ nuôi và bể cá heo vẫn có rào chắn.
+- Build đạt, còn cảnh báo kích thước gói. Node 1.071/1.071 đạt, gồm 12 kiểm thử công viên nước. Chrome AQUA đạt cả chuỗi nhảy, lặn, ngoi thở, trèo bờ, vé và trượt nước. git diff --check đạt.
+- Không thêm SQL. Chưa thử trên điện thoại thật, nghe âm thanh trên loa thực hay triển khai máy chủ.
+
+## 21/12/2026 · Phase 63.12 mở rộng · Safari Hồ Sen · Hoàn thành cục bộ
+
+- [Safari sau hồ cá heo](docs/winter/README.md#safari-phía-sau-hồ-cá-heo) thêm 8 loài trên cạn và ven nước, 2 loài biển, 10 sinh cảnh rộng 39 × 25 m. Bổ sung cây, đá, mặt đất riêng cho 8 khu ban đầu. Tìm theo tên loài trên bản đồ để đến quầy 27.
+- Lối đi nối khán đài qua hai hồ nuôi đến bể sứa và cá đuôi gai. Hà mã và cá sấu di chuyển giữa bờ và nước, đổi tư thế, tạo gợn và nước bắn. Người chơi quan sát sau rào, bơi tại công viên nước hoặc vùng biển cho phép.
+- Build đạt, còn cảnh báo kích thước gói. Node 1.066/1.066 đạt, sau khi hạ nền bờ thêm kiểm thử mặt nước 3D và chạy lại 9/9 bài vườn thú cùng build. Chrome thử đi sát hồ và kiểm tra ảnh 10 khu. git diff --check đạt.
+- Không thêm SQL. Chưa đo FPS điện thoại thật hay triển khai máy chủ. Hai liên kết cũ docs/phase-61.9 vẫn thiếu ảnh.
+
+## 21/12/2026 · Mở rộng Phase 63.12 · Hoàn thành cục bộ
+
+- [Vườn thú và thủy cung](docs/winter/README.md#vườn-thú-và-thủy-cung) có 8 máng và 2 máy thả thức ăn. Người chơi dùng Enter hoặc nút cảm ứng, NPC cho ăn định kỳ. Lượt cho ăn kéo dài 7 giây, không tính thêm phí.
+- Hai khán đài, mỗi bên bốn hàng. Enter để ngồi hoặc đứng. Hiệu lệnh huấn luyện viên, hai cá heo nhảy vòng và đẩy bóng luân phiên, khán giả vỗ tay kèm âm thanh tổng hợp theo khoảng cách.
+- Build đạt, còn cảnh báo kích thước gói. Node đạt 1.063/1.063. Sau chỉnh hình hươu và âm thanh, chạy lại 30/30 kiểm thử liên quan và build đạt. Chrome thử mua vé, cho hươu và cá ăn, ngồi xem cả hai tiết mục rồi đứng dậy. git diff --check đạt.
+- Không thêm SQL. Chưa nghe thử âm thanh trên loa thực, chưa thử điện thoại thật hoặc triển khai máy chủ.
+
+## 21/12/2026 · Phase 63.12 · Hoàn thành cục bộ
+
+- [Vườn thú và thủy cung](docs/winter/README.md#vườn-thú-và-thủy-cung) phía tây công viên nước. Quầy 27 có GPS, người chơi và NPC xếp hàng, mua và soát vé. Vé lẻ 10.000 ₫ hoặc dùng vé công viên 300.000 ₫.
+- Tám khu động vật, hành lang kính giữa hai bể, khán đài và hai cá heo diễn theo giờ game lúc 9h, 12h, 15h, 18h và 21h. Điều chỉnh camera và giới hạn số mô hình theo khoảng cách.
+- Build đạt, còn cảnh báo kích thước gói. Node đạt 1.060/1.060, PGlite kiểm tra thanh toán, vị trí và gửi lại giao dịch. Chrome thử mua vé, đi qua cổng và kiểm tra ảnh ở các điểm tham quan. Sau chỉnh đường NPC qua cổng, chạy lại 27/27 kiểm thử liên quan đạt.
+- Chưa triển khai lên máy chủ hoặc đo trên điện thoại thật. Cần chạy [migration 078](supabase/migrations/202612210078_wildlife.sql) sau 077 cho tài khoản online. Kiểm tra tài liệu còn hai liên kết ảnh cũ tới thư mục docs/phase-61.9 bị thiếu.
+
+## 21/12/2026 · Hoàn thành Phase 63.11 · Việt Nam Life và GPS công viên
+
+- Đồng bộ tên Việt Nam Life trên sảnh, tiêu đề, thông tin tìm kiếm và cài đặt, điện thoại trong game, biển hiệu và 16 ảnh chia sẻ. Biển xe mặc định dùng VNL. Giữ khóa lưu, biển số cá nhân, tên miền và lịch sử phát hành. [Migration 077](supabase/migrations/202612210077_viet_nam_life.sql) đổi tên trong thông báo lỗi đăng ký sau 062. Đã thử trên PGlite, chưa chạy trên máy chủ thật hoặc đổi tên ứng dụng bên ngoài.
+- [Bản đồ công viên](docs/winter/README.md#bản-đồ-công-viên) từ Esc hoặc M. Bảy khu, 24 trò, ga cáp treo và quầy vé trọn gói. Tìm không dấu, chọn ghim, chỉ đường tới lối vào bằng xe rồi đi bộ đến hàng chờ. Biển số quầy và mũi tên trong cảnh 3D.
+- 1.058/1.058 kiểm thử Node đạt, gồm kiểm tra 26 quầy và đường đi tránh công trình, hồ bơi. Chrome thử menu Esc, bản đồ M, tìm Bão tím, chọn cáp treo ở khung 390 × 844, đặt xe ở cổng, xuống xe và đặt nhân vật cạnh quầy 12 để thử xếp hàng. Build đạt với cảnh báo gói lớn, PGlite, git diff --check và kiểm tra liên kết nội bộ đạt. Còn thử trên điện thoại thật và đi hết các tuyến trong game.
+
+## 21/12/2026 · Hoàn thành Phase 63.10 · Hiệu năng đêm hội
+
+- Chia cảnh ven biển thành các vùng, giảm lưới biển và độ chi tiết cáp ở mức thấp. Cập nhật vùng bao của nhóm NPC di động, chỉ gửi dữ liệu các vị trí đang dùng. Giảm xử lý trò chơi ở xa, tính sẵn hướng tia và giảm số hạt pháo ở xa. Giữ 24 khán giả tại điểm xem. Tránh lặp lệnh âm lượng và chừa khoảng cho tiếng sấm khi trùng tiếng pháo.
+- [Đo Chrome](docs/winter/README.md#đo-hiệu-năng-đêm-hội) ở cao trào với trang trí Giáng sinh. Bãi San Hô giảm từ 420.436 còn 278.328 tam giác, lệnh vẽ 344 → 349. Quảng trường giảm từ 576.719 còn 416.966 tam giác, lệnh vẽ 271 → 265. Trung vị cả hai vẫn 16,7 ms, P95 từ 16,7 lên 16,8 ms. Đây là giảm tải dựng hình, chưa ghi nhận tăng FPS trên máy đo.
+- 1.057/1.057 kiểm thử Node đạt. Chrome kiểm tra cả hai góc nhìn và lệnh âm lượng khi dừng, phát lại và tắt tiếng. Build đạt với cảnh báo gói lớn, git diff --check và liên kết Markdown nội bộ đạt. Không có SQL mới. Còn đo trên điện thoại thật khi chơi lâu và nghe thử loa thiết bị.
+
+## 21/12/2026 · Hoàn thành Phase 63.8 và 63.9 · Đêm hội Hồ Sen
+
+- 63.8 thêm [lễ hội pháo hoa](docs/winter/README.md#lễ-hội-pháo-hoa) từ 19h30 đến 23h. Ba suất lúc 20h, 21h, 22h theo giờ game, 8 điểm bắn, đèn màu, vệt sáng trên biển, tiếng nổ trễ theo khoảng cách. Có điều chỉnh khung hình và chế độ giảm chuyển động.
+- 63.9 thêm gia đình chơi bóng và nhóm bạn chụp ảnh từ 8h tại Quảng trường Ánh Sao và ba đảo. Mỗi nơi có tối đa 8 nhóm, 24 khán giả đến xem, giơ điện thoại, vẫy que sáng và tản đi. Không cần SQL mới.
+- 1.055/1.055 kiểm thử Node đạt. Chrome dùng hồ sơ khách, đặt giờ và vị trí để xem ảnh ban ngày và pháo hoa từ bãi San Hô, quảng trường, du thuyền và cabin. Build đạt với cảnh báo gói lớn. git diff --check và liên kết Markdown nội bộ đạt. Chưa đo FPS điện thoại thật hoặc nghe thử âm thanh trên thiết bị.
+- Tiếp theo 63.10 tối ưu đồ họa, âm thanh và FPS.
+
+## 21/12/2026 · Hoàn thành Phase 63.6 và 63.7 · Du lịch Vịnh Ngọc
+
+- 63.6 thêm đảo San Hô, Hải Âu, Ngọc Trai với cầu gỗ, cảnh quan riêng, bãi tắm, phao giới hạn, du khách đi bộ và bơi. Ba bến du thuyền có NPC xếp hàng, bán vé, soát vé, lên xuống tàu. Tạm đặt 30.000 ₫ mỗi chặng, không dùng vé trọn gói. Online cần [migration 076](supabase/migrations/202612210076_island_yachts.sql) sau 075. Chưa áp dụng lên máy chủ thật.
+- 63.7 nối tuyến Hồ Sen với ba ga đảo. [Hướng dẫn xuống ga và đi tàu](docs/winter/README.md#tham-quan-ba-đảo). Vé cáp treo 50.000 ₫ giữ quyền lên lại trong phiên đến khi trở về Hồ Sen. Camera góc nhìn thứ nhất khi ngồi tàu hoặc cabin.
+- 1.052/1.052 kiểm thử Node đạt, gồm cả ba tuyến tàu và đường về. PGlite đạt, kiểm tra migration chạy lại, giá vé, sai quầy và từ chối vé trọn gói. Chrome hồ sơ khách đặt nhân vật trên cabin trước ga San Hô, thử xuống ga, đặt gần bờ để đi bộ xuống nước, đặt trước quầy để xếp hàng mua vé, tua thời gian đến Hải Âu và về Hồ Sen. Sau đó chỉnh biển ga và ẩn cụm đảo khi ở xa. Build đạt, còn cảnh báo gói lớn. git diff --check và liên kết Markdown nội bộ đạt. Chưa đo FPS trên điện thoại thật.
+- Tiếp theo 63.8 pháo hoa và lễ hội ban đêm.
+
+## 21/12/2026 · Hoàn thành Phase 63.4 và 63.5 · Phố ẩm thực và Sen Retreat
+
+- 63.4 thêm Bếp Sen, Bến Cá, Vườn Trà, 6 món, khách ngồi ăn, đầu bếp, nhân viên đưa món và hồi thể lực. 63.5 thêm sảnh lễ tân, phòng 101, 102 và villa Cọ vàng. Nhận chìa khóa theo phiên, tự mở cửa đúng phòng, ngủ đến 6h sáng kế tiếp và trả phòng. [Hướng dẫn và giá](docs/winter/README.md#phố-ẩm-thực-và-sen-retreat).
+- GPS ở Esc và bản đồ M. Vạch sang đường từ Quảng trường Ánh Sao giữ vé trọn gói. Online cần [migration 075](supabase/migrations/202612210075_sen_resort.sql) sau 074. Chưa chạy trên máy chủ thật.
+- 1.049/1.049 kiểm thử Node đạt. SQL trên PGlite kiểm tra cả 9 lựa chọn, sai vị trí và gửi lại giao dịch. Chrome dùng hồ sơ khách, đặt nhân vật tại Bếp Sen, quầy lễ tân và trước phòng 101, gọi cơm, thuê phòng, đi bộ qua cửa, ngủ, trả phòng và kiểm tra số dư. Build đạt với cảnh báo gói lớn, liên kết Markdown nội bộ và git diff --check đạt. Chưa thử điện thoại thật.
+- Tiếp theo 63.6 đảo du lịch, bãi biển và du thuyền.
+
+## 21/12/2026 · Phase 63.3 · Hoàn thành công viên nước Hồ Sen
+
+- [Hướng dẫn](docs/winter/README.md#công-viên-nước-hồ-sen). Mở khu 52 × 211 m phía nam Quảng trường Ánh Sao. Hồ sáu làn, hồ tạo sóng và sông lười quanh đảo mở tự do. Người chơi tự lội, bơi, lên bờ hoặc thả trôi trên phao. Có hiệu ứng nước, âm thanh, NPC bơi, đi phao, xếp hàng và trượt nước.
+- Bốn máng Lốc xanh, Tia nắng, Dải lụa và Bão tím cao 9–15 m dùng vé 10.000 ₫/lượt hoặc vé trọn gói 300.000 ₫ cho 24 trò. Tài khoản online cần [migration 074](supabase/migrations/202612210074_aqua_slides.sql) sau 073. Chỉ chạy thử trên PGlite.
+- 1.041/1.041 kiểm thử Node đạt, gồm 8 bài mới về nước, quỹ đạo NPC, cả bốn máng và vé. SQL, build, liên kết Markdown nội bộ và git diff --check đạt. Chrome thử hồ và sông tại các điểm đặt sẵn, xếp hàng mua vé Tia nắng, tua đến đoạn trượt và tiếp nước, bơi bằng W lên bờ. Chưa kiểm tra trên điện thoại thật. Vite còn cảnh báo gói lớn.
+- Tiếp theo 63.4 nhà hàng, quán ăn và NPC phục vụ.
+
+## 21/12/2026 · Phase 63.2 · Hoàn thành 10 trò trên Đại lộ Hồ Sen
+
+- [Danh sách và cách chơi](docs/winter/README.md#đại-lộ-hồ-sen). Mỗi khu có hai trò, thay tiểu cảnh tạm bằng mô hình chuyển động, quầy vé, hàng chờ NPC, nhân viên bán vé, soát vé, vận hành và kiểm tra dây. Dùng chung chuyển động ghế với góc nhìn thứ nhất 360°. Vé 10.000 ₫/lượt hoặc 300.000 ₫ cho 20 trò trong lần ghé, cáp treo bán riêng.
+- Online cần [migration 073](supabase/migrations/202612210073_lotus_rides.sql) sau 072. Đã thử trên PGlite với cả 10 tọa độ đúng và sai, chưa chạy trên máy chủ thật.
+- 1.033/1.033 bài Node và 95/95 bài công viên đạt. SQL, build, liên kết Markdown nội bộ và git diff --check đạt. Build còn cảnh báo gói lớn. Chrome tua từng giai đoạn của 20 trò sau soát vé, thử kéo chuột trên vòng quay và Tháp đền cổ. Thử cả hàng chờ và mua vé khách ở Kỳ lân diệu kỳ. Chưa đo trên điện thoại thật.
+- Tiếp theo 63.3 công viên nước và hồ bơi.
+
+## 21/12/2026 · Phase 63.1 · Hoàn thành quy hoạch mở rộng Hồ Sen
+
+- [Đại lộ Hồ Sen](docs/winter/README.md#đại-lộ-hồ-sen) nối phía nam sân tuyết với 5 khu rộng tổng cộng 14.880 m² chưa tính lối nối. Bố trí 10 lô 18 × 24 m, cổng chủ đề, tiểu cảnh, vườn, ghế nghỉ, đèn, NPC và tên khu trên bản đồ M. Giữ cổng chính, GPS, trò cũ, cáp treo và hiệu lực vé trọn gói trong khu mở rộng.
+- Kiểm tra 992/992 bài Node đạt. Soát vật cản trên 6 hạt giống. Kiểm thử mặt bằng kiểm tra mỗi mét dọc tuyến và vị trí 10 lô. Chrome AVENUE kiểm tra 6 điểm ban ngày và buổi tối bằng cách đặt nhân vật tại từng điểm với vé giả lập. Build đạt với cảnh báo gói lớn, git diff --check đạt. Chưa đo trên điện thoại thật. Không cần SQL mới.
+- Tiếp theo 63.2 thay tiểu cảnh tạm trong 10 lô bằng trò chơi mới, cập nhật vùng va chạm và hàng chờ tương ứng.
+
+## 21/12/2026 · Hồ Sen trước Phase 63.1 · Trải nghiệm 10 trò hiện có và dọn tài liệu
+
+- Đã ghi [lộ trình 63.1–63.10](Vietnam-Driving-Online-Master-Plan.md). Phần này nâng cấp 10 trò đang có. Việc bổ sung 10 trò mới thuộc 63.2.
+- [Cách chơi](docs/winter/README.md). Bước lên, chuyển sang góc nhìn thứ nhất, kéo nhìn 360°, nhấp đúp để đặt lại. Nhân viên kiểm tra khóa dây hoặc giày trượt trước khi khởi hành. Thêm 4 giây cuối lượt để dừng, mở khóa và bước xuống. Giữ Enter để rời sớm. Không cần migration mới.
+- Dọn 474 ảnh, 6 bản âm thanh nghe thử và 10 tài liệu cũ hoặc trùng nội dung, khoảng 153 MB. Giữ đầu vào thẻ chia sẻ, dữ liệu kiểm thử, SQL, nguồn và giấy phép. Chuyển đầu ra ảnh kiểm thử và mẫu động cơ sang thư mục test-results được Git bỏ qua.
+- Kiểm tra 991/991 bài Node, 53/53 bài công viên, SQL, liên kết Markdown nội bộ, git diff --check và build đạt. Vite còn cảnh báo gói lớn. Chrome chế độ SEATS tua qua 10 trò sau soát vé, kiểm tra kéo chuột trên vòng quay. Chưa thử trên điện thoại thật hoặc chơi đủ thời lượng từng lượt.
+- Tiếp theo là 63.1 quy hoạch mở rộng công viên.
+
+## 21/12/2026 · Phase cáp treo Vịnh Ngọc · Ngồi trong cabin và cửa tự động
+
+- Camera từ ghế giữa, có hành khách hai bên, cửa kính toàn cảnh và ghế đệm. Kéo chuột trái hoặc vuốt để nhìn quanh 360°, cuộn để thu phóng, nhấp đúp để nhìn thẳng lại. Trở về góc nhìn thứ ba khi xuống cabin.
+- Cabin dừng 10 giây tại ga, mở cửa trượt đôi, trả khách trong 5 giây đầu rồi đón khách trong 5 giây tiếp. Nhân vật đi theo dốc lên xuống, cửa đóng trước khi khởi hành. Giữ chuyến cách nhau 24 giây, một vòng 192 giây và giá vé cũ. Không thêm SQL.
+- npm test đạt 990/990, trong đó 52 kiểm thử công viên. Build đạt với cảnh báo gói lớn, git diff --check đạt. Chrome kiểm tra mua vé, cửa ga, kéo nhìn ra sau, nhấp đúp, nhìn qua kính và về ga bằng cách tua đồng hồ giữa các chặng. [Cách chơi](docs/winter/README.md). Chưa thử trên điện thoại thật.
+
+## 21/12/2026 · Phase mở rộng Hồ Sen · Cổng chính, 10 trò và cáp treo Vịnh Ngọc
+
+- Thêm vòng quay Ánh Dương, thuyền hải tặc, phi đội tầng mây, tách trà xoay và khinh khí cầu. Cổng chính có quầy trọn gói, nhân viên và hàng chờ. Giá 10.000 ₫/lượt hoặc 300.000 ₫ cho 10 trò trong một lần ghé.
+- [Cáp treo Vịnh Ngọc](docs/winter/README.md) có vé riêng, tạm tính 50.000 ₫/vòng. 8 cabin, cách nhau 24 giây. Mỗi vòng 2,35 km trong 3 phút 12 giây, đi qua phố, bến phà, cao tốc, bờ biển, đảo đá, hải đăng và về ga. Vé trọn gói vẫn còn sau khi xuống cabin.
+- Online cần [migration 072](supabase/migrations/202612210072_sky_loop.sql) sau 071. Chưa áp dụng lên Supabase thật.
+- 989/989 kiểm thử đạt, gồm 51 bài công viên. npm run test:db đạt trên PGlite, build đạt với cảnh báo gói lớn. Chrome đã mua trọn gói tại cổng, mua riêng cáp treo, kiểm tra các chặng bằng cách tua đồng hồ và xác nhận về ga. Kiểm tra vị trí chờ, quầy và điểm lên trò bằng clearForPlayer. git diff --check đạt. Chưa đo FPS trên điện thoại thật hoặc chơi thủ công cả 5 trò mới.
+
+## 21/12/2026 · Phase bổ sung · Xe đi lễ và vé trọn gói Hồ Sen
+
+- Cả 10 nhà thờ đón xe từ hồi chuông trước lễ 18 phút trong game. Ngày thường 18h có 12 giáo dân. Chúa nhật 16h, 18h, 20h có 24 người mỗi lễ, gồm 2 tài xế ô tô và 2 người lái xe máy. Người dự lễ trước ra lấy xe, nhường đường ở sân chung. Giữ lịch phụng vụ đặc biệt.
+- Giá mới thay mức 5.000 ₫ bên dưới. Vé lẻ 10.000 ₫ mỗi lượt, trọn gói 300.000 ₫ cho cả 5 trò đến khi ra khỏi công viên hoặc kết thúc phiên. Online cần [migration 071](supabase/migrations/202612210071_park_pass.sql) sau 070. Chưa áp dụng trên Supabase thật.
+- npm test đạt 963/963, kiểm tra lại 154 bài nhà thờ và vé sau chỉnh sửa cuối. npm run test:db đạt trên PGlite, Chrome mua vé trọn gói và lên tàu lượn thành công, build đạt với cảnh báo gói lớn, git diff --check đạt. Chưa đo FPS trên điện thoại thật.
+
+## 21/12/2026 · Phase bổ sung · Vé công viên và chuông báo lễ
+
+- Công viên Hồ Sen có hàng chờ chung với NPC. Xác nhận mua vé 5.000 ₫ tại quầy, đưa tiền, nhận vé, qua nhân viên soát vé và lên một lượt. [Cách chơi](docs/winter/README.md). Khách lưu cục bộ, tài khoản online cần chạy [migration 070](supabase/migrations/202612210070_winter_tickets.sql) sau 069. Chưa áp dụng lên Supabase thật.
+- 10 nhà thờ dùng [chuông Aldeboarn](public/audio/credits.html) của Hansmuller, CC BY-SA 4.0. Chúa nhật 16h, 18h, 20h. Ngày thường 18h. Giữ lịch đặc biệt 24/12 và Tam Nhật Vượt Qua. Hai lễ đầu Chúa nhật rút gọn theo tốc độ đồng hồ game, giữ tốc độ giọng đọc.
+- 952 kiểm thử đạt, npm run test:db đạt trên PGlite, build đạt với cảnh báo gói lớn, git diff --check đạt. Chrome đã kiểm tra luồng mua vé cả 5 trò và góc quay giao dịch tàu lượn. Chrome đã kiểm tra chuông báo lễ và chuông nửa đêm tại Ánh Sao, An Bình và Thiên Ân. Chưa đo trên điện thoại thật.
+
+## 21/12/2026 · Phase bổ sung · Khách và nhân viên công viên tuyết Hồ Sen
+
+- Đã triển khai cục bộ. 70 khách luân phiên qua 5 quầy vé và 5 trò, 5 người trượt băng, 5 nhân viên bán vé và 5 nhân viên vận hành. Khách lên đúng chuyến, chừa ghế người chơi, xuống khi về ga. Không thu phí người chơi.
+- [Cách chơi](docs/winter/README.md). Chrome kiểm tra GPS, quầy vé và lên xuống đủ 5 trò. npm test đạt 936/936, build thành công với cảnh báo kích thước gói, git diff --check đạt.
+- Khách theo lịch và lối đi định sẵn. Còn đo FPS trên điện thoại thật và kiểm tra tránh người chơi khi chắn lối.
+
+## 21/12/2026 · Phase bổ sung · Gió, tuyết, công viên Hồ Sen và tự lái GPS
+
+- Đã triển khai cục bộ. Tăng chuyển động cây và cỏ theo gió, thêm tán cây và hoa lay động ở công viên. Tuyết trôi theo gió, mật độ theo chất lượng hình ảnh. Chế độ Theo mùa dùng lịch game từ 1/12 đến hết 6/1 khi bật trang trí.
+- [Công viên tuyết Hồ Sen](docs/winter/README.md) rộng 74 × 126 m. Có GPS, tàu hỏa, tàu lượn, tháp rơi, đu quay dây văng, trượt tuyết và nhặt sao. Enter để tham gia hoặc rời trò.
+- Tự lái GPS theo từng chặng cho xe trong chế độ một người, gồm cả điểm đón và giao đơn. Có thể tiếp quản bằng nút, ga, phanh hoặc đánh lái. Người chơi xác nhận giao dịch.
+- npm test đạt 925/925. npm run build đạt với cảnh báo gói lớn. git diff --check đạt. Chrome kiểm tra menu GPS, phanh tiếp quản, tuyết ban ngày và đêm, lên xuống cả 5 trò. Mô phỏng tuyến sân tuyết, ô đón taxi và giao bưu kiện đạt.
+- Còn kiểm tra FPS điện thoại thật và thêm tình huống giao thông phức tạp. Tự lái có thể cần người chơi xử lý vật cản hoặc chỉnh vị trí đỗ. Không thay đổi SQL.
+
+## 21/12/2026 · Phase 62.3 · Kiến trúc và ánh sáng tại 10 nhà thờ
+
+- Đã triển khai cục bộ. Thêm gờ cửa, chi tiết mái, vân đá, ngói và gỗ. Chiếu hoa văn kính màu lên ghế và sàn theo giờ và thời tiết.
+- 292 kiểm thử đạt. Build đạt với cảnh báo gói lớn. Git diff --check đạt. Chrome chụp 40 ảnh ở 10 giáo xứ.
+- Ánh sáng mô phỏng trên nội thất tĩnh, chưa tính bóng che của từng vật thể. Còn đo FPS trên điện thoại thật ở phase 62.10.
+
+## 21/12/2026 · Phase 62.1 và 62.2 · Chỉnh gương mặt Thánh Gia
+
+- Dựng lại gương mặt Đức Maria, Thánh Giuse và Chúa Hài Đồng trong máng cỏ, chỉnh ánh nhìn, tóc, râu, khăn và tư thế cúi đầu. Cập nhật các tượng trong cung thánh và Đức Mẹ Lộ Đức ở 10 giáo xứ. [Ảnh và nguồn tham khảo](docs/phase-62.2/README.md).
+- 291 kiểm thử đạt, build đạt với cảnh báo kích thước gói, git diff --check đạt. Chrome đã chụp đủ 10 cung thánh và 10 hang đá ngày và đêm. Hai tiến trình kiểm thử không tự thoát sau khi chụp, đã dừng và kiểm tra cổng 5651, 5653 được giải phóng. Chưa đo hiệu năng trên điện thoại thật.
+
+## 21/12/2026 · Phase 62.2 · Hang đá Đức Mẹ tại 10 giáo xứ
+
+- Đã triển khai cục bộ. Núi đá có vân, rêu, dây leo, lá, thác nhỏ và gợn nước. Tạo dáng riêng theo giáo xứ, giữ lối thắp nến và quỳ. Ban đêm có ánh xanh và vàng trên đá, đèn rủ theo cài đặt Giáng sinh. Chế độ giảm chuyển động giữ nước và độ sáng đèn dây đứng yên.
+- Cảnh Giáng sinh dưới chân tượng Đức Mẹ có Chúa Hài Đồng trên máng rơm, Thánh Giuse, Đức Maria, bò, lừa và hai con chiên. Hiện khi bật trang trí Giáng sinh.
+- 288 kiểm thử đạt. Chrome cấu hình thấp kiểm tra 10 cảnh ngày và đêm, thời gian hoạt ảnh nước, chuyển chế độ đèn và lỗi WebGL. Build đạt với cảnh báo kích thước gói, git diff --check đạt. [Ảnh và hướng dẫn](docs/phase-62.2/README.md).
+- Chưa đo trên điện thoại thật. Tiếp theo là 62.3 về vật liệu kiến trúc.
+
+## 21/12/2026 · Phase 62.1 · Tượng tại 10 giáo xứ
+
+- Đã triển khai cục bộ. Chỉnh hình thể và chi tiết tượng Chúa Giêsu chịu đóng đinh, dựng Đức Mẹ Lộ Đức với chuỗi Mân Côi ở hang đá. Thêm Thánh Giuse và Thánh Phêrô hai bên cung thánh, dịch cây thông để tránh che tượng. [Ảnh và nguồn tham khảo](docs/phase-62.1/README.md).
+- 278 kiểm thử đạt, build đạt với cảnh báo kích thước gói, git diff --check đạt. Chrome kiểm tra 10 cung thánh và cận cảnh bốn tượng tại Ánh Sao. Chưa đo lại FPS trên điện thoại thật.
+- Tiếp theo là 62.2 về hang đá và cảnh quan.
+
+## 21/12/2026 · Phase 61.10 · Tối ưu cảnh đêm và hang đá ở 10 giáo xứ
+
+- Đã triển khai cục bộ. Giảm chi tiết hình học, số nguồn sáng động, tần suất cập nhật hoạt ảnh từ xa và mật độ tia nước ở cấu hình thấp. Giữ lịch lễ và số giáo dân. Dựng núi đá hai tầng, tượng Đức Mẹ trên cao, chữ Ave Maria, máng cỏ, cây quấn đèn và hàng rào theo ảnh tham khảo.
+- 275 kiểm thử đạt, build đạt với cảnh báo kích thước gói, git diff --check đạt. Chrome kiểm tra 10 hang đá và đo lễ Giáng sinh 844 × 390 trên Mac. Giảm 18.1% số tam giác trung bình mỗi khung hình. FPS sau tối ưu từ 59.2 đến 60, trước tối ưu khoảng 60. Số lượt vẽ tăng 3 mỗi khung hình. [Bảng đo và ảnh](docs/phase-61.10/README.md).
+- Còn đo FPS, RAM, nhiệt độ và tải tài nguyên trên điện thoại thật khi có thiết bị kết nối.
+
+## 21/12/2026 · Phase 61.9 · Kỷ vật, nhật ký và hang đá Đức Mẹ
+
+- Đã triển khai cục bộ cho 10 giáo xứ. Kệ trong nhà đi bộ và phòng khách 3D tự bày tối đa 40 món đã mua. Điện thoại → Túi đồ → Nhật ký giáo xứ lưu 200 sự kiện gần nhất mỗi nơi theo tài khoản trên trình duyệt, ghi khi nến sáng và một lần mỗi buổi tham dự. Nghi thức Thương Khó ghi riêng.
+- Hang đá tại sân sau, biển chỉ đường, 8 giáo dân theo lượt thắp nến, đi bộ và quỳ. [Ảnh kiểm tra](docs/phase-61.9/).
+- 260 kiểm thử đạt, Chrome kiểm tra 10 hang đá và kệ đủ quà với camera cố định, build đạt có cảnh báo kích thước gói, git diff --check đạt. Chưa đo trên điện thoại thật. Nhật ký chưa đồng bộ giữa thiết bị. Không cần SQL mới.
+
+## 21/12/2026 · Phase 61.8 · Sân vườn 10 giáo xứ
+
+- Enter để ngồi và đứng dậy trên 240 ghế đá, giữ vị trí đứng và tách biệt ghế dự lễ. Cải tạo bồn hoa, thêm gợn nước, thác tầng và đèn hồ, lá rơi, tán cây đung đưa, bồ câu kiếm ăn và bay tránh người. [Ảnh và hướng dẫn](docs/phase-61.8/README.md).
+- Âm thanh tổng hợp theo khoảng cách, hướng hồ, giờ game và gió. Dùng kênh âm lượng môi trường hiện có. Giảm chi tiết ở mức đồ họa tiết kiệm.
+- Đạt 256 kiểm thử thuộc 17 tệp liên quan. Chrome thử Enter ở cả 10 giáo xứ, chụp cảnh và kiểm tra tín hiệu Web Audio ngoại tuyến. npm run build đạt với cảnh báo kích thước gói. git diff --check sạch. Chưa thử điện thoại thật hoặc đánh giá âm thanh qua loa thực. Không cần SQL mới.
+
+## 21/12/2026 · Phase 61.7 · Đưa đón trẻ tại 10 trường mầm non
+
+- Hai ô tô và hai xe máy theo giờ học từ thứ Hai đến thứ Sáu. Xe vào ô, mở cửa ô tô, lên xuống xe, dắt con qua cổng, gặp cô trong lớp Mầm, Chồi, Lá và về bãi. Hai chiều có hành trình riêng, xe nhường người đi bộ và rời bãi lệch giờ. [Lịch và hình ảnh](docs/phase-61.7/README.md).
+- Đạt 246 kiểm thử trong 16 tệp liên quan, gồm hai ca ở 10 trường, kiểm tra vị trí xe, tránh va chạm, chờ và đi tiếp. Chrome kiểm tra hình ảnh tại 10 trường. npm run build đạt với cảnh báo kích thước gói. git diff --check sạch. Không cần SQL mới.
+- Phạm vi từ đường nội bộ trước trường tới lớp. Nếu bị chặn hết ca, mô phỏng chuyển theo lịch trường. Chưa thử điện thoại thật.
+
+## 21/12/2026 · Phase 61.6 · Lịch phụng vụ ở 10 giáo xứ
+
+- Thêm lịch theo giờ Việt Nam, chu kỳ Chúa nhật A/B/C, lễ vọng, các mùa, Tam nhật Vượt Qua, các lễ lớn và ngoại lệ Lễ Tro 2026. Hiện giờ tại cửa nhà thờ, thay màu lễ phục, vòng nến và nến Phục sinh. Thứ Sáu Tuần Thánh không có truyền phép.
+- 21 đoạn tiếng Việt phỏng theo chủ đề, dùng chung theo mùa. [Ảnh, nguồn tham khảo và giới hạn](docs/phase-61.6/README.md). Chưa có bài đọc riêng từng ngày, toàn bộ nghi thức Tam nhật và mọi ngoại lệ địa phương.
+- 235 kiểm thử thuộc 16 tệp đạt. Chrome chụp 10 giáo xứ, kiểm tra bảng lịch và giải mã 21 WAV. npm run build đạt với cảnh báo kích thước gói. git diff --check sạch. Chưa thử điện thoại thật. Không cần SQL mới.
+
+## 21/12/2026 · Phase 61.5 · Sinh hoạt nhà mục vụ và nhà xứ ở 10 giáo xứ
+
+- Bố trí nhân viên tiếp nhận, khách, giáo lý viên, học viên và các nhóm theo lịch tại 160 phòng trong 20 tòa nhà. Thêm động tác giơ tay, đọc sách, chơi đàn, làm bếp, ăn, cầu nguyện và dọn phòng. Giờ trực theo độ trễ từng giáo xứ. [Ảnh và lịch chi tiết](docs/phase-61.5/README.md).
+- Đạt 221 kiểm thử thuộc 15 tệp liên quan. Chrome đi bộ lên cầu thang ở Ánh Sao, chụp lớp học tại 10 giáo xứ và các phòng mẫu. npm run build đạt với cảnh báo kích thước gói. git diff --check sạch. Không cần SQL mới.
+- Lời thoại mới hiển thị bằng chữ. Nhân vật xuất hiện theo ca, chưa mô phỏng hành trình đến phòng, chưa có bản thu riêng và chưa thử trên điện thoại thật.
+
+## 21/12/2026 · Phase 61.4 · Nhân vật tại 10 giáo xứ
+
+- Mỗi nơi có linh mục, nữ tu và giáo dân trực sân với tên hư cấu, ngoại hình, trang phục và lịch theo giờ game. Thêm cử chỉ chào, cầu nguyện, tưới hoa và quét sân. Giữ lịch lễ và lối giữa.
+- [Lịch và ảnh kiểm tra](docs/phase-61.4/README.md). 15 câu chào MP3 dùng hai giọng tổng hợp Nam Minh và Hoài My, âm lượng và hướng theo vị trí, khẩu hình theo tín hiệu tiếng nói. Dùng cài đặt giọng và phụ đề hiện có.
+- Đạt 201 kiểm thử liên quan. Chrome chụp 10 giáo xứ và giải mã 15 MP3. npm run build đạt với cảnh báo kích thước gói. Không cần SQL mới.
+- Chưa thử trên điện thoại thật. Lịch được mô phỏng trong vùng gần giáo xứ. Hoạt động theo từng phòng nhà mục vụ và nhà xứ thuộc Phase 61.5.
+
+## 21/12/2026 · Phase 61.3 · Nghi thức Thánh lễ ở 10 giáo xứ · Bản rút gọn
+
+- Thêm đoàn rước vào và ra, hai người giúp lễ, người đọc sách, đáp ca, Tin Mừng, dâng lễ, nâng bánh và chén riêng, ban phép lành. Giữ tương tác Hiệp lễ bằng Enter. Điều chỉnh vị trí hoa và đường đi quanh bàn thờ.
+- Thêm ba đoạn giọng tổng hợp tiếng Việt với phụ đề và độ vang theo nhà thờ. Rút gọn số đoạn bài giảng để dành thời gian cho các nghi thức. [Ảnh và nguồn tham khảo](docs/phase-61.3/README.md).
+- 190 kiểm thử liên quan đạt, kiểm tra Chrome với camera cố định ở 10 cung thánh, npm run build đạt với cảnh báo kích thước gói. Không cần SQL mới.
+- Các lễ dùng chung ba đoạn phỏng theo lễ đêm Giáng sinh. Đáp ca dùng giọng đọc, chưa có bản hát riêng. Chưa kiểm tra trên điện thoại thật.
+
+## 21/12/2026 · Phase 61.2 · Giáo dân đi xe dự lễ và tinh chỉnh tượng 61.1
+
+- Cả 10 giáo xứ có hai ô tô và hai xe máy theo lịch lễ, còn hai ô cho người chơi. Giáo dân xuống xe, đi bộ vào ghế, quay lại xe sau lễ, lần lượt lùi ra và về đường nối. Xe dừng khi người chơi chắn đường.
+- Chỉnh tượng Chúa Giêsu chịu đóng đinh ở 10 cung thánh, gồm nét mặt, mão gai, tay, vai và khăn. [Nguồn tham khảo và ảnh trong game](docs/phase-61.2/README.md).
+- Đã đạt 179 kiểm thử thuộc 12 tệp liên quan, chạy Chrome chụp 10 cung thánh và kiểm tra xe ở Ánh Sao, npm run build đạt với cảnh báo kích thước gói, git diff --check sạch.
+- Chưa mô phỏng đoạn từ nhà riêng đến đường nối. Chưa thử trên điện thoại thật. Không cần SQL mới cho lượt này.
+
+## 21/12/2026 · Phase 61.1 · Tượng Chúa Giêsu chịu đóng đinh và nội thất 10 nhà thờ · Đã kiểm tra cục bộ
+
+- Ghi lộ trình 61.1–61.10 vào Vietnam-Driving-Online-Master-Plan.md. Thay thánh giá vàng đơn giản sau bàn thờ bằng thánh giá gỗ với tượng Chúa Giêsu 3D, bảng INRI, khăn và hào quang. Dùng chung mẫu tượng, thay kích thước theo trần và tạo 10 nền riêng.
+- Điều chỉnh bàn thờ, trần vòm, kính màu, hoa và thảm. Thêm 14 tranh minh họa tĩnh có số La Mã và chú thích tiếng Việt ở hai bên. [Ảnh chụp Chrome](docs/phase-61.1/README.md).
+- 168/168 kiểm thử liên quan đạt. Chrome kiểm tra 10 cung thánh và góc cận cảnh tại Ánh Sao. Build và git diff --check đạt, còn cảnh báo gói lớn. Chưa đo lại FPS trên điện thoại thật. Không thêm SQL. Tiếp theo là 61.2 về giao thông và gửi xe khi dự lễ.
+
+## 21/12/2026 · Phase 60.10 · Hiệu năng, camera, âm thanh và hoạt ảnh tại 10 giáo xứ · Đã kiểm tra cục bộ
+
+- Ẩn ngoại cảnh và xe khi cả camera lẫn nhân vật ở trong nhà thờ đóng cửa. Giảm tải hoạt ảnh phụ, làm mượt camera, bước chân và hướng quay, điều chỉnh nhịp thở và cử chỉ. Tải trước đúng đoạn giảng, chuyển âm nhẹ và đồng bộ khẩu hình.
+- [Số đo và ảnh](docs/phase-60.10/README.md). Chrome máy tính 844 × 390 cấu hình thấp, cảnh nghe giảng tại Ánh Sao giữ 60 FPS trong 8 giây, giảm 338 xuống 56 lượt vẽ và 461.847 xuống 101.184 tam giác/khung hình. Đo 2,5 giây mỗi giáo xứ đạt 59,2–60 FPS.
+- 157/157 kiểm thử liên quan đạt, Chrome kiểm tra dự lễ, rước lễ và phát giọng giảng, ca đoàn ở ba kiểu âm học. Build và git diff --check đạt, còn cảnh báo gói lớn. Chưa đo trên điện thoại thật hoặc nghe qua loa điện thoại. Không có SQL mới.
+
+## 21/12/2026 · Phase 60.9 · Tham dự thánh lễ tại 10 giáo xứ · Đã kiểm tra cục bộ
+
+- Nhấn Enter hoặc chạm nút cạnh ghế. Nhân vật tự đứng, ngồi và quỳ theo giáo dân. Khi có lời mời, có thể chọn lên rước lễ một lần trong buổi lễ hoặc ở lại ghế.
+- Mô phỏng rút gọn theo đồng hồ game, chọn các đoạn giảng trọn vẹn, giữ riêng ca đoàn lúc 19h ngày 24/12. Hai giáo dân hàng đầu lên trước, linh mục trao lễ, người chơi tự đi theo lối giữa và về đúng ghế. Không thêm SQL.
+- 102/102 kiểm thử liên quan đạt. Chrome thử Enter tại Ánh Sao, điều chỉnh giờ kiểm thử để kiểm tra các phần lễ, xác nhận trở về ghế và rời ghế. Build và git diff --check đạt, còn cảnh báo kích thước gói. Chưa thử trên điện thoại thật.
+
+## 21/12/2026 · Phase 60.8 · Thắp nến và quỳ cầu nguyện · Đã kiểm tra cục bộ
+
+- Cả 10 giáo xứ có hai nến dành cho người chơi và ba vị trí quỳ. Đến gần giá hoặc đệm rồi nhấn Enter hoặc chạm nút tương ứng. Nhân vật tự hướng về đài, đưa tay châm nến hoặc quỳ, chắp tay và cúi đầu. Nhấn Enter lần nữa để đứng lên.
+- Thắp nến miễn phí, độc lập với quỳ và vật phẩm ở cửa hàng. Nến sáng đến khi tạo lại lượt chơi, không thêm SQL. Tách vị trí quỳ của giáo dân khỏi người chơi, giữ góc nhìn thứ ba.
+- 63/63 bài kiểm thử liên quan đạt, bao gồm hai giá và ba vị trí quỳ tại cả 10 giáo xứ. Chrome tại Ánh Sao đã thử giá phải, giá trái, quỳ và đứng dậy bằng bàn phím hoặc nút màn hình. Build và git diff --check đạt, còn cảnh báo gói lớn. Chưa thử trên điện thoại thật.
+
+## 21/12/2026 · Phase 60.7 · Cửa hàng lưu niệm tại 10 giáo xứ · Đã kiểm tra cục bộ
+
+- Thêm [10 cửa hàng](docs/phase-60.7/README.md) bên trái sân chính, trước nhà mục vụ. Mái, biển, màu và tên nhân viên riêng, cùng sơ đồ bốn kệ. Đi bộ vào cửa, chọn bằng Enter hoặc cảm ứng, đổi hoặc bỏ chọn, thanh toán tại quầy NPC và nhận gói quà ngay trong cảnh.
+- Nến thơm, thánh giá gỗ, tràng hạt và tranh giáo xứ mua một lần mỗi loại tại mỗi nơi. Lưu 40 kỷ vật trong hồ sơ, hiển thị ở Túi đồ và lịch sử Ví. SQL 069 kiểm tra vị trí, mã món, số dư và trùng lặp trong giao dịch nghề nghiệp.
+- npm test đạt 754/754, npm run test:db đạt trên PGlite. Chrome chụp 10 mặt tiền, thử đi qua cửa, chọn và thanh toán nến ở Chúa Kitô Vua. Sau chỉnh động tác trao quà và va chạm, chạy lại Chrome, 46/46 bài liên quan, build và git diff --check đạt. Build còn cảnh báo gói lớn.
+- Chưa áp dụng migration 069 lên Supabase thật, chưa kiểm thử trên điện thoại thật.
+
+## 21/12/2026 · Phase 60.6 · Vườn cầu nguyện Đức Mẹ · Đã kiểm tra cục bộ
+
+- Dựng tượng Đức Mẹ và 10 kiểu đài trong vườn sau thánh đường. Mỗi nơi có hoa, đèn, giá nến, đệm quỳ và lối đi giữa. Dùng chung mẫu tượng và mặt bằng.
+- Hai giáo dân đi theo chu kỳ lệch nhau, thắp nến, quỳ chắp tay, cúi đầu và rời đi. Chế độ giảm chuyển động giữ cảnh tĩnh. Chưa có thao tác thắp nến cho nhân vật người chơi.
+- 80/80 kiểm thử liên quan đạt. Chrome kiểm tra 10 khu vườn và cảnh đêm Chúa Kitô Vua, kiểm tra lại sau khi chỉnh ánh nến. Build đạt với cảnh báo kích thước gói, git diff --check đạt. Chưa đo hiệu năng trên điện thoại thật.
+
+## 21/12/2026 · Phase 60.5 · Trường mầm non tại 10 giáo xứ · Đã kiểm tra cục bộ
+
+- Thêm 10 trường sau nhà xứ với mái, màu và họa tiết riêng. Đi bộ vào 30 lớp Mầm, Chồi, Lá bằng camera góc thứ ba. Sân có cầu trượt, xích đu, bập bênh và hố cát.
+- Giáo viên, nữ tu và trẻ sinh hoạt theo giờ game từ thứ Hai đến thứ Sáu. Bốn gia đình lần lượt đưa trẻ đến lúc 6h30–8h và đón về lúc 16h–17h30.
+- Kiểm tra toàn bộ 730 bài đạt trước lần chỉnh cuối. Sau khi bổ sung kiểm tra chỗ đỗ và chỉnh nữ tu, 68 bài liên quan đạt, build thành công với cảnh báo gói lớn. Chrome đã chụp [10 trường và hoạt động](docs/phase-60.5/README.md), thử phím W vào lớp Chồi tại Chúa Kitô Vua.
+- Xe phụ huynh hiện tại chỗ đỗ còn trống, chưa mô phỏng hành trình xe và mở cửa xe. Chưa đo FPS trên điện thoại thật.
+
+## 21/12/2026 · Phase 60.4 · Nhà mục vụ và nhà xứ · Đã kiểm tra cục bộ
+
+- Mỗi giáo xứ có hai tòa hai tầng, cầu thang 24 bậc, hành lang, ban công, biển tên và tám phòng mỗi tòa. Mười phong cách ngoại thất theo thánh đường, chung mặt bằng. Nội thất chi tiết chỉ tải gần người chơi. Nhân vật và camera lên xuống theo độ cao của thang.
+- 719 kiểm thử đạt, gồm lộ trình đi vào 160 phòng ở 20 tòa, ban công và quay về sân. Chrome chụp một mặt tiền mỗi giáo xứ, đi lên tầng hai tại Ánh Sao và chụp lớp giáo lý. Sau khi chỉnh mái La Vang, build và 21 kiểm thử nhà mục vụ, nhà xứ đạt. Lượt Chrome riêng sau chỉnh mái bị quá thời gian chờ xuống xe, đã bổ sung khoảng chờ tải khu vực và chạy lại thành công. Vite cảnh báo gói trên 500 kB. git diff --check đạt.
+- Chưa đo FPS trên điện thoại. Cửa để mở, nội thất chưa có tương tác riêng. Phase 60.5 dành cho khu mầm non.
+
+## 21/12/2026 · Phase 60.3 · Sân và khuôn viên 10 giáo xứ · Đã kiểm tra cục bộ
+
+- Lùi nhà thờ 39 m trong từng lô, giữ nguyên GPS. Thay sân rào nhỏ bằng đường dạo vòng, ba cổng, hàng rào, sân đá, vườn hoa, đài nước chuyển động, đèn, ghế, bảng lịch và khu vệ sinh. Giữ hai cánh đất cho các công trình sau. Mỗi giáo xứ có bố cục vườn riêng.
+- Đạt 698 kiểm thử toàn bộ. Sau khi dời cây, chạy lại 63 kiểm thử nhà thờ, build và kiểm tra ba sân đã chỉnh. Chụp cả 10 sân bằng Chrome. Kiểm tra đường xe, cổng phụ, đường dạo, lối qua hồ sen và git diff --check. Vite còn cảnh báo gói lớn trên 500 kB.
+- Chưa đo FPS trên điện thoại thật. Ghế ngoài sân và khu vệ sinh mới có mô hình, chưa có thao tác riêng. Phase 60.4 sẽ dựng nhà mục vụ và nhà xứ.
+
+## 21/12/2026 · Phase 60.2 · Kiến trúc 10 nhà thờ · Đã kiểm tra cục bộ
+
+- Dựng mái, tháp, cổng, kính màu và hoa văn theo từng nhà thờ. Thêm vật liệu có vân và độ nổi, đồng hồ theo giờ game, chuông chuyển động theo lịch lễ và tùy chọn giảm chuyển động. Cập nhật va chạm và vị trí dây đèn.
+- Đạt 697 kiểm thử, npm run build, git diff --check và chụp cả 10 nhà thờ trên Chrome bằng tests/integration/church-architecture.mjs. Vite còn cảnh báo gói lớn trên 500 kB. Chưa đo FPS trên điện thoại thật.
+- Giữ ba bố cục gian lễ và sân hiện có. Tiếp theo là Phase 60.3 mở rộng sân, lối đi và cảnh quan.
+
+## 21/12/2026 · Phase 60.1 · Quy hoạch 10 giáo xứ · Đã kiểm tra cục bộ
+
+- [Sơ đồ đường và ranh đất](docs/phase-60.1/plan.svg). Chuyển Ánh Sao, An Bình, Thiên Ân và thêm 7 điểm. Mỗi lô 170 × 130 m, tổng 22,1 ha. Ưu tiên đất bằng trống thay cho vị trí đồi và ven biển dự kiến. Không xóa công trình. Mở lan can tại nút nối, thêm đường rộng 9 m và biển hai chiều. Nhấn M → Nhà thờ để chọn GPS trước cổng.
+- Kiểm tra ranh lô với từng đoạn đường, địa hình, mặt nước, công trình, các điểm dịch vụ sinh lại, GPS và lối vào cả 10 nơi. Đạt 696 kiểm thử, npm run build và git diff --check. Chrome chạy tests/integration/churches.mjs tại 3 nhà thờ đầu. Vite còn cảnh báo gói lớn trên 500 kB.
+- Phase 60.2 sẽ thiết kế kiến trúc riêng. Bảy điểm mới đang dùng lại ba mẫu hiện có cùng nội thất và bài giảng. Phần đất mở rộng dành cho các công trình phụ ở các phase sau.
+
+## 21/12/2026 · Phase 59.8 · Bổ sung bản thu Giáng sinh · Đã kiểm tra cục bộ
+
+- Cả ba nhà thờ dùng Silent Night và chuông thu thực địa. Ghép 12 tiếng lúc nửa đêm. Jingle Bells phát 24 giây lúc 19h ngày 24/12 và phát trọn bài ở Hồ Sen buổi tối khi bật trang trí. [Nguồn và giấy phép](public/audio/credits.html).
+- Đạt 660 kiểm thử, build, git diff --check và Chrome holiday-audio.mjs (phát, tạm dừng ở Hồ Sen, đổi hai đoạn 24 giây tại Ánh Sao). Vite cảnh báo gói lớn hơn 500 kB. Còn nghe thử trên loa điện thoại để đánh giá độ cân bằng.
+
+## 21/12/2026 · Phase 59.8 · Hiệu năng, camera, âm thanh và trang trí · Đã kiểm tra cục bộ
+
+- [Ảnh cài đặt và kết quả đo](docs/phase-59.8/README.md). Công tắc Trang trí Giáng sinh trong Hiển thị và âm thanh lưu theo trình duyệt. Giữ nhà thờ, chuông, lịch lễ và bài giảng khi tắt.
+- Lọc đèn theo ô, giảm dữ liệu gửi GPU, giảm quầng sáng, tuyết và tải gương khi cần. Hỗ trợ vuốt xoay camera, kiểm tra vật cản theo góc xoay và làm dịu chuyển động lùi. Trì hoãn tạo vang, dùng lại âm thanh khi đóng menu.
+- npm test đạt 660/660, npm run build và git diff --check đạt. Chrome chạy season-performance, homilies và church-interior. Tại Hồ Sen, cả hai khung nhìn đạt khoảng 60 FPS, phân vị 95 là 18 ms. Cảnh đứng yên trước thay đổi cũng đạt 60 FPS.
+- Chưa đo trên điện thoại thật, chưa đánh giá bằng tai trên loa thật hoặc phát hành. Cần đo thêm khi chơi lâu trên thiết bị di động.
+
+## 21/12/2026 · Phase 59.7 · Giáng sinh toàn thành phố · Đã kiểm tra cục bộ
+
+- Cây thông 17 m trên đảo đài phun nước, tám vòm sao, giai điệu riêng tại Hồ Sen. Đèn cột đường, cây công viên và mái nhà theo giờ, gom trong một bộ đệm giới hạn 5.000 điểm ở cấu hình thấp và 15.000 ở cấu hình cao hơn.
+- Showroom có cây thông, vòng lá, quà và ánh sáng ấm. Nhà dân có dây đèn và sao. Một số nhóm NPC đội mũ, quàng khăn, giữ nguyên ngoại hình người chơi.
+- npm test đạt 656/656, npm run build và git diff --check đạt. Chrome chạy city-christmas, xem ảnh ngày đêm và kiểm tra lại christmas với VIGIL=1 tại ba nhà thờ.
+- Chưa đo hiệu năng trên điện thoại, chưa nghe thử trên loa thật, chưa phát hành. Phase 59.8 sẽ bổ sung tùy chọn tắt trang trí theo mùa và kiểm tra hiệu năng.
+
+## 21/12/2026 · Phase 59.6 · Giờ lễ và đêm Giáng sinh · Đã kiểm tra cục bộ
+
+- [Lịch lễ, chuông và ảnh ba nhà thờ](docs/phase-59.6/README.md). Lễ thường 05:00, 11:30 và 18:00. Ngày 24/12 thay buổi chiều bằng ca đoàn 19:00 và lễ 21:00, có bài giảng xuyên nửa đêm và ca kết lễ.
+- Chuông tổng hợp theo hướng và khoảng cách, tối đa 650 m. Mười hai tiếng lúc 00:00 ngày 25/12. Từ 18:00 đến 04:00 thêm vòm sao, đèn sân và nến dọc ghế.
+- npm test đạt 651/651, npm run build và git diff --check đạt. Chrome chạy christmas với VIGIL=1, parish và church-interior ở cả ba nơi. Xác nhận phát chuông ở 310 m, hồi nửa đêm, phụ đề, ngồi và đứng. Đã xem ảnh sân và gian chính.
+- Chưa nghe trực tiếp trên thiết bị thật hoặc phát hành. Tiếp theo là 59.7 · Giáng sinh toàn thành phố.
+
+## 21/12/2026 · Phase 59.5 · Bài giảng tiếng Việt · Đã kiểm tra cục bộ
+
+- [Bản thảo và nghe thử](docs/phase-59.5/README.md). Ánh Sao 3 phút 44 giây, An Bình 3 phút 48 giây, Thiên Ân 3 phút 37 giây. Giọng nam tổng hợp Microsoft Nam Minh lưu sẵn trong 24 đoạn MP3. Khẩu hình theo cường độ giọng, 139 câu phụ đề khi ngồi. Có thể tắt riêng giọng và phụ đề.
+- Âm trực tiếp từ bục giảng, độ vang stereo theo gian nhà thờ, giảm âm ngoài cửa. Ca đoàn mở đầu 24 giây. Giáo dân ở lại đến hết bài.
+- npm test đạt 645/645, npm run build và git diff --check đạt. Chrome chạy parish, church-interior và homilies, kiểm tra cảnh ngồi, phụ đề, giải mã đủ đoạn và đo đuôi vang ba mẫu mở đầu.
+- Chưa đánh giá độ tự nhiên bằng tai trên loa hoặc tai nghe thật, chưa phát hành. Kế tiếp là 59.6 · Lịch lễ và chuông.
+
+## 21/12/2026 · Phase 59.4 · Linh mục, giáo dân và ca đoàn · Đã kiểm tra cục bộ
+
+- Linh mục nhìn xuống sách, lật trang, hướng mắt về giáo dân và cử động tay khi giảng. 12 giáo dân mỗi nơi có thể tìm ghế, đứng, ngồi, ra về và tránh xe đỗ ở sân.
+- Năm ca viên và một nhạc công organ. Vòng thử gồm 24 giây hòa âm tổng hợp không lời và 32 giây giảng mẫu. Hiện lời khi ngồi, đọc khi có giọng tiếng Việt cục bộ và bật âm thanh tương ứng.
+- npm test đạt 641/641, npm run build và git diff --check đạt. Chrome chạy parish và church-interior ở cả ba nơi, kiểm tra phát hòa âm, giáo dân ngồi và người chơi đứng lên, ngồi xuống.
+- Chưa nghe thử giọng đọc tiếng Việt trên thiết bị thật, chưa phát hành. Bài giảng dài ở 59.5 và lịch lễ ở 59.6.
+
+## 21/12/2026 · Phase 59.3 · Trang trí Giáng sinh · Đã kiểm tra cục bộ
+
+- [Ảnh ba nhà thờ](docs/phase-59.3/README.md). Ánh Sao viền đèn vàng hai tháp, An Bình phối đỏ và xanh lá, Thiên Ân có đèn xanh bạc và tuyết nhẹ ngoài sân. Mỗi nơi có cây thông, quà, hang đá, máng cỏ, tượng nhỏ, ngôi sao, vòng lá và trang trí gian chính.
+- Dây đèn sáng dần theo giờ trong game, có quầng sáng và nhấp nháy nhẹ. Giảm chuyển động giữ đèn tĩnh và tắt tuyết cục bộ. Trang trí đang bật mặc định. Tùy chọn tắt theo mùa thuộc 59.8.
+- npm test đạt 637/637, npm run build và git diff --check đạt. Chrome kiểm tra christmas, churches và church-interior, gồm chụp cảnh đêm, vào cửa, ngồi và đứng dậy. Vite còn cảnh báo kích thước gói.
+- Chưa đo trên điện thoại thật hoặc phát hành. Kế tiếp là 59.4 · Linh mục và giáo dân.
+
+## 21/12/2026 · Phase 59.2 · Nội thất ba nhà thờ · Đã kiểm tra cục bộ
+
+- Ánh Sao có vòm xanh điểm sao và thảm đỏ, An Bình có vòm kem và thảm xanh lam, Thiên Ân có trần gỗ và thảm xanh thông. Bổ sung kính màu, đèn chùm, nến, hoa, bàn thờ, bục giảng và 14 băng ghế mỗi nơi.
+- Enter hoặc nút ngữ cảnh để ngồi cạnh ghế và đứng lại ở lối đi cũ. Máy quay thứ ba hướng về bàn thờ. Giữ lối giữa thông thoáng và chặn đi xuyên ghế.
+- Kiểm tra cả 42 băng ghế trong mô phỏng. Chrome chạy church-interior cho cả ba nhà thờ, vào và ra bằng bàn phím, thử Enter và nút trên màn hình. npm test đạt 635/635, npm run build và git diff --check đạt. Vite còn cảnh báo kích thước gói.
+- Chưa thử điện thoại thật hoặc phát hành. Tiếp theo là 59.3 trang trí Giáng sinh. NPC và bài giảng thuộc 59.4–59.5.
+
+## 21/12/2026 · Phase 59.1 · Ba nhà thờ · Đã kiểm tra cục bộ
+
+- [Ảnh và hướng dẫn](docs/phase-59.1/README.md) cho Ánh Sao gần gara cá nhân, An Bình ở ngoại ô và Thiên Ân trên đèo Hải Vân. Chọn nhóm Nhà thờ bằng M. Mỗi sân có lối đi, hàng rào, cổng, 6 chỗ đỗ và cửa gỗ tự mở khi đi bộ tới gần.
+- Ánh Sao có hai tháp chuông, mái chóp, đồng hồ, kính hoa hồng và chiếu sáng mặt tiền theo giờ. Điều chỉnh góc nhìn thứ ba khi tiến vào sân. Gộp phần kiến trúc tĩnh và kính thành hai lưới riêng.
+- npm test đạt 632/632, npm run build và git diff --check đạt. Chrome chạy tests/integration/churches.mjs cho cả ba nơi, thử GPS, xuống xe, đi qua cửa và quay ra. Dùng vị trí đặt sẵn khi thử. Vite còn cảnh báo kích thước gói.
+- Chưa phát hành hoặc thử trên điện thoại thật. Tiếp theo là Phase 59.2 về nội thất và ghế ngồi. Trang trí Giáng sinh ở Phase 59.3, NPC và bài giảng ở Phase 59.4–59.5.
 
 ## 19/12/2026 · Phase 58 · Đã đo cục bộ, chờ điện thoại thật
 
@@ -11,55 +399,55 @@ Cập nhật ngày 19/12/2026. Mở game vào thẳng Hành trình của tôi. N
 
 ## 19/12/2026 · Phase 56 và 57 · Đã kiểm tra cục bộ
 
-- [Phase 56 · Máy ảnh](docs/phase-56/studio.png) thêm 5 góc dựng sẵn, cuộn chuột chỉnh khoảng cách, nghiêng máy và cắt JPG theo khung gốc, 2.39:1, 16:9, 1:1, 4:5 hoặc 9:16. Giữ chu kỳ X khi lái.
-- [Phase 57 · Hư hỏng](docs/phase-57/xforce.png) ước lượng điểm tiếp xúc trên thân xe theo hướng và cạnh vật cản. Giữ tối đa 8 vùng trong lượt lái, cộng dồn cú va gần nhau, xóa vết khi sửa. Áp dụng cho mẫu có lưới body-shell. Hồ sơ chỉ lưu mức hỏng chung.
+- Phase 56 · Máy ảnh thêm 5 góc dựng sẵn, cuộn chuột chỉnh khoảng cách, nghiêng máy và cắt JPG theo khung gốc, 2.39:1, 16:9, 1:1, 4:5 hoặc 9:16. Giữ chu kỳ X khi lái.
+- Phase 57 · Hư hỏng ước lượng điểm tiếp xúc trên thân xe theo hướng và cạnh vật cản. Giữ tối đa 8 vùng trong lượt lái, cộng dồn cú va gần nhau, xóa vết khi sửa. Áp dụng cho mẫu có lưới body-shell. Hồ sơ chỉ lưu mức hỏng chung.
 - npm test đạt 624/624, npm run build và git diff --check đạt. Chrome photo-damage thử hai vết mô phỏng trên Xforce, đổi góc, đổi tỷ lệ, tải JPG, đặt lại và thoát bằng Esc. Vite còn cảnh báo dung lượng gói.
 - Chưa kiểm tra từng mẫu xe hoặc điện thoại thật, chưa phát hành. Tiếp theo là Phase 58 · Hiệu năng.
 
 ## 19/12/2026 · Gara cá nhân và Phase 55.4–55.5 · Đã kiểm tra cục bộ
 
-- [Cửa cuốn](docs/hanh-trinh/world-lot.png) mở khi xe hoặc người đến gần, đóng khi lối vào trống. Thêm đèn báo, trụ phản quang, chỉ hướng và ánh sáng từng khoang. [Đi bộ đến sát xe](docs/hanh-trinh/world-lot-walk.png) rồi nhấn Enter để lên chiếc gần nhất. Bỏ nút Lấy xe, giữ giới hạn và phí mở rộng.
+- Cửa cuốn mở khi xe hoặc người đến gần, đóng khi lối vào trống. Thêm đèn báo, trụ phản quang, chỉ hướng và ánh sáng từng khoang. Đi bộ đến sát xe rồi nhấn Enter để lên chiếc gần nhất. Bỏ nút Lấy xe, giữ giới hạn và phí mở rộng.
 - [Phase 55.4 · Đèo Hải Vân](docs/phase-55.4/README.md) có tuyến ven biển thu nhỏ, đài ngắm biển và GPS nối hai chân đèo. [Phase 55.5 · Hầm Hải Vân](docs/phase-55.5/README.md) có nhánh xuyên núi, đèn, quạt, hốc dừng, chuyển sáng và âm vang.
 - npm test đạt 622/622. Sau khi chỉnh trụ gara, chạy lại 6/6 bài gara và Hải Vân cùng npm run build. Chrome cục bộ đạt garage-lot và hai-van, gồm đổi xe bằng Enter, xe đạp ở 390 px, GPS và sáu góc máy. git diff --check đạt. Vite còn cảnh báo kích thước gói.
 - Chưa phát hành, chưa thử tài khoản máy chủ hoặc điện thoại thật và chưa nghe thử âm vang. Tiếp theo là Phase 56 · Máy ảnh.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Giao diện lái xe, hoạt động và giải đua
 
-- [Thanh điều khiển](docs/hanh-trinh/world-hud.png) đã bỏ nút X và Xuống xe trong Hành trình. Giữ phím X và Enter. Trên giao diện cảm ứng, mở Menu để đổi góc nhìn hoặc xuống xe.
-- [Hoạt động khác](docs/hanh-trinh/social.png) chỉ còn Chơi cùng bạn và Bảng xếp hạng. Đã gỡ trò bowling, bi-a, gắp thú, các lối mở và bài kiểm thử riêng. Giữ dữ liệu quà cũ trên kệ và lịch sử migration SQL.
-- [Giải đua](docs/hanh-trinh/sprint-1366.png) có hình minh họa riêng cho ba mẫu xe, thời gian mục tiêu, thành tích từng mùa và [bố cục điện thoại](docs/hanh-trinh/sprint-390.png). Đã thử Chrome với world-menu và sprint ở 1366, 844 và 390 px, kiểm tra xuống xe bằng cảm ứng, bắt đầu đua, lập kỷ lục và đua với xe bóng ma bằng dữ liệu chạy mô phỏng.
+- Thanh điều khiển đã bỏ nút X và Xuống xe trong Hành trình. Giữ phím X và Enter. Trên giao diện cảm ứng, mở Menu để đổi góc nhìn hoặc xuống xe.
+- Hoạt động khác chỉ còn Chơi cùng bạn và Bảng xếp hạng. Đã gỡ trò bowling, bi-a, gắp thú, các lối mở và bài kiểm thử riêng. Giữ dữ liệu quà cũ trên kệ và lịch sử migration SQL.
+- Giải đua có hình minh họa riêng cho ba mẫu xe, thời gian mục tiêu, thành tích từng mùa và bố cục điện thoại. Đã thử Chrome với world-menu và sprint ở 1366, 844 và 390 px, kiểm tra xuống xe bằng cảm ứng, bắt đầu đua, lập kỷ lục và đua với xe bóng ma bằng dữ liệu chạy mô phỏng.
 - Gỡ 4 bài kiểm thử của khu vui chơi. Đạt 618/618 bài npm test, npm run build và git diff --check. Vite còn cảnh báo dung lượng gói. Chưa phát hành hoặc kiểm tra thiết bị cảm ứng thật.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Gara cá nhân trên lô đất riêng
 
-- Thay lối xem gara từ xa bằng GPS đến gara, có trong Esc, bảng việc, điện thoại, cài đặt nhà và bản đồ M. Đặt [lối vào giữa hai biển P](docs/hanh-trinh/world-lot.png) trên đường nối Bến Suối và Nhà mái ngói. Mọi nơi ở dùng chung lô đất này, kể cả phòng trọ.
-- [Đỗ ở làn giữa và đi bộ](docs/hanh-trinh/world-lot-walk.png) tới các xe sở hữu, [chọn Lấy xe](docs/hanh-trinh/world-lot-car.png) rồi lái ra ngay từ ô trên cùng cảnh 3D. Tự xếp xe theo sức chứa 3, 6, 9 chỗ, ưu tiên ô đã chọn trong Sân xe, loại xe đang dùng và xe đang chạy ca. Không thay phí mở rộng. Khi dựng xe hai bánh, nhân vật bước sang bên trống.
+- Thay lối xem gara từ xa bằng GPS đến gara, có trong Esc, bảng việc, điện thoại, cài đặt nhà và bản đồ M. Đặt lối vào giữa hai biển P trên đường nối Bến Suối và Nhà mái ngói. Mọi nơi ở dùng chung lô đất này, kể cả phòng trọ.
+- Đỗ ở làn giữa và đi bộ tới các xe sở hữu, chọn Lấy xe rồi lái ra ngay từ ô trên cùng cảnh 3D. Tự xếp xe theo sức chứa 3, 6, 9 chỗ, ưu tiên ô đã chọn trong Sân xe, loại xe đang dùng và xe đang chạy ca. Không thay phí mở rộng. Khi dựng xe hai bánh, nhân vật bước sang bên trống.
 - Chrome cục bộ đã thử garage-lot, world-menu và auction. Dùng tài khoản thử, đặt xe trên đường trước gara, lái vào, xuống xe, đi bộ đến VF 3, đổi xe và lái ra đường. Thử thêm phòng trọ và xe đạp ở 390 px. Kiểm tra va chạm, sức chứa và ô ưu tiên bằng tests/garage-lot.test.js. Chưa thử với tài khoản máy chủ thật. Phase kế tiếp vẫn là 55.4.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Lối vào gara và lịch sử chuyến
 
 - Đổi tên mục quản lý xe trong menu Esc thành Gara của tôi. Thêm nút Vào gara 3D cho nhà đang ở, kể cả phòng trọ, khi không chạy nhiệm vụ. Dùng lại sân xe và mức phí hiện có.
-- [Nút gara trên bảng việc](docs/hanh-trinh/world-goal.png) có nền vàng và chữ xanh đậm. [Lịch sử chuyến](docs/hanh-trinh/world-history.png) chia từng dòng, đánh giá riêng và căn phải tiền thưởng.
-- Đạt 12 bài kiểm thử gara, kế hoạch mua xe và đi bộ trong nhà, npm run build và git diff --check. Chrome world-menu đạt với nhà mái ngói và [phòng trọ trên màn hình 390 px](docs/hanh-trinh/world-garage.png). Chưa phát hành. Lối vào gara 3D dùng menu, chưa có cửa gara trên đường phố.
+- Nút gara trên bảng việc có nền vàng và chữ xanh đậm. Lịch sử chuyến chia từng dòng, đánh giá riêng và căn phải tiền thưởng.
+- Đạt 12 bài kiểm thử gara, kế hoạch mua xe và đi bộ trong nhà, npm run build và git diff --check. Chrome world-menu đạt với nhà mái ngói và phòng trọ trên màn hình 390 px. Chưa phát hành. Lối vào gara 3D dùng menu, chưa có cửa gara trên đường phố.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Nhận xe ngay trong showroom
 
-- Đã thay cảnh trao chìa khóa riêng bằng hoạt ảnh trên cùng màn chơi. Xuống xe hoặc dựng xe hai bánh, đi qua cửa bên trái, [gặp Minh](docs/hanh-trinh/world-front.png), [xác nhận giá](docs/hanh-trinh/world-dealer.png) và [nhận chìa khóa](docs/hanh-trinh/world-keys.png). Nhân vật vẫn ở quầy, tự đi [ra xe](docs/hanh-trinh/world-pickup.png) rồi nhấn Enter để lái. Xe cũ vẫn thuộc sở hữu người chơi.
+- Đã thay cảnh trao chìa khóa riêng bằng hoạt ảnh trên cùng màn chơi. Xuống xe hoặc dựng xe hai bánh, đi qua cửa bên trái, gặp Minh, xác nhận giá và nhận chìa khóa. Nhân vật vẫn ở quầy, tự đi ra xe rồi nhấn Enter để lái. Xe cũ vẫn thuộc sở hữu người chơi.
 - Đạt 620/620 bài npm test, npm run build và git diff --check. Chrome cục bộ đạt world-menu và auction với dữ liệu thử. Bài world-menu đặt xe cũ trước showroom, dùng phím đi vào, hủy rồi mua VF 3, kiểm tra cùng canvas và vị trí sau giao dịch, đi ra, lên xe và tăng tốc. Đã kiểm tra ảnh hai tay trao chìa và camera theo người ra xe.
 - Chưa phát hành hoặc thử trên tài khoản thật. Ứng dụng yêu cầu đứng tại quầy, máy chủ vẫn kiểm tra phạm vi showroom theo migration 067. Giữ yêu cầu triển khai 067 và 068. Vite vẫn cảnh báo dung lượng gói. Phase tiếp theo là 55.4.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Một màn chơi và bàn giao chìa khóa
 
 - Đã thay sảnh khởi động và các trang chế độ bằng một màn chơi ở đường dẫn gốc. Đường dẫn game cũ dùng chung index.html, giữ thông số xác thực. Bỏ iframe và tab chuyển trang. Mở Xe của tôi, công việc và nhà trong bảng phủ trên cảnh đang tạm dừng. Menu Esc có tài khoản, cài đặt và hoạt động khác.
-- Xe mới dùng giao dịch mua chọn xe ngay. Xe cũ trên chợ dùng migration 068 để chuyển chủ và chọn xe trong cùng giao dịch. Sau khi xác nhận, [nhân viên trao chìa khóa](docs/hanh-trinh/world-keys.png), người chơi [đứng cạnh xe](docs/hanh-trinh/world-pickup.png) và nhấn Enter để [lên xe](docs/hanh-trinh/world-seated.png). GPS về nhà hoặc phòng trọ. Giữ quyền sở hữu xe cũ. Đấu giá vẫn nhận xe theo kết quả phiên.
+- Xe mới dùng giao dịch mua chọn xe ngay. Xe cũ trên chợ dùng migration 068 để chuyển chủ và chọn xe trong cùng giao dịch. Sau khi xác nhận, nhân viên trao chìa khóa, người chơi đứng cạnh xe và nhấn Enter để lên xe. GPS về nhà hoặc phòng trọ. Giữ quyền sở hữu xe cũ. Đấu giá vẫn nhận xe theo kết quả phiên.
 - Đạt 619/619 bài npm test, npm run test:db, npm run build và git diff --check. Chrome cục bộ đã kiểm tra world-menu, walk-home và decor. Bài thử world-menu đặt xe ở showroom, hủy lần đầu, mua VF 3, kiểm tra ví, xe cũ, lên xe, vào số D, nhả phanh tay, tăng tốc và truy cập lại /gara. Kiểm tra giao dịch xe cũ bằng SQL cục bộ.
 - Chưa phát hành. Cần áp dụng migration 067 và 068 theo thứ tự khi phát hành. Chưa thử giao dịch tài khoản thật, thiết bị di động thật hay toàn bộ bộ kiểm tra trình duyệt cũ. Vite cảnh báo gói career khoảng 1,49 MB trước nén. Cảnh riêng ở phiên bản này đã được thay thế trong bản cập nhật phía trên. Phase tiếp theo vẫn là 55.4.
 
 ## 19/12/2026 · Bổ sung sau Phase 55.3 · Hành trình toàn màn hình
 
 - Giữ giao diện sảnh. Vào thế giới mở thẳng hành trình phủ cửa sổ. Dùng Menu hoặc Esc để mở và đóng, vào Gara cá nhân, công việc, nhà, kinh doanh, tài khoản và cài đặt. Esc từ gara hoặc bảng việc trở về menu. Đã bỏ hàng tab điều hướng trong hành trình.
-- Đi bộ ở góc thứ ba cả trong nhà. [Góc trong nhà](docs/hanh-trinh/home-inside.png) · [Menu](docs/hanh-trinh/world-menu.png) · [Di động](docs/hanh-trinh/world-mobile.png).
-- Dùng GPS đến [showroom](docs/hanh-trinh/world-front.png). Dừng xe gặp [nhân viên](docs/hanh-trinh/world-dealer.png) để đặt xe về gara, mua lại xe hoặc đấu giá. Thêm xác nhận bằng nhân vật 3D vẫy tay và bắt tay cho các giao dịch như nội thất, đất, xây nhà, mở rộng gara, đồ ăn và nhiên liệu. Migration 067 kiểm tra vị trí và tốc độ gửi lên khi mua xe hoặc đặt giá, giữ khả năng gửi lại yêu cầu đã xử lý.
+- Đi bộ ở góc thứ ba cả trong nhà. Góc trong nhà · Menu · Di động.
+- Dùng GPS đến showroom. Dừng xe gặp nhân viên để đặt xe về gara, mua lại xe hoặc đấu giá. Thêm xác nhận bằng nhân vật 3D vẫy tay và bắt tay cho các giao dịch như nội thất, đất, xây nhà, mở rộng gara, đồ ăn và nhiên liệu. Migration 067 kiểm tra vị trí và tốc độ gửi lên khi mua xe hoặc đặt giá, giữ khả năng gửi lại yêu cầu đã xử lý.
 - Đã chạy npm test 616/616, npm run test:db, npm run build, git diff --check. Chrome cục bộ đạt world-menu, walk-home, decor, arcade, fuel và auction. Bài thử showroom đặt xe tại tọa độ điểm S, đấu giá dùng tài khoản mô phỏng.
 - Chưa phát hành hoặc áp dụng migration 067 lên máy chủ. Khám phá, Cộng đồng, Đoàn xe, Hướng dẫn và Trường lái dùng màn hình nhúng, vẫn giữ liên kết cũ. NPC xác nhận trong hộp thoại, chưa có trao vật phẩm trực tiếp cho mọi giao dịch. Chưa kiểm thử đăng nhập thật và thiết bị di động thật. Phase kế tiếp theo kế hoạch vẫn là 55.4.
 
@@ -67,7 +455,7 @@ Cập nhật ngày 19/12/2026. Mở game vào thẳng Hành trình của tôi. N
 
 - Đã triển khai cục bộ trong Hành trình của tôi. Xuống xe, đi qua cửa trượt phía trước hoặc bên sân, nhìn ở tầm mắt và đi ra ngoài. Tường và đồ đạc chặn người đi bộ. Xe vẫn bị chặn ở ngoài.
 - Gom trang trí, sắp xếp nội thất, nâng cấp gara và các mục quản lý vào một nút Cài đặt nhà. Giữ phí mở rộng và trần 9 chỗ. Đóng quản lý để tiếp tục đi bộ tại chỗ.
-- Đã qua 615 kiểm thử npm test, npm run test:db, npm run build, git diff --check và Chrome với walk-home, decor, arcade. [Cửa nhà](docs/nha-3d/home-door.png) · [Bên trong](docs/nha-3d/home-inside.png) · [Menu di động](docs/nha-3d/home-settings.png).
+- Đã qua 615 kiểm thử npm test, npm run test:db, npm run build, git diff --check và Chrome với walk-home, decor, arcade. Cửa nhà · Bên trong · Menu di động.
 - Giới hạn hiện tại là đi bộ liền mạch ở tầng trệt. Đồ đạc dùng vị trí cố định để chừa lối đi, chưa đồng bộ từng ô trong trình sắp xếp. Các phòng khác vẫn xem riêng trong Xem nhà 3D.
 
 ## 18/12/2026 · Bổ sung sau Phase 55.3 · Xoay camera bằng chuột

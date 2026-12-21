@@ -1,4 +1,4 @@
-# Thế Giới Tài Xế
+# Việt Nam Life
 
 [Nhạc trên xe · Bản 55](docs/update-55.md) · Nhấn **P** trong chuyến để mở trình phát, **[** và **]** để chuyển bài.
 
@@ -16,7 +16,7 @@ Trong game, vào Cài đặt → Hiển thị và âm thanh để chọn kênh r
 
 Đăng nhập và mở **Khám phá → Chơi cùng bạn bè → Bang hội vận tải** để lập hội hoặc tham gia bằng mã mời. Chạy [SQL 036](supabase/migrations/202612160036_guilds.sql) sau 035 rồi [kiểm tra 036](docs/sql/check-036.sql) trước khi triển khai.
 
-Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [đề xuất ban đầu](DE-XUAT.md).
+Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [kế hoạch tổng thể](Vietnam-Driving-Online-Master-Plan.md).
 
 ## Rửa xe và vận tải
 
@@ -228,7 +228,6 @@ Ba ô phối và cấu hình đang áp dụng lưu trong localStorage theo tài 
 
 Để thử âm thanh định hướng, bật âm thanh động cơ và xe lưu thông trong Khám phá, chỉnh âm lượng đường phố rồi xoay góc nhìn khi xe khác đi ngang. Âm thanh xe AI trong bán kính 52 m thay đổi theo hướng nhìn, vận tốc tương đối và khoảng cách. Nhấn L hoặc J để nghe công tắc đèn và gạt mưa.
 
-
 Khi chọn ô tô, giao bưu kiện và giao đồ ăn mở ngay. Taxi mở ở 50 XP, giao nhanh ở 100 XP, cứu hộ kích bình ở 150 XP và khách VIP ở 300 XP. Taxi và VIP yêu cầu xe con, tính từ 5 sao, trừ 1 khi trễ, 1 khi dừng cách đích trên 3 m và 2 khi phát sinh hư hỏng. Giao nhanh đúng giờ thêm 30.000 đồng. Đồng hồ chạy từ lúc nhận đến khi bàn giao xong kể cả thời gian tạm dừng. Hoàn thành 3 chuyến trong ngày thưởng 60.000 đồng, 12 chuyến trong tuần thưởng 250.000 đồng. Tự cộng một lần mỗi kỳ theo giờ Việt Nam, tuần bắt đầu thứ Hai.
 
  Mỗi 100 XP lên một cấp và nhận thêm 50.000 đồng ảo. Nhận việc rồi theo GPS, dừng trong 10 m và bấm nhận. Với đơn không cần xuống xe, dừng ở đích rồi bấm giao. Nếu cách đích tối đa 3 m sẽ được thêm 10 XP. Đúng giờ và không tăng hư hỏng từ lúc nhận thêm 5 XP. Tiếp tục chuyến từ đầu chặng gần nhất hoặc nhận việc mới từ nơi vừa giao. Gara cho mua, bán lại với 60% giá, chọn và đổi màu xe giữa các chuyến. Xe ban đầu không bán được. Các khoản tiền là tiền ảo.
@@ -275,7 +274,6 @@ Phí bằng tiền trong game, xét năm chữ số cuối theo mức cao nhất
 - Khi dừng xe nhấn **Enter** để xuống hoặc dắt xe rồi chọn **Tủ đồ**. Khi đi bộ trong đoàn có thể vẫy tay trong bán kính 40 m quanh xe. Nhân vật của người khác cần Realtime Broadcast hoạt động.
 - Trong lái đơn, đi bộ hoặc dắt xe đến cách công trình dưới 7 m. Chọn **Vào** để nhận kỷ vật ở 7 loại điểm vùng miền, chợ và cửa hàng đang mở. Kỷ vật và trang phục lưu riêng trên trình duyệt. Mở **Nghề nghiệp → Vào phòng → Xem nhà 3D** để xem đồ đã bố trí và kệ kỷ vật.
 - Trong **Nghề nghiệp → Kinh doanh**, đầu tư tiệm hoa từ 120 XP hoặc nhà trà từ 300 XP. Thuê nhân viên tại chỗ không cần xe dự phòng. Chọn đúng chuyên môn để tăng doanh thu. Sau 4 giờ thực, nhận lãi để trả lương và kết thúc ca. Công ty giao hàng vẫn cần tài xế và xe.
-
 
 ### Gặp người chơi và đồng bộ tài khoản từ bản 023
 

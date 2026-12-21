@@ -21,8 +21,11 @@ export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volu
 
     const player = createExamAudio();
     const mix=()=>player.mix(surroundings.current.volume,surroundings.current.cabin);
-    const unlock = () => { player.enable();mix() };
+    let muted=false;
+    const unlock = () => { muted=false;player.enable();mix() };
     const mute = () => {
+      if(muted)return;
+      muted=true;
       player.streetMix(null);
       player.engine(null);
       player.driving(null);
@@ -34,16 +37,16 @@ export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volu
       const dialog=document.querySelector('dialog[open]');
       if(dialog){
         if(!dialog.classList.contains('car-music'))return mute();
-        mix();
+        muted=false;mix();
         player.engine(null);
         player.driving(null);
         player.ambient(null);
         player.streetMix({...surroundings.current,musicOnly:true},car);
         return;
       }
-      mix();
+      muted=false;mix();
       player.streetMix(surroundings.current,car);
-      player.ambient({...surroundings.current,time:car.datClock,yaw:car.soundYaw??car.yaw});
+      player.ambient({...surroundings.current,listener:car.onFoot??car,hour:datHour(car),time:car.datClock,yaw:car.soundYaw??car.yaw});
       const input = inputs.current;
       player.engine(surroundings.current.settings.engineSound?engineFrame(car,input):null,surroundings.current.settings.batterySaver);
       const hit = impact !== car.impact && car.impact && car.datClock - last > .25;
