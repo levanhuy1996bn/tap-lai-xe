@@ -157,19 +157,24 @@ test('Va chạm bất ngờ không kết thúc GPS hoặc tự cài P',()=>{
   assert.ok(!driver.done&&car.speed>1&&!run.blockedBy);
 });
 
-for(const lane of ['trống','có xe','xe áp sát từ sau'])test('Tự né rào và về làn cũ, làn bên '+lane,()=>{
+for(const outer of [false,true])
+for(const lane of ['trống','có xe','xe áp sát từ sau'])test('Tự né rào '+(outer?'trái':'phải')+' và về làn cũ, làn bên '+lane,()=>{
   const occupied=lane!=='trống',rear=lane==='xe áp sát từ sau';
   const run=careerRun(legacyProfile());
   const {route,car}=run;
-  const start=datPoint(route.main,140,1.55);
+  const current=outer?4.8:1.55,adjacent=outer?1.55:4.8;
+  const start=datPoint(route.main,140,current);
   Object.assign(car,{x:start.x,z:start.z,yaw:-Math.PI/2-start.angle,
     trafficQuality:'off',speed:7,gear:'D',handbrake:false,engineOn:true});
   const points=Array.from({length:18},(_,i)=>datPoint(route.main,140+4*i));
   const driver=gpsDriver({points},points.at(-1));
-  const mid=datPoint(route.main,162,1.55);
+  const mid=datPoint(route.main,162,current);
   const barrier={...mid,footprint:rectangleFootprint(mid.x,mid.z,mid.angle,.6,2)};
   route.objects.push(barrier);
-  const other=datPoint(route.main,rear?128:154,4.8);
+  const other=datPoint(route.main,rear?128:154,adjacent);
+  const signals=[];
+  const right=datPoint(route.main,162,7.45);
+  if(outer)route.objects.push({footprint:rectangleFootprint(right.x,right.z,right.angle,4,1.6)});
   let max=0;
   try{
     for(let i=0;i<540;i++){
@@ -180,12 +185,17 @@ for(const lane of ['trống','có xe','xe áp sát từ sau'])test('Tự né rà
       car.blockCars=[];
       advanceDat(run,input,1/30);
       if(occupied&&i===149)assert.ok(!driver.bypass&&car.speed<.1,'wait '+car.speed);
-      max=Math.max(max,car.rules.offset);
+      if(driver.indicator!==signals.at(-1))signals.push(driver.indicator);
+      if(occupied&&i<150)assert.equal(driver.indicator,null);
+      assert.ok(car.rules.offset>0);
+      max=Math.max(max,(outer?-1:1)*(car.rules.offset-current));
       assert.ok(!run.blockedBy&&!driver.done,'blocked '+car.rules.at+' '+car.rules.offset);
       if(car.rules.at>187)break;
     }
-    assert.ok(max>4&&car.rules.at>187&&Math.abs(car.rules.offset-1.55)<.45,
+    assert.ok(max>2.6&&car.rules.at>187&&Math.abs(car.rules.offset-current)<.45,
       JSON.stringify([max,car.rules.at,car.rules.offset,car.notice,driver.bypass]));
+    assert.deepEqual(signals.filter(Boolean),outer?['left','right']:['right','left']);
+    assert.equal(driver.indicator,null);
     assert.equal(car.damage,0);
-  }finally{route.objects.pop()}
+  }finally{if(outer)route.objects.pop();route.objects.pop()}
 });

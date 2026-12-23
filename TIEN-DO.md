@@ -2,6 +2,12 @@
 
 Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+## 23/12/2026 · Phase bổ sung · GPS né trái và xi nhan chuyển làn
+
+- Nhận biết khi bật tự lái ở làn ô tô ngoài trên tuyến rộng, né sang làn trái cùng chiều rồi nhập lại. Làn trong vẫn né phải. Không sử dụng làn ngược chiều hay làn xe máy. Chờ nếu làn bên bị chiếm. Xi nhan tự bật theo hướng né và hướng trở về, tắt sau khi nhập làn hoặc khi tiếp quản.
+- Chrome tại localhost:5173 với Xforce và vật cản đặt trước. Đã kiểm tra nút xi nhan trái → tắt → phải → tắt và chiều ngược lại, cả hai bên bị chắn rồi mở làn trái, tiếp quản khi xi nhan trái đang bật. Không ghi nhận va chạm. Xe áp sát từ sau thử riêng bằng Node.
+- Build đạt với cảnh báo gói lớn có từ trước, 1.464/1.464 kiểm thử đạt, git diff --check sạch. Không đổi SQL.
+
 ## 23/12/2026 · Phase bổ sung · Tự lái GPS né vật cản
 
 - Xe giảm tốc, đánh lái sang làn ô tô bên phải cùng chiều khi đường đủ rộng, kiểm tra điểm mù, xe áp sát và lối nhập lại làn cũ. Giữ khoảng trống để đánh lái sau khi chờ. Không chủ động vượt ở giao lộ, qua chắn đường sắt, khi kéo sơ mi rơ moóc hoặc khi thiếu khoảng cách. Nếu không có lối an toàn, xe chờ hoặc người chơi tiếp quản.

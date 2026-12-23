@@ -356,7 +356,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
 
   const premium=premiumEngine(car.vehicle);
   const preferences=useMemo(()=>premium?{...stored,engineSound:stored.premiumSound??true}:stored,[stored,premium]);
-  const [signal, setSignal] = useState(null);
+  const [manualSignal, setSignal] = useState(null);
   const [hazards, setHazards] = useState(null);
   useEffect(()=>{
     if(car.flashCrash){car.flashCrash=false;setHazards(performance.now())}
@@ -382,6 +382,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const clutchPositionRef = useRef(0);
   const wheel = useRef(null);
   const pilot=useRef(null);
+  const signal=pilot.current?.blink??manualSignal;
   const pendingGear = useRef(null);
   useEffect(() => saveDrivingSettings(stored), [stored]);
   const graphics=useGraphics(preferences);
@@ -783,7 +784,11 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       else if(!boarding){
         updateGPSRoute(driver,current);
         driveGPS(driver,run,controls,dt);
-        if(driver.done)pilot.current=null;
+        if(driver.done){pilot.current=null;render(n=>n+1)}
+        else if((driver.blink?.direction??null)!==driver.indicator){
+          driver.blink=driver.indicator?{direction:driver.indicator,since:performance.now()}:null;
+          render(n=>n+1);
+        }
       }
     }
     if(settings.freeSpeedAssist&&mission?.free&&!mission.trial&&!run.tutorial&&!run.race&&!net&&!driver&&
@@ -1042,6 +1047,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             {!walking&&!net&&!run.race&&!run.tutorial&&!mission?.trial&&!car.ferry&&!mission?.exchange&&
               (pilot.current||roadGps)&&<button type="button" className="world-open gps-pilot" aria-pressed={!!pilot.current} onClick={()=>{
                 clear();
+                if(!pilot.current){enableSignal();setSignal(null)}
                 pilot.current=pilot.current?null:{...gpsDriver(roadGps,waypoint),car};
                 render(n=>n+1);
                 focusDriving();

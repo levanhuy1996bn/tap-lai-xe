@@ -5,6 +5,8 @@ import {overlapsFootprint,rectangleFootprint} from '../driving.js';
 import {churchSolids} from './churches.js';
 import {isManual} from '../manual-driving.js';
 
+const innerLane=1.55;
+const outerLane=DAT_TRUNK_LANES.carCentres[1];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 
@@ -24,7 +26,7 @@ export function gpsDriver(plan,goal){
     }
     if(dist(path.at(-1),goal)>.05)path.push({...goal,at:path.at(-1).at+dist(path.at(-1),goal)});
   }
-  return {path,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,bypass:null,yieldLane:false,checkIn:0};
+  return {path,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,lane:null,outerEnd:Infinity,checkedTo:0,indicator:null,bypass:null,yieldLane:false,checkIn:0};
 }
 
 // A temporary closure is not a cancelled destination. Keep the original
@@ -47,7 +49,13 @@ function sample(driver,at,bypass=driver.bypass){
     const a=path[i],b=path[i+1];
     if(at>b.at||b.at===a.at)continue;
     const length=b.at-a.at,dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
-    let lane=1.55*clamp((path.at(-1).at-at-8)/16,0,1);
+    const remaining=path.at(-1).at-at;
+    let lane=driver.lane===outerLane?outerLane*clamp((remaining-3)/17,0,1)
+      :innerLane*clamp((remaining-8)/16,0,1);
+    if(driver.lane===outerLane&&at>driver.outerEnd-16){
+      const outer=clamp((driver.outerEnd-at)/16,0,1);
+      lane=innerLane*clamp((remaining-8)/16,0,1)+(lane-innerLane)*outer;
+    }
     if(bypass){
       const t=clamp(Math.min((at-bypass.start)/bypass.ramp,(bypass.end-at)/bypass.ramp),0,1);
       lane+=bypass.shift*t*t*(3-2*t);
@@ -147,6 +155,48 @@ function clearBypass(run,driver,at,plan){
   return true;
 }
 
+// GPS points lie on the road centre line. Preserve the outer car lane when
+// starting there instead of immediately steering into the inner lane.
+function startingLane(driver,run,at){
+  const {car,route}=run;
+  if(!route?.pavement||!route.main)return innerLane;
+  const p=sample(driver,at,null);
+  const lateral=(car.x-p.x)*Math.cos(car.yaw)-(car.z-p.z)*Math.sin(car.yaw)+innerLane;
+  if(Math.abs(lateral-outerLane)>1.1)return innerLane;
+  const pos=locationOnPath(route.main,car);
+  if(Math.abs(pos.distance-outerLane)>1.1)return innerLane;
+  const road=datPoint(route.main,pos.at);
+  if(Math.abs(Math.sin(car.yaw+road.angle))<.95)return innerLane;
+  return route.pavement(car,{surface:'paved',margin:-car.vehicle.body.halfWidth-.3})?outerLane:innerLane;
+}
+
+// Stop following the outer lane before a wide road narrows or the GPS turns
+// onto a different street. Inspect each section once, ahead of the car.
+function checkOuterLane(driver,run,at){
+  if(driver.lane!==outerLane)return;
+  if(at>=driver.outerEnd)driver.lane=innerLane;
+  if(Number.isFinite(driver.outerEnd))return;
+  const {car,route}=run;
+  const limit=Math.min(at+60,driver.path.at(-1).at-20);
+  for(let i=Math.max(at,driver.checkedTo);i<limit;i+=3){
+    const q=sample(driver,i,null);
+    if(!route.pavement(q,{surface:'paved',margin:-car.vehicle.body.halfWidth-.3})){
+      driver.outerEnd=i-4;
+      break;
+    }
+    driver.checkedTo=i+3;
+  }
+}
+
+function bypassIndicator(plan,at){
+  if(!plan)return null;
+  const right=plan.shift>0;
+  if(at<plan.start+plan.ramp)return right?'right':'left';
+  // The steering controller looks 3.8 m ahead. Signal before it starts merging.
+  if(at>=plan.end-plan.ramp-5&&at<plan.end+1)return right?'left':'right';
+  return null;
+}
+
 function planBypass(run,driver,at,blocker){
   const {car,route}=run;
   if(!route?.pavement||car.semi||car.rail?.obstacles?.some(o=>o.footprint===blocker))return null;
@@ -162,8 +212,13 @@ function planBypass(run,driver,at,blocker){
   // Stay on this side of the centre line and out of the motorcycle lane.
   const width=Math.abs(c*blocker.cos-s*blocker.sin)*blocker.halfLength+
     Math.abs(s*blocker.cos+c*blocker.sin)*blocker.halfWidth;
-  const shift=Math.max(DAT_TRUNK_LANES.carCentres[1]-1.55,width+car.vehicle.body.halfWidth+.68);
-  if(1.55+shift+car.vehicle.body.halfWidth>DAT_TRUNK_LANES.motorcycleDivider)return null;
+  const clearance=width+car.vehicle.body.halfWidth+.68;
+  const shift=driver.lane===outerLane?-Math.max(outerLane-innerLane,clearance)
+    :Math.max(outerLane-innerLane,clearance);
+  const targetLane=driver.lane+shift;
+  if(targetLane-car.vehicle.body.halfWidth<.15||
+    targetLane+car.vehicle.body.halfWidth>DAT_TRUNK_LANES.motorcycleDivider)return null;
+  if(shift<0&&(end+20>driver.path.at(-1).at||end+16>driver.outerEnd))return null;
   const plan={start,ramp,end,shift};
   for(let i=start;i<=end;i+=2){
     const q=sample(driver,i,null);
@@ -222,15 +277,18 @@ function obstacleGap(run,reverse,speed){
 export function driveGPS(driver,run,input,dt){
   const {car}=run,manual=isManual(car.vehicle);
   if(input.throttle||input.brake||input.left||input.right||input.clutch||car.onFoot){
+    driver.indicator=null;
     driver.done=true;
     return;
   }
   const speed=Math.abs(car.speed),at=progress(driver,car),end=driver.path.at(-1);
+  driver.lane??=startingLane(driver,run,at);
+  checkOuterLane(driver,run,at);
   const remaining=Math.max(end.at-at,dist(car,end));
   const c=Math.cos(car.yaw),s=Math.sin(car.yaw);
   const wasReversing=!!driver.reverse;
   const obstacle=obstacleGap(run,wasReversing,speed);
-  if(driver.bypass&&at>=driver.bypass.end+6)driver.bypass=null;
+  if(driver.bypass&&at>=driver.bypass.end+10)driver.bypass=null;
   driver.checkIn=Math.max(0,(driver.checkIn??0)-dt);
   if(!driver.reverse&&!driver.stop&&!driver.routeBlocked&&!driver.checkIn){
     // Reserve room to start the lane change even if we have to stop first.
@@ -243,6 +301,9 @@ export function driveGPS(driver,run,input,dt){
       else driver.yieldLane=true;
     }
   }
+  const merging=driver.lane===outerLane&&at>=driver.outerEnd-22;
+  driver.indicator=driver.stop||driver.routeBlocked?null:
+    bypassIndicator(driver.bypass,at)??(merging?'left':null);
   const aim=sample(driver,at+(driver.bypass?3.8:clamp(4+speed*.52,4,10)));
   const dx=aim.x-car.x,dz=aim.z-car.z;
   const angle=Math.atan2(dx*c-dz*s,-dx*s-dz*c);
@@ -284,6 +345,7 @@ export function driveGPS(driver,run,input,dt){
   driver.waitNotice=waiting?notice:null;
   if(!car.engineOn&&driver.started||car.energy===0||car.damage>=100)driver.stop=true;
   if(driver.arrived||driver.stop){
+    driver.indicator=null;
     target=0;
     if(speed<.08){
       car.handbrake=true;
