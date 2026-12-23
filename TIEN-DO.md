@@ -2,6 +2,18 @@
 
 Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+## 23/12/2026 · Phase bổ sung · Tự lái GPS né vật cản
+
+- Xe giảm tốc, đánh lái sang làn ô tô bên phải cùng chiều khi đường đủ rộng, kiểm tra điểm mù, xe áp sát và lối nhập lại làn cũ. Giữ khoảng trống để đánh lái sau khi chờ. Không chủ động vượt ở giao lộ, qua chắn đường sắt, khi kéo sơ mi rơ moóc hoặc khi thiếu khoảng cách. Nếu không có lối an toàn, xe chờ hoặc người chơi tiếp quản.
+- Chrome tại localhost:5173 với Xforce, đặt rào 2 m và 4 m trên đoạn đường rộng. Mỗi cỡ thử khi trống và khi đặt thêm vật thể mô phỏng xe bên cạnh rồi dỡ đi. Cả bốn lần vượt rào và về làn, giữ D, không kéo phanh tay, không hư hại. Xe áp sát từ phía sau được thử riêng bằng mô phỏng Node.
+- Build đạt với cảnh báo gói lớn có từ trước, 1.461/1.461 kiểm thử đạt, git diff --check sạch. Không đổi SQL.
+
+## 23/12/2026 · Phase bổ sung · Sửa tự lái GPS
+
+- Dùng cùng pha đèn và vạch dừng với hệ thống xử phạt. Kiểm tra cả hai hướng đường chính, đường nhánh, người đi bộ và vật cản theo hướng tiến hoặc lùi. Giữ tự lái khi chờ quá 14 giây, sau va chạm và khi tạm đóng đường. Nhận tuyến tránh khi GPS cung cấp. Trường hợp bị chặn hoàn toàn và không có tuyến tránh vẫn cần chờ hoặc tiếp quản.
+- Chrome tại localhost:5173, Xforce với vị trí thử đặt trước. Dừng cách vạch khoảng 1,2 m, giữ D, không kéo phanh tay, qua đèn xanh không bị phạt. Thử rào chắn thông thường và rào xuất hiện sát đầu xe gây va chạm. Cả hai lần đều giữ tự lái và tự đi tiếp sau khi dỡ rào.
+- Build đạt với cảnh báo gói lớn có từ trước, 1.458/1.458 kiểm thử đạt, gồm 7 ca mới. Không đổi SQL.
+
 ## 23/12/2026 · Đợt 10 · Tổng kiểm thử Phase 1–93
 
 - Đã hoàn tất [đối chiếu 10 đợt](docs/ra-soat-master-plan-2026-12-23.md#dot-10) theo phạm vi cục bộ. Đã sửa đường dẫn #sanh, liên kết tài liệu và mở lại mục Thiết bị để tải ngoại tuyến trong cài đặt bản phát hành.

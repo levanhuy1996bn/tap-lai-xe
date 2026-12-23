@@ -7,7 +7,7 @@ import { passengerGap, rushLevel, transitKind } from './game/street-life.js';
 import { blockingFootprintContact, carFootprint, moveTowards, overlapsFootprint, rectangleFootprint } from './driving.js';
 import { locationOnPath, pathPoint, path } from './exam-layout.js';
 import { datPoint, DAT_TRUNK_LANES } from './dat-geometry.js';
-import { datSignal, datWalker } from './dat-streets.js';
+import { datSignal, datWalker, stopLine } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { ambulance, DAT_BICYCLES, DAT_CARS, DAT_MOTORCYCLES } from './dat-vehicle-types.js';
 import { DAT_TRUNK_HALF_WIDTH, datHighway, datRoadWidth, datTrunkAt } from './dat.js';
@@ -536,8 +536,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     const first=stops?lowerBound(stops,bot.at*direction+front+.18):0;
     for(let k=first;k<(stops?.length??route.junctions.length);k++){
       const junction=route.junctions[stops?stops[k][1]:k];
-      const line = direction === 1 ? junction.stopAt ?? junction.crossingAt - 2.2
-        : junction.reverseStopAt ?? junction.at + 7.7;
+      const line = stopLine(junction,direction);
       const separation = (line - bot.at) * direction - front - .24;
       if(stops && separation>=gap)break;
       if (separation >= -.05 && (datSignal(junction, car.datClock).main !== 'green'

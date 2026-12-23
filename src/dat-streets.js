@@ -352,3 +352,20 @@ export function datWalker(junction, person, clock, phase = datSignal(junction, c
   const point = pathPoint(person.path, stride <= length ? stride : length * 2 - stride);
   return { ...point, angle: point.angle + (stride <= length ? 0 : Math.PI) };
 }
+
+// Reuse candidates across physics ticks. Leave a full cell of slack for
+// motion inside the cell, including contact with the trailer and slide tests.
+const nearbyRails = new WeakMap();
+export function railsByCar(rails, car) {
+  if (!rails?.length) return [];
+  const x = Math.floor(car.x / 48), z = Math.floor(car.z / 48);
+  const cached = nearbyRails.get(rails);
+  if (cached && cached.x === x && cached.z === z) return cached.items;
+  const items = rails.filter(p => Math.abs(p.x - (x * 48 + 24)) < 72 && Math.abs(p.z - (z * 48 + 24)) < 72);
+  nearbyRails.set(rails, { x, z, items });
+  return items;
+}
+
+export function stopLine(j,dir){
+  return dir===1 ? j.stopAt??j.crossingAt-2.2 : j.reverseStopAt??j.at+7.7;
+}

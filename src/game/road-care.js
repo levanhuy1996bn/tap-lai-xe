@@ -1,6 +1,6 @@
 import {fillAmount,tankSize,fuelPrice} from './fuel.js';
 import {isCareerBike,isElectric} from './special-career.js';
-import {datSignal} from '../dat-streets.js';
+import {datSignal,stopLine} from '../dat-streets.js';
 import {datPoint} from '../dat-geometry.js';
 import {recordWear,equipment,serviceCost} from './garage.js';
 
@@ -81,7 +81,7 @@ export function monitorRoad(car,route,at,onRoad,dt,width=route.width??3.35){
     if(Math.abs(at-j.at)<5&&!actor.bike&&car.handbrake&&Math.abs(speed)<.1)parked=true;
     if(!moved||speed<=0)continue;
     const signal=datSignal(j,car.datClock);
-    const line=dir===1?j.stopAt??j.crossingAt-2.2:j.reverseStopAt??j.at+7.7;
+    const line=stopLine(j,dir);
     if(onRoad&&r.main&&Math.abs(along)>.42&&(r.frontAt-line)*dir<0&&(frontAt-line)*dir>=0&&signal.main==='red'){
       roadEvent(car,'red','main'+j.at);
     }

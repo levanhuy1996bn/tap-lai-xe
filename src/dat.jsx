@@ -90,7 +90,7 @@ import { readWorld, saveWorld } from './game/world-save.js';
 import { navigate, roadGraph, snapDestination, nextTurn } from './game/navigation.js';
 import { DatMapDialog, DatMiniMap } from './dat-map.jsx';
 import { loadDrivingSettings, saveDrivingSettings } from './driving-settings.js';
-import {driveGPS,gpsDriver} from './game/gps-driver.js';
+import {driveGPS,gpsDriver,updateGPSRoute} from './game/gps-driver.js';
 import {resortTarget,visitResort} from './game/resort.js';
 import ResortMenu from './resort-menu.jsx';
 import {ticketAction,ticketLabel} from './game/winter-tickets.js';
@@ -781,7 +781,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       const current=driveRoute.current;
       if(car.onFoot||net||run.race||driver.car!==car)pilot.current=null;
       else if(!boarding){
-        if(!current.roadGps||current.waypoint?.x!==driver.goal.x||current.waypoint?.z!==driver.goal.z)driver.stop=true;
+        updateGPSRoute(driver,current);
         driveGPS(driver,run,controls,dt);
         if(driver.done)pilot.current=null;
       }

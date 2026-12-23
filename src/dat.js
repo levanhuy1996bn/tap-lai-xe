@@ -45,7 +45,7 @@ import { DAT_REGIONS, frontierName, WORLD_STEP, frontierBiome, frontierCenter, f
 import { roadLabDistricts } from './dat-road-lab.js';
 import { cityBlockNetwork, explorationBranches, explorationRegion, explorationVertices, mountainPass, regionalRingRoads, ruralLoopRoads } from './world-road-generator.js';
 import {parkingSurface,rampKerbs,smoothJoin} from './game/road-joins.js';
-import { branchRailSteps, datBranchRails, datJunctions, kerbSteps, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
+import { railsByCar, branchRailSteps, datBranchRails, datJunctions, kerbSteps, datPavementIndex, datSidewalkClear, DAT_SIGNAL_POST, planDatWalkingPaths, villageWalkingAreas } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
 import { advanceDatTraffic, datTrafficPlan, datWalkers, newDatTraffic } from './dat-traffic.js';
 import { contactResponse, bumpWalker, walkerFootprint, bumpDatTraffic, trafficImpactNotice, trafficImpactSpeed } from './dat-impact.js';
@@ -1227,19 +1227,6 @@ export function newDatRun(route, vehicle, saved) {
     savedMilestone: saved?.milestone ?? 0, pedalPressure: { throttle: 0, brake: 0 }, completed: false,
     ...(route.exploration && { distanceDriven: 0 }),
     ...(route.delivery && { delivery: { phase: 'drive', reversedIn: false, line: false, contact: false } }) };
-}
-
-// Reuse candidates across physics ticks. Leave a full cell of slack for
-// motion inside the cell, including contact with the trailer and slide tests.
-const nearbyRails = new WeakMap();
-function railsByCar(rails, car) {
-  if (!rails?.length) return [];
-  const x = Math.floor(car.x / 48), z = Math.floor(car.z / 48);
-  const cached = nearbyRails.get(rails);
-  if (cached && cached.x === x && cached.z === z) return cached.items;
-  const items = rails.filter(p => Math.abs(p.x - (x * 48 + 24)) < 72 && Math.abs(p.z - (z * 48 + 24)) < 72);
-  nearbyRails.set(rails, { x, z, items });
-  return items;
 }
 
 // Passengers follow an authoritative pose without simulating a second driver.
