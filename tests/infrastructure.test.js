@@ -94,3 +94,26 @@ test('a ban affects heavy vehicles only and never traps a driver beyond the line
   assert.ok(!check(8,'xforce',-12));
   assert.ok(!check(9,'truck-c1',-12));
 });
+
+test('convoy clocks agree despite different simulation speeds and hold for peers',t=>{
+  const s=site('lift'),runs=[approach(s,-40),approach(s,-45)];
+  const now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  for(const [i,run] of runs.entries()){
+    const car=run.car;
+    car.datStartedAt=now-(813-Math.abs(Math.round(s.x))%80)*1000;
+    car.datClock=20*i;
+    car.convoy={room:{sessionId:'a'},team:{members:[{id:'a'},{id:'b',x:s.x+200,z:s.z+200}]},peers:new Map()};
+    updateInfrastructure(run,0);
+    const signal=car.roads.signals.get(s.id);
+    assert.equal(signal.phase,13);
+    car.convoy.peers.set('b',{x:s.x,z:s.z});
+    updateInfrastructure(run,0);
+    assert.equal(liftAngle(signal.phase),0);
+  }
+});
+
+test('freight counts toward the 3.5 tonne restriction',()=>{
+  assert.equal(restricted(7,{}, {kg:2000}),false);
+  assert.equal(restricted(7,{}, {kg:2001}),true);
+});

@@ -1,3 +1,10 @@
+import {MapLeaves} from './map-leaves.jsx';
+import {BoardingDoor} from './cabin-motion.jsx';
+import {LifeVest} from './skiff-model.jsx';
+import {wornColor} from './game/mall-retail.js';
+import {MainlandStation} from './coach.jsx';
+import {PickupVehicle} from './taxi-pickup.jsx';
+import TripKiosks from './trip-kiosks.jsx';
 import {diveView} from './game/dive-view.js';
 import {createDiveRenderer} from './dive-render.js';
 import {waterRig,transitionRig} from './game/swimming.js';
@@ -12,7 +19,7 @@ import {west,east,tunnelZ,refugeX} from './game/hai-van.js';
 import KeyDelivery from './key-delivery.jsx';
 import GarageLot from './garage-lot.jsx';
 import {dealerPoint,showroomPosition} from './game/dealer.js';
-import {atHome} from './game/walk-home.js';
+import {atHome,homeLift} from './game/walk-home.js';
 import {cameraDrag,bindCameraDrag} from './game/camera-drag.js';
 import {reflectionProbe} from './strada/reflection.js';
 import {TyreTracks} from './tyre-tracks.jsx';
@@ -34,7 +41,7 @@ import {municipal} from './game/municipal.js';
 import {DepotDoor} from './depot-door.jsx';
 import {Semi} from './semi.jsx';
 import {ReverseAssist} from './reverse-assist.jsx';
-import {onPavement,pavementLift} from './game/road-joins.js';
+import {soleGround} from './game/sole-ground.js';
 import {captureTrafficFrame} from './game/traffic-records.js';
 import {tyreCompression} from './game/instruments.js';
 import {chasePose} from './game/ride.js';
@@ -228,7 +235,7 @@ function PathGuide({ session, view }) {
   </mesh>;
 }
 
-function PlayerBicycle({session,route,bike,outfit,handoff,parked}) {
+function PlayerBicycle({session,route,bike,playerLook,outfit,handoff,parked,shirt}) {
   const body=useRef(),rider=useRef(),wheels=useRef([]),guide=useRef();
   useFrame(()=>{
     const p=parked??session.current.onFoot;
@@ -236,7 +243,8 @@ function PlayerBicycle({session,route,bike,outfit,handoff,parked}) {
     const rear=worldPoint(p,0,bike.vehicle.wheelbase/2);
     body.current.position.set(rear.x,route.heightAt(rear.x,rear.z)+.026,rear.z);
     body.current.rotation.set(bike.grade,p.yaw,bike.lean,'YXZ');
-    rider.current.visible=!handoff&&!bike.side;
+    if(parked)return;
+    rider.current.visible=!handoff&&!bike.side&&bike.view!=='driver'&&bike.view!=='rear';
     rider.current.position.copy(body.current.position);
     rider.current.rotation.copy(body.current.rotation);
     guide.current.visible=!handoff&&!!bike.side;
@@ -254,13 +262,14 @@ function PlayerBicycle({session,route,bike,outfit,handoff,parked}) {
     });
   });
   return <>
-    <TwoWheelerBody bot={bike} bodyRef={body} riderRef={rider} wheelRefs={wheels}/>
-    <group ref={guide}><WalkerModel color={outfits[outfit][1]} index={outfit} look={session.current.onFoot?.look} state={()=>session.current.onFoot}/></group>
+    <TwoWheelerBody appearance={playerLook} parked={!!parked} shirt={shirt??outfits[outfit]?.[1]} bot={bike} bodyRef={body} riderRef={rider} wheelRefs={wheels}/>
+    <group ref={guide}><WalkerModel color={shirt??outfits[outfit][1]} index={outfit} look={session.current.onFoot?.look} state={()=>session.current.onFoot}/></group>
   </>;
 }
 
-function PlayerOnFoot({session, route, root, outfit, mission,boarding,usingPhone,reducedMotion}) {
+function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding,usingPhone,reducedMotion}) {
   const visual=useRef({});
+  const ground=useMemo(()=>soleGround(route),[route]);
   const cargo=useRef();
   const carrying=(session.current.onFoot??boarding)?.carrying;
   useFrame(() => {
@@ -269,17 +278,22 @@ function PlayerOnFoot({session, route, root, outfit, mission,boarding,usingPhone
     const now=performance.now();
     const pose=p&&step&&!reducedMotion&&!p.moving&&now-step.at<520?doorPose(step,p,now):null;
     root.current.visible = (!!car.onFoot||!!(pose&&step.entering));
-    if(p?.ride?.inside)root.current.visible=false;
+    if(p?.ride?.inside||car.skiff?.deck)root.current.visible=false;
     visual.current.person=p;
-    visual.current.bend=pose?.bend??0;
-    visual.current.step=pose?.stride??0;
+    const taxi=car.taxiPickup;
+    const entering=taxi?.status==='opening'?Math.max(0,(taxi.clock-1.06)/.44):0;
+    visual.current.bend=pose?.bend??(entering*(taxi?.seat==='bike'?.08:.27));
+    visual.current.nod=pose||entering?-visual.current.bend*1.35:undefined;
+    visual.current.step=pose?.stride??Math.sin(entering*Math.PI);
     visual.current.reach=p?.givingAt==null||!mission?.recipient?0:handoffPose(p,mission.recipient,now).reach;
     if (!p) return;
-    const kerb = route.kerbs.find(k => Math.abs(k.x-p.x)<3 && Math.abs(k.z-p.z)<3 &&
-      onPavement(k,p));
-    const house=nearbyHouse(route,p);
-    root.current.position.set(p.x,route.heightAt(p.x,p.z)+(house?houseHeight(house,p):0)+(kerb ? pavementLift(kerb,p)-.009 : .026),p.z);
+    const base=ground(p.x,p.z,p);
+    visual.current.base=base;
+    visual.current.ground=p.resting||entering||pose||groupPhoto||car.skiff?null:ground;
+    visual.current.reduced=reducedMotion;
+    root.current.position.set(p.x,base,p.z);
     if(p.ride?.height!=null)root.current.position.y=p.ride.height;
+    if(car.skiff)root.current.position.y=-.38;
     if(['serve','eat'].includes(p.order?.phase)){
       root.current.position.set(p.order.site.x,.13,p.order.site.z);
     }
@@ -300,15 +314,21 @@ function PlayerOnFoot({session, route, root, outfit, mission,boarding,usingPhone
       const shift=rite&&!p.activity.procession ? .82*(1-rite.sit) : 0;
       root.current.position.set(seat.x,route.heightAt(seat.x,seat.z)+(seat.lift??.05),seat.z-shift);
     }
-    root.current.rotation.y = seat?.facing??p.facing;
+    root.current.rotation.y = groupPhoto?0:seat?.facing??p.facing;
+    if(p.resting){
+      const bed=p.resting;
+      root.current.position.set(bed.x,base+.79,bed.z+.86*bed.sign);
+      root.current.rotation.set(Math.PI/2,bed.sign===1?Math.PI:0,0,'YXZ');
+    }
     if(cargo.current){
       const reach=visual.current.reach;
       cargo.current.position.set(0,1.08+.06*Math.sin(reach*Math.PI),-.43-.12*reach);
     }
   });
   return <group ref={root}>
-    <WalkerModel color={outfits[outfit][1]} index={outfit} look={(session.current.onFoot??boarding)?.look}
+    <WalkerModel color={wornColor(mission?.phone?.profile)??outfits[outfit][1]} index={outfit} look={(session.current.onFoot??boarding)?.look}
       exchange={mission?.world?.delivery?.buyer} visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>
+    {(mission?.phone?.profile.driver_life?.skiff?.vest||mission?.phone?.profile.driver_life?.river&&!mission.phone.profile.driver_life.river.bus||mission?.phone?.profile.driver_life?.skipper)&&<LifeVest session={session}/>}
     {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
     <mesh rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>
       <circleGeometry args={[1,24]}/><meshBasicMaterial color="#192820" transparent opacity={.26} depthWrite={false}/>
@@ -318,7 +338,7 @@ function PlayerOnFoot({session, route, root, outfit, mission,boarding,usingPhone
 
 import {RoadGrime} from './wash.jsx';
 import {RoadEffects} from './road-effects.jsx';
-function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
+function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, playerLook, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
   settings, handbrake, belt, exam, tour, road, datRoute, result, traffic, showBots, stepExam, tickExam }) {
   const body = useRef(null);
   const localPlate=usePlate(vehicle.id);
@@ -335,21 +355,27 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   const cinematic=!!datRoute?.exploration;
   const quality=cinematic?settings.quality:'low';
   const probe=useRef(null);
-  const roadReflection=useMemo(()=>!settings.batterySaver&&(quality==='high'||quality==='ultra')
-    ? {roadCube:{value:null},roadBlend:{value:0}} : null,[quality,settings.batterySaver]);
+  const roadReflection=useMemo(()=>settings.reflection!==false&&!settings.batterySaver&&(quality==='high'||quality==='ultra')
+    ? {roadCube:{value:null},roadBlend:{value:0}} : null,[quality,settings.batterySaver,settings.reflection]);
   useLayoutEffect(()=>{
-    if(!settings.batterySaver&&vehicle.licence!=='C1'&&vehicle.kind!=='motorcycle'&&vehicle.kind!=='bicycle')
+    if(settings.reflection!==false&&!settings.batterySaver&&vehicle.licence!=='C1'&&vehicle.kind!=='motorcycle'&&vehicle.kind!=='bicycle')
       probe.current=reflectionProbe(quality,roadReflection);
     return ()=>{probe.current?.dispose();probe.current=null};
-  },[quality,settings.batterySaver,vehicle,roadReflection]);
+  },[quality,settings.batterySaver,vehicle,roadReflection,settings.reflection]);
   const film=useRef(),finish=useRef(),motion=useRef({zoom:0,pull:0,roll:0});
   useLayoutEffect(()=>{
     if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current,!!datRoute?.pass);
-    return ()=>{finish.current?.dispose();finish.current=null;film.current?.dispose();film.current=null};
+    return ()=>{finish.current?.dispose();finish.current=null};
   },[settings.quality,settings.batterySaver,vehicle,datRoute?.pass]);
+  // A missing HDR extension is cached as false. Never call dispose on that sentinel.
+  useLayoutEffect(()=>()=>{
+    if(film.current)film.current.dispose();
+    film.current=null;
+  },[quality,settings.batterySaver]);
   const swimmerRoot=useRef(),diveRenderer=useRef();
+  const riverEye=useMemo(()=>({dive:null,y:0,rotation:new THREE.Quaternion()}),[]);
   const surfaceRotation=useMemo(()=>new THREE.Quaternion(),[]);
-  useLayoutEffect(()=>()=>{diveRenderer.current?.dispose();diveRenderer.current=null},[quality,settings.batterySaver]);
+  useLayoutEffect(()=>()=>{diveRenderer.current?.dispose();diveRenderer.current=null},[quality,settings.batterySaver,settings.reflection]);
   const chaseRig=useRef({}),walkRig=useRef({});
   const pewRig=useMemo(()=>({eye:new THREE.Vector3(),aim:new THREE.Vector3(),target:new THREE.Vector3()}),[]);
   const cameraImpact = useRef({ car: null, event: null, time: 1 });
@@ -369,7 +395,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   useLayoutEffect(()=>{
     drag.reset();
     zoom.current={target:1,current:1};
-  },[drag,view,vehicle.id]);
+  },[drag,view,vehicle.id,session.current.centerRequest]);
   useEffect(()=>{
     if(hidden||photo)return;
     const viewport=canvas.closest('.viewport')??canvas;
@@ -442,6 +468,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       remaining.current -= dt;
     }
 
+    drag.update(canDrag&&car.onFoot?.water?.id==='river'&&!reducedMotion,delta);
     const tickEnd=performance.now();
     if(view!=='chase'||car.onFoot||mission?.exchange||car.towing||reducedMotion)chaseRig.current.car=null;
     const fullYard = exam || tour;
@@ -495,17 +522,31 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     const floorLift=car.onFoot?.slide?.height??(car.onFoot?.water?-.57*car.onFoot.water.depth:undefined)??car.onFoot?.ride?.height??(wing?houseHeight(wing,car.onFoot):0);
     if (datRoute && car.onFoot) {
       const p = car.onFoot;
-      const eye = footCamera(datRoute,car,walkRig.current,reducedMotion?0:delta,canDrag?drag.yaw:0);
+      const cycle=p.bike&&!p.bike.side?p.bike:null;
+      const angle=cycle?.view;
+      if(cycle&&settings.cycleCenter&&angle!=='free'&&!cycle.dragging&&!cycle.turning&&cycle.speed>1){
+        cycle.look*=Math.exp(-3*delta);
+        cycle.pitch*=Math.exp(-3*delta);
+      }
+      const eye = footCamera(datRoute,car,walkRig.current,reducedMotion?0:delta,angle==='front'?Math.PI:cycle?0:canDrag?drag.yaw:0);
       const groundY = heightAt(p.x,p.z)+floorLift;
       camera.near = .06;
-      camera.fov = wing||schoolAt(p,datRoute)||giftShopAt(p,datRoute)?71:57;
+      const phoneView=settings.device?.touch&&mission?.free;
+      const portraitMix=THREE.MathUtils.smoothstep(1.35-camera.aspect,0,.89);
+      camera.fov = wing||schoolAt(p,datRoute)||giftShopAt(p,datRoute)?71:
+        phoneView?61+13*portraitMix:57;
       camera.up.set(0,1,0);
       camera.position.set(eye.x,Math.max(groundY,heightAt(eye.x,eye.z))+2.48,eye.z);
-      const parish=datRoute.churches?.find(q=>Math.abs(p.x-q.x)<19&&p.z>q.z&&p.z<q.z+36);
+      if(cycle){
+        const lift=Math.hypot(eye.x-p.x,eye.z-p.z)*(cycle.pitch??0);
+        camera.position.y+=car.roads?.shade>0?Math.min(.32,lift):lift;
+      }
+      const parish=datRoute.churches?.find(q=>Math.abs(p.x-q.x)<19&&p.z>q.z&&p.z<q.z+(q.id==='nam-dinh'?76:36));
       if(parish&&!p.bike){
         const distance=p.z-parish.z;
         const facing=Math.max(0,Math.cos(p.yaw));
-        const framing=Math.min(1,distance/19,(36-distance)/6)*facing**4;
+        const extent=parish.id==='nam-dinh'?76:36;
+        const framing=Math.min(1,distance/19,(extent-distance)/6)*facing**4;
         camera.fov+=framing*21;
         camera.lookAt(p.x,groundY+1.12+framing*1.52,p.z);
       }
@@ -513,6 +554,13 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       if(shot&&car.datClock-shot.start<2&&!p.moving){
         camera.lookAt((p.x+shot.target.x)/2,groundY+(shot.kind==='football' ? .85:2.02),(p.z+shot.target.z)/2);
       }else if(!parish||p.bike)camera.lookAt(p.x,groundY+1.12,p.z);
+      if(angle==='driver'||angle==='rear'){
+        const yaw=p.yaw+cycle.look+(angle==='rear'?Math.PI:0);
+        const h=groundY+(cycle.vehicle.motor?1.57:1.51);
+        camera.fov=76;
+        camera.position.set(p.x,h,p.z);
+        camera.lookAt(p.x-Math.sin(yaw),h-(angle==='rear'?.12:.38)-(cycle.pitch??0)+(cycle.grade||0),p.z-Math.cos(yaw));
+      }
     } else if (driver || cabin) {
       const [driverX,eyeY,eyeZ]=vehicle.eye;
       const passenger=!!convoy?.net.riding;
@@ -729,15 +777,25 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     }
     const indoor=datRoute&&atHome(datRoute,car.onFoot,.16);
     if(indoor&&!photo){
-      const p=car.onFoot, y=heightAt(p.x,p.z);
+      const p=car.onFoot, y=heightAt(p.x,p.z)+homeLift(p);
       const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
       // Shorten the boom at each wall and raise it when backing into a corner.
       const limit=(v,d,max)=>Math.abs(d)<1e-6?Infinity:(Math.sign(d)*max-v)/d;
       const distance=Math.max(.08,Math.min(2.1,limit(p.x-indoor.x,dx,1.69),limit(p.z-indoor.z,dz,2.59)));
-      camera.position.set(p.x+dx*distance,y+2.26,p.z+dz*distance);
+      // Pull the camera into the hatch before crossing the slab, then ease back out.
+      const t=p.climbHome?.t??0;
+      const ramp=Math.min(1,t*8,(1-t)*8);
+      const boom=distance+(.13-distance)*ramp*ramp*(3-2*ramp);
+      camera.position.set(p.x+dx*boom,y+2.26,p.z+dz*boom);
       camera.up.set(0,1,0);
       camera.lookAt(p.x-dx*.38,y+1.13,p.z-dz*.38);
       camera.fov=79;
+      if(p.resting){
+        const {x,z,sign}=p.resting;
+        camera.position.set(x+1.27*sign,y+2.52,z+1.48*sign);
+        camera.lookAt(x,y+.76,z);
+        camera.fov=camera.aspect<1?78:54;
+      }
       camera.near=.04;
     }
     const shop=datRoute?.showroom;
@@ -818,7 +876,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.lookAt(p.x,heightAt(p.x,p.z)+1.12+blend*Math.min(1,length/4)*1.18,p.z);
       camera.fov=57+13*blend;
     }
-    if(canDrag&&!working&&!indoor&&!shopView&&!leaving){
+    if(canDrag&&!car.onFoot?.bike&&!working&&!indoor&&!shopView&&!leaving){
       const pivot=seated||pew?.garden||pew?.arena?pew:car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
       drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z)+floorLift:ground)+(car.onFoot?1.12:.85),heightAt);
     }
@@ -831,7 +889,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     const order=visitor?.order;
     if(order?.site&&!photo){
       const {x,z,items}=order.site;
-      const desk=items.length===3;
+      const desk=!order.site.market&&items.length===3;
       camera.position.set(x+(desk?-3.6:3.2),desk?2.32:2.22,z+(desk?-2.2:1.85));
       camera.lookAt(x,1.1,z+(desk?1:-1.25));
       camera.fov=60;
@@ -933,17 +991,110 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const blend=v.entry;
       // Lift clear of the bank before easing back to the dragged surface pose.
       const rimLift=Math.max(0,2.2-camera.position.y)*v.liftMix*(1-v.settle);
-      const eyeY=THREE.MathUtils.lerp(camera.position.y+rimLift,v.y,blend*(1-v.liftMix));
+      let eyeY=THREE.MathUtils.lerp(camera.position.y+rimLift,v.y,blend*(1-v.liftMix));
+      const river=viewer.water.id==='river'&&!reducedMotion;
+      const continuing=river&&riverEye.dive===viewer.dive;
+      if(river){
+        // Limit combined vertical drag and dive speed, then hand back to the surface pose.
+        const rig=riverEye;
+        if(continuing){
+          const limit=7.5*Math.min(delta,1/40);
+          const bounded=THREE.MathUtils.clamp(eyeY,rig.y-limit,rig.y+limit);
+          eyeY=THREE.MathUtils.lerp(bounded,eyeY,v.settle);
+        }
+        rig.dive=viewer.dive;
+        rig.y=eyeY;
+      }
       const surface=viewer.water.surface;
       const armBlend=v.retract*(1-v.pullMix);
       camera.position.x+=(v.x-camera.position.x)*armBlend;
       camera.position.y=eyeY;
-      v.under=v.under&&eyeY<surface;
+      // Use the rendered eye and a narrow dead band at the waterline.
+      const submerged=river&&continuing&&riverEye.under;
+      v.under=river?eyeY<surface+(submerged?.018:-.018):v.under&&eyeY<surface;
+      riverEye.under=v.under;
       camera.position.z+=(v.z-camera.position.z)*armBlend;
       if(v.settle>0)surfaceRotation.copy(camera.quaternion);
       camera.lookAt(viewer.x,THREE.MathUtils.lerp(1.12+floorLift,v.target,blend*(1-v.liftMix)),viewer.z);
       if(v.settle>0)camera.quaternion.slerp(surfaceRotation,v.settle);
+      if(river){
+        // Smooth changes in pitch caused by the bank shortening the camera arm.
+        if(continuing)camera.quaternion.slerp(riverEye.rotation,Math.exp(-17*delta)*(1-v.settle));
+        riverEye.rotation.copy(camera.quaternion);
+      }
       camera.fov=THREE.MathUtils.lerp(camera.fov,camera.aspect<1?78:68,armBlend);
+    }
+    const cab=car.taxiPickup;
+    if(cab?.status==='opening'&&cab.pose){
+      const {x,z,yaw}=cab.pose;
+      const y=heightAt(x,z);
+      camera.position.set(x-4*Math.cos(yaw)-2*Math.sin(yaw),y+2.3,z+4*Math.sin(yaw)-2*Math.cos(yaw));
+      camera.lookAt(x,y+1,z);
+    }else if(cab?.preview&&cab.pose&&!photo&&car.onFoot){
+      const {x,z,angle}=cab.pose;
+      const side=cab.plan.side;
+      if(car.onFoot.moving||Math.hypot(x-car.onFoot.x,z-car.onFoot.z)>80)cab.preview=false;
+      else{
+        const distance=camera.aspect<1?10:6;
+        const a=angle-.95;
+        const y=heightAt(x,z);
+        camera.position.set(x+side*distance*Math.cos(a),y+2.75,z+side*distance*Math.sin(a));
+        camera.lookAt(x,y+1,z);
+        camera.fov=52;
+      }
+    }
+    if(cab?.trip&&firstPersonRide&&rideId==='taxi'){
+      const person=car.onFoot;
+      camera.position.set(person.x,person.ride.height+(cab.seat==='bike'?1.65:1.35),person.z);
+      camera.rotation.set(-.06+(cab.pitch??0),person.yaw+(cab.seat==='bike'?0:.39)+(cab.look??0),0,'YXZ');
+      drag.apply(camera,true);
+      camera.fov=85;
+    }
+    // A client's picture should face the scenery, even when the chase camera
+    // has been pushed down toward the rider by a nearby wall.
+    if(capture?.current?.assignment&&viewer&&!viewer.ride&&!viewer.water&&!viewer.slide){
+      const forward=camera.getWorldDirection(new THREE.Vector3());
+      const yaw=Math.hypot(forward.x,forward.z)>.1?Math.atan2(-forward.x,-forward.z):viewer.yaw;
+      const eye=heightAt(viewer.x,viewer.z)+floorLift+(viewer.bike?1.92:1.68);
+      camera.position.set(viewer.x,eye,viewer.z);
+      camera.rotation.set(-.045,yaw,0,'YXZ');
+      camera.near=.48;
+      camera.zoom=1;
+      camera.fov=camera.aspect<1?88:64;
+    }
+    if(car.skiff){
+      const {x,z,side,view:angle}=car.skiff;
+      const zoom=camera.aspect<1?1.45:1;
+      if(car.skiff.deck){
+        const b=car.skiff,dir=b.yaw+(angle===1?Math.PI/2:0);
+        const back=angle===2?5:19*zoom;
+        camera.position.set(x+back*Math.sin(dir),angle===2?4.6:13*zoom,z+back*Math.cos(dir));
+        camera.lookAt(x-4*Math.sin(b.yaw),.7,z-4*Math.cos(b.yaw));
+      }else if(car.skiff.river){
+        const yaw=car.skiff.yaw??0,dir=yaw+(angle===1?Math.PI/2:0);
+        const back=angle===2?-2.25:8*zoom;
+        camera.position.set(x+back*Math.sin(dir),angle===2?1.15:4.7*zoom,z+back*Math.cos(dir));
+        const ahead=angle===2?14:3;
+        camera.lookAt(x-ahead*Math.sin(yaw),angle===2?.75:.3,z-ahead*Math.cos(yaw));
+      }else{
+        if(car.skiff.pilot&&angle===0){
+          camera.position.set(x+side*7.2*zoom,4.4*zoom,z);
+        }else if(angle===1){
+          camera.position.set(x+side*1.2,1.8,z-8*zoom);
+        }else if(angle===2){
+          camera.position.set(x-side*2.4,1.48,z);
+        }else camera.position.set(x+side*6*zoom,3.9,z+5*zoom);
+        if(car.skiff.pilot&&angle===2){
+          camera.position.set(viewer.x-.46*Math.sin(car.skiff.yaw),1.38,viewer.z-.46*Math.cos(car.skiff.yaw));
+          camera.lookAt(x-15*Math.sin(car.skiff.yaw),.25,z-15*Math.cos(car.skiff.yaw));
+        }else if(car.skiff.pilot&&angle===0&&camera.aspect<1){
+          // Keep the helm above the touch controls in portrait.
+          camera.lookAt(x+side*2.5,.1,z);
+        }else camera.lookAt(x-side*(angle===2?15:car.skiff.pilot&&angle===0?2.2:.6),.35,z);
+      }
+      camera.fov=58;
+      camera.zoom=1;
+      camera.near=.08;
     }
     const inNave=!photo&&enclosedNave(car,camera.position);
     camera.far=inNave?36:car.onFoot?.ride?.id==='cable'?220:190;
@@ -1077,11 +1228,14 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   }, 1);
 
   return <>
+    {mission?.free&&<MainlandStation session={session}/>}
+    {mission?.free&&<PickupVehicle session={session} route={datRoute}/>}
+    {datRoute?.personalGarage&&datRoute.seed==='vdo3'&&<TripKiosks route={datRoute} session={session}/>}
     {datRoute?.personalGarage&&<GarageLot lot={datRoute.personalGarage} session={session}/>}
     {mission?.world?.delivery&&<KeyDelivery delivery={mission.world.delivery} person={session.current.onFoot} site={datRoute.showroom} finish={mission.world.finishDelivery}/>}
     {session.current.parkedCycle&&<PlayerBicycle session={session} parked={session.current.parkedCycle} bike={session.current.parkedCycle.bike} outfit={avatar??0} route={datRoute} handoff/>}
-    {bike && <PlayerBicycle handoff={mission?.exchange?.handoff} session={session} route={datRoute} bike={bike} outfit={avatar}/>}
-    {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot root={swimmerRoot} mission={mission} session={session} route={datRoute}
+    {bike && <PlayerBicycle playerLook={playerLook} shirt={wornColor(mission?.phone?.profile)} handoff={mission?.exchange?.handoff} session={session} route={datRoute} bike={bike} outfit={avatar}/>}
+    {datRoute && !bike && !mission?.exchange?.handoff && (avatar != null||boarding) && <PlayerOnFoot groupPhoto={photo?.group} root={swimmerRoot} mission={mission} session={session} route={datRoute}
       boarding={boarding} usingPhone={usingPhone} reducedMotion={reducedMotion} outfit={avatar??boarding.outfit}/>}
     {events?.length>0 && <StreetEvents events={events} route={datRoute} session={session}/>}
     {datRoute?.farms&&mission?.phone?.profile&&<Farms mission={mission} session={session} route={datRoute}/>}
@@ -1089,7 +1243,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       working={!!(construction[mission.kind]&&mission.operation&&mission.phone.profile.active.completed===1&&mission.ready(session.current)&&(session.current.workingAt!=null||mission.operation.index>0))}
       stage={Math.min(4,(mission.phone.profile.construction??0)+(construction[mission.kind]&&mission.phone.profile.active?.completed===2?1:0))}
       preview={!!construction[mission.kind]&&mission.phone.profile.active?.completed===2}/>}
-    {mission?.operation?.action==='deliver'&&mission.ready(session.current)&&(session.current.workingAt!=null||mission.operation.index>0)?
+    {mission?.haul||mission?.operation?.action==='deliver'&&mission.ready(session.current)&&(session.current.workingAt!=null||mission.operation.index>0)?
       <RescueScene mission={mission} route={datRoute} car={session.current}/>:
       mission?.exchange?.handoff ? <DeliveryScene mission={mission} person={session.current.onFoot} outfit={avatar??0} route={datRoute}/> :
       crops[mission?.kind]?null:construction[mission?.kind]?<ConstructionStop mission={mission} route={datRoute} car={session.current}/>:airportJobs[mission?.kind]?<AirportStop mission={mission} route={datRoute} car={session.current}/>:municipal[mission?.kind] ? <WorkZone mission={mission} route={datRoute} car={session.current}/>:
@@ -1099,6 +1253,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       <CompanySite route={datRoute} goal={convoy.net.team.goal} trip={convoy.net.team.trip}/>}
     {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
       <ConvoyCar key={member.id} member={member} net={convoy.net} route={datRoute}/>)}
+    <MapLeaves route={datRoute} session={session} reduced={reducedMotion}/>
     {datRoute ? <DatWorld reducedMotion={reducedMotion} roadReflection={roadReflection} reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
       : road ? <RoadWorld weather={settings.weather} scenery={settings.scenery} layout={result?.roadLayout} />
       : <Yard course={course} guides={guides} fullYard={exam || tour} lights={result?.intersectionLights}
@@ -1119,9 +1274,10 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       <group ref={exterior}>
         {datRoute?.exploration&&!session.current.careerCycle&&<RoadGrime session={session} vehicle={vehicle}/>}
         {datRoute?.exploration&&(damage>=8||session.current.towing)&&<RoadEffects car={session.current} damage={damage}/>}
-        {glazed&&<SeatedDriver session={session} vehicle={vehicle}/>}
+        {glazed&&<SeatedDriver session={session} vehicle={vehicle} signals={signals}/>}
+        {datRoute?.exploration&&!reducedMotion&&!vehicle.serviceBus&&<BoardingDoor session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
-        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior headlights={lit} lite={low} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VNL' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior boarding={datRoute?.exploration&&!reducedMotion} headlights={lit} lite={low||reducedDetail||settings.reflection===false} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VNL' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
       {/* Apply damage only after the exterior ref has mounted. */}
       {datRoute && <VehicleLights dents={session.current.dents} hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>
@@ -1198,7 +1354,17 @@ export const Simulator = memo(function Simulator(props) {
   }
   const saver=props.settings.batterySaver===true;
   const fps=saver&&props.settings.saverFps===24?24:30;
-  const limit=Math.min(saver?(fps===24?.85:1):Infinity,window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
+  // Cap the auto preset by physical pixels as well as DPR on large touch screens.
+  const mobileAuto=props.settings.autoGraphics&&props.settings.device?.touch;
+  const [pixels,setPixels]=React.useState(()=>window.innerWidth*window.innerHeight);
+  useEffect(()=>{
+    if(!mobileAuto)return;
+    const resize=()=>setPixels(window.innerWidth*window.innerHeight);
+    resize();window.addEventListener('resize',resize);
+    return ()=>window.removeEventListener('resize',resize);
+  },[mobileAuto]);
+  const pixelLimit=mobileAuto?Math.max(.7,Math.sqrt(1150000/Math.max(1,pixels))):Infinity;
+  const limit=Math.min(pixelLimit,saver?(fps===24?.85:1):Infinity,window.devicePixelRatio||1,quality.dpr[1]??quality.dpr);
   // Keep the canvas prop in sync, otherwise HUD renders restore the original DPR.
   const adaptive=props.settings.adaptive;
   const sample=useMemo(()=>frameBudget(limit,adaptive,saver,fps),[limit,adaptive,saver,fps]);

@@ -1,0 +1,19 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font:16px sans-serif;max-width:420px}</style><div id="root"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {CityTrips,Passenger} from '/src/city-trips.jsx';
+import {guestAction,readGuest,guestKey} from '/src/game/career.js';
+const car={x:393,z:-113,yaw:0,speed:0,onFoot:{x:394,z:-113}};
+function Trial(){
+ const [profile,set]=React.useState(()=>readGuest(localStorage));
+ async function act(action,key){
+   const next=guestAction(profile,action,key,crypto.randomUUID(),car);
+   localStorage.setItem(guestKey,JSON.stringify(next));set(next);return next;
+ }
+ const ticket=profile.driver_life?.ticket;
+ const aboard=['aboard','resting'].includes(ticket?.status);
+ return React.createElement(aboard?Passenger:CityTrips,{ticket,car,profile,act,close(){}});
+}
+createRoot(document.getElementById('root')).render(React.createElement(Trial));
+</script>

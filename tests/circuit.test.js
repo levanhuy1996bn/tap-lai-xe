@@ -41,7 +41,8 @@ test('three clean laps and continuous track at finish',()=>{
 test('coach pays once at destination including tickets, mileage and one level bonus',()=>{
   const p={...initialProfile(),owned:['dat-city-bike','coach'],vehicle:'coach',xp:3200,station:0};
   const car={x:0,z:0,speed:0,damage:0};
-  const accepted=guestAction(p,'accept','intercity','c');
+  // Existing unversioned contracts retain the old pickup and delivery flow.
+  const accepted={...p,active:{kind:'intercity',id:'c',start:0,end:6,status:'accepted'}};
   const {tickets,distancePay}=offer(accepted,'intercity');
   const loaded=guestAction(accepted,'pickup',null,'c',car,car);
   assert.equal(loaded.balance,p.balance);

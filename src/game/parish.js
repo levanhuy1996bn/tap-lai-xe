@@ -1,3 +1,4 @@
+import {updateCourtyard} from './parish-events.js';
 import {remember} from './parish-journal.js';
 import {selection} from './season-readings.js';
 import {updateRooms} from './parish-rooms.js';
@@ -227,9 +228,11 @@ export function stepParish(route,car,dt){
   if(car.parish&&car.parish!==site){car.parish.atDoor=false;car.parish.welcome=false}
   car.parish=site??null;
   const local=site??(clock&&route.churches?.find(c=>Math.abs(c.x-p.x)<102&&Math.abs(c.z-p.z)<104));
-  if(!local){car.roomActivity=null;return}
+  if(!local||!clock)car.roomActivity=car.roomVisit=car.rehearsal=null;
+  if(!local)return updateCourtyard(car);
   updateVisitors(local,clock,car,p,dt);
   if(clock)updateRooms(route,local,car,dt);
+  updateCourtyard(car);
 }
 function updateVisitors(site,clock,car,p,dt){
   const player=p.activity?.seat;
@@ -290,6 +293,7 @@ function updateVisitors(site,clock,car,p,dt){
     if(clock.kind==='passion'){
       // A simplified service of the Passion, never a Eucharistic consecration.
       mass.passion=true;
+      mass.gesture=null;
       mass.audio=null;
       const r=mass.ritual;
       r.host=r.chalice=r.offer=r.blessing=0;

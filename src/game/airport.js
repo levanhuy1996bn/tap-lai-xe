@@ -1,3 +1,4 @@
+import {bacThanh} from './airfields.js';
 import {path} from '../exam-layout.js';
 import {datPoint} from '../dat-geometry.js';
 import {rectangleFootprint} from '../driving.js';
@@ -8,7 +9,7 @@ export function flight(now=Date.now()){
   const t=(now%120000)/1000;
   const x=t<15?1080+10*t-t*t/3:t<55?1155:t<75?1155-6*(t-55):
     t<95?1035+.8*(t-75)**2:1080-10*(120-t);
-  return {x,y:t>=95?(120-t)*.95:t>87?(t-87)**2*.38:0,
+  return {x,y:t>=95?(120-t)*3.2:t>87?(t-87)**2*.38:0,
     heading:t<15?0:t<55?Math.min(1,(t-15)/6)*Math.PI:t<75?Math.PI:Math.max(0,1-(t-75)/5)*Math.PI,
     status:t<15?'Đã hạ cánh':t<55?'Trả khách':t<95?'Khởi hành':'Sắp hạ cánh'};
 }
@@ -35,10 +36,13 @@ export function airportRoad(links){
     width:5,kind:'airport'};
 }
 export function airportGrade(x,z){
-  return Math.max(0,Math.min(1,(x-970)/35,(1260-x)/35,(-z-675)/35,(z+940)/35));
+  const apron=Math.min((x-970)/35,(1260-x)/35,(-z-675)/35,(z+940)/35);
+  const strip=Math.min((bacThanh.length/2+48-Math.abs(x-bacThanh.x))/30,
+    (95-Math.abs(z-bacThanh.z))/30);
+  return Math.max(0,Math.min(1,Math.max(apron,strip)));
 }
 export function airportLot(x,z){
-  return x>=995&&x<=1235&&z<=-700&&z>=-915;
+  return Math.abs(x-bacThanh.x)<=260&&Math.abs(z-bacThanh.z)<=65||x>=995&&x<=1235&&z<=-700&&z>=-915;
 }
 export function installAirport(world){
   const road=world.sideRoads.find(r=>r.kind==='airport');
@@ -46,7 +50,7 @@ export function installAirport(world){
   world.airport=[terminal,apron,cargo].map((stop,i)=>({id:'airport-'+i,label:'Sân bay · '+stop.label,icon:'✈',color:'#155b72',x:stop.x,z:stop.z,stop}));
   world.objects=world.objects.filter(o=>!airportLot(o.x,o.z));
   for(const [x,z,l,w,name] of [[1081,-727,76,22,'nhà ga'],[1218,-751,18,35,'kho hàng'],
-    [1025,-784,9,9,'đài kiểm soát'],[1120,-830,230,1,'hàng rào đường băng'],[1165,-820,24,16,'máy bay']]){
+    [1025,-784,9,9,'đài kiểm soát'],[1075,-830,140,1,'hàng rào đường băng'],[1255,-830,32,1,'hàng rào đường băng'],[1165,-820,24,16,'máy bay']]){
     // Collision broad phase only searches nearby object centres.
     const nx=Math.ceil(l/12),nz=Math.ceil(w/12);
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){

@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {networkAction,metroTimes,manifest,metroStops} from '../src/game/rail-network.js';
+import {railAction,slotList} from '../src/game/rail-tickets.js';
+import {suggest,currentLeg,reconnect} from '../src/game/itinerary.js';
+const now=Date.UTC(2026,11,23,4);
+const car={careerCycle:true,onFoot:metroStops[0],speed:0};
+const initial={balance:20000,revision:0,driver_life:{}};
+const metro=(p,k,t=now)=>networkAction(p,'rail_metro',k,'a',car,t);
+test('M1 kiểm tra vị trí, lượt, thời gian và chuyến cuối',()=>{
+  const p=metro(initial,'buy'),d=metroTimes(now,0,2);
+  assert.equal(p.balance,17000);
+  assert.throws(()=>metro(p,'buy'));
+  assert.throws(()=>metro(p,'go|2|0|'+d.depart+'|none'));
+  const q=metro(p,'go|0|2|'+d.depart+'|none');
+  assert.equal(q.driver_life.passes,2);
+  assert.throws(()=>metro(q,'exit',d.arrival-1));
+  assert.equal(metro(q,'exit',d.arrival).driver_life.metroStop,2);
+  assert.equal(metroTimes(d.last-3000,0,2).depart,d.last);
+  assert.equal(metroTimes(d.last-2999,0,2).depart,d.last+19800000);
+});
+test('Điều độ và trưởng tàu dùng cùng chuyến, không nhận tiền hai lần',()=>{
+  let p=initial;
+  const act=(k,t=now)=>p=networkAction(p,'rail_staff',k,'a',car,t);
+  act('dispatch');act('platform');act('delay');assert.throws(()=>act('publish'));
+  act('publish',now+5000);
+  const {slot}=p.driver_life.railNotice;
+  assert.throws(()=>act('dispatch',now+5000));
+  act('chief',now+5000);assert.equal(p.driver_life.railStaff.slot,slot);
+  const {on,off}=manifest(slot);
+  assert.throws(()=>act('off0'));act('off'+off);act('on'+on);act('close',now+10000);
+  assert.equal(p.balance,23000);assert.throws(()=>act('close',now+10000));
+});
+test('Vé nhóm không vượt toa, lỡ chuyến không được hoàn',()=>{
+  const slot=slotList(now,0)[0];
+  assert.throws(()=>railAction(initial,'rail_hold','0:2:1:11:'+slot+':3','a',now));
+  const p=railAction(initial,'rail_hold','0:2:1:10:'+slot+':3','a',now);
+  const q=railAction(p,'rail_pay','a','b',now);
+  assert.equal(q.balance,2000);
+  assert.throws(()=>railAction(q,'rail_missed','a','c',slot-1));
+  const r=railAction(q,'rail_missed','a','c',slot);
+  assert.equal(r.balance,2000);assert.ok(!r.driver_life.rail);
+});
+test('Lịch M1 và tàu khứ hồi có thời gian chuyển ga, kết thúc tại nhà',()=>{
+  const req={mode:'rail',origin:0,start:now,budget:15000,deadline:now+1800000,buffer:30,destination:'city'};
+  const [p]=suggest(req);
+  assert.equal(p.cost,15000);assert.equal(suggest({...req,budget:14999}).length,0);
+  for(let i=1;i<p.legs.length;i++)assert.ok(p.legs[i].begin>=p.legs[i-1].end+30000);
+  const later=reconnect(p,1,p.legs[1].begin+1);
+  assert.equal(later.legs[0],p.legs[0]);
+  assert.ok(later.legs[1].begin>p.legs[1].begin);
+  assert.equal(later.deadline,p.deadline);
+  assert.equal(currentLeg(p,{metroStop:2}),1);
+  assert.equal(currentLeg(p,{railHome:now+500000,metroStop:2}),p.legs.length-1);
+  assert.equal(currentLeg(p,{railHome:now+500000,metroStop:0}),p.legs.length);
+});

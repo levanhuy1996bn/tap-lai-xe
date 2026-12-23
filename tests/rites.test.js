@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {installChurches} from '../src/game/churches.js';
 import {stepParish} from '../src/game/parish.js';
-import {readings} from '../src/game/rites.js';
+import {congregationRite,readings} from '../src/game/rites.js';
 const route={objects:[],branchRails:[]};
 installChurches(route);
 for(const site of route.churches)test(site.id+' · đoàn rước, phụng vụ Lời Chúa và Thánh Thể',()=>{
@@ -51,5 +51,17 @@ test('Lời đọc tiếng Việt kết thúc trước phần kế tiếp',()=>{
     const wav=readFileSync('public/audio/reading-'+i+'.wav');
     const seconds=wav.readUInt32LE(wav.indexOf('data')+4)/wav.readUInt32LE(28);
     assert.ok(seconds>3&&seconds<7);
+  }
+});
+
+test('Dấu Thánh Giá đi từ trán xuống ngực, vai trái rồi vai phải, không lấn sang bài đọc',()=>{
+  for(const duration of [234,400]){
+    const cue=t=>congregationRite(t,duration-t);
+    assert.equal(cue(19),null);
+    assert.ok(cue(20.6).cross.high>.99);
+    assert.ok(cue(21.4).cross.high<.01);
+    assert.ok(cue(22.2).cross.across<-.99);
+    assert.ok(cue(23).cross.across>.99);
+    for(const t of [24,duration-80,duration-64,duration-12])assert.equal(cue(t),null);
   }
 });

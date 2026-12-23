@@ -1,0 +1,10 @@
+.ha74{display:grid;gap:8px;min-width:0;background:#eef8f6;color:#123e43;padding:12px;border-radius:14px;font:14px/1.4 system-ui;overflow-wrap:anywhere;max-height:70dvh;overflow:auto}
+.ha74 header,.ha74 article{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;background:#104b53;color:white;padding:10px;border-radius:10px}
+.ha74 article{display:grid;margin-top:6px}
+.ha74 progress{width:100%;height:6px;accent-color:#e18c43}
+.ha74.ha74 button{border:1px solid #aeccc9;border-radius:8px;background:white;color:#12474b;padding:9px;font:600 13px/1.35 system-ui;cursor:pointer}
+.ha74.ha74 button:disabled{opacity:.55}
+.ha74-map{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}
+.ha74-map button:nth-child(4){border-left:5px solid #d75444}
+.ha74.ha74 button[aria-pressed=true],.ha74.ha74 button:hover:enabled{background:#146b69;color:white}
+.ha74 summary{cursor:pointer;font-weight:600}

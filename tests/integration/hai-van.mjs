@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -34,7 +35,7 @@ try{
     },{x,z,yaw,view});
     await page.waitForFunction(v=>inspectRoad.view===v,view);
     await page.waitForTimeout(850);
-    await page.screenshot({path:'/tmp/hv-'+name+'.png'});
+    await testShot(page,{path:'/tmp/hv-'+name+'.png'});
   };
   await shot('summit',480,-1170,0);
   await shot('coast',408,-1158,-Math.PI/2);

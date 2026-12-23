@@ -13,6 +13,7 @@ import {Canvas,useFrame} from '@react-three/fiber';
 import {WalkerModel} from './dat-people.jsx';
 import {outfits} from './game/on-foot.js';
 import {outfitsByRole} from './game/outfits.js';
+import {portraits} from './game/avatar-expression.js';
 import {choices,lookIndex,readLook,loadOutfits} from './game/appearance.js';
 import './interior.css';
 
@@ -209,9 +210,15 @@ function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
     const p=person.current;
     const prevX=p.x,prevZ=p.z;
     if(!seated)stepResident(p,x,z,dt,room,multi);
-    pose.current.activity=seated?{seat:true}:null;
+    pose.current.activity=seated&&!seated.bed?{seat:true}:null;
     root.position.set(seated?.x??p.x,p.stairs?stepHeight(p.z):p.y,seated?.z??p.z);
+    root.rotation.order='YXZ';
+    root.rotation.x=seated?.bed?Math.PI/2:0;
     if(seated)root.rotation.y=Math.PI;
+    if(seated?.bed){
+      root.position.y+=.79;root.position.z+=.82;
+      root.scale.y=.91;
+    }else root.scale.y=1;
     onChange(p);
     const zoom=Math.max(1,1.25/state.camera.aspect);
     const blend=1-Math.exp(-dt*7);
@@ -222,7 +229,7 @@ function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
     if(d)root.rotation.y=Math.atan2(-x,-z);
     pose.current.moving=d>0;
     pose.current.stride+=d*4;
-    pose.current.waving=wave;
+    pose.current.waving=wave&&!seated;
   });
   return <group ref={node} position={[0,0,3.33]} rotation-y={Math.PI}>
     <WalkerModel color={outfits[shirt]?.[1]??outfits[0][1]} index={shirt} look={look} state={()=>pose.current}/>
@@ -312,9 +319,13 @@ export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,g
     {!guest&&area==="living"&&Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
     <div className="visit-actions">
       {!guest&&<button disabled={locked} onClick={()=>openCloset(true)}>Thay đồ</button>}
-      {display.sofa!=null&&<button disabled={locked} onClick={()=>sit(seated?null:furniturePoint(display.sofa))}>{seated?'Đứng dậy':'Ngồi sofa'}</button>}
+      {display.sofa!=null&&!seated?.bed&&<button disabled={locked} onClick={()=>sit(seated?null:furniturePoint(display.sofa))}>{seated?'Đứng dậy':'Ngồi sofa'}</button>}
       {area==='kitchen'&&<button onClick={()=>boil(!water)}>{water?'Tắt bếp':'Bật bếp'}</button>}
       <button onClick={()=>rest(!wave)}>{wave?'Đứng yên':'Vẫy tay'}</button>
+      {!guest&&!floor&&display.bed!=null&&(!seated||seated.bed)&&<button disabled={locked||busy} onClick={()=>{
+        controls.current.clear();
+        sit(seated?null:{...furniturePoint(display.bed),bed:true});
+      }}>{seated?'Đứng dậy':'Nằm lên giường'}</button>}
       {!guest&&!floor&&display.bed!=null&&<button disabled={busy||locked} onClick={sleep}>Ngủ tới 6h</button>}
     </div>
   </section>
@@ -375,6 +386,11 @@ export function Visit({site,look,outfit,close,apply,collectOrder}){
       </div>
       <div className="visit-controls">
         <div className="outfit-actions">
+          {portraits.map((preset,i)=><button key={i} onClick={()=>{
+            set({...preset});dress(i);notice('Đang thử diện mạo '+(i+1));
+          }}>Mẫu {i+1}</button>)}
+        </div>
+        <div className="outfit-actions">
           {outfitsByRole.map(({label,shirt:color,...clothes})=><button key={label} onClick={()=>{
             dress(color);set({...style,...clothes});notice('Đang mặc thử · '+label);
           }}>{label}</button>)}
@@ -390,7 +406,7 @@ export function Visit({site,look,outfit,close,apply,collectOrder}){
         </div>
         {error&&<small role="status">{error}</small>}
         <label>Áo<select value={shirt} onChange={e=>dress(+e.target.value)}>{outfits.map(([label],i)=><option key={i} value={i}>{label}</option>)}</select></label>
-        {Object.entries(choices).map(([k,list])=><label key={k}>{{skin:'Màu da',cut:'Kiểu tóc',face:'Dáng mặt',top:'Kiểu áo',hair:'Màu tóc',pants:'Quần',accessory:'Phụ kiện'}[k]}
+        {Object.entries(choices).map(([k,list])=><label key={k}>{{build:'Vóc dáng',skin:'Màu da',cut:'Kiểu tóc',face:'Dáng mặt',top:'Kiểu áo',hair:'Màu tóc',pants:'Quần',accessory:'Phụ kiện'}[k]}
           <select value={lookIndex(style,k)} onChange={e=>set({...style,cut:lookIndex(style,'cut'),[k]:+e.target.value})}>{list.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
         </label>)}
         <div className="visit-actions">

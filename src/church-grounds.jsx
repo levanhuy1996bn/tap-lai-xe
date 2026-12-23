@@ -1,10 +1,11 @@
+import {markCrowns,seasonPart} from './map-season.js';
 import {birdPose,flock} from './game/garden-life.js';
 import {batch} from './primitive-batch.js';
 import {LightBudget} from './season.js';
 import {enclosedNave} from './game/church-view.js';
 import React,{useEffect,useMemo} from 'react';
 import {useFrame} from '@react-three/fiber';
-import {Euler,RingGeometry,BoxGeometry,CylinderGeometry,IcosahedronGeometry,InstancedMesh,MeshStandardMaterial,
+import {RingGeometry,BoxGeometry,CylinderGeometry,IcosahedronGeometry,InstancedMesh,MeshStandardMaterial,
   MeshBasicMaterial,Color,Matrix4,Vector3,BufferGeometry,Float32BufferAttribute,Points,PointsMaterial} from 'three';
 import {grounds} from './game/church-grounds.js';
 import {datHour} from './dat-clock.js';
@@ -13,14 +14,11 @@ import {Sign} from './yard.jsx';
 
 function wildlife(site){
   const birds=flock(site),actors=batch(true,[120,210,90]);
-  const {trees,pools}=site.garden;
-  const leaves=new InstancedMesh(new BoxGeometry(1,1,1),
-    new MeshStandardMaterial({roughness:.88}),96);
+  const {pools}=site.garden;
   const ripples=new InstancedMesh(new RingGeometry(.9,1,24),
     new MeshBasicMaterial({transparent:true,opacity:.48,color:'#ddffff',depthWrite:false}),24);
-  const color=new Color(),m=new Matrix4(),scale=new Vector3();
-  leaves.frustumCulled=ripples.frustumCulled=false;
-  for(let i=0;i<96;i++)leaves.setColorAt(i,color.set(['#a6ae48','#d7aa4b','#638344','#c67543'][i%4]));
+  const m=new Matrix4(),scale=new Vector3();
+ripples.frustumCulled=false;
   function update(p,t,day,compact,still){
     actors.update(({origin,ball,box,rod})=>{
       if(!day)return;
@@ -51,16 +49,7 @@ function wildlife(site){
         }
       }
     });
-    leaves.count=ripples.count=0;
-    for(const [i,tree] of trees.entries()){
-      if(Math.abs(tree.x-p.x)>27||Math.abs(tree.z-p.z)>27)continue;
-      for(let j=0;j<(compact?2:5)&&leaves.count<96;j++){
-        const a=i*17+j*7.12,u=(a+t*.134)%1;
-        const x=tree.x+1.73*Math.sin(a+u*5)+1.43*u,z=tree.z+1.47*Math.cos(a+u*4);
-        leaves.setMatrixAt(leaves.count++,m.makeRotationFromEuler(rotation.set(u*13,a+u*8,u*4))
-          .scale(scale.set(.082,.013,.159)).setPosition(x,4.9*(1-u)+.115,z));
-      }
-    }
+    ripples.count=0;
     for(const f of pools){
       for(let i=0;i<12;i++){
         const a=i*Math.PI/6,r=f.r-.93,u=(t*.76+.27*i)%1;
@@ -68,12 +57,12 @@ function wildlife(site){
           .scale(scale.setScalar(.084+.29*u)).setPosition(f.x+r*Math.sin(a),.654,f.z+r*Math.cos(a)));
       }
     }
-    leaves.instanceMatrix.needsUpdate=ripples.instanceMatrix.needsUpdate=true;
+    ripples.instanceMatrix.needsUpdate=true;
   }
-  const rotation=new Euler();
-  return {update,meshes:[...actors.meshes,leaves,ripples],dispose(){
+
+  return {update,meshes:[...actors.meshes,ripples],dispose(){
     actors.dispose();
-    for(const mesh of [leaves,ripples]){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}
+    for(const mesh of [ripples]){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}
   }};
 }
 
@@ -107,6 +96,8 @@ function landscape(site,compact){
       mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(size.set(w,h,d)).setPosition(x,y,z));
       mesh.setColorAt(i,color.set(c));
     });
+    if(kind==='bush')markCrowns(mesh,rows.flatMap(([,x,y,z,,,,,deciduous],i)=>
+      deciduous?[seasonPart(i,1,x,y,z)]:[]));
     mesh.receiveShadow=true;
     return mesh;
   });

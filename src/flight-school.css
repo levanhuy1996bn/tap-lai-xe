@@ -1,0 +1,10 @@
+.school{background:linear-gradient(150deg,#34849b,#0c3440)}
+.school>aside{position:absolute;top:78px;left:3%;padding:10px;background:#083e48e8;border-radius:12px;font:14px/1.45 system-ui}
+.school .flight-map{display:block;width:162px;background:#06313c;border-radius:8px;margin-top:5px}
+.school>section{max-height:76dvh}
+.school nav button{touch-action:none;user-select:none}
+.school nav button:active{background:#61dfba}
+@media(max-width:650px){.school>aside{top:74px;font-size:11px}.school .flight-map{width:113px}.school>header strong{font-size:15px}.school>section button{font-size:12px;padding:7px}.school>section{padding:9px}}
+@media(max-height:540px){.school>aside{font-size:10px;top:66px}.school .flight-map{width:110px}.school>section{max-height:77dvh}}
+
+@media(pointer:coarse),(max-width:950px){.school section button,.training71 nav button{min-width:44px;min-height:44px;touch-action:none}.school>section{overflow:auto;padding-bottom:max(10px,env(safe-area-inset-bottom))}}

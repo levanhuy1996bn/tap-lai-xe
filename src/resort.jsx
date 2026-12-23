@@ -1,3 +1,5 @@
+import {sway as plantWind} from './tree-wind.js';
+import NightMarket from './night-market.jsx';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {ConeGeometry} from 'three';
@@ -9,7 +11,7 @@ import {restaurants,rooms,lobby,inResort} from './game/resort.js';
 
 const teal='#124b48',wood='#895135',cream='#fff1cb',brass='#eeb954',tile='#b65b39',white='#fffdfa';
 function resortModel(){
-  const {box,bush,add,disk,finish}=staticModel(),lights=staticModel();
+  const {box,bush,add,foliage,disk,finish}=staticModel('tagged'),lights=staticModel();
   const roof=(x,y,z,w,d,c)=>{
     box(wood,x,y,z,w,.26,d);
     for(let i=0;i<7;i++){
@@ -23,7 +25,7 @@ function resortModel(){
       const a=j*Math.PI*2/9;
       const leaf=new ConeGeometry(1,1,6);
       leaf.scale(.84,4,.25).rotateX(1.69+.32*Math.sin(j*4)).rotateY(a);
-      add(leaf,j%2?'#4c9e54':'#186846',x+1.54*Math.sin(a),h,z+1.54*Math.cos(a),1,1,1);
+      foliage(leaf,j%2?'#4c9e54':'#186846',x+1.54*Math.sin(a),h,z+1.54*Math.cos(a),1,1,1);
     }
     bush('#317249',x,.46,z,1.23,.67);
   }
@@ -255,7 +257,7 @@ export default function Resort({session}){
     root.current.visible=inResort(p.x,p.z,p.ride?.id==='cable'?240:160);
   });
   return <group ref={root}>
-    <mesh geometry={model} receiveShadow><meshStandardMaterial vertexColors emissive="#201912"/></mesh>
+    <mesh geometry={model} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind} emissive="#201912"/></mesh>
     <mesh geometry={lights}><meshBasicMaterial vertexColors toneMapped={false}/></mesh>
     {restaurants.map(s=><React.Fragment key={s.name}>
       <Sign text={s.name.toUpperCase()} position={[s.x,4.18,613.42]} width={7} height={1.16} color={s.color} ink={white} post={false}/>
@@ -265,6 +267,7 @@ export default function Resort({session}){
     <Sign text="LỄ TÂN" position={[-479,1.65,646.7]} rotation={Math.PI} width={2.31} height={.63} color={teal} ink={cream} post={false}/>
     <Sign text="ẨM THỰC  •  SEN RETREAT  →" position={[-531,2,626]} rotation={-Math.PI/2} width={6.5} height={1.03} color={teal} ink={cream}/>
     {rooms.map(room=><RoomDoor key={room.id} room={room} session={session}/>)}
+    <NightMarket session={session}/>
     <Staff session={session}/>
   </group>;
 }

@@ -1,6 +1,6 @@
 import {navigateToPage} from './game/routes.js';
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, House, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
+import { Camera, ArrowLeft, ArrowRight, ArrowUp, House, ChevronUp, CircleParking, TriangleAlert } from 'lucide-react';
 import { isManual } from './manual-driving.js';
 import { moveTouchSteering } from './drive-controls.js';
 import { steeringWheelRange } from './driving-settings.js';
@@ -23,7 +23,7 @@ export function CycleView({vehicle,view,setView}){
     data-camera={view} onClick={()=>setView(current=>nextView(vehicle,current))}>X</button>;
 }
 
-export function MobileHome({onLeave,disabled=false}) {
+export function MobileHome({onLeave,disabled=false,world,cycle,view}) {
   const ref=useRef(null);
   const pending=useRef(false);
   React.useLayoutEffect(()=>{
@@ -63,6 +63,8 @@ export function MobileHome({onLeave,disabled=false}) {
       if(await onLeave())navigateToPage('');
     }finally{pending.current=false}
   }
+  if(world)return <button type="button" ref={ref} className="drive-home" hidden={!cycle}
+    data-camera={cycle?view:undefined} aria-label="Đổi góc nhìn ô tô" disabled={disabled} onClick={cycle}><Camera size={20}/></button>;
   return <button type="button" ref={ref} className="drive-home" aria-label="Về sảnh" title="Về sảnh"
     disabled={disabled} onClick={home}><House size={21} aria-hidden="true"/></button>;
 }

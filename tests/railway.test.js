@@ -68,3 +68,35 @@ test('player stops at a lowered barrier and can drive on once it lifts',()=>{
   drive();
   assert.ok(Math.hypot(car.x-x,car.z-z)>1);
 });
+
+import {dispatch,siding} from '../src/game/intercity-rail.js';
+test('intercity blocks, points, portal timing and train identity for a full DAT day',()=>{
+  let last;
+  const zones=new Set();
+  for(let i=0;i<9600;i++){
+    const t=i/10;
+    const {trains,sections,switches}=dispatch(t);
+    const [a,b]=trains;
+    zones.add(a.zone);
+    assert.ok(!sections.some(p=>p.conflict));
+    assert.ok(Math.abs(a.s-b.s)>27||siding(a.s)===6&&siding(b.s)===6);
+    for(const p of trains){
+      assert.ok(sections.some(s=>s.owner===p.id));
+      if(Math.abs(p.s)<55){
+        const crossing=trainState({datClock:t});
+        assert.equal(crossing.direction,p.dir);
+        assert.ok(Math.abs(p.s+p.dir*13.5-crossing.z*p.dir)<1e-6);
+        if(Math.abs(p.s)<18)assert.equal(crossing.down,1);
+      }
+      if(p.s>=176&&p.s<=244||p.s>=316&&p.s<=384){
+        const point=switches[Number(p.s>280)];
+        assert.ok(point.locked);
+        assert.equal(point.branch,p.branch);
+      }
+    }
+    if(last)assert.ok(Math.abs(a.s-last.s)<1);
+    last=a;
+  }
+  assert.equal(zones.size,3);
+  assert.ok(dispatch(40).trains.every(p=>p.stopped&&p.s===280));
+});

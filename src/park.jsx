@@ -73,7 +73,7 @@ function Roundabout(){
 function garden({court,feature='fountain'}){
   const key=feature+court;
   if(cache.has(key))return cache.get(key);
-  const {box,disk,bush,add,finish}=staticModel(true);
+  const {box,disk,bush,treeCrown,add,finish}=staticModel(true);
   const cream='#ffedc6',iron='#214c53',wood='#b96c37',yellow='#ffb92e',red='#e24a32';
   box('#85b954',0,-.14,0,26,.3,20);
   box('#e2be92',0,.025,0,2.5,.04,20);
@@ -109,9 +109,9 @@ function garden({court,feature='fountain'}){
     disk('#6d9e43',x-.32,.027,z-.13,1.85,.012);
     disk('#578939',x,.05,z,1.33,.06);
     disk('#805432',x,h/2,z,.21,h);
-    bush(i%3?'#286444':'#ad546b',x,h,z,2.15,1.95);
-    bush(i%3?'#499444':'#ed8594',x+.61,h+.71,z+.25,1.8);
-    bush(i%3?'#78b746':'#ffa9b7',x-.61,h+1.45,z,1.5,1.24);
+    treeCrown(i%3?'#286444':'#ad546b',x,h,z,2.15,1.95);
+    treeCrown(i%3?'#499444':'#ed8594',x+.61,h+.71,z+.25,1.8);
+    treeCrown(i%3?'#78b746':'#ffa9b7',x-.61,h+1.45,z,1.5,1.24);
     for(let k=0;k<8;k++){
       const a=k*Math.PI/4;
       const u=x+.97*Math.cos(a),v=z+.97*Math.sin(a);

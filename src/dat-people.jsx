@@ -1,3 +1,8 @@
+import {advanceStride,idleMotion,strideState} from './game/stride.js';
+import {fitSole} from './game/sole-ground.js';
+import {outfits} from './game/outfits.js';
+import {readLook,readOutfit} from './game/appearance.js';
+import {builds,expression,neckLimit,actorDetail} from './game/avatar-expression.js';
 import {ChristmasEnabled} from './season.js';
 import {limb,oval} from './game/model-parts.js';
 import React, { useMemo, useRef } from 'react';
@@ -5,7 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedPart } from './vehicle-model.jsx';
 
-const SKIN = ['#d1a27f', '#96664d', '#c08965', '#b7815e'];
+export const SKIN = ['#d1a27f', '#96664d', '#c08965', '#b7815e'];
 const HAIR = ['#2e251f', '#23262b', '#4b352c'];
 export const TROUSERS = ['#3c4a58', '#293338', '#615449', '#454959'];
 const UP = new THREE.Vector3(0, 1, 0);
@@ -45,7 +50,7 @@ for(let i=0;i<vertices.count;i++){
 angularFace.computeVertexNormals();
 const faceScales=[[1,1,1],[1.11,.94,1],[1.06,1,1],[.96,1.07,1]];
 
-export function DatHead({ position, index, helmet, look, eyes }) {
+export function DatHead({ position, index, helmet, look, eyes, mouth }) {
   const skin = SKIN[look?.skin ?? index % SKIN.length];
   const hair = HAIR[look?.hair ?? index % HAIR.length];
   const cut=look?.cut??look?.hair;
@@ -65,8 +70,10 @@ export function DatHead({ position, index, helmet, look, eyes }) {
     </React.Fragment>)}
     <Oval position={[0, helmet ? .071 : .065, helmet ? .008 : .037]}
       scale={helmet ? [.136, .111, .149] : [.118, .097, .115]} color={helmet || hair} />
+    <group ref={mouth} position={[0,-.061,-.111]}>
+      <Oval position={[0,0,0]} scale={[.027,.005,.006]} color="#843f37"/>
+    </group>
     {look&&<>
-      <Oval position={[0,-.061,-.111]} scale={[.027,.005,.006]} color="#843f37"/>
       {[-1,1].map(side=><RoundedPart key={side} position={[side*.045,.041,-.107]}
         size={[.039,.007,.009]} radius={.003} rotation={[0,-side*.32,side*.09]} color={hair}/>)}
       {!helmet&&look.accessory!==2&&<>
@@ -92,12 +99,28 @@ export function DatHead({ position, index, helmet, look, eyes }) {
   </group>;
 }
 
+export function animateFace(eyes,mouth,mood){
+  eyes.current.forEach((eye,i)=>{
+    if(!eye)return;
+    eye.scale.y=mood.open;
+    eye.position.x=(i?1:-1)*.045-.018*mood.eye;
+  });
+  mouth.current.scale.set(1+.25*mood.smile,1+.7*mood.smile,1);
+  mouth.current.position.y=-.061+.005*mood.smile;
+}
+
+export function SavedWalker(props){
+  const [look]=React.useState(readLook);
+  const [shirt]=React.useState(readOutfit);
+  return <WalkerModel {...props} index={shirt} color={props.color??outfits[shirt][1]} look={look}/>;
+}
+
 export function WalkerModel({ festive=false,color, index, state, look, visual, usingPhone, exchange }) {
   const seasonal=React.useContext(ChristmasEnabled);
   festive=festive&&seasonal;
   const wool=index%2?'#156149':'#b51934';
   if(festive)color=index%3===0?'#14604a':index%3===1?'#a22338':'#28465e';
-  const hips = useRef(null);
+  const hips = useRef(null),winterHat=useRef(null);
   const thighs = useRef([]);
   const shins = useRef([]);
   const shoes = useRef([]);
@@ -109,9 +132,23 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
   const pose = useLimbPose();
   const skin = SKIN[look?.skin ?? index % SKIN.length];
   const trousers = TROUSERS[look?.pants ?? index % TROUSERS.length];
-  const stature = look ? 1 : .92 + index % 4 * .038;
-  useFrame(({clock},dt) => {
+  const motion=useMemo(strideState,[]);
+  const rest=useRef({});
+  const face=useRef({}),mouth=useRef(),budget=useRef({elapsed:0,level:0});
+  const world=useMemo(()=>new THREE.Vector3(),[]);
+  const build=builds[look?.build]??builds[0];
+  const stature = look ? build[1] : .92 + index % 4 * .038;
+  useFrame(({clock,camera},dt) => {
     if (!hips.current) return;
+    if(!visual){
+      const b=budget.current;
+      b.level=actorDetail(hips.current.getWorldPosition(world).distanceTo(camera.position),b.level);
+      b.elapsed+=dt;
+      if(b.level&&b.elapsed<(b.level===1?1/30:1/12))return;
+      dt=b.elapsed;b.elapsed=0;
+      for(const eye of eyes.current)if(eye)eye.visible=b.level<2;
+      mouth.current.visible=b.level<2;
+    }
     const current = state();
     const distance = current?.distance ?? 0;
     const rite=current?.activity?.rite;
@@ -121,14 +158,25 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
     const k=rite?.kneel??prayer?.kneel??0,light=prayer?.reach??0;
 
     const riding=current?.ride?.height!=null;
-    const sitting=['serve','eat'].includes(current?.order?.phase)||current?.slide?.seated|| (rite?rite.sit>.5:!!current?.activity?.seat||(riding&&current.ride.id!=='ski'&&current.ride.inside!==false));
+    const sitting=current?.skiffSeat||['serve','eat'].includes(current?.order?.phase)||current?.slide?.seated|| (rite?rite.sit>.5:!!current?.activity?.seat||(riding&&current.ride.id!=='ski'&&current.ride.inside!==false));
+    // Local hip bottom is .77 m. Align with the .58 m cushion before fitting hair under the roof.
+    const taxiSeat=sitting&&current?.ride?.id==='taxi'&&current.ride.seat==='taxi';
+    if(winterHat.current)winterHat.current.visible=!taxiSeat;
+    const seatBend=taxiSeat ? .77-.58/stature : .21;
+    const headroom=taxiSeat?Math.max(0,1.76-seatBend-1.59/stature):0;
+    head.current.position.y=1.555-headroom;
     const stretch=current?.activity?.exercise;
     const throwing=performance.now()<current?.throwUntil;
     const reach=visual?.current.reach??0;
     const step=visual?.current.step??0;
     const board=current?.boarding;
-    const crouch = current?.bank?.kind==='climb'?.16*Math.sin(Math.PI*current.bank.u):rite ? .21*rite.sit+.34*k : prayer?.kind==="kneel" ? .34*k : board ? board.bend*.24:sitting ? .21:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
-    const angle = rite?.walking?clock.elapsedTime*8:current?.stride ?? distance * 9.6;
+    const crouch = current?.bank?.kind==='climb'?.16*Math.sin(Math.PI*current.bank.u):rite ? .21*rite.sit+.34*k : prayer?.kind==="kneel" ? .34*k : board ? board.bend*.24:sitting ? seatBend:Math.min(.24, lean * .2+(visual?.current.bend??0)+reach*.035);
+    const ground=visual?.current.ground;
+    const supported=ground&&current&&!current.water&&!current.bank&&!current.bike&&!current.ride&&
+      !current.slide&&!sitting&&!board&&!rite&&!prayer&&!stretch&&!(current.kickUntil>performance.now());
+    if(!supported)motion.x=undefined;
+    const stride=supported?advanceStride(motion,current.x,current.z,current.facing,dt,build[0],build[2]):null;
+    const angle = stride?stride.phase:rite?.walking?clock.elapsedTime*8:current?.stride ?? distance * 9.6;
     const time=clock.elapsedTime+index*.79;
     const carrying=!!current?.carrying;
     raise.current=THREE.MathUtils.damp(raise.current,usingPhone&&!carrying&&!current?.bike?1:0,14,dt);
@@ -136,24 +184,34 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
     const running=current?.running&&!carrying;
     const waving=!carrying&&(current?.waving||performance.now()<current?.waveUntil);
     salute.current=THREE.MathUtils.damp(salute.current,waving?1:0,13,dt);
-    gait.current=THREE.MathUtils.damp(gait.current,walking?1:0,18,dt);
+    const blend=stride?stride.run:Number(!!running);
+    gait.current=THREE.MathUtils.damp(gait.current,stride?Math.min(1,stride.speed/.85):walking?1:0,18,dt);
     const gaitWeight=gait.current;
-    const twist=carrying||current?.bike?0:Math.sin(angle)*gaitWeight*(running ? .13:.066);
+    const twist=carrying||current?.bike?0:Math.sin(angle)*gaitWeight*(.066+.064*blend);
     const breathing=look&&!walking&&!lean&&!carrying;
     const idle=breathing&&!sitting&&!stretch&&!current?.bike;
-    hips.current.rotation.z=idle?Math.sin(time*1.4)*.022:twist*.22;
-    hips.current.rotation.x=board?-.26*board.bend:running?-.095*gaitWeight:0;
+    const free=idle&&!current?.reaction&&!waving&&!usingPhone&&!throwing&&!step&&!reach&&!prayer&&!rite&&!board&&!current?.bank&&!current?.water&&
+      !visual?.current.reduced&&!current?.shaking&&!(current?.shakeUntil>performance.now());
+    const restPose=idleMotion(rest.current,clock.elapsedTime,index+1,free,look?.accessory===1,false,dt);
+    hips.current.position.x=restPose.shift;
+    hips.current.rotation.z=-restPose.shift*.54+twist*.22-(stride?.turn??0)*.026*gaitWeight;
+    hips.current.rotation.x=board?-.26*board.bend:-.095*blend*gaitWeight;
     hips.current.rotation.y=twist;
     const joy=idle&&current?.joyUntil>performance.now()?Math.abs(Math.sin(time*9))*.14:0;
-    hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(running ? .054:.025)-crouch+
-      (breathing?Math.sin(time*2.4)*.007:0);
-    head.current.rotation.y=-twist*.8+(breathing ? .105*Math.sin(time*.85):0);
+    hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(.025+.029*blend)-crouch+
+      restPose.breath;
+    const mood=expression(face.current,clock.elapsedTime,index+1,dt,current?.lookAngle);
+    head.current.rotation.y=THREE.MathUtils.clamp(mood.yaw-twist*.8,-neckLimit,neckLimit);
     head.current.rotation.x=visual?.current.nod??(raise.current>.1?-.36*raise.current:waving ? .06*Math.sin(time*6):carrying?-.11:0);
+    if(free){
+      head.current.rotation.x-=.39*restPose.watch+.14*restPose.strap;
+      head.current.rotation.y+=.22*restPose.watch-.13*restPose.strap;
+    }
     if(prayer||rite){
       hips.current.rotation.z=0;
       hips.current.rotation.x=-.09*k-.055*light;
       head.current.rotation.x=-.32*k-.16*light-.32*(rite?.bow??0);
-      head.current.rotation.y=0;
+      head.current.rotation.y=.58*(rite?.turn??0);
     }
     const bank=current?.bank;
     const swim=bank?0:current?.water?.depth??0;
@@ -165,16 +223,23 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
       head.current.rotation.x=tilt*.9+.36*(current.dive?.breath??0)-.5*(current.dive?.depth??0);
       head.current.rotation.y=.46*(current.dive?.breath??0);
     }
-    const blink=look&&time%4.6<.115 ? .08:1;
-    for(const eye of eyes.current)if(eye)eye.scale.y=blink;
+    animateFace(eyes,mouth,mood);
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
-      const swing = step*side*.64+gaitWeight*Math.sin(angle)*side*(running?1.38:1);
+      const swing = step*side*.64+gaitWeight*Math.sin(angle)*side*(1+.38*blend);
       const lift = (board?Math.max(0,Math.sin((board.step*1.65-(side===board.sign?0:.65))*Math.PI))*.26:0)+(i===1?step*.13:0)+gaitWeight*Math.max(0,-Math.cos(angle)*side)*(running ? .27:.16);
       const x = side * .105;
       const kick=i===1&&current?.kickUntil>performance.now()?Math.sin(Math.PI*(current.kickUntil-performance.now())/480):0;
       const foot = [x, .085 + lift + kick*.32, sitting?-.405:swing * .24-kick*.59];
       const knee = sitting?[x,.58,-.39]:[x, .45 + lift * .4 - crouch/2, swing * .13 - .075 - crouch-kick*.2];
+      const sole=stride?.feet[i];
+      if(sole){
+        fitSole(sole,current.facing+sole.rotation,ground,current,visual.current.base,stature);
+        foot[0]=sole.side;foot[1]=.085+sole.height+sole.lift;foot[2]=sole.forward+.04;
+        knee[0]=(x+foot[0])*.5;
+        knee[1]=.45+(sole.height+sole.lift)*.48-crouch*.5;
+        knee[2]=foot[2]*.48-.075-.24*Math.sqrt(Math.max(0,sole.height+sole.lift));
+      }
       if(swim){
         foot[2]=swim*.15*Math.sin(time*9)*side;
         knee[2]=-.08+foot[2]*.52;
@@ -198,18 +263,24 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
       }
       pose(thighs.current[i], [x, .80 - crouch, 0], knee);
       pose(shins.current[i], knee, foot);
-      if (shoes.current[i]) shoes.current[i].position.set(x, foot[1] - .035, foot[2] - .04);
+      if (shoes.current[i]) shoes.current[i].position.set(foot[0], foot[1] - .035, foot[2] - .04);
       if (arms.current[i]) {
         const shake=i===1&&!walking&&!carrying&&(current?.shaking||performance.now()<current?.shakeUntil);
         const wave=i===1?salute.current:0;
         const guiding = current?.bike?.side === -side;
-        shoes.current[i].rotation.x=-lift*1.55;
+        shoes.current[i].rotation.set(sole?sole.pitch-sole.lift*1.2:-lift*1.55,sole?.rotation??0,0,'YXZ');
         const raised=board&&side===board.sign?board.reach:i===1?raise.current:0;
         const bend=guiding?0:carrying ? .45-.26*reach:running?1.15:.14+.12*Math.abs(swing)+wave*.18;
         elbows.current[i].rotation.x=shake?.47:bend+(1.38-bend)*raised;
         arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
         arms.current[i].rotation.y=side*.72*k;
+        if(free){
+          const amount=i?restPose.strap:restPose.watch;
+          arms.current[i].rotation.x+=amount*(i?.47:.88);
+          arms.current[i].rotation.y+=side*amount*.44;
+          elbows.current[i].rotation.x+=amount*(i?2.24:1.14);
+        }
         if(k){
           arms.current[i].rotation.x=.88*k;
           elbows.current[i].rotation.x=.14+1.34*k;
@@ -232,7 +303,7 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
           arms.current[i].rotation.x=1.6*Math.sin(Math.PI*current.feeding);
           elbows.current[i].rotation.x=.38;
         }
-        if(current?.order?.phase==='eat'&&i===1){
+        if(['eat','snack'].includes(current?.order?.phase)&&i===1){
           arms.current[i].rotation.x=.82+.28*Math.sin(time*4);
           elbows.current[i].rotation.x=1.61+.42*Math.sin(time*4);
         }
@@ -243,6 +314,14 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
           arms.current[i].rotation.x=.52+reach*.91;
           arms.current[i].rotation.z=0;
           elbows.current[i].rotation.x=.49-.23*reach;
+        }
+        if(rite?.cross&&side>0){
+          const {amount,across,high}=rite.cross;
+          const arm=arms.current[i].rotation,elbow=elbows.current[i].rotation;
+          arm.x+=(.41+1.34*high-arm.x)*amount;
+          arm.y+=(.8-.59*across-arm.y)*amount;
+          arm.z*=1-amount;
+          elbow.x+=(1.78-.35*high-elbow.x)*amount;
         }
         if(rite?.receive){
           arms.current[i].rotation.x=1.1*rite.receive;
@@ -266,7 +345,7 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
       }
     }
   });
-  return <group scale={stature}>
+  return <group scale={look?build:stature}>
     <group ref={hips}>
       <RoundedPart position={[0, .88, 0]} size={[.31, .22, .235]} radius={.053} color={trousers} />
       <RoundedPart position={[0, 1.17, -.012]} size={[.36, .45, .242]} radius={.08} color={color} />
@@ -299,14 +378,14 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
         <RoundedPart position={[-.089,1.175,-.155]} size={[.08,.024,.038]} radius={.008} color="#ffe4a7"/>
       </>}
       <group ref={head} position={[0,1.555,-.02]}>
-        <DatHead position={[0,0,0]} index={index} look={look} eyes={eyes}/>
-        {festive&&<>
+        <DatHead position={[0,0,0]} index={index} look={look} eyes={eyes} mouth={mouth}/>
+        {festive&&<group ref={winterHat}>
           <Oval position={[0,.109,.009]} scale={[.139,.043,.15]} color="#fff5e7"/>
           <mesh position={[.021,.205,.01]} rotation-z={-.26}>
             <coneGeometry args={[.133,.231,14]}/><meshStandardMaterial color={wool}/>
           </mesh>
           <Oval position={[.06,.303,.012]} scale={[.048,.048,.048]} color="#fff5e7"/>
-        </>}
+        </group>}
       </group>
       {(look?look.accessory===1:index % 3 === 1) && <RoundedPart position={[0, 1.17, .155]} size={[.27, .35, .125]} radius={.04} color="#566373" />}
       {look?.accessory===1&&<>

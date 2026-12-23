@@ -4,7 +4,7 @@ import {parishPlan} from '../src/game/parish-plan.js';
 import {sanctuaries,reredos} from '../src/game/sanctuary.js';
 
 test('Mỗi giáo xứ có nền thánh giá và kính màu riêng',()=>{
-  for(const i of [3,5])assert.equal(new Set(parishPlan.map(p=>sanctuaries[p.id][i])).size,10);
+  for(const i of [3,5])assert.equal(new Set(parishPlan.map(p=>sanctuaries[p.id][i])).size,11);
 });
 for(const site of parishPlan)test(site.name+' · thánh giá gỗ, tượng nổi và bảng INRI',()=>{
   const parts=[],blocks=[];

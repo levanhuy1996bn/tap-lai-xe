@@ -1,0 +1,15 @@
+<!doctype html><div id="root"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {useClimate} from '/src/climate.jsx';
+const params=new URLSearchParams(location.search);
+const i=Number(params.get('i')),start=Number(params.get('start'));
+const car={datStartedAt:start,datClock:i*12};
+function Observer(){
+  const m=useClimate(car,'highlands','season',()=>{},{net:{host:!i}});
+  window.snapshot={ms:m.ms,kind:m.active.kind,global:m.allSnow,seek:m.solo};
+  return null;
+}
+createRoot(document.querySelector('#root')).render(React.createElement(Observer));
+</script>

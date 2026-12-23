@@ -4,7 +4,7 @@ import {bicycles,twoWheelers,bikeControl,borrowBike,changeBikeMode,cycle,startBi
 import {readWorld,saveWorld} from '../src/game/world-save.js';
 import {DAT_ROUTES,newDatRun,advanceDat,generateDatExploration,resumeExploration} from '../src/dat.js';
 import {overlapsFootprint,rectangleFootprint} from '../src/driving.js';
-import {toggleOnFoot} from '../src/game/on-foot.js';
+import {toggleOnFoot,footCamera} from '../src/game/on-foot.js';
 
 function ride(slope=0,model=0,objects=[]) {
   const route={...DAT_ROUTES[0],objects,places:[],ridges:[],branchRails:[],inBay:null,
@@ -251,4 +251,13 @@ test('Z then X and right still stop at a wall ahead and allow backing away',()=>
   const z=p.z;
   step({pushBack:true},1);
   assert.ok(p.z>z);
+});
+
+test('the hidden career car does not push the camera overhead at spawn',()=>{
+  const {route,car}=ride();
+  car.x=0;
+  car.careerCycle=true;
+  assert.equal(footCamera(route,car).z,4.56);
+  car.careerCycle=false;
+  assert.ok(footCamera(route,car).z<1);
 });

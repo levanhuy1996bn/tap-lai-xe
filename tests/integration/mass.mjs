@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -16,31 +17,31 @@ try{
   });
   await page.route('**/src/dat.jsx*',async r=>{
     const response=await r.fetch();
-    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([^;]+;/,"$&window.inspectRoad={car,route,setView,view};")});
+    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([\s\S]*?\n  \}\);/,"$&window.inspectRoad={car,route,setView,view};")});
   });
   // Fixed camera for comparing the same facade at ten sites without the HUD.
   await page.route('**/src/simulator.jsx*',async r=>{
     const res=await r.fetch();
-    await r.fulfill({response:res,body:(await res.text()).replace('camera.zoom = photo',`
+    await r.fulfill({response:res,body:(await res.text()).replace('camera.zoom=photo',`
       if(window.parishCamera){
         const {x,y,z,eye,aim}=window.parishCamera;
         camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
         camera.lookAt(x,y+aim,z);
         camera.fov=64;
       }
-      camera.zoom = photo`)});
+      camera.zoom=photo`)});
   });
   page.setDefaultTimeout(60000);
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(()=>window.inspectRoad?.route.churches);
   await page.locator('.drive-loading').waitFor({state:'hidden'});
   const ids=await page.evaluate(()=>inspectRoad.route.churches.map(site=>site.id));
-  assert.equal(ids.length,10);
+  assert.equal(ids.length,11);
   await page.addStyleTag({content:'body *{visibility:hidden!important} .dat-viewport canvas[data-engine]{visibility:visible!important}'});
   const shot=async name=>{
     await page.waitForTimeout(250);
     const canvas=await page.locator('.dat-viewport canvas[data-engine]').first().boundingBox();
-    await page.screenshot({clip:canvas,
+    await testShot(page,{clip:canvas,
       path:'test-results/'+(process.env.MASS_DOCS||'phase-60.9')+'/'+name+'.jpg',quality:90});
     console.log(name);
   };
@@ -61,18 +62,29 @@ try{
   await page.keyboard.press('Enter');
   await page.locator('.mass-cue').waitFor();
   await shot('seated');
-  await page.evaluate(()=>massTime(137));
-  await page.waitForFunction(()=>inspectRoad.car.onFoot.activity?.rite?.kneel===1);
-  await shot('kneeling');
-  await page.evaluate(()=>massTime(171));
-  await page.locator('.mass-cue button').waitFor();
-  await shot('invitation');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(()=>church.giving>.55);
-  await shot('communion');
-  await page.waitForFunction(()=>!inspectRoad.car.onFoot.activity?.procession&&church.received===church.service);
-  await shot('return');
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(()=>!inspectRoad.car.onFoot.activity);
-  assert.deepEqual(errors,[]);
+  if(process.env.MASS_GESTURES){
+    for(const [time,label,name] of [[19.94,'Làm dấu Thánh Giá','cross'],[151.6,'Chúc bình an','peace'],[218.15,'Phép lành cuối lễ','blessing']]){
+      await page.evaluate(t=>massTime(t),time);
+      await page.waitForFunction(label=>church.mass?.gesture?.label===label&&
+        (inspectRoad.car.onFoot.activity?.rite?.cross?.amount>.6||inspectRoad.car.onFoot.activity?.rite?.bow>.3),label);
+      await page.locator('.mass-cue').getByText(label,{exact:false}).waitFor();
+      await shot(name);
+    }
+    assert.deepEqual(errors,[]);
+  }else{
+    await page.evaluate(()=>massTime(137));
+    await page.waitForFunction(()=>inspectRoad.car.onFoot.activity?.rite?.kneel===1);
+    await shot('kneeling');
+    await page.evaluate(()=>massTime(171));
+    await page.locator('.mass-cue button').waitFor();
+    await shot('invitation');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>church.giving>.55);
+    await shot('communion');
+    await page.waitForFunction(()=>!inspectRoad.car.onFoot.activity?.procession&&church.received===church.service);
+    await shot('return');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!inspectRoad.car.onFoot.activity);
+    assert.deepEqual(errors,[]);
+  }
 }finally{await browser?.close();await server.close()}

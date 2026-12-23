@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -54,7 +55,7 @@ try{
       },{id,night});
       await page.waitForTimeout(1700);
       await page.addStyleTag({content:'body *{visibility:hidden!important} .dat-viewport canvas[data-engine]{visibility:visible!important}'});
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'/tmp/'+id+(night?'-night':'')+'.png'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'/tmp/'+id+(night?'-night':'')+'.png'});
     }
     await page.evaluate(()=>{window.parishCamera=null});
     await page.keyboard.press('Enter');
@@ -66,11 +67,11 @@ try{
       Object.assign(car.onFoot,{x:church.x,z:church.z+20,yaw:0,facing:0});
     },id);
     await page.waitForTimeout(400);
-    await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'/tmp/'+id+'-walk.png'});
+    await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'/tmp/'+id+'-walk.png'});
     await page.evaluate(()=>inspectRoad.car.onFoot.z=church.z+5.1);
     await page.keyboard.down('w');
     await page.waitForFunction(()=>church.open>.85);
-    await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'/tmp/'+id+'-door.png'});
+    await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'/tmp/'+id+'-door.png'});
     await page.waitForFunction(()=>inspectRoad.car.onFoot.z<church.z-1);
     await page.keyboard.up('w');
     await page.keyboard.down('s');

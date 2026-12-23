@@ -1,3 +1,4 @@
+import {sway as plantWind} from './tree-wind.js';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {BufferGeometry,Float32BufferAttribute,DoubleSide,PlaneGeometry,TorusGeometry,ConeGeometry,TubeGeometry,CatmullRomCurve3,Vector3} from 'three';
@@ -56,7 +57,7 @@ function channel(m,s){
   m.add(new ConeGeometry(1,1,8),s.color,s.x,s.height+3.85,805,2.6,1.3,2.6);
 }
 function grounds(){
-  const m=staticModel(),{disk,bush,box,add}=m;
+  const m=staticModel('tagged'),{disk,bush,treeCrown,box,add}=m;
   box('#f1daba',X,.01,745.5,52,.06,211);
   for(let j=0;j<70;j++)box('#d9bea0',X,.043,641+j*3,52,.005,.036);
   for(const s of [-1,1]){
@@ -68,7 +69,7 @@ function grounds(){
         const a=tau*j/7;
         const leaf=new ConeGeometry(1,1,6);
         leaf.scale(1,4.6,.34).rotateX(1.83).rotateY(a);
-        add(leaf,j%2?'#13845b':'#4aac59',x+1.38*Math.sin(a),h,z+1.38*Math.cos(a),1,1,1);
+        m.foliage(leaf,j%2?'#13845b':'#4aac59',x+1.38*Math.sin(a),h,z+1.38*Math.cos(a),1,1,1);
       }
       bush('#1c7957',x,.35,z,1.15,.68);
       for(let j=-1;j<=1;j++)bush(j?pink:gold,x+j*.54,.89,z,.29);
@@ -116,8 +117,8 @@ function grounds(){
     if(i%2===0){
       const h=4+Math.cos(i)*1.6;
       disk('#714731',x,h/2,850,.19,h);
-      bush('#237759',x,h,850,2.23,2.14);
-      bush('#4ea05d',x+1,h+1,850,1.86,1.68);
+      treeCrown('#237759',x,h,850,2.23,2.14);
+      treeCrown('#4ea05d',x+1,h+1,850,1.86,1.68);
     }
   }
   for(const s of [-1,1]){
@@ -129,8 +130,8 @@ function grounds(){
     for(const z of [725,736,747]){
       const x=X+s*5;
       disk('#805638',x,1.84,z,.17,3.68);
-      bush('#087055',x,3.8,z,1.88,1.42);
-      bush('#68aa51',x+.6,4.63,z,1.28,1.42);
+      treeCrown('#087055',x,3.8,z,1.88,1.42);
+      treeCrown('#68aa51',x+.6,4.63,z,1.28,1.42);
     }
     for(let i=0;i<5;i++){
       const z=809+i*4.5;
@@ -165,11 +166,17 @@ void main(){
 }`;
 const fragmentShader=`
 uniform float time;
+uniform vec2 swimmer;
 varying vec3 v;
 void main(){
   vec2 p=v.xz;
   float crest=abs(p.y-689.)<13.1?sin((p.y-689.)*.79+time*2.3):0.;
   vec2 uv=p+vec2(sin(.83*p.y+time),cos(p.x+time*.7))*.27;
+  if(abs(p.y-737.)<31.){
+    vec2 local=(p-vec2(-555.,737.))/vec2(17.,25.);
+    uv-=vec2(-local.y,local.x)*sin(time*.6)*.36;
+    uv.y+=.22*sin(atan(local.y,local.x)*32.-time*2.);
+  }
   float ripple=sin(uv.x*4.7+sin(uv.y*4.+time)+time)+sin(uv.y*6.1+sin(uv.x*3.-time*.74));
   float lines=sin(uv.y*7.5+sin(uv.x*7.2+time*1.36)*1.5)+sin(uv.x*5.1-time);
   float foam=smoothstep(1.38,1.91,ripple+max(0.,crest-.65));
@@ -177,6 +184,8 @@ void main(){
   water+=.021*ripple+.067*crest+.062*(1.-smoothstep(.0,.28,abs(lines)));
   water+=vec3(.22)*foam+vec3(.24)*smoothstep(.91,1.,crest+.08*lines);
   if(abs(p.y-660.)<10.1 && abs(mod(p.y-660.,3.4)-1.7)<.095)water*=.53;
+  float gap=length(p-swimmer);
+  water+=vec3(.12)*exp(-gap*.82)*sin(gap*15.-time*6.);
   gl_FragColor=vec4(water,1.);
   #include <colorspace_fragment>
 }`;
@@ -285,15 +294,17 @@ function Bathers({session,reducedMotion}){
 export default function AquaPark({session,reducedMotion}){
   const ref=useRef();
   const model=useMemo(grounds,[]),water=useMemo(()=>[...basins.map(surface),surface()],[]);
-  const uniforms=useMemo(()=>({time:{value:0}}),[]);
+  const uniforms=useMemo(()=>({time:{value:0},swimmer:{value:[0,0]}}),[]);
   useEffect(()=>()=>{model.dispose();water.forEach(g=>g.dispose())},[model,water]);
   useFrame(()=>{
     const c=session.current,p=c.onFoot??c;
     uniforms.time.value=c.datClock;
+    const wake=uniforms.swimmer.value;
+    wake[0]=p.water&&!reducedMotion?p.x:0;wake[1]=p.z;
     ref.current.visible=Math.abs(p.x-X)<(p.ride?.id==='cable'?250:175)&&p.z>395&&p.z<1090;
   });
   return <group ref={ref}>
-    <mesh geometry={model} receiveShadow><meshStandardMaterial vertexColors side={DoubleSide} emissive="#19191f"/></mesh>
+    <mesh geometry={model} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind} side={DoubleSide} emissive="#19191f"/></mesh>
     {water.map(g=><mesh key={g.uuid} geometry={g}><shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} side={DoubleSide}/></mesh>)}
     <Sign text="23–26  •  ĐƯỜNG TRƯỢT   ↑" position={[X,4.52,644.64]} rotation={Math.PI} width={7} height={.9} post={false} ink={cream} color={navy}/>
     <Sign text="HỒ SEN  •  CÔNG VIÊN NƯỚC" position={[X,5.9,644.64]} rotation={Math.PI} width={8.8} height={1.53} post={false} ink={cream} color={navy}/>

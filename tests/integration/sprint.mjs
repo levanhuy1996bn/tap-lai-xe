@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -26,14 +27,14 @@ try{
   await p.getByRole('button',{name:'Menu hành trình'}).click();
   await p.getByText('Hoạt động khác',{exact:true}).click();
   assert.equal(await p.locator('.world-social button').count(),2);
-  await p.screenshot({path:'/tmp/social.png'});
+  await testShot(p,{path:'/tmp/social.png'});
   await p.getByText('Quay lại',{exact:true}).click();
   await p.getByText('Giải đua cá nhân',{exact:true}).click();
   await p.locator('.race-board').waitFor();
   for(const [width,height] of [[1366,880],[390,844],[844,390]]){
     await p.setViewportSize({width,height});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await p.screenshot({path:'/tmp/sprint-'+width+'.png',fullPage:true});
+    await testShot(p,{path:'/tmp/sprint-'+width+'.png',fullPage:true});
   }
   await p.getByText('VinFast VF 3',{exact:true}).click();
   await p.locator('.compact-drive').waitFor();

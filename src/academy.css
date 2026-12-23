@@ -1,0 +1,14 @@
+.edu75{display:grid;min-width:0;gap:8px;padding:12px;background:#f6f4e9;color:#203c49;font:14px/1.4 system-ui;border-radius:14px;max-height:70dvh;overflow:auto;overflow-wrap:anywhere}
+.edu-title,.edu-cert{padding:12px;background:#153d52;border-radius:10px;color:#fff}
+.edu-title b,.edu-cert b{color:#f7cd78}
+.edu75 label,.edu75 details[open]{display:grid;gap:6px}
+.edu75 summary{cursor:pointer;font-weight:650}
+.edu75.edu75 button,.edu75 select{width:100%;font:600 13px/1.35 system-ui;background:white;color:#174054;border:1px solid #afc6c8;border-radius:8px;padding:9px;cursor:pointer}
+.edu75.edu75 button[aria-pressed=true],.edu75.edu75 button:enabled:hover{background:#13665b;color:#fff}
+.edu75 button:disabled{opacity:.5}
+.edu-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.edu75 progress{width:100%;accent-color:#147560}
+.edu75 p{margin:0}
+.edu75 .edu-cert small{display:block;color:#e6f5f8;margin:5px 0}
+.edu-roster{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-size:12px}
+.edu-roster span{border-radius:8px;padding:6px 2px;background:#d5e9e4}

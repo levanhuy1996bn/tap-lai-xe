@@ -1,3 +1,4 @@
+import {peerNearRoad} from './infrastructure.js';
 import {roadFeature} from './ride.js';
 import {datPoint} from '../dat-geometry.js';
 import {rectangleFootprint} from '../driving.js';
@@ -43,7 +44,16 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
   const clear=p=>!route.places?.some(place=>gap(place.stop,p)<32);
   const roads=bypassStreets(route).map(road=>({road,stop:datPoint(road,road.length*.43)}))
     .filter(({stop})=>clear(stop)).sort((a,b)=>gap(anchor,a.stop)-gap(anchor,b.stop));
-  const primary=roads[0];
+  // A lane remains open next to the signed rockfall zone on the mountain pass.
+  const mountain=route.pass&&incident==='slide'&&gap(anchor,route.pass.warning)<650;
+  const primary=mountain?null:roads[0];
+  if(mountain){
+    const road=route.pass.summit,at=1480;
+    const pos=datPoint(road,at,route.pass.width(at)-.85);
+    events.push({...pos,kind:'slide',region,closed:false,span:2.5,name:'Đá rơi · Đi chậm',
+      stop:datPoint(road,at),roadIndex:route.sideRoads.indexOf(road),hazard:true,
+      footprint:rectangleFootprint(pos.x,pos.z,pos.angle,5,2.5)});
+  }
   if(primary){
     const {road,stop}=primary;
     const closed=incident==='slide'||incident==='tree';
@@ -82,7 +92,7 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
 // Keep an existing scene while the driver is alongside it. A new obstruction
 // must never materialise under a parked vehicle or a nearby rider.
 export function safeEvents(previous,planned,car){
-  const near=e=>gap(e,car)<65||car.onFoot&&gap(e,car.onFoot)<65;
+  const near=e=>gap(e,car)<65||car.onFoot&&gap(e,car.onFoot)<65||peerNearRoad(car,p=>gap(e,p)<65);
   const result=[];
   for(const hazard of [true,false]){
     const old=previous?.find(e=>!!e.hazard===hazard);

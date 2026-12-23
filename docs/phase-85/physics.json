@@ -1,0 +1,62 @@
+{
+  "before": {
+    "brakes": {
+      "clear": 26.588642887532682,
+      "rain": 34.97615684748396,
+      "snow": 61.80898339835407
+    },
+    "impact": {
+      "recoil": 1.65,
+      "push": 1.3222222222222224,
+      "strength": 1,
+      "damageSpeed": 8.75
+    },
+    "exams": [
+      {
+        "seed": "song",
+        "status": "passed",
+        "score": 100
+      },
+      {
+        "seed": "pho",
+        "status": "passed",
+        "score": 100
+      },
+      {
+        "seed": "deo",
+        "status": "passed",
+        "score": 100
+      }
+    ]
+  },
+  "after": {
+    "brakes": {
+      "clear": 26.588642887532682,
+      "rain": 34.97615684748396,
+      "snow": 61.80898339835407
+    },
+    "impact": {
+      "recoil": 1.65,
+      "push": 1.3222222222222224,
+      "strength": 1,
+      "damageSpeed": 8.75
+    },
+    "exams": [
+      {
+        "seed": "song",
+        "status": "passed",
+        "score": 100
+      },
+      {
+        "seed": "pho",
+        "status": "passed",
+        "score": 100
+      },
+      {
+        "seed": "deo",
+        "status": "passed",
+        "score": 100
+      }
+    ]
+  }
+}

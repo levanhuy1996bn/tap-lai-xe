@@ -36,7 +36,7 @@ export default function Offline(){
         });
       }
       await navigator.serviceWorker.ready;
-      say(reg.waiting?'Đã tải bản mới. Đóng các tab game rồi mở lại.':'Đã tải. Bạn có thể mở Khám phá khi mất mạng.');
+      say(reg.waiting?'Đã tải bản mới. Đóng các tab game rồi mở lại.':'Đã tải. Bạn có thể mở hành trình khách khi mất mạng.');
     }catch{say('Không tải được. Kiểm tra mạng và dung lượng rồi thử lại.')}
     finally{setBusy(false)}
   }
@@ -48,7 +48,7 @@ export default function Offline(){
     }}>Cài Việt Nam Life</button>:!matchMedia('(display-mode: standalone)').matches&&
       <p>Nếu trình duyệt hỗ trợ, chọn “Thêm vào màn hình chính” trong menu hoặc Chia sẻ.</p>}
     {available&&<button disabled={busy} className="panel-row" onClick={prepare}>Tải bản chơi ngoại tuyến</button>}
-    <p>{available?'Sảnh, Khám phá và Showroom dùng được ngoại tuyến sau khi tải.':'Tải ngoại tuyến cần bản phát hành và trình duyệt hỗ trợ.'} Giao dịch tài khoản và Đoàn xe cần mạng.</p>
+    <p>{available?'Có thể mở hành trình khách ngoại tuyến sau khi tải. Một số mô hình và âm thanh cần mạng.':'Tải ngoại tuyến cần bản phát hành và trình duyệt hỗ trợ.'} Giao dịch tài khoản và Đoàn xe cần mạng.</p>
     {status&&<p role="status">{status}</p>}
   </>;
 }

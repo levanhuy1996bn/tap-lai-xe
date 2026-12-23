@@ -1,6 +1,7 @@
 // Coordinates relative to the church door. The road centre is at +68 m.
 // Keep both wings between |x| = 52..78 and z = -27..25 for future buildings.
 export const roadOffset=68,gateZ=60;
+export const fatimaCourt={z:42,radius:3.45,base:3.42};
 export const gardens={
   'anh-sao':['star','#dfbd91','#884b3e','#b52949','fir'],
   'an-binh':['parterre','#e2b782','#934e37','#ff9267','shade'],
@@ -11,11 +12,20 @@ export const gardens={
   'la-vang':['lotus','#dcaa73','#96422c','#ff9abc','shade'],
   'man-coi':['beads','#ead2ad','#2e5877','#da6095','birch'],
   'thanh-phero':['piazza','#e6c796','#647c77','#f08558','cypress'],
-  'kito-vua':['crown','#f2d6a5','#806135','#e4b628','cypress']
+  'kito-vua':['crown','#f2d6a5','#806135','#e4b628','cypress'],
+  'nam-dinh':['piazza','#c9bbab','#817368','#df836e','cypress']
 };
 
 export function grounds(site,block,draw,features){
   const [kind,sand,accent,bloom,tree]=gardens[site.id];
+  const central=site.id==='nam-dinh';
+  if(central){
+    const {z,radius}=fatimaCourt;
+    for(let j=0;j<7;j++){
+      const dz=(j-3)*radius*2/7;
+      block(0,z+dz,2*Math.sqrt(radius**2-dz**2),2*radius/7);
+    }
+  }
   const tau=Math.PI*2,sides=[-1,1],white='#f8e4bd',iron='#263e3c',gold='#d6a145';
   const grass='#779658',leaf='#376943',water='#42b7bd',wood='#865236';
   const box=(c,x,y,z,w,h,d,a=0)=>draw('box',c,x,y,z,w,h,d,a);
@@ -42,7 +52,7 @@ export function grounds(site,block,draw,features){
         type==='birch'?['#527c45','#7ca75a','#a7ba64']:['#346537','#4e803e','#72974b'];
       for(let j=0;j<7;j++){
         const a=j*tau/6,r=j===6?0:1.6;
-        bush(tones[j%3],x+r*Math.sin(a),k*(j===6?6.45:4.61+.54*Math.cos(3*a)),z+r*Math.cos(a),2.08,2.19);
+        draw('bush',tones[j%3],x+r*Math.sin(a),k*(j===6?6.45:4.61+.54*Math.cos(3*a)),z+r*Math.cos(a),2.08,2.19,2.08,0,Number(type!=='olive'));
       }
     }
   }
@@ -171,6 +181,7 @@ export function grounds(site,block,draw,features){
     for(const s of sides)walk(s*18,62,4,5,sand,.045);
     for(let j=0;j<4;j++){
       const z=24+9*j;
+      if(central&&z===fatimaCourt.z)continue;
       disc(accent,0,.089,z,2.69,.012);
       disc(white,0,.096,z,2.49,.012);
       disc(sand,0,.103,z,2.29,.012);
@@ -195,13 +206,13 @@ export function grounds(site,block,draw,features){
     for(let j=-5;j<=5;j++)treeAt(s*49,j*9,j);
     for(let i=0;i<10;i++)treeAt(s*(4+i*8),-61,i);
     for(let i=0;i<7;i++)treeAt(s*(26+8*i),55,i);
-    for(const z of [19,31,44,54])lamp(s*6.78,z);
+    for(const z of [19,31,44,54])lamp(s*(central&&z===44?10:6.78),z);
     for(const z of [-46,-25,-4,17,41])lamp(s*41.5,z);
     for(const x of [13,25,36]){
       bench(s*x,20,-1);
       bench(s*x,44,1);
     }
-    for(const z of [-19,-11,-3,5,17])treeAt(s*19,z,z,site.style==='an-binh'?'shade':'fir');
+    for(const z of [-19,-11,-3,5,17])treeAt(s*19,z,z,central||site.style==='an-binh'?'shade':'fir');
     for(const z of [-23,-15,-7,1,9]){
       if(kind==='crown'&&z===-23||kind==='piazza'&&z===-15)continue;
       treeAt(s*36,z,z);

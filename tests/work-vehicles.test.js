@@ -1,3 +1,4 @@
+import {pickupAndStop} from './job-pickup.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initialProfile,market,guestAction,careerRun,canDrive,jobs,offer} from '../src/game/career.js';
@@ -27,7 +28,7 @@ for(const model of WORK_VEHICLES) for(const create of [initialProfile,legacyProf
       for(let i=0;i<120;i++)advance(car,{throttle:true},1/120);
       assert(car.speed>0);
       Object.assign(car,{x:run.pickup.x,z:run.pickup.z,speed:0});
-      let loaded=guestAction(order,'pickup',null,'job',car,run.pickup);
+      let loaded=pickupAndStop(order,null,'job',car,run.pickup,run.drop);
       for(const [i,point] of (jobs[kind].sites??[]).entries()){
         Object.assign(car,{x:point.x,z:point.z,handbrake:true});
         loaded=guestAction(loaded,'work_site',String(i),'site'+i,car);

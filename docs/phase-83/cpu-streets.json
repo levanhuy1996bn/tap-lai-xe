@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-22T13:02:29.590Z",
+  "node": "v22.23.3",
+  "cpu": "Apple M4",
+  "ramGiB": 16,
+  "runs": 30,
+  "scenes": [
+    {
+      "name": "bac-thanh-ho-sen",
+      "triangles": 47004,
+      "bytes": 2414340,
+      "medianMs": 9,
+      "p95Ms": 12.52,
+      "nodeRssMiB": 160.8
+    },
+    {
+      "name": "hai-minh",
+      "triangles": 27600,
+      "bytes": 2980800,
+      "medianMs": 10.17,
+      "p95Ms": 12.21,
+      "nodeRssMiB": 187.3
+    }
+  ]
+}

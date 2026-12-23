@@ -1,3 +1,4 @@
+import {snowDepth} from './snow-cover.js';
 import * as THREE from 'three';
 import {DAT_TRUNK_LANES} from './dat-geometry.js';
 
@@ -5,7 +6,7 @@ import {DAT_TRUNK_LANES} from './dat-geometry.js';
 // road when the view changes. Shared by all paved meshes in one driving scene.
 export function roadFinish(reflection){
   const u={
-    roadRain:{value:0},roadSun:{value:new THREE.Vector3()},roadGlow:{value:new THREE.Color()},
+    roadSnow:snowDepth,roadRain:{value:0},roadSun:{value:new THREE.Vector3()},roadGlow:{value:new THREE.Color()},
     roadHead:{value:0},roadClock:{value:0},roadWet:{value:0},roadNight:{value:0},
     roadPaint:{value:new THREE.Color()},roadSky:{value:new THREE.Color()},vehiclePose:{value:new THREE.Vector4()},
     axle:{value:new THREE.Vector4()},roadLamps:{value:Array.from({length:4},()=>new THREE.Vector3())}
@@ -18,7 +19,7 @@ export function roadFinish(reflection){
       ${reflection?'uniform samplerCube roadCube; uniform float roadBlend;':''}
       varying vec4 lane;
       varying vec3 roadWorld;
-      uniform float roadRain,roadHead,roadClock,roadWet,roadNight;
+      uniform float roadSnow,roadRain,roadHead,roadClock,roadWet,roadNight;
       uniform vec3 roadPaint,roadSun,roadGlow,roadSky,roadLamps[4];
       uniform vec4 vehiclePose,axle;
       float grit(vec2 p){
@@ -39,7 +40,8 @@ export function roadFinish(reflection){
       // especially on wet roads viewed at a grazing angle.
       vec2 footprint=fwidth(street);
       float metresPerPixel=max(footprint.x,footprint.y);
-      float fleck=(asphalt(street*32.)-.5)*(1.-smoothstep(.35,1.3,metresPerPixel*32.));
+      float fine=1.-smoothstep(.35,1.3,metresPerPixel*32.);
+      float fleck=fine>0.?(asphalt(street*32.)-.5)*fine:0.;
       float offsetM=abs(lane.x);
       float roadEdge=lane.y-offsetM;
       float shoulder=1.-smoothstep(.08,.78,roadEdge+.16*fleck);
@@ -57,6 +59,12 @@ export function roadFinish(reflection){
       float grain=rangeFade*(fleck*.32+aggregate*.105);
       diffuseColor.rgb*=1.+grain+.135*(mottling-.5)-wear*.14-polish*.07;
       diffuseColor.rgb*=mix(vec3(1.),vec3(1.18,1.105,1.015),shoulder);
+      // Joints between resurfaced strips, feathered at grazing angles.
+      float seamDistance=abs(roadEdge-.47-.07*aggregate-.18*mottling);
+      float seam=(1.-smoothstep(.008,.032+blur,seamDistance))*rangeFade*(1.-smoothstep(.02,.12,metresPerPixel));
+      float repairMask=smoothstep(.58,.71,mottling+aggregate*.09)*rangeFade;
+      diffuseColor.rgb*=1.-seam*.29-repairMask*(.075+.045*roadWet);
+      roughnessFactor-=.045*repairMask+.055*polish*roadWet;
       float basin=.71*mottling+.29*(aggregate+.5)+.088*wear-.17*shoulder;
       float bandWidth=min(.14,.55*fwidth(basin));
       float pool=0.,lip=0.;
@@ -65,7 +73,8 @@ export function roadFinish(reflection){
       vec3 pavementNormal=inverseTransformDirection(normal,viewMatrix);
       float slope=length(pavementNormal.xz);
       float drain=smoothstep(.025,.14,slope);
-      float water=roadWet*(1.-.76*drain);
+      float water=roadWet*(1.-.76*drain)*(.65+.35*mottling);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.84,.9),roadSnow*(.69+.24*mottling));
       pool=water*smoothstep(.845-.30*water-bandWidth,.938-.275*water+bandWidth,basin);
       lip=4.*pool*(1.-pool)*water*rangeFade;
       diffuseColor.rgb*=1.-pool*.26-lip*.085;
@@ -83,8 +92,12 @@ export function roadFinish(reflection){
         float phase=fract(grit(floor(cell))+roadClock*1.65);
         vec2 center=.25+.5*vec2(grit(floor(cell)+1.),grit(floor(cell)-1.));
         float radius=length(fract(cell)-center);
-        float ring=(1.-smoothstep(.0,.039,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool*(1.-smoothstep(.012,.045,metresPerPixel));
-        float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6);
+        float ring=0.;
+        if(roadRain>.001&&pool>.001&&rangeFade>0.&&metresPerPixel<.045){
+          float band=max(.039,metresPerPixel*1.85);
+          ring=(1.-smoothstep(.0,band,abs(radius-phase*.26)))*(1.-phase)*rangeFade*pool*(1.-smoothstep(.012,.045,metresPerPixel));
+        }
+        float wet=roadWet*(.24+.76*pool)*(1.+fleck*.6)*(1.-.18*roadNight);
         float glint=smoothstep(.54,.66,sheen+fleck*.12)*pool*rangeFade;
         glint*=1.-.55*roadRain*ring;
         outgoingLight*=1.-.16*wet*(1.-sheen);
@@ -135,5 +148,5 @@ export function roadFinish(reflection){
       #include <opaque_fragment>
     `);
   }
-  return {u,compile,key:reflection?'asphalt-local-55':'asphalt-55'};
+  return {u,compile,key:reflection?'asphalt-local-83':'asphalt-83'};
 }

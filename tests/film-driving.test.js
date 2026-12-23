@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DAT_ROUTES,advanceDat,newDatRun,generateDatExploration,datMainSpeedLimit,postedSpeedLimit,datPoint} from '../src/dat.js';
-import {cameraResponse,filmLevels,createDriveFilm} from '../src/drive-film.js';
+import {cameraResponse,filmLevels,filmProfile,createDriveFilm} from '../src/drive-film.js';
 import {QUALITY} from '../src/driving-settings.js';
 import {roadSteering,datGrip} from '../src/dat-physics.js';
 
@@ -122,4 +122,37 @@ test('Repeated short corrections on a moving car return to straight without buil
     }
     assert.ok(Math.max(...peaks) < Math.min(...peaks)*1.02);
   }
+});
+
+test('93 · HDR chooses only common color/depth samples and one edge filter',()=>{
+  const caps={color:[8,4,2],depth:[2],limit:4096};
+  const gl={extensions:{has:()=>true},getContext:()=>({
+    RGBA16F:'color',DEPTH_COMPONENT24:'depth',getParameter:()=>caps.limit,
+    getInternalformatParameter:(_,format)=>caps[format]
+  })};
+  assert.deepEqual(filmProfile(gl,'ultra'),{layers:3,samples:2,edge:false,limit:3200});
+  caps.depth=[8];
+  assert.deepEqual(filmProfile(gl,'ultra'),{layers:3,samples:0,edge:true,limit:3200});
+  caps.limit=1024;
+  assert.deepEqual(filmProfile(gl,'high'),{layers:1,samples:0,edge:true,limit:1024});
+  caps.limit=256;
+  assert.equal(createDriveFilm(gl,'normal'),null);
+});
+
+test('93 · reuse film buffers, dispose on exit and avoid duplicate bloom taps',()=>{
+  const frames=[],targets=new Set(),released=new Set();
+  const gl={extensions:{has:()=>true},getContext:()=>({getParameter:()=>4096}),
+    getDrawingBufferSize:v=>v.set(1280,720),
+    setRenderTarget:t=>{if(t&&!targets.has(t)){
+      targets.add(t);t.addEventListener('dispose',()=>released.add(t));
+    }},
+    render:mesh=>frames.push(mesh.material?.fragmentShader)};
+  const film=createDriveFilm(gl,'normal');
+  film.draw({},null,0);film.draw({},null,1);
+  assert.equal(frames.length,8);
+  assert.equal(targets.size,3);
+  assert.equal(released.size,0);
+  assert.doesNotMatch(frames.at(-1),/texture2D\((broad|halo)/);
+  film.dispose();
+  assert.equal(released.size,3);
 });

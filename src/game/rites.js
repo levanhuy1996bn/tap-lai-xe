@@ -48,3 +48,21 @@ export function ceremony(t,duration,end){
     chalice:windowed(left,87,92),offer:windowed(t,end+1,duration-100),
     blessing:windowed(left,13,16),response:t>=34&&t<38};
 }
+
+// Local coordinates face -Z. The right hand starts on the positive X side.
+const crossPath=[[0,0],[0,1],[0,0],[-1,.36],[1,.36],[0,0]];
+function crossAt(progress){
+  const u=clamp(progress)*5,i=Math.min(4,Math.floor(u)),f=ease(u-i);
+  const [x,y]=crossPath[i],[nx,ny]=crossPath[i+1];
+  return {amount:ease(u)*ease(5-u),across:x+(nx-x)*f,high:y+(ny-y)*f};
+}
+
+export function congregationRite(t,left){
+  if(t>=19.8&&t<23.8)return {label:'Làm dấu Thánh Giá',cross:crossAt((t-19.8)/4)};
+  if(left<=83.5&&left>80){
+    const u=83.5-left;
+    return {label:'Chúc bình an',turn:windowed(u,0,3.5),bow:windowed(u,.68,2.82)};
+  }
+  if(left<=16&&left>13)return {label:'Phép lành cuối lễ',cross:crossAt((16-left)/3),blessing:true};
+  return null;
+}

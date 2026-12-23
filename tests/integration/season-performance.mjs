@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -55,7 +56,7 @@ try{
     const option=page.getByRole('switch',{name:'Trang trí Giáng sinh'});
     await option.setChecked(enabled);
     await option.scrollIntoViewIfNeeded();
-    if(!enabled)await page.screenshot({path:'/tmp/season-'+(mobile?'mobile':'desktop')+'.png'});
+    if(!enabled)await testShot(page,{path:'/tmp/season-'+(mobile?'mobile':'desktop')+'.png'});
     await page.getByRole('button',{name:'Đóng cài đặt'}).click();
     await page.waitForFunction(enabled=>!!worldScene.getObjectByName('city-lights')===enabled,enabled);
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('truong-lai-ao:settings')).christmas),enabled);

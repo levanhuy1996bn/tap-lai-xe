@@ -183,7 +183,7 @@ export function advanceBlockCars(route,car,dt,quiet) {
     pose.yaw=-pose.angle-Math.PI/2;
     const footprint=carFootprint({...pose,vehicle:bot.vehicle});
     const blocks=other=>bot.footprint ? blockingFootprintContact(bot.footprint,footprint,other) : overlapsFootprint(footprint,other);
-    if ((near && blocks(player)) || nearby.some(o=>blocks(o.footprint))) {
+    if ((car.taxiPickup?.pose&&blocks(car.taxiPickup.pose.footprint)) || (near && blocks(player)) || nearby.some(o=>blocks(o.footprint))) {
       bot.braking=true;
       if(!bot.footprint)bot.visible=false;
       bot.speed=0;

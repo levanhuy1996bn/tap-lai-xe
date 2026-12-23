@@ -1,3 +1,4 @@
+import {pathway} from './enterprise.js';
 import {fillAmount,tankSize} from './fuel.js';
 import {isCareerBike,isElectric} from './special-career.js';
 import {branches,branchFor,companyAction,fleetDay,fleetLimit,hoursUsed} from './carrier.js';
@@ -31,6 +32,7 @@ export const vehicleClass=id=>(['truck-c1','tipper','coach'].includes(id)||(id.s
 export const classNames={bike:'Xe hai bánh',car:'Ô tô con',truck:'Xe tải và xe khách'};
 export const scale=p=>p.owned.includes('dat-city-bike')?10:1;
 export const capital=(p,key)=>companies[key].cost*scale(p);
+export const canFound=(p,kind)=>p.xp>=companies[kind].xp||pathway(p,kind).qualified;
 export function canAssign(p,id){
   const kit=p.garage?.[id];
   return p.owned.includes(id)&&id!==p.vehicle&&id!==(p.owned.includes('dat-city-bike')?'dat-city-bike':'xforce')
@@ -70,7 +72,7 @@ export function businessAction(p,action,key,now=Date.now()){
   if(!Object.hasOwn(companies,kind)||p.active)throw Error('Unavailable business');
   const company=companies[kind],old=p.business?.[kind];
   const business={...p.business};
-  if(action==='invest'&&!old&&args.length===1&&p.xp>=company.xp&&p.balance>=capital(p,kind)){
+  if(action==='invest'&&!old&&args.length===1&&canFound(p,kind)&&p.balance>=capital(p,kind)){
     const cost=capital(p,kind);
     business[kind]={cost,count:0,gross:0,expenses:0};
     return {...p,business,balance:p.balance-cost};

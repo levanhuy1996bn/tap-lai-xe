@@ -1,3 +1,4 @@
+import {updateVisit,pianoNote} from './parish-activities.js';
 import {datHour} from '../dat-clock.js';
 import {nearbyHouse} from './parish-houses.js';
 
@@ -61,7 +62,7 @@ function populate(h,r,list,variant){
 export function updateRooms(route,site,car,dt){
   const p=car.onFoot??car,h=nearbyHouse(route,p);
   car.roomActivity=null;
-  if(!h)return;
+  if(!h){car.rehearsal=null;return updateVisit(car,null)}
   const hour=(24+datHour(car)-site.life.delay/60)%24;
   const slot=Math.floor(hour*2);
   if(h.slot!==slot){
@@ -77,9 +78,18 @@ export function updateRooms(route,site,car,dt){
       room.activity=next;
       if(room.activity)populate(h,room,h.occupants,site.life.i);
     }
+    const piano=h.occupants.find(a=>a.job==='piano');
+    h.piano=piano?{x:h.x+piano.x,z:h.z+piano.z,room:piano.room}:null;
   }
   const x=p.x-h.x,z=p.z-h.z,level=Number(p.upperHouse===h.key);
   const room=h.rooms.find(r=>r.level===level&&r.side*x>4&&Math.abs(x)<h.half&&Math.abs(z-r.z)<3.5);
+  updateVisit(car,room);
+  car.rehearsal=h.piano;
+  if(h.piano){
+    h.piano.level=level;
+    h.piano.inside=room===h.piano.room;
+    h.piano.room.note=pianoNote(car);
+  }
   h.clock=car.datClock;
   const t=h.clock;
   if(room&&car.onFoot){

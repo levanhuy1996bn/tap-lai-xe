@@ -7,8 +7,8 @@ export function furnishChurch(site,{add,box,round,ring,cross,windowAt,lancet,roc
   const [cloth,wood,vault,jewel,flower]=sanctuaries[site.id];
   const oak=gothic?'#a45c32':hill?'#aa7042':'#ce8443';
   const gold='#e5ae51',brass='#af7133',marble='#fff1ce',light='#ffdf92';
-  const plaster=gothic?'#ead4ab':hill?'#ada698':'#fff0d3';
-  const stone=hill?'#685f5a':'#c69869';
+  const plaster=site.id==='nam-dinh'?'#efbb6b':gothic?'#ead4ab':hill?'#ada698':'#fff0d3';
+  const stone=site.id==='nam-dinh'?'#f3e6d0':hill?'#685f5a':'#c69869';
   const span=gothic?5.5:w-.35;
   const {spring,sill,height:glassHeight,first,spacing,width}=naveWindows(site);
   const rise=gothic?5.1:hill?4.5:2.45;
@@ -47,6 +47,19 @@ export function furnishChurch(site,{add,box,round,ring,cross,windowAt,lancet,roc
     }
   }
 
+  // Pointed arcade between ochre piers. The spring line clears the seats.
+  if(site.id==='nam-dinh'){
+    for(const s of sides)for(let bay=0;bay<5;bay++){
+      const mid=-3.95-bay*3.7;
+      for(const k of sides)for(let i=0;i<8;i++){
+        const point=t=>[mid+k*1.85*(1-t*t),5.66+2.58*t];
+        const [z,y]=point(i/8),[u,v]=point((i+1)/8);
+        const roll=Math.atan2(v-y,u-z);
+        box('#fff0cb',s*span,(y+v)/2,(z+u)/2,Math.hypot(v-y,u-z)+.026,.19,.67,roll,-Math.PI/2);
+        box('#20505c',s*span,(y+v)/2-.16,(z+u)/2,Math.hypot(v-y,u-z)+.02,.13,.54,roll,-Math.PI/2);
+      }
+    }
+  }
   // Barrel vaults with transverse ribs. The mountain chapel has a timber ceiling.
   const segments=hill?6:16;
   const curve=t=>[span*Math.sin(t),spring+rise*Math.cos(t)];

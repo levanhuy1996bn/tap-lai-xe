@@ -89,8 +89,8 @@ export function cabinPose(age){
 }
 
 // Walk in single file, far seat first. Reverse the path to leave, near seat first.
-export function passengerPose(cabin,age,seat){
-  if(seat!==0)age=(age-closestStop(age).age+loopSeconds)%loopSeconds;
+export function passengerPose(cabin,age,seat,through=false){
+  if(seat!==0&&!through)age=(age-closestStop(age).age+loopSeconds)%loopSeconds;
   const leaving=age>=loopSeconds-5;
   const clock=leaving?loopSeconds-age:age;
   const offset=seat*.74;

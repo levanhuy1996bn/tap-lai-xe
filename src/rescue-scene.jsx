@@ -51,7 +51,7 @@ function Recovery({car}){
       ramp.current.visible=tool>.01;
       ramp.current.position.z=rear+1.26*tool;
       ramp.current.scale.z=tool;
-      locks.current.visible=car.operation.type==='secure'&&t>.72;
+      locks.current.visible=car.operation.type==='haul'||car.operation.type==='secure'&&t>.72;
     }
   });
   return <>
@@ -136,8 +136,14 @@ function Ladder({car}){
 }
 
 export default function RescueScene({car,route,mission}){
-  const group=mission.operation.group;
-  return <group position={[car.x,route.heightAt(car.x,car.z)+.035,car.z]} rotation-y={car.yaw}>
+  const root=useRef();
+  useFrame(()=>{
+    if(!mission.haul)return;
+    root.current.position.set(car.x,route.heightAt(car.x,car.z)+.035,car.z);
+    root.current.rotation.y=car.yaw;
+  });
+  const group=mission.operation?.group??car.operation?.group;
+  return <group ref={root} position={[car.x,route.heightAt(car.x,car.z)+.035,car.z]} rotation-y={car.yaw}>
     {group==='ladder'?<Ladder car={car}/>:<Recovery car={car}/>}
   </group>;
 }

@@ -1,0 +1,108 @@
+{
+  "mode": "desktop",
+  "errors": [],
+  "samples": [
+    {
+      "label": "Bắc Thành",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "heapMiB": 255.5,
+      "viewport": [
+        1366,
+        880
+      ],
+      "buffer": [
+        1366,
+        824
+      ],
+      "fps": 57.4,
+      "p95ms": 16.8,
+      "over50ms": 1,
+      "frames": 288,
+      "chromeRssMiB": 1088.1,
+      "rendererRssMiB": 614.7
+    },
+    {
+      "label": "Xe khách",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "heapMiB": 131.3,
+      "viewport": [
+        1366,
+        880
+      ],
+      "buffer": [
+        420,
+        270
+      ],
+      "fps": 60,
+      "p95ms": 16.7,
+      "over50ms": 0,
+      "frames": 301,
+      "chromeRssMiB": 807.4,
+      "rendererRssMiB": 401.5
+    },
+    {
+      "label": "Phố biển",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "heapMiB": 58.4,
+      "viewport": [
+        1366,
+        880
+      ],
+      "buffer": [
+        1366,
+        880
+      ],
+      "fps": 60,
+      "p95ms": 16.7,
+      "over50ms": 0,
+      "frames": 301,
+      "chromeRssMiB": 812.9,
+      "rendererRssMiB": 415.6
+    },
+    {
+      "label": "Cảng Hải Minh",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "heapMiB": 76.6,
+      "viewport": [
+        1366,
+        880
+      ],
+      "buffer": [
+        1366,
+        880
+      ],
+      "fps": 60,
+      "p95ms": 16.7,
+      "over50ms": 0,
+      "frames": 301,
+      "chromeRssMiB": 845.7,
+      "rendererRssMiB": 445.9
+    },
+    {
+      "label": "Phòng trọ",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "heapMiB": 258.8,
+      "viewport": [
+        1366,
+        880
+      ],
+      "buffer": [
+        1366,
+        824
+      ],
+      "fps": 60,
+      "p95ms": 16.7,
+      "over50ms": 0,
+      "frames": 301,
+      "chromeRssMiB": 1125.3,
+      "rendererRssMiB": 641.5
+    }
+  ],
+  "cpu": "Apple M4",
+  "ramGB": 16,
+  "browser": "159.0.8154.113",
+  "toCoastMs": 254,
+  "toCityMs": 382,
+  "balance": 4000,
+  "completed": true
+}

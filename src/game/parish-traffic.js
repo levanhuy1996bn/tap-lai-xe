@@ -16,6 +16,16 @@ function lanes(site,side,bay,out){
   }
   points.push([lane+road*6,edge]);
   bend(lane,edge,lane,61);
+  if(site.id==='nam-dinh'){
+    // Split around the Fatima garden and merge before the parking turn.
+    const bypass=out?-5.4:5.4;
+    points.push([lane,56]);
+    bend(lane,53,(lane+bypass)/2,51);
+    bend(bypass,49,bypass,46);
+    points.push([bypass,38]);
+    bend(bypass,35,(lane+bypass)/2,33);
+    bend(lane,31,lane,28);
+  }
   points.push([lane,18]);
   bend(lane,14,lane+side*3.7,14);
   points.push([bay+(out?side:-side)*3.9,14]);

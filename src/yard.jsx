@@ -87,6 +87,7 @@ export function Sign({ text, position, rotation = 0, color = '#f4edcc', ink = '#
     ctx.fillText(text, c.width / 2, c.height / 2 + 1, c.width - 36);
     const map = new THREE.CanvasTexture(c);
     map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
     return map;
   }, [text, color, ink, fontSize, width, height]);
   useEffect(() => () => texture.dispose(), [texture]);
@@ -96,7 +97,7 @@ export function Sign({ text, position, rotation = 0, color = '#f4edcc', ink = '#
     <Box position={[0, 0, -0.025]} size={[width, height, 0.06]} color={color} />
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   </group>;
 }
@@ -108,7 +109,7 @@ export function Tree({ x, z, seed, scale }) {
       <cylinderGeometry args={[0.085, 0.17, 2.5, 7]} />
       <meshStandardMaterial color="#675244" />
     </mesh>
-    {tones.map((color, i) => <mesh key={color} castShadow receiveShadow
+    {tones.map((color, i) => <mesh key={color} castShadow receiveShadow userData={{yardLeaf:{color,scale:[1.15+i*.06,1.38,1.13],seed:seed+i}}}
       position={[(random(seed + i) - 0.5) * 1.6, 2.8 + random(seed * 2 + i) * 1.35, (random(seed * 3 + i) - 0.5) * 1.4]}
       scale={[1.15 + i * 0.06, 1.38, 1.13]} rotation-y={seed + i}>
       <icosahedronGeometry args={[1, 1]} />

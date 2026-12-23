@@ -1,0 +1,18 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font:16px sans-serif;max-width:420px}</style><div id="root"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {CityTrips} from '/src/city-trips.jsx';
+import {tripAction} from '/src/game/city-trips.js';
+const car={onFoot:{x:394,z:-113}};
+function Trial(){
+ const [profile,set]=React.useState({balance:26000,revision:0,driver_life:{}});
+ async function act(action,key){
+   const next=tripAction(profile,action,key,'test',car);
+   set(next);
+   return next;
+ }
+ return React.createElement(CityTrips,{car,profile,act});
+}
+createRoot(document.getElementById('root')).render(React.createElement(Trial));
+</script>

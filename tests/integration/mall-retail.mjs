@@ -1,0 +1,107 @@
+import {testShot} from './media.mjs';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'vite';
+const server=await createServer({server:{host:'127.0.0.1',port:5611,hmr:false}});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
+  const p=await browser.newPage({viewport:{width:1366,height:880}});
+  p.setDefaultTimeout(18000);
+  const errors=[];
+  p.on("console",m=>{if(m.type()==="error")console.log(m.text().slice(0,550))});
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,180))});
+  const click=name=>p.getByRole('button',{name,exact:typeof name==='string'}).first().click();
+  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')));
+  try{
+    await p.route('**/src/dat.jsx*',async r=>{
+      const response=await r.fetch();
+      await r.fulfill({response,body:(await response.text()).replace('const session = useRef(car);','const session = useRef(car);window.mallRun=run;window.mallGoal=selectedWaypoint;')});
+    });
+    await p.goto(server.resolvedUrls.local[0]+'nghe-nghiep/tiep-tuc');
+    await p.waitForFunction(()=>window.mallRun);
+    await p.locator('.drive-loading').waitFor({state:'hidden'});
+    await click('Dựng xe tại bến');
+    const move=async(x,z,hour=11)=>{
+      await p.evaluate(([x,z,hour])=>{
+        const {car}=mallRun;
+        car.datStartedAt=(hour-7)*3600000-car.datClock*90000;
+        Object.assign(car.onFoot,{x,z,yaw:0});
+      },[x,z,hour]);
+      await p.waitForTimeout(600);
+    };
+    const shot=name=>testShot(p,{path:'test-results/mall-'+name+'.png'});
+    const old=await p.evaluate(()=>mallRun.route.cityLots.find(l=>l.id==='city/0/9'));
+    for(const [x,z,door] of [[old.x-3*Math.sin(old.angle),old.z+3*Math.cos(old.angle),/F · Sảnh mua sắm/],[-367,260.8,/F · Vào Hồ Sen Plaza/]]){
+      await move(x,z);
+      await click(door);
+      await click('Mua sắm và giải trí');
+      await click('Nhà sách');
+      await click('Mua · Phố sau mưa');
+      await click(/^Trả hàng/);
+      await p.getByText(/Đã trả hàng/).waitFor();
+      await click('Rời khu mua sắm');
+      await click('Quay lại');
+    }
+    await move(420.21,-123.4);
+    await click(/F · Quầy thu ngân/);
+    await click(/^Học việc/);
+    for(const label of ['T18','B15','33.000 ₫','50.000 ₫','17.000 ₫','In hóa đơn',/^Kết ca/])await click(label);
+    await p.getByText(/Đã nhận lương/).waitFor();
+    assert.equal((await state()).balance,45000);
+    await p.setViewportSize({width:390,height:844});
+    await click(/^Sơ đồ tầng/);
+    await click('Thang cuốn → L1');
+    await p.locator('.mall-floors').getByRole('button',{name:'Mua sắm và giải trí'}).click();
+    await click('Thử Áo san hô');
+    await p.locator('.retail-fitting canvas').waitFor();
+    await p.waitForTimeout(700);
+    await shot('fitting');
+    assert.equal((await state()).balance,45000);
+    await click('Mua · Áo san hô');
+    await click(/^Đổi sang Áo ngọc bích/);
+    await click('Mặc áo · Áo ngọc bích');
+    await p.getByText(/Đang mặc Áo/).waitFor();
+    await click('Điện máy');
+    await click('Mua · Radio bỏ túi');
+    await click(/^Trả hàng/);
+    await click('Mua · Đồng hồ bấm giờ');
+    await click('Sử dụng · Đồng hồ bấm giờ');
+    await click('Bắt đầu');
+    await click('Tạm dừng');
+    await click('Nội thất');
+    await click('Mua và giao về nhà · Cây cảnh');
+    await click('Lắp tại nhà · Cây cảnh');
+    await p.getByText('Đã có tại nhà').waitFor();
+    assert.equal((await state()).estate.rooms.room.plant,1);
+    await click('Nhà sách');
+    await click('Mua · Vịnh lúc bình minh');
+    await click('Đọc sách · Vịnh lúc bình minh');
+    await click(/^Trang 1/);
+    await click('Ẩm thực');
+    await click('Dùng ngay · Cơm gà');
+    await p.getByText(/Đã dùng bữa/).waitFor();
+    await click('Rạp phim');
+    await click('Mua · Chuyến tàu hoàng hôn');
+    await click(/^Xem phim/);
+    await p.locator('.retail-film svg').waitFor();
+    await p.waitForTimeout(4800);
+    await shot('film');
+    await click('Kết thúc suất');
+    await click('Trò chơi');
+    await click('Mua · Bắt sao');
+    await click(/^Bắt đầu chơi/);
+    await click('★');
+    await p.getByText(/1 sao/).waitFor();
+    await click('Kết thúc suất');
+    await click('Rời khu mua sắm');
+    await click('Về sảnh G');
+    assert.equal((await state()).balance,15000);
+    await p.reload();
+    await p.waitForFunction(()=>window.mallRun);
+    assert.equal((await state()).driver_life.mall.wear,'jade');
+    assert.deepEqual(errors,[]);
+    console.log('Retail OK',browser.version());
+  }catch(e){console.log(e.message.slice(0,380));console.log((await p.locator('body').innerText()).slice(-650));throw e}
+}finally{await browser?.close();await server.close()}

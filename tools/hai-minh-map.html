@@ -1,0 +1,138 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Việt Nam Life · Khảo sát Hải Minh</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#14373a;font:15px/1.5 system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:26px}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(25px,4vw,40px);letter-spacing:-.04em;margin:3px 0 13px}h2{font-size:19px;margin:0 0 10px}small{font-size:11px;font-weight:750;letter-spacing:.13em;color:#49706c}button,select{font:inherit;font-weight:600;cursor:pointer;color:inherit;background:white;border:1px solid #c8d7d0;border-radius:9px;padding:9px 15px}
+button[aria-pressed=true],#play{color:white;background:#14665d;border-color:#14665d}button:hover{box-shadow:0 0 0 2px #79bba3}
+nav{margin:5px 0 14px}#flip{margin-left:auto}
+.map{position:relative;overflow:hidden;border-radius:16px;background:#0b3644}
+svg{width:100%;display:block}#map{height:clamp(320px,43vw,500px)}
+#map text{font:bold 14px system-ui;fill:white;paint-order:stroke;stroke:#0b3644;stroke-width:4px;stroke-linejoin:round}
+#map .town{font-size:21px;letter-spacing:2px}
+.controls{padding:14px 18px;background:#fff;border-radius:0 0 16px 16px}input{accent-color:#14665d;flex:1;min-width:100px}output{font-variant-numeric:tabular-nums}#read{margin-top:9px;color:#446562}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}article{background:white;border:1px solid #d9e2da;border-radius:14px;padding:19px}
+p{margin:7px 0}b{color:#087064}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;border-bottom:1px solid #e5eae5;padding:7px}td:last-child,th:last-child{text-align:right}
+summary{cursor:pointer;font-weight:700}#warn{color:#97461b}
+@media(max-width:700px){main{padding:12px}.cols{grid-template-columns:1fr}nav{gap:6px}button,select{padding:8px;font-size:13px}#flip{margin-left:0}#map{height:290px}article{padding:13px}#map text{font-size:11px}#map .town{font-size:13px}}
+</style>
+<main><header><div><small>VIỆT NAM LIFE　 /　 PHASE 64.1 – 64.2</small>
+<h1>Đô thị ↔ Hải Minh</h1></div><small>MÔ HÌNH THỬ　·　22/12/2026</small></header>
+<nav><button data-kind="car">Xe khách</button><button data-kind="boat">Tàu khách</button><button data-kind="plane">Máy bay</button>
+<button id="flip">Đảo chiều ⇄</button><select id="mode" aria-label="Cách tải vùng"><option value="both">Giữ cả hai vùng</option><option value="swap">Đổi vùng giữa đường</option></select></nav>
+<div class="map"><svg id="map" aria-label="Sơ đồ hai thành phố và ba hành lang thử"></svg></div>
+<div class="controls"><div class="row"><button id="play">Chạy thử</button><input aria-label="Tiến độ chuyến đi" id="progress" type="range" min="0" max="1000" value="0"><output id="distance"></output>
+<select id="speed" aria-label="Tốc độ mô phỏng"><option>1</option><option>5</option><option selected>20</option><option>50</option></select>×</div>
+<div id="read"></div></div>
+<div class="cols"><article><h2 id="title"></h2><p id="info"></p><p id="warn"></p>
+<p>Đường liền là hành lang đang thử. Đường nét đứt là phương án khác. Viền vàng đánh dấu ranh giới chuyển vùng. Bờ và đường phố Hải Minh dùng địa hình mẫu phản chiếu.</p></article>
+<article><h2>Chi phí tải bản đồ</h2><table><thead><tr><th>Giữ vùng</th><th>Heap đỉnh*</th><th>Đổi vùng</th></tr></thead><tbody id="memory"></tbody></table>
+<p>* Giá trị lớn nhất sau thu gom rác qua 12 lượt chạy Node. Bảng dùng số đo đã lưu. Sơ đồ chỉ đổi lớp bản đồ, không tái tạo thời gian chờ.</p></article></div>
+<div class="cols"><article><h2>Đường băng TX246 · Hướng tây</h2>
+<svg id="profile" viewBox="0 0 480 150"></svg><p>Đất Hải Vân màu nâu, đường bay thử màu xanh. Giao cắt đầu tiên tại <b id="hit"></b> từ đầu tây đường băng. Đây là mô hình game, không dùng để dẫn đường thực.</p></article>
+<article><h2>Địa điểm hiện hữu · vdo3</h2><details open><summary id="places"></summary><div style="max-height:212px;overflow:auto"><table id="list"></table></div></details></article></div>
+<small>ĐƠN VỊ MÉT　 /　 X TĂNG VỀ ĐÔNG　 /　 Z TĂNG VỀ NAM</small><article><h2>Khảo sát đô thị · vdo3</h2>
+<p>🟢 Giữ nguyên　🟠 Cần mở rộng kết nối　🟣 Đề xuất</p>
+<select style="max-width:100%" id="site" aria-label="Chọn địa điểm khảo sát"></select>
+<p id="coords"></p>
+<svg id="survey" viewBox="-1900 -1500 5900 3000" style="background:#174356"></svg>
+</article></main>
+<script>
+/*PILOT*/
+const {data,roads,coast}=/*DATA*/;
+const $=id=>document.getElementById(id),map=$('map'),w=data.worlds[0];
+let trip=departure('car'),playing=false,last=0,cache,shown='';
+try{
+ const state=JSON.parse(localStorage.getItem('vnlife-lab64'));
+ if(state&&Object.hasOwn(routes,state.kind)&&typeof state.reverse==='boolean'&&Number.isFinite(state.t)&&state.t>=0&&state.t<=1)trip=state;
+}catch{}
+const save=()=>{try{localStorage.setItem('vnlife-lab64',JSON.stringify(trip))}catch{}};
+function resetCache(){cache=regionCache($('mode').value,id=>id);shown=''}
+resetCache();
+const colors={car:'#ffc672',boat:'#59e7d3',plane:'#f8acdc'};
+const icons={car:'M-11 -6H9L12 -3V4L8 6H-11Z',boat:'M-13 0L-5 -6H11L8 0L11 6H-5Z',plane:'M-16 0L-8 -2L3 -14H6L2 -2H10L14 -6H16L13 0L16 6H14L10 2H2L6 14H3L-8 2Z'};
+const hints={
+ car:['Bến xe thử tại hai đầu đường nối. Đoạn qua biển cần cầu hoặc đường đắp.','Cần xử lý giao cắt đường tự sinh và kiểm tra độ dốc trước khi cho xe thật đi.'],
+ boat:['Bến khách đề xuất ở Z = 940, phía nam đảo San Hô. Chiều sâu địa hình mẫu tối thiểu 4 m.','Phương án Z = 520 cắt hai đường du thuyền. Bến cảng cũ giữ vai trò đầu mối hàng hóa.'],
+ plane:['Đường băng thử 480 × 36 m. Đoạn chạy đà 340 m, bay ngang ở cao độ 168 m.','Phải xử lý hai đường tự sinh cắt dải đất và san nền trước khi nối với game.']
+};
+function draw(p){
+ const width=map.clientWidth,height=map.clientHeight;
+ const scale=Math.min(width/9400,height/3100);
+ const X=x=>width/2+(x+span/2)*scale,Z=z=>height/2+z*scale;
+ const line=(x,z,end,color,dash='')=>'<path stroke="'+color+'" stroke-width="2.7" stroke-dasharray="'+dash+'" d="M'+X(x)+' '+Z(z)+'H'+X(end)+'"/>';
+ const text=(x,y,v,c='')=>'<text class="'+c+'" text-anchor="middle" x="'+x+'" y="'+y+'">'+v+'</text>';
+ let html='<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#54828a"/></pattern></defs><rect width="100%" height="100%" fill="url(#grid)"/>';
+ for(const id of [0,1]){
+   const active=cache.count()===2||id===p.region;
+   const land='M5000 -2000L'+coast.map(a=>a.join(' ')).join(' ')+'L5000 2000Z';
+   html+='<g opacity="'+(active?1:.3)+'" transform="translate('+X(localX(0,id))+' '+Z(0)+') scale('+(id?-scale:scale)+' '+scale+')"><path fill="#386963" stroke="#98cabb" stroke-width="9" d="'+land+'"/>';
+   if(active)html+='<path d="'+roads[id]+'" fill="none" stroke="#93b9a0" stroke-width="7" opacity=".65"/>';
+   for(const [name,x,z] of w.landmarks.filter(a=>a[0].startsWith('Đảo')))html+='<circle cx="'+x+'" cy="'+z+'" r="54" fill="#80b895"/>';
+   html+='<rect x="-1680" y="-818" width="480" height="36" fill="#ffb6e2"/></g>';
+   html+=text(X(localX(300,id)),27,id?'HẢI MINH':'ĐÔ THỊ','town');
+ }
+ html+='<path stroke="#ffcf77" stroke-dasharray="2 6" d="M'+width/2+' 16V'+(height-16)+'"/>';
+ for(const [k,r] of Object.entries(routes)){
+   html+=line(r.x,r.z,localX(r.x,1),colors[k],trip.kind===k?'':'4 8');
+   html+=text(width/2,Z(r.z)-17,r.label+' · '+((span+2*r.x)/1000).toFixed(2)+' km');
+   for(const id of [0,1])html+='<circle cx="'+X(localX(r.x,id))+'" cy="'+Z(r.z)+'" r="5" fill="'+colors[k]+'"/>';
+ }
+ html+='<g id="marker"><circle r="18" fill="#062d39" stroke="white"/><path fill="'+colors[trip.kind]+'" d="'+icons[trip.kind]+'"/></g>';
+ map.innerHTML=html;
+}
+function render(){
+ const {kind,t,reverse}=trip,r=routes[kind],p=sample(kind,t,reverse);
+ cache.enter(p.region);
+ const key=kind+cache.count()+p.region;
+ if(shown!==key){draw(p);shown=key}
+ const s=Math.min(map.clientWidth/9400,map.clientHeight/3100);
+ $('marker').setAttribute('transform','translate('+(map.clientWidth/2+(p.x+span/2)*s)+' '+(map.clientHeight/2+p.z*s)+') scale('+(reverse?-1:1)+' 1)');
+ $('progress').value=t*1000;
+ $('distance').textContent=Math.round(p.metres)+' / '+(span+2*r.x)+' m';
+ $('read').textContent=(t===1?'Đã đến · ':'')+(p.region?'Hải Minh':'Đô thị')+'　·　X '+Math.round(p.x)+'　Z '+p.z+'　·　Cao độ '+p.y.toFixed(1)+' m　·　'+cache.count()+' vùng đang giữ';
+ $('title').textContent=r.label+' · '+(reverse?'Hải Minh → Đô thị':'Đô thị → Hải Minh');
+ $('info').textContent=hints[kind][0];$('warn').textContent=hints[kind][1];
+ $('play').textContent=playing?'Tạm dừng':t===1?'Chạy lại':'Chạy thử';
+ document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
+}
+function tick(now){
+ if(playing){
+   trip=advance(trip,Math.min(.15,(now-last)/1000)*Number($('speed').value));
+   if(trip.t===1){playing=false;save()}
+   render();
+ }
+ last=now;requestAnimationFrame(tick);
+}
+function start(kind,reverse){playing=false;trip=departure(kind,reverse);render();save()}
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>start(b.dataset.kind,trip.reverse));
+$('flip').onclick=()=>start(trip.kind,!trip.reverse);
+$('mode').onchange=()=>{resetCache();render()};
+$('play').onclick=()=>{if(trip.t===1)trip.t=0;playing=!playing;last=performance.now();render();save()};
+$('progress').oninput=e=>{playing=false;trip.t=Number(e.target.value)/1000;render();save()};
+window.addEventListener('resize',()=>{shown='';render()});window.addEventListener('pagehide',save);
+$('places').textContent=w.landmarks.length+' điểm · Tọa độ X, Z';
+$('list').innerHTML=w.landmarks.map(([name,x,z])=>'<tr><td>'+name+'</td><td>'+Math.round(x)+', '+Math.round(z)+'</td></tr>').join('');
+$('memory').innerHTML=data.results.map(m=>'<tr><td>'+(m.mode==='both'?'Hai vùng':'Một vùng')+'</td><td>'+Math.max(...m.heap)+' MiB</td><td>'+(m.loads.length>2?Math.round(Math.min(...m.loads.slice(1)))+'–'+Math.round(Math.max(...m.loads.slice(1)))+' ms':'Đã nạp sẵn')+'</td></tr>').join('');
+const curve=i=>w.approach.map(a=>(a[0]?'L':'M')+(15+a[0]/2)+' '+(130-a[i]*.9)).join('');
+$('profile').innerHTML='<path d="'+curve(1)+'L465 130H15Z" fill="#bb724a"/><path d="'+curve(2)+'" stroke="#08786a" stroke-width="3" fill="none"/><text x="15" y="147">0 m</text><text x="417" y="147">900 m</text>';
+$('hit').textContent=w.approach.find(([,y,h])=>y>=h)[0]+' m';
+const sites=[...w.landmarks.map(([name,x,z])=>[name,x,z,name==='Bến cảng'?1:0]),
+ ['TX246',existing.x,existing.z,0],['Đầu cầu và bến xe',routes.car.x,0,2],
+ ['Đầu cầu tàu',routes.boat.x,routes.boat.z,2],['Bờ nối cầu tàu',w.shore,routes.boat.z,1],
+ ['Đường băng thử',strip.x,strip.z,2]];
+const selector=$('site');
+sites.forEach(([name],i)=>selector.add(new Option((i+1)+' · '+name,i)));
+selector.onchange=()=>{
+ const [name,x,z,flag]=sites[selector.value];
+ $('coords').textContent=['Giữ nguyên','Mở rộng kết nối','Đề xuất'][flag]+' · '+name+' · X '+x+' / Z '+z;
+ $('survey').innerHTML='<path fill="#d5e7ce" d="M5000 -2000L'+coast.join(' ')+'L5000 2000Z"/>'+
+ '<path d="'+roads[0]+'" stroke="#8eaf99" stroke-width="9" fill="none"/>'+
+ '<path stroke="#aa63dd" stroke-width="36" d="M-1680 -800h480"/>'+
+ sites.map(([label,a,b,f],i)=>'<circle data-pin="'+i+'" cx="'+a+'" cy="'+b+'" r="33" fill="'+['#007452','#dc6515','#913cc1'][f]+'" stroke="white" stroke-width="8" style="cursor:pointer"><title>'+label+'</title></circle>').join('')+
+ '<circle cx="'+x+'" cy="'+z+'" r="90" fill="none" stroke="#ffbf23" stroke-width="23" pointer-events="none"/>';
+};
+$('survey').onclick=e=>{if(e.target.dataset.pin){selector.value=e.target.dataset.pin;selector.onchange()}};
+selector.value=sites.length-1;selector.onchange();
+render();requestAnimationFrame(tick);
+</script></html>

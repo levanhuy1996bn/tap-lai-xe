@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -44,7 +45,7 @@ try{
     const shot=async name=>{
       await page.waitForTimeout(380);
       const style=await page.addStyleTag({content:'body *{visibility:hidden!important} .dat-viewport canvas[data-engine]{visibility:visible!important}'});
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'/tmp/'+id+'-'+name+'.png'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'/tmp/'+id+'-'+name+'.png'});
       await style.evaluate(el=>el.remove());
     };
     await shot('nave');
@@ -62,7 +63,7 @@ try{
     await shot('seat');
     await page.evaluate(()=>{const {car}=inspectRoad;car.datStartedAt=Date.UTC(2026,11,24,14)+(24.35-car.datClock)*90000});
     await page.locator('.sermon-caption').filter({hasText:'Anh chị em thân mến'}).waitFor();
-    await page.screenshot({path:'/tmp/'+id+'-caption.png'});
+    await testShot(page,{path:'/tmp/'+id+'-caption.png'});
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>inspectRoad.car.onFoot&&!inspectRoad.car.onFoot.activity);
     await page.locator('.seat-button').click();

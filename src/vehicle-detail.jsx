@@ -1,3 +1,4 @@
+import {DriverControls} from './cabin-motion.jsx';
 import {sprayPower} from './game/storm.js';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -5,7 +6,7 @@ import * as T from 'three';
 import {staticModel} from './static-model.js';
 import {emission} from './game/ride.js';
 
-// Merge the seat, driver and wheel into one mesh, local to the driver's eyes.
+// Merge the seat and fixed portions of the driver into one mesh, local to the driver's eyes.
 function occupant(vehicle){
   const {box,bush,add,finish}=staticModel();
   const leather='#212a32',skin='#cb906b',cloth='#357c88';
@@ -22,25 +23,24 @@ function occupant(vehicle){
   for(const side of [-1,1]){
     bush('#281e1b',side*.04,0,-.098,.01,.008);
     bush(cloth,side*.18,-.25,-.08,.076,.096);
-    add(new T.CylinderGeometry(.041,.055,.33,8),skin,side*.171,-.234,-.294,1,1,1,-1.38);
-    bush(skin,side*.17,-.20,-.46,.05,.053);
+    bush(leather,side*.107,-.60,-.17,.098,.11);
+    box(leather,side*.107,-.615,-.226,.153,.132,.32);
+    add(new T.CylinderGeometry(.066,.058,.37,9),leather,side*.107,-.798,-.476,1,1,1,-.47);
   }
-  add(new T.TorusGeometry(.173,.018,7,28),leather,0,-.24,-.47,1,1,1,-.32);
-  box(leather,0,-.24,-.47,.34,.041,.03);
-  box(leather,0,-.24,-.47,.119,.096,.05);
   return finish();
 }
 
-export function SeatedDriver({vehicle,session}){
+export function SeatedDriver({vehicle,session,signals}){
   const model=useMemo(()=>occupant(vehicle),[vehicle]);
   const mesh=useRef();
   useEffect(()=>()=>model.dispose(),[model]);
   useFrame(()=>{mesh.current.visible=!session.current.onFoot});
   const [x,y,z]=vehicle.eye;
   const compact=vehicle.design==='bmw'||vehicle.design==='vf3';
-  return <mesh geometry={model} ref={mesh} position={[x,y-(compact ? .115:.055),z+(compact ? .09:0)]}>
-    <meshStandardMaterial vertexColors roughness={.84}/>
-  </mesh>;
+  return <group ref={mesh} position={[x,y-(compact ? .115:.055),z+(compact ? .09:0)]}>
+    <mesh geometry={model}><meshStandardMaterial vertexColors roughness={.84}/></mesh>
+    <DriverControls session={session} vehicle={vehicle} signals={signals}/>
+  </group>;
 }
 
 // World-space particles stay behind the car. All puffs share a single draw call.

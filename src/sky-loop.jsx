@@ -1,8 +1,9 @@
+import {LivingWater} from './living-water.jsx';
 import IslandTour from './island-tour.jsx';
 import {person} from './winter-crowd.jsx';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
-import {Color,MeshStandardMaterial,CylinderGeometry,ConeGeometry,Float32BufferAttribute,PlaneGeometry} from 'three';
+import {MeshStandardMaterial,CylinderGeometry,ConeGeometry} from 'three';
 import {staticModel} from './static-model.js';
 import {batch} from './primitive-batch.js';
 import {cabins,dispatch,loopSeconds,cabinPose,passengerPose,supports,cablePoints,loopMetres,skyPose,coastX} from './game/sky-loop.js';
@@ -75,23 +76,6 @@ function panes(){
   }
   m.box('#ffffff',1.34,1.31,0,.013,1.96,2.56);
   return m.finish();
-}
-function sea(compact){
-  const mesh=new PlaneGeometry(1050,1500,compact?60:120,compact?90:180);
-  mesh.rotateX(-Math.PI/2);
-  mesh.translate(-1160,-.33,625);
-  const pos=mesh.attributes.position,colors=[],c=new Color();
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i),depth=coastX(z)-x;
-    const wave=Math.sin(x*.063+Math.sin(z*.09))+Math.cos(z*.078+x*.037);
-    c.set('#68e1cf').lerp(new Color('#058baf'),Math.min(1,Math.max(0,depth/82)))
-      .lerp(new Color('#14558d'),Math.min(1,Math.max(0,(depth-60)/285))).multiplyScalar(1+.057*wave);
-    colors.push(c.r,c.g,c.b);
-    pos.setY(i,-.33+wave*.062);
-  }
-  mesh.setAttribute('color',new Float32BufferAttribute(colors,3));
-  mesh.computeVertexNormals();
-  return mesh;
 }
 function scenery(){
   // Split the coast into independently culled cells, sharing one material.
@@ -178,12 +162,13 @@ export default function SkyLoop({session,compact}){
   const route=useMemo(()=>line(compact),[compact]);
   const coast=useMemo(()=>new MeshStandardMaterial({vertexColors:true}),[]);
   const riders=useMemo(()=>batch(true,[48,160,100],true),[]);
-  const water=useMemo(()=>sea(compact),[compact]);
   const [cabin,land,ships,panel,glass]=useMemo(()=>[gondola(),scenery(),boats(),doorPanel(),panes()],[]);
-  useEffect(()=>()=>{water.dispose();route.dispose()},[water,route]);
+  useEffect(()=>()=>{route.dispose()},[route]);
   useEffect(()=>()=>{coast.dispose();riders.dispose();for(const g of [cabin,...land,ships,panel,glass])g.dispose()},[coast,riders,cabin,land,ships,panel,glass]);
   useFrame(()=>{
-    const car=session.current,p=car.onFoot??car,t=car.datClock;
+    const car=session.current,p=car.onFoot??car;
+    const shared=p.ride?.park?.kind==='cable'&&p.ride.age!=null;
+    const t=shared?p.ride.age:car.datClock;
     group.current.visible=p.x<0&&p.z>0&&p.z<1150;
     if(!group.current.visible)return;
     sails.current.position.x=Math.sin(t*.044)*13;
@@ -198,7 +183,7 @@ export default function SkyLoop({session,compact}){
       for(let j=0;j<2;j++)panels.current[i*2+j].position.z=(j?1:-1)*(.315+.62*pose.door);
       node.position.set(pose.x,pose.y,pose.z);
       node.rotation.y=pose.yaw;
-      if(distance>85)return;
+      if(distance>85||(shared&&i===0))return;
       for(const s of [-1,1]){
         person(api,passengerPose(pose,age,s),2*i+1+s,t,true);
       }
@@ -207,7 +192,7 @@ export default function SkyLoop({session,compact}){
   return <group ref={group}>
     <IslandTour session={session}/>
     {[...route.meshes,...riders.meshes].map(m=><primitive key={m.uuid} object={m}/>)}
-    <mesh geometry={water}><meshStandardMaterial vertexColors roughness={.41} emissive="#032536"/></mesh>
+    <LivingWater at={[-1160,-.33,625]} mode={4} size={[1050,1500]} low={compact} session={session}/>
     {land.map(g=><mesh key={g.uuid} geometry={g} material={coast}/>)}
     <mesh ref={sails} geometry={ships}><meshStandardMaterial vertexColors/></mesh>
     <mesh ref={beacon} position={[-1020,32.8,552]}><sphereGeometry args={[2,10,8]}/><meshBasicMaterial color="#fff7ac"/></mesh>

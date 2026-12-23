@@ -1,4 +1,4 @@
-import {ceremony,homilyStart,readings} from './rites.js';
+import {congregationRite,ceremony,homilyStart,readings} from './rites.js';
 import {easeAngle} from './church-view.js';
 // Cues follow the service timeline supplied by the parish.
 const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u)};
@@ -14,8 +14,8 @@ export function massAt(t,duration,homilyEnd){
     left>86?[left<99&&left>87?'Truyền phép':'Kinh nguyện Thánh Thể','kneel']:
     left>80?['Kinh Lạy Cha','stand']:
     left>21?['Hiệp lễ','stand']:
-    left>10?['Tạ ơn','kneel']:['Kết lễ','stand'];
-  return {title,pose,reading,cue,ritual:ceremony(t,duration,homilyEnd),invite:left<=64&&left>=43,left,
+    left>17?['Tạ ơn','kneel']:['Kết lễ','stand'];
+  return {title,pose,reading,cue,gesture:congregationRite(t,left),ritual:ceremony(t,duration,homilyEnd),invite:left<=64&&left>=43,left,
     minister:smooth((86-left)/5)*smooth((left-16)/5),
     audio:cue?null:t<homilyEnd?t:left<=24?24-left:left<=80&&left>56?80-left:null};
 }
@@ -79,5 +79,7 @@ export function followMass(site,p,dt){
   if(!mass){delete a.rite;return}
   const rite=a.rite??{sit:1,kneel:0};
   const approach=(v,target)=>v+Math.sign(target-v)*Math.min(dt*1.35,Math.abs(target-v));
-  a.rite={sit:approach(rite.sit,Number(mass.pose==='sit')),kneel:approach(rite.kneel,Number(mass.pose==='kneel'))};
+  const gesture=mass.gesture;
+  a.rite={cross:gesture?.cross,turn:Math.sign(seat.x-site.x)*(gesture?.turn??0),bow:gesture?.bow??0,
+    sit:approach(rite.sit,Number(mass.pose==='sit')),kneel:approach(rite.kneel,Number(mass.pose==='kneel'))};
 }

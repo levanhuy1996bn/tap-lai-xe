@@ -11,8 +11,6 @@ const scores={
   dance:[124,[38,46,41,48],[12,12,19,24,22,19,12,7]],
   piano:[68,[43,40,36,38],[7,16,19,24,19,16,14,12]]
 };
-const calls=['Mời cô chú ghé xem nào!','Bánh mì nóng giòn đây!','Hôm nay có trái cây tươi đấy!'];
-const chat=['Chiều nay mình đi đâu nhỉ?', 'Đợi mình một chút nhé!', 'Hẹn gặp lại ngày mai nhé!', 'Cho mình một ly cà phê sữa.'];
 
 export function venueMusic(type,hour){
   if(type==='plaza')return 'carol';
@@ -60,8 +58,7 @@ export function streetAudio(ctx,master,ambient){
   let bell=0,clack=0,whistle=0;
   let heardHorn;
   let siren=0, regional=0, nextAmbulance=0;
-  let beat=0,next=0,channel,lastPlace,nextPlace=0,nextCall=0,nextFx=0,line=0,phrase,nextFoot=0;
-  const speech=globalThis.speechSynthesis;
+  let beat=0,next=0,channel,lastPlace,nextPlace=0,nextFx=0,nextFoot=0;
   let carol, retryAt=0;
   function plazaMusic(active){
     if(!active){carol?.pause();return}
@@ -75,8 +72,6 @@ export function streetAudio(ctx,master,ambient){
   }
   function quiet(){
     plazaMusic(false);
-    if(phrase&&speech&&!speech.pending)speech.cancel();
-    phrase=null;
     radio.gain.setTargetAtTime(0,ctx.currentTime,.025);
     shop.gain.setTargetAtTime(0,ctx.currentTime,.025);
     local.pan.value=0;
@@ -127,7 +122,7 @@ export function streetAudio(ctx,master,ambient){
   }
   function update(scene,car){
     if(!scene)return quiet();
-    const {settings:s,route,hour,cabin}=scene,now=ctx.currentTime,ear=car.onFoot??car;
+    const {settings:s,route,hour}=scene,now=ctx.currentTime,ear=car.onFoot??car;
     if(now>=nextPlace||route!==lastPlace?.route||lastPlace?.christmas!==s.christmas){
       lastPlace={route,christmas:s.christmas,place:soundPlace(route,ear,hour,s.christmas)};
       nextPlace=now+.32;
@@ -241,16 +236,6 @@ export function streetAudio(ctx,master,ambient){
         }
       }
     }
-    if(car.parish||!s.streetVoices||!speech||speech.speaking||speech.pending||level<.32||now<nextCall||alert||type==='park')return;
-    nextCall=now+15+Math.random()*11;
-    const voice=speech.getVoices().find(v=>v.localService&&/^vi[-_]/i.test(v.lang));
-    if(!voice)return;
-    const lines=type==='market'||type==='night'?calls:chat;
-    phrase=new SpeechSynthesisUtterance(lines[line++%lines.length]);
-    phrase.voice=voice;phrase.lang='vi-VN';
-    phrase.volume=level*s.ambientVolume*s.roadVolume/10000*(cabin?.25:.68);
-    phrase.onend=()=>{phrase=null};
-    speech.speak(phrase);
   }
   return {update,quiet};
 }

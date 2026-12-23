@@ -16,11 +16,12 @@ export const QUALITY = {
 
 export const DEFAULT_SETTINGS = {
   weather: 'day', scenery: 'plains', quality: 'normal', autoGraphics:true, batterySaver:false, adaptive:true, christmas:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
+  padSize:46,padOpacity:100,padLift:0,cycleCenter:true,touchPulse:false,freeSpeedAssist:false,
   swapPedals:false,walkRight:false,highContrast:false,reduceMotion:false,saverFps:30,
   breakdowns:false,smallMap:false,quietHud:false,reverseOptIn:false,parkingAssist:true,recordDrive:false,controlLayout:"standard",controlSize:100,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
-  engineSound: false, engineVolume:75,trafficVolume:70,ambientVolume:55,radioStation:'off',radioVolume:40,streetVoices:true,sermonVoice:true,sermonCaptions:true, hornEnabled:true, signalSound:true, roadVolume: 75,
+  engineSound: false, engineVolume:75,trafficVolume:70,ambientVolume:55,radioStation:'off',radioVolume:40,sermonVoice:true,sermonCaptions:true, hornEnabled:true, signalSound:true, roadVolume: 75,
 };
 
 const STORAGE_KEY = 'truong-lai-ao:settings';
@@ -47,6 +48,9 @@ export function loadDrivingSettings() {
     }
     return {
       ...settings,...audio,
+      padSize:Number.isFinite(saved.padSize)?Math.max(44,Math.min(56,saved.padSize)):46,
+      padLift:Number.isFinite(saved.padLift)?Math.max(0,Math.min(48,saved.padLift)):0,
+      padOpacity:Number.isFinite(saved.padOpacity)?Math.max(55,Math.min(100,saved.padOpacity)):100,
       autoGraphics:saved.autoGraphics===true||(saved.autoGraphics==null&&!saved.quality),
       christmas:saved.christmas!==false,
       batterySaver:saved.batterySaver===true,

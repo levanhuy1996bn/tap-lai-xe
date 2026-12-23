@@ -1,3 +1,4 @@
+import {marketStalls,marketOpen,hasKeepsake} from './night-market.js';
 import {datHour,setWorldHour} from '../dat-clock.js';
 
 export const restaurants=[
@@ -12,8 +13,9 @@ export const rooms=[
 ];
 export const lobby={x:-481,z:646,name:'Lễ tân · Sen Retreat',items:rooms.map(r=>[r.id,r.name,r.price])};
 export const inResort=(x,z,m=0)=>x>=-512-m&&x<=-443+m&&z>=595-m&&z<=686+m;
-export const resortStop={id:'sen-resort',x:-518,z:628,stop:{x:-518,z:628},label:'Ẩm thực & nghỉ dưỡng Hồ Sen',icon:'H',color:'#ad5c2f'};
+export const resortStop={id:'sen-resort',x:-518,z:628,stop:{x:-518,z:628},label:'Chợ đêm, ẩm thực & nghỉ dưỡng Hồ Sen',icon:'H',color:'#ad5c2f'};
 export function resortBlocks(put){
+  for(const s of marketStalls)put(s.name,s.x,s.z-2.25,6,2.55);
   for(const {x,z} of restaurants){
     put('Bàn ăn',x,z-1,1.6,1.25);
     put('Bếp',x,z-7,10,1.4);
@@ -44,6 +46,9 @@ const near=(p,q,d)=>Math.hypot(p.x-q.x,p.z-q.z)<=d;
 export function resortTarget(car){
   const p=car.onFoot;
   if(!p||!inResort(p.x,p.z)||p.bike||p.carrying||p.activity)return;
+  const stall=marketStalls.find(s=>near(p,s,2.3)&&p.z>s.z-.9);
+  if(stall)return marketOpen(car)?{label:(stall.gift?'Mua quà':'Ăn đêm')+' · '+stall.name,site:stall}:
+    {label:'Chợ đêm Hồ Sen · Mở 18h–5h'};
   const room=rooms.find(r=>near(p,{x:r.x,z:r.z-6},2.5));
   if(room)return {label:room.id===car.roomKey?'Đã mở cửa · '+room.name:'Nhận chìa khóa tại lễ tân'};
   const own=rooms.find(r=>r.id===car.roomKey);
@@ -60,12 +65,18 @@ export function resortPrice(car,key){
 }
 export function payResort(profile,key,car){
   const cost=resortPrice(car,key);
-  if(!cost||profile.balance<cost)throw Error('Invalid resort order');
-  return {...profile,balance:profile.balance-cost,revision:profile.revision+1};
+  const gift=car?.onFoot?.order?.site?.gift;
+  if(!cost||profile.balance<cost||gift&&hasKeepsake(profile,key))throw Error('Invalid resort order');
+  const next={...profile,balance:profile.balance-cost,revision:profile.revision+1};
+  if(gift)next.driver_life={...profile.driver_life,souvenirs:{...profile.driver_life?.souvenirs,[key]:true}};
+  return next;
 }
 export async function orderAt(car,phone,key){
   const p=car.onFoot,order=p?.order;
-  if(order?.phase!=='menu'||resortTarget(car)?.site!==order.site)return;
+  if(order?.phase!=='menu'||!order.site)return;
+  if(order.site.market&&!marketOpen(car)){order.error='Chợ đã đóng · Hẹn bạn lúc 18h';return}
+  if(resortTarget(car)?.site!==order.site)return;
+  if(order.site.gift&&hasKeepsake(phone.profile,key)){order.error='Bạn đã có món quà này';return}
   const item=order.site.items.find(([id])=>id===key);
   if(!item)return;
   if(phone.profile.balance<item[2]){order.error='Không đủ tiền';return}
@@ -75,7 +86,7 @@ export async function orderAt(car,phone,key){
     if(!next)throw Error();
     const room=rooms.find(r=>r.id===key);
     if(room)car.roomKey=room.id;
-    Object.assign(order,{phase:room?'key':'serve',start:car.datClock});
+    Object.assign(order,{phase:room?'key':order.site.gift?'souvenir':order.site.market?'snack':'serve',start:car.datClock});
   }catch{
     Object.assign(order,{phase:'menu',error:'Chưa xác nhận được giao dịch. Kiểm tra số dư và kết nối.'});
   }
@@ -103,6 +114,16 @@ export function visitResort(car){
 export function stepResort(car,input){
   const p=car.onFoot,o=p.order,age=car.datClock-o.start;
   if(o.phase==='menu'&&(input.left||input.right||input.throttle||input.brake))delete p.order;
+  if(o.phase==='souvenir'&&age>=2){
+    car.notice='Đã lưu quà · Điện thoại → Hồ sơ';
+    delete p.order;
+  }
+  if(o.phase==='snack'&&age>=3.5){
+    car.sprintReserve=100;
+    car.boostUntil=Math.max(car.boostUntil??0,car.datClock+45);
+    car.notice='Đã dùng món · Hồi thể lực';
+    delete p.order;
+  }
   if(o.phase==='serve'){
     if(age>=5)o.phase='eat';
     p.facing=p.yaw=0;

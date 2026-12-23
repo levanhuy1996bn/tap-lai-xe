@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -48,7 +49,7 @@ try{
       Object.assign(car,{x:x+11,z:z+6,yaw:0,gear:'P',speed:0,datStartedAt:Date.UTC(2026,11,24,hour-7)-car.datClock*90000});
     },{x,z,eye,aim,offset,depth,hour});
     await page.waitForTimeout(1550);
-    await canvas.screenshot({path:'/tmp/noel-city-'+name+'.png'});
+    await testShot(canvas,{path:'/tmp/noel-city-'+name+'.png'});
     const count=await page.evaluate(()=>window.cityCount);
     console.log(name,count);
     assert.ok(hour===10?count===0:count>0&&count<=15000);

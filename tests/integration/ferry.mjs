@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -25,7 +26,7 @@ try{
   });
   const buy=p.getByRole('button',{name:/Mua vé phà/});
   await buy.waitFor();
-  if(process.env.CAPTURE)await p.screenshot({path:'/tmp/port.png'});
+  if(process.env.CAPTURE)await testShot(p,{path:'/tmp/port.png'});
   await buy.click();
   await p.waitForFunction(()=>window.driveProps.session.current.ferry?.phase==='boarding');
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),69040);
@@ -43,7 +44,7 @@ try{
   await p.waitForFunction(()=>window.driveProps.session.current.ferry?.phase==='sailing');
   await p.keyboard.up('Space');
   await p.waitForFunction(()=>window.driveProps.session.current.ferry?.elapsed>6);
-  if(process.env.CAPTURE)await p.screenshot({path:'/tmp/ferry.png'});
+  if(process.env.CAPTURE)await testShot(p,{path:'/tmp/ferry.png'});
   await p.waitForFunction(()=>window.driveProps.session.current.ferry?.phase==='arrived');
   assert.deepEqual(errors,[]);
   console.log('ferry ok');

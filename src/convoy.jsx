@@ -1,3 +1,4 @@
+import {excursions,pairOptions,pairUp,leavePair} from './game/park-pair.js';
 import {Company,contracts} from './convoy-company.jsx';
 import ExploreModes from './explore-modes.jsx';
 import {roomInvite} from './game/room-invite.js';
@@ -163,6 +164,7 @@ export default function Convoy({route}){
   const canStart=stopped&&!group.hint&&net.connected;
   const panel=<aside className="convoy-panel">
     <button className="convoy-toggle" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Users size={14}/> {team.members.length}/4 · {host?'Trưởng đoàn':'Đoàn xe'} {expanded?'−':'+'}</button>
+    {run.route.district&&!trip&&<PairPanel {...{run,team,expand}}/>}
     {team.region&&<div>{frontierName(team.region)} · {guide&&!team.trip?'GPS tới '+guide.name:'Mở M để xem đoàn'}</div>}
     {seat&&<div>Đi cùng {seat.name} · Chế độ hành khách</div>}
     {trip&&<div>{contracts[trip.contract]??titles[trip.type]} · {trip.stage==='driving'?
@@ -333,4 +335,24 @@ function Contest({team,me,stopped,send}){
       {pending&&vote&&id!==me&&<button onClick={()=>send('score',{id})}>Bình chọn</button>}</div>)}
     {pending&&!vote&&<button disabled={!stopped} onClick={()=>send('score')}>{park?'Chốt vị trí':'Về đích'}</button>}
   </section>;
+}
+
+function PairPanel({run,team,expand}){
+  const [,refresh]=useState(0);
+  useEffect(()=>{
+    const timer=setInterval(()=>refresh(i=>i+1),500);
+    return ()=>clearInterval(timer);
+  },[]);
+  return run.car.onFoot&&<div>
+      {run.car.onFoot.ride?.park?<button onClick={()=>leavePair(run.car)}>Hủy chuyến · Về ga</button>:
+        'Đi đôi · Cùng đi bộ tới ga cáp treo Hồ Sen'}
+      {team.members.map(m=>{
+        const options=pairOptions(run.car,m.id);
+        if(!options)return null;
+        return <div key={m.id}>{(options.accept?[options.accept]:Object.keys(excursions)).map(kind=>
+          <button key={kind} onClick={()=>{pairUp(run.car,m.id,kind);expand(false)}}>
+            {options.accept?'Nhận lời':'Mời'} {m.name} · {excursions[kind]}
+          </button>)}</div>;
+      })}
+    </div>;
 }

@@ -34,6 +34,8 @@ test('all six sectors have a connected bypass and at most two events',()=>{
 test('no spawn under player, no sudden swap and no dead-end GPS loss',()=>{
   const first=plan(route.sectors[0],'tree'),later=plan(route.sectors[0],'herd');
   const car={x:0,z:0,onFoot:first[0]};
+  const convoy={room:{sessionId:'a'},team:{members:[{id:'b'}]},peers:new Map([['b',first[0]]])};
+  assert.ok(!safeEvents([],first,{x:0,z:0,convoy}).includes(first[0]));
   assert.ok(!safeEvents([],first,car).includes(first[0]));
   assert.equal(safeEvents(first,later,car)[0],first[0]);
   assert.equal(safeEvents(first,later,{x:0,z:0})[0],later[0]);
@@ -100,4 +102,13 @@ test('storm closures span both lanes, detour or suppress an impossible route',()
     const one=roadGraph({main:{points:[a,b]},sideRoads:[]});
     assert.deepEqual(navigate(one,a,b,e),{blocked:e.name});
   }
+});
+
+test('rain near the rockfall sign leaves a passing lane on the summit',()=>{
+  const world=generateDatExploration('deo-may',['plains']);
+  const [event]=regionalEvents(world,world.pass.warning,'highlands',null,'slide',datRoadWidth);
+  assert.equal(world.sideRoads[event.roadIndex],world.pass.summit);
+  assert.equal(event.closed,false);
+  assert.ok(event.footprint&&event.span<world.pass.width(1480)*2);
+  assert.equal(safeEvents([], [event],event).length,0);
 });

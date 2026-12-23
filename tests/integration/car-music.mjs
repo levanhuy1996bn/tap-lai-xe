@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -38,7 +39,7 @@ try{
       return rect('.deck').bottom<=rect('.transport').top&&(!sensor||innerWidth>480||
         sensor.getBoundingClientRect().right<=document.querySelector('.dat-view-tools .sim-actions').getBoundingClientRect().left);
     }));
-    if(process.env.MUSIC_SHOTS)await p.screenshot({path:"/tmp/music55-"+p.viewportSize().width+".png"});
+    if(process.env.MUSIC_SHOTS)await testShot(p,{path:"/tmp/music55-"+p.viewportSize().width+".png"});
   }
   await panel.waitFor();
   await checkLayout();

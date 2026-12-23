@@ -1,6 +1,7 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {createServer} from './chrome-server.mjs';
 import {guestAction,initialProfile,guestKey} from '../../src/game/career.js';
 
 const cases={
@@ -52,11 +53,23 @@ try{
         await p.waitForFunction(()=>window.driveProps.mission.busy);
         if(process.env.CAPTURE){
           await p.waitForTimeout(Math.min(2450,await p.evaluate(()=>(window.driveProps.mission.operation?.duration??3500)*.55)));
-          await p.screenshot({path:'/tmp/phase47-'+model+i+'.png'});
+          await testShot(p,{path:'/tmp/phase47-'+model+i+'.png'});
         }
         await p.waitForFunction(()=>!window.driveProps.mission.busy);
       }
       await p.locator('.job-receipt').waitFor();
+      if(kind==='assist'){
+        await p.getByRole('button',{name:'Đưa xe về gara'}).click();
+        await p.waitForFunction(()=>window.driveProps.mission.haul);
+        await p.evaluate(()=>{
+          const {mission,session}=window.driveProps;
+          if(session.current.operation.type!=='haul')throw Error('Missing load');
+          Object.assign(session.current,{x:mission.target.x,z:mission.target.z,speed:0,gear:'P',handbrake:true});
+        });
+        await p.getByRole('button',{name:'Bàn giao xe tại gara'}).click({timeout:60000});
+        await p.locator('.job-receipt').waitFor();
+        assert.equal(await p.getByText('Đưa xe về gara').count(),0);
+      }
       const result=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),guestKey);
       assert.equal(result.active,null);
       assert.equal(result.history.length,1);

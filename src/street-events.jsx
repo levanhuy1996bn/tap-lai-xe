@@ -41,7 +41,7 @@ function StreetLife({kind,colors}){
       position={[(i-6)*.52,3.45+.34*Math.cos(i),-.3]} color={(colors??['#ffc653','#ff657d','#92d9f8'])[i%3]}/>)}
   </>;
 }
-function Cow({i}){
+export function Cow({i}){
   const head=useRef();
   useFrame(({clock})=>{head.current.rotation.z=.2*Math.sin(clock.elapsedTime*2+i)});
   const color=i===1?'#643e2c':'#b97442';
@@ -57,6 +57,18 @@ function Cow({i}){
   </group>;
 }
 function Incident({kind,span,session}){
+  const rocks=useRef(),age=useRef(0);
+  useFrame((_,dt)=>{
+    if(!rocks.current||age.current>=4)return;
+    age.current+=Math.min(.1,dt);
+    rocks.current.children.forEach((rock,i)=>{
+      const t=Math.min(1,Math.max(0,(age.current-i*.082)/1.9));
+      const h=(1-t)**2;
+      rock.position.y=.45+4*h+.48*Math.abs(Math.sin(t*Math.PI*3))*(1-t);
+      rock.position.z=span*((Math.floor(i/3)-3)/7*t+(span<3?1.6:-.48)*h);
+      rock.rotation.x=i*.31+5*h;
+    });
+  });
   const water=useRef();
   const wheels=useRef([]),beacon=useRef();
   useFrame(({clock})=>{
@@ -65,11 +77,11 @@ function Incident({kind,span,session}){
   });
   if(kind==='slide')return <group>
     <Box position={[0,.13,0]} size={[4.9,.29,span]} color="#785640"/>
-    {Array.from({length:21},(_,i)=><mesh key={i}
+    <group ref={rocks}>{Array.from({length:21},(_,i)=><mesh key={i}
       position={[(i%3-1)*1.45,.45,span*(Math.floor(i/3)-3)/7]}
       rotation={[i*.31,i*1.37,.2]} scale={[.94,i%3===1?1.55:.73,.86]}>
       <dodecahedronGeometry args={[.93,0]}/><meshStandardMaterial flatShading color={['#805d44','#77665a','#a48061'][i%3]}/>
-    </mesh>)}
+    </mesh>)}</group>
   </group>;
   if(kind==='flood')return <group ref={water}><mesh rotation-x={-Math.PI/2}><planeGeometry args={[17,7.2]}/>
     <meshStandardMaterial color="#559abc" roughness={.1} transparent opacity={.77}/></mesh>

@@ -1,6 +1,6 @@
 import {tunnelLight} from './hai-van.js';
 import {datPoint} from '../dat-geometry.js';
-import {datHour} from '../dat-clock.js';
+import {datHour,roadSeconds} from '../dat-clock.js';
 import {operatingMass} from './ride.js';
 import {railBox} from './railway.js';
 
@@ -57,8 +57,9 @@ export function installInfrastructure(route,widthAt){
   }
 }
 
-export function restricted(hour,vehicle){
-  return operatingMass(vehicle)>3500&&((hour>=6&&hour<9)||(hour>=16&&hour<19));
+export function restricted(hour,vehicle,freight){
+  const kg=Number.isFinite(freight?.kg)?Math.max(0,freight.kg):0;
+  return operatingMass(vehicle)+kg>3500&&((hour>=6&&hour<9)||(hour>=16&&hour<19));
 }
 export function localPosition(s,p){
   const x=p.x-s.x,z=p.z-s.z,c=Math.cos(s.angle),d=Math.sin(s.angle);
@@ -85,6 +86,17 @@ function onDeck(s,p,trailer=false){
   const tail=along-heading*(trailer?6.55:p.vehicle?.body.rear??0);
   return Math.min(nose,tail)<17.8&&Math.max(nose,tail)>-17.8;
 }
+export function peerNearRoad(car,check){
+  const net=car.convoy;
+  if(!net?.team)return false;
+  for(const member of net.team.members){
+    if(member.id===net.room.sessionId||member.riding||member.away)continue;
+    const peer=net.peers.get(member.id)??member;
+    if(check(peer)||peer.foot&&check(peer.foot))return true;
+  }
+  return false;
+}
+
 export function updateInfrastructure(run,dt){
   const {route,car}=run;
   if(!route.infrastructure?.length&&!route.haiVan)return;
@@ -98,7 +110,7 @@ export function updateInfrastructure(run,dt){
   state.shade=0;
   state.alert=null;
   const focus=car.onFoot??car;
-  const hour=datHour(car);
+  const hour=datHour(car),clock=roadSeconds(car);
   if(route.haiVan&&focus.z< -740){
     state.shade=tunnelLight(focus.x,focus.z);
     for(const wall of route.haiVan.walls){
@@ -122,11 +134,22 @@ export function updateInfrastructure(run,dt){
       // Close entrances first. Never raise a deck under a vehicle, trailer or walker.
       const occupied=onDeck(s,car)||onDeck(s,car.onFoot)||onDeck(s,car.semi,true)||
         car.datTraffic.some(o=>o.visible&&onDeck(s,o));
-      light.phase=occupied&&light.phase<26?Math.min(4,light.phase+dt):(light.phase+dt)%80;
+      if(car.convoy?.team){
+        const time=clock+Math.abs(Math.round(s.x));
+        const phase=time%80,cycle=Math.floor(time/80);
+        // Skip the lift for this cycle if a peer is still crossing at the end
+        // of the warning. Do not jump to a raised deck when the tail clears.
+        const busy=occupied||peerNearRoad(car,p=>{
+          const {along,across}=localPosition(s,p);
+          return Math.abs(along)<(p.facing!=null?18:21)&&Math.abs(across)<s.width+1;
+        });
+        if(busy&&phase>=4&&phase<26)light.skip=cycle;
+        light.phase=phase<26&&(busy||light.skip===cycle)?Math.min(phase,4):phase;
+      }else light.phase=occupied&&light.phase<26?Math.min(4,light.phase+dt):(light.phase+dt)%80;
       light.closed=light.phase<26;
     }else if(s.kind==='works'){
-      light.direction=workDirection(car.datClock+Math.abs(Math.round(s.x)));
-    }else light.closed=restricted(hour,car.vehicle);
+      light.direction=workDirection(clock+Math.abs(Math.round(s.x)));
+    }else light.closed=restricted(hour,car.vehicle,car.freight);
     if(distance(s,focus)>75)continue;
     if(s.kind==='lift'&&liftAngle(light.phase)>0)obstacles.push(s.deck);
     for(const gate of s.gates){

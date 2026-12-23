@@ -161,3 +161,91 @@ CHROME_CHANNEL=chrome FESTIVAL=1 PARK_BENCH=1 node tests/integration/snow-park.m
 Chrome dùng khung nhìn cảm ứng 844 × 390, DPR thiết bị 2, đồ họa thấp, bật trang trí Giáng sinh. Bài đo tắt tự điều chỉnh để so sánh cùng cấu hình, lấy 45 mẫu sau 9 khung làm nóng trong đoạn cao trào tại bãi San Hô và Quảng trường Ánh Sao. Kết quả là khoảng cách giữa các khung hình theo requestAnimationFrame, số lệnh vẽ, tam giác và điểm trong lượt vẽ. Bài thử cũng kiểm tra tín hiệu điều khiển âm lượng khi tạm dừng, phát tiếp và tắt tiếng.
 
 Trên điện thoại, bật tự điều chỉnh đồ họa nếu FPS không ổn định. Để đánh giá khi máy nóng, chơi qua nhiều suất và xoay camera giữa khu đông người, biển và bầu trời. Phép đo Chrome trên máy tính chưa phản ánh giới hạn nhiệt và GPU của từng điện thoại.
+
+## Đoàn linh vật Hồ Sen
+
+Mở **Bản đồ công viên**, chọn dòng có ngôi sao để tìm quầy gần điểm dừng hiện tại hoặc sắp tới của đoàn. Cũng có thể tìm “linh vật”, “tung hứng” hoặc tên của một nhân vật. GPS đưa tới quầy cố định. Nếu đoàn đã đi, xem lại chỉ dẫn trên đại lộ.
+
+Thỏ Sen, Gấu Mật và Chim Bông cùng hai nghệ sĩ đi từ Vườn cổ tích qua Rừng phiêu lưu, Vịnh san hô, Đỉnh sấm sét tới Quảng trường ánh sao rồi quay lại. Ở mỗi điểm, nghệ sĩ tung hứng trong 10 giây đầu, sau đó là 8 giây tạo dáng. Đoàn đi sang khu kế tiếp trong 30 giây. Tính theo thời gian mô phỏng, một vòng kéo dài 6 phút 24 giây.
+
+Đi bộ đến gần đoàn trong phạm vi 6 m rồi chọn **Chụp ảnh nhóm**. Khung ảnh lấy cả người chơi và linh vật. Có thể kéo đổi góc, chỉnh ánh sáng, chọn tỷ lệ và lưu ảnh. Hoạt động này miễn phí.
+
+## Album du lịch cá nhân
+
+Trong **Điện thoại → Máy ảnh**, chọn **Lưu vào album** cho ảnh góc nhìn hiện tại hoặc mở **Chụp ảnh điện ảnh** để chỉnh bố cục. Chọn **Album** để xem ảnh mới nhất trước, mở ảnh lớn, tải JPG hoặc xóa có xác nhận.
+
+Mỗi hồ sơ có tối đa 60 ảnh trong IndexedDB của trình duyệt trên thiết bị đang chơi. Những người cùng dùng hồ sơ khách trên cùng trình duyệt dùng chung album khách. Ảnh không đồng bộ lên máy chủ. Tải JPG trước khi xóa dữ liệu trang hoặc đổi máy. Khi album đầy, game giữ ảnh cũ và yêu cầu người chơi tự chọn ảnh cần xóa.
+
+### Kiểm tra 63.13 và 63.14
+
+Chạy `source "$HOME/.bash_profile" && npm run dev` để chơi cục bộ. Các lệnh kiểm tra từ thư mục dự án gồm
+
+```sh
+source "$HOME/.bash_profile"
+npm test
+npm run build
+CHROME_CHANNEL=chrome PARADE=1 node tests/integration/snow-park.mjs
+```
+
+Mã chính trong `src/game/parade.js`, `src/lotus-parade.jsx`, `src/lotus-avenue.jsx`, `src/park-map.jsx`, `src/park-map.css`, `src/game/travel-album.js`, `src/travel-album.jsx`, `src/travel-album.css`. Tích hợp vào `career.jsx`, `career-phone.jsx`, `dat.jsx`, `simulator.jsx`, `photo-mode.jsx`, `photo-mode.css` và `game/photo.js` trong src. Kiểm thử trong `tests/parade.test.js` và `tests/integration/snow-park.mjs`.
+
+## Chợ đêm Hồ Sen
+
+Trong Hành trình của tôi, mở menu, chọn **GPS chợ đêm, ẩm thực & nghỉ dưỡng**. Đỗ xe tại lối sang đường ở Sen Retreat, đi bộ về phía Phố ẩm thực. Bốn gian có đèn lồng mở từ 18h đến trước 5h theo đồng hồ trong game. Chọn quầy hoặc nhấn Enter ở phía trước để xem giá.
+
+| Gian | Mặt hàng và giá trong game |
+| --- | --- |
+| Bếp than | Xiên nướng 15.000 ₫, bắp nướng 12.000 ₫ |
+| Bánh phố | Bánh tráng nướng 18.000 ₫, bánh bò 10.000 ₫ |
+| Chè đêm | Chè hạt sen 20.000 ₫, nước mía 12.000 ₫ |
+| Quà Hồ Sen | Thỏ Sen bông 35.000 ₫, đèn lồng 25.000 ₫, bưu thiếp Vịnh Ngọc 8.000 ₫ |
+
+Dùng món hồi thể lực và tăng tốc chạy trong 45 giây mô phỏng. Mỗi quà chỉ mua một lần. Xem bộ sưu tập ở **Điện thoại → Hồ sơ**. Đơn đang mở chưa thanh toán khi qua 5h sẽ không thể mua tiếp.
+
+## Lịch vận hành công viên
+
+Bản đồ hiển thị giờ bảo trì của từng trò và lý do tạm đóng. 24 trò chia thành bốn nhóm, mỗi nhóm sáu trò nghỉ một giờ trong khoảng 0h–4h mỗi ngày. Đây là giờ mô phỏng. Ngoài ca bảo trì còn có các thay đổi sau.
+
+- Mưa tạm dừng tàu lượn Bắc Cực, đu quay dây văng, khinh khí cầu, phi đội tầng mây, tàu lượn dung nham, búa sấm sét và tên lửa ngân hà.
+- Sương mù tạm dừng khinh khí cầu, phi đội tầng mây, tháp rơi, tên lửa ngân hà và đại bàng vượt thác.
+- Tuyết tạm dừng bốn máng trượt nước.
+
+Nếu trò đóng khi đang chờ mua, người chơi rời hàng và không mất tiền. Giao dịch đã gửi và lượt đã nhận vé được tiếp tục. Vé trọn gói không bỏ qua lịch đóng cửa. Cáp treo, du thuyền, quầy vé cổng và vườn thú không thuộc lịch này.
+
+### Chạy và kiểm tra 63.15–63.16
+
+```sh
+source "$HOME/.bash_profile"
+npm run dev
+# Trong phiên shell khác
+source "$HOME/.bash_profile"
+npm test
+npm run test:db
+CHROME_CHANNEL=chrome NIGHT_MARKET=1 node tests/integration/snow-park.mjs
+```
+
+Tài khoản online cần migration [079](../../supabase/migrations/202612220079_night_market.sql) sau 078. Vị trí, giá, số dư và quà trùng được kiểm tra ở database. Giờ mô phỏng, thời tiết và lịch bảo trì được xử lý ở client.
+
+Tệp chính trong src gồm game/night-market.js, night-market.jsx, game/resort.js, resort.jsx, resort-menu.jsx, dat-people.jsx, career-phone.jsx, simulator.jsx, world-menu.jsx, game/park-hours.js, game/winter-tickets.js, dat.jsx, park-map.jsx, winter-crowd.jsx, winter-rides.jsx và lotus-machines.jsx. Kiểm thử trong tests/market-hours.test.js, tests/integration/snow-park.mjs và tests/integration/career-pg.mjs.
+
+## Đi đôi ở Hồ Sen
+
+Trong phòng Đoàn xe có khu thành phố, kết thúc nhiệm vụ đoàn và đỗ hai xe gần sân tuyết (−537, 320). Cả hai xuống xe, đi tới ga cáp treo (−554, 302), trong bán kính 9 m. Bảng đoàn hiện tên bạn cùng hai nút mời. Chọn Cáp treo hoặc Du thuyền. Người kia nhấn Nhận lời trong 30 giây. Hai người có 4 giây trước khi khởi hành.
+
+- Cáp treo đi trọn vòng 264 giây và giữ nguyên ghế qua các đảo. Du thuyền chuyển thẳng đến bến San Hô, đi 60 giây tới Hải Âu. Cả hai trở về điểm xuất phát riêng khi hết chuyến. Có thể hủy từ bảng đoàn.
+- Đây là hoạt động tham quan miễn phí cho hai người. Không cấp vé, phần thưởng hoặc quyền đi bộ trên đảo. Xe vẫn đỗ tại chỗ. Kênh pose truyền loại chuyến, người nhận và mốc giờ. Mỗi máy dựng hai ghế theo quỹ đạo có sẵn. Hai máy cần đồng hồ hệ thống đồng bộ. Khi mất tín hiệu bạn đồng hành, chặn nhau hoặc rời phòng, chuyến dừng.
+- Mã chính nằm ở src/game/park-pair.js, src/game/realtime-convoy.js, src/game/on-foot.js, src/game/sky-loop.js, src/convoy.jsx, src/convoy-cars.jsx, src/dat.jsx, src/sky-loop.jsx và src/island-tour.jsx.
+
+## Đo hiệu năng công viên
+
+Trên máy phát triển, chạy từ thư mục dự án.
+
+```sh
+source "$HOME/.bash_profile"
+node --test tests/park-pair.test.js tests/park-performance.test.js
+FESTIVAL=1 PARK_PAIR=1 PARK_BENCH=1 PARK_LAPS=10 CHROME_CHANNEL=chrome node tests/integration/snow-park.mjs
+```
+
+Node nối hai máy khách qua kênh giả lập, kiểm tra khoảng cách ghế ở 30 mẫu/giây, điểm đứng và vật cản. Chrome dùng tín hiệu bạn mô phỏng để thử camera, sau đó luân phiên bãi biển, quảng trường, du thuyền và cáp treo ở chất lượng thấp. Mỗi cảnh lấy 45 khoảng thời gian khung hình sau khi làm nóng. Cuối mỗi vòng, CDP thu gom rác rồi ghi JS heap, số geometry và texture. Ngưỡng cảnh báo tăng trưởng từ vòng đầu đến vòng cuối là 15% cộng 5 đơn vị. Heap không bao gồm toàn bộ RAM của Chrome hay VRAM.
+
+src/primitive-batch.js lưu màu theo từng vị trí trong nhóm vật thể động để bỏ qua lần tải màu không đổi. src/game/park-hours.js tra trực tiếp ca bảo trì và tránh tạo chuỗi trong vòng lặp cập nhật trò chơi. Kịch bản Chrome nằm ở tests/integration/snow-park.mjs.

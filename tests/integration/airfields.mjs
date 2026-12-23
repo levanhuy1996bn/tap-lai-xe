@@ -1,0 +1,58 @@
+import {testShot} from './media.mjs';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from './chrome-server.mjs';
+const server=await createServer({server:{host:'127.0.0.1',port:5623,hmr:false}});
+await server.listen();
+let browser;
+try{
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
+  const page=await browser.newPage({viewport:{width:1366,height:880}});
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,180))});
+  page.setDefaultTimeout(18000);
+  await page.goto(server.resolvedUrls.local[0]+'tests/integration/bay-trip.html');
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  const shot=async name=>{await page.waitForTimeout(650);await testShot(page,{path:'test-results/airfield-'+name+'.png'})};
+  await click('Sân bay Hải Minh');
+  await page.getByRole('button',{name:'Vào sân bay Hải Minh'}).waitFor({timeout:60000});
+  await click('Vào sân bay Hải Minh');
+  await click('Toàn cảnh');
+  await shot('overview');
+  for(const name of ['Nhà ga','Tháp điều khiển','Kho hàng','Sân đỗ','Đường lăn','Đầu tây','Đầu đông']){
+    await click(name);
+    if(name==='Nhà ga')await shot('terminal');
+  }
+  await click('Thử cất cánh');
+  await shot('departure');
+  await click('Dừng thử');
+  await page.setViewportSize({width:390,height:844});
+  await click('Toàn cảnh');
+  await shot('mobile');
+  await click('Đổi hướng · Tây → Đông');
+  await click('Thử hạ cánh');
+  await page.getByText(/Đã hoàn thành bay thử/).waitFor({timeout:40000});
+  await click('Vào nhà ga');
+  await page.evaluate(()=>{window.testTime=Math.floor(Date.now()/120000)*120000+80000;Date.now=()=>window.testTime});
+  const skip=ms=>page.evaluate(ms=>window.testTime+=ms,ms);
+  await click('Ga đi · Lấy vé thử');
+  await click('2 kiện');
+  await page.getByRole('button',{name:/^TX246-/}).click();
+  await click('Cửa H1');
+  await click('Lên xe buýt sân đỗ');
+  await skip(3500);
+  await shot('bus');
+  await skip(3500);
+  await click('Xuống tại máy bay');
+  await click('Thử ga đến với cùng số kiện');
+  await skip(7000);
+  await click('Vào ga đến');
+  await shot('belt');
+  for(const n of [1,2])await page.getByRole('button',{name:new RegExp('^TX247-.*-'+n+'$')}).click();
+  await page.getByText(/Đã nhận đủ 2 kiện/).waitFor();
+  await click('Ra khỏi ga');
+  await click('Ra phố');
+  await page.getByText('Vào sân bay Hải Minh').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('Airfields OK',browser.version());
+}finally{await browser?.close();await server.close()}

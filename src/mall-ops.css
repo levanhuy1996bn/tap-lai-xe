@@ -1,0 +1,22 @@
+dialog.mall-ops{width:min(510px,95vw);max-height:93dvh;overflow:auto;color:#163e43;background:#fffaf0;border:none;border-radius:18px;padding:16px;font:15px/1.45 system-ui;margin:auto}
+dialog.mall-ops::backdrop{background:#031e28bf}
+.mall-ops header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:white;background:#134a52;margin:-16px -16px 12px;padding:12px}
+dialog.mall-ops button{min-height:40px;height:auto;font:700 14px system-ui;border-radius:10px;padding:9px 12px;background:#ffce7b;color:#123940;border:none;cursor:pointer;margin:0}
+.mall-ops fieldset{border:0;display:grid;gap:8px;margin:12px 0 0;padding:0;min-width:0}
+dialog.mall-ops fieldset button{background:#106761;color:white}
+dialog.mall-ops button.ops-stop{background:#efe4dc;color:#873d25}
+.mall-ops button:disabled,.mall-ops fieldset:disabled button{opacity:.6}
+dialog.mall-ops p{margin:8px 0;font-size:14px}
+.mall-ops p[role=status]{padding:8px;border-left:4px solid #15907b;background:#def1e1}
+.ops-queue,.ops-fest{padding:10px;border-radius:12px;background:#e2efe9;contain:layout paint}
+.ops-fest{margin-top:8px;background:#f7e5bf}
+dialog.mall-ops .ops-fest button{margin-right:8px;font-size:19px;min-width:60px}
+.ops-line{height:82px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.ops-line:empty{height:0}
+.ops-line>div{text-align:center;animation:queue-arrive .22s ease-out}
+.ops-line svg{display:block;width:100%;height:58px}
+dialog.mall-ops .ops-line small{font-size:11px;white-space:nowrap;display:block}
+.ops-line>div:first-child{background:#fffaf0;border-radius:12px}
+@keyframes queue-arrive{from{opacity:0;transform:translateY(4px)}}
+@media(max-width:420px){dialog.mall-ops .ops-line small{font-size:10px;letter-spacing:0}}
+@media(prefers-reduced-motion:reduce){.ops-line>div{animation:none}}

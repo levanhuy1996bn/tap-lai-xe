@@ -11,7 +11,7 @@ dialog.photo-mode[open] {
 .photo-mode header,.photo-mode label {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .photo-mode strong {margin-right:auto}
 .photo-mode button {display:flex;justify-content:center;align-items:center;gap:7px;min-width:44px;min-height:44px;border:0;border-radius:10px;background:#2d4340;color:white;cursor:pointer;font-weight:700}
-.photo-mode .photo-save {background:#ffda77;color:#142b27}
+.photo-mode .photo-save {width:100%;margin-top:5px;background:#ffda77;color:#142b27}
 .photo-options {overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;align-content:start;padding:6px}
 .photo-options label {color:#e9f1ee;font-size:14px;margin:0}
 .photo-options output {margin-left:auto;color:#ffda77}

@@ -76,3 +76,44 @@
 .career-phone .taxi-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
 .career-phone .taxi-times button{min-height:44px;border-radius:10px;background:#e3ede7;color:#204538;padding:5px;font-size:13px;font-weight:700}
 .career-phone .taxi-times button[aria-pressed=true]{background:#194638;color:white}
+.taxi-status{display:grid;gap:5px;padding:7px;line-height:1.35;font-size:13px}
+.taxi-status button{border:0;border-radius:9px;background:#ffce66;color:#163532;padding:9px;cursor:pointer}
+.job-hud .taxi-status button:first-of-type{background:#dff5ee;color:#144639}
+
+.career-phone .shift-card{background:#fff9e9;border:1px solid #e7d9bc;border-radius:16px;padding:14px;margin-bottom:12px}
+.shift-card progress{width:100%;accent-color:#126751;margin:10px 0}
+.shift-filters,.shift-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.shift-filters label{font-size:12px;color:#355550}
+.career-phone .shift-filters :is(input,select){box-sizing:border-box;display:block;width:100%;min-width:0;padding:8px 4px;border:1px solid #b4c8bb;border-radius:8px;background:white;color:#173b34;font-size:14px}
+.career-phone .shift-options button{background:#126751;color:white;padding:12px 5px;border-radius:10px;font-weight:700}
+.shift-options button:only-child{grid-column:1/-1}
+.career-phone .shift-options button:last-child:nth-child(3){grid-column:1/-1}
+.shift-orders{padding:12px;background:#e3eee6;border-radius:12px;margin:10px 0}
+.shift-orders summary{cursor:pointer;font-weight:700}
+.shift-card .rush-clock{color:#913b12;font-weight:700}
+.assignment-shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.assignment-shots img{height:106px;object-fit:contain;background:#182e2a}
+.supply-panel{background:#e8f2e9;border-radius:14px;padding:12px;margin:10px 0}
+.supply-panel table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12px}
+.supply-panel :is(th,td){padding:5px 2px;text-align:center;border-bottom:1px solid #c7daca}
+.supply-panel th:first-child{text-align:left}
+.supply-panel td{font-variant-numeric:tabular-nums}
+
+.phone-fast{display:none}
+@media(pointer:coarse){
+  .career-phone[open]{
+    position:fixed;inset:var(--screen-top,0px) 0 auto;
+    height:min(690px,calc(var(--keyboard-height,100dvh) - 12px));
+    max-height:calc(var(--keyboard-height,100dvh) - 12px);
+    margin: max(6px,calc((var(--keyboard-height,100dvh) - 690px)/2)) auto 0;
+    border-width:3px;border-radius:22px
+  }
+  .career-phone header{padding:4px 10px}
+  .career-phone header button{width:44px;height:44px;flex:none}
+  .career-phone .mobile-body{padding:10px;scroll-padding:14px;touch-action:pan-y}
+  .career-phone .mobile-body :is(input:not([type=checkbox],[type=radio]),textarea,select){font-size:16px;max-width:100%}
+  .career-phone .mobile-body :is(.mobile-primary,.mobile-back,.phone-search button){min-height:44px}
+  .career-phone .phone-fast{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:9px}
+  .career-phone .phone-fast button{min-height:44px;border-radius:12px;background:#deece4;color:#154c3d;font-size:12px;font-weight:700}
+  .career-phone .phone-fast button:active{background:#ffdf90}
+}

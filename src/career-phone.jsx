@@ -1,3 +1,21 @@
+import World82 from './world82.jsx';
+import {TourPlanner} from './tour-planner.jsx';
+import {health} from './game/hospital.js';
+import Bank,{Reminder} from './bank.jsx';
+import Mill from './mill.jsx';
+import Village from './village.jsx';
+import Property from './property.jsx';
+import Household from './household.jsx';
+import Academy from './academy.jsx';
+import Hospital from './hospital.jsx';
+import RailBoard from './rail-board.jsx';
+import {ClimatePanel} from './climate.jsx';
+import {quays} from './game/river-bus.js';
+import {ServiceBoard} from './service-board.jsx';
+import {TaxiForm} from './taxi-pickup.jsx';
+import {CityTrips} from './city-trips.jsx';
+import {keepsakes,hasKeepsake} from './game/night-market.js';
+import Souvenirs from './travel-album.jsx';
 import {journal} from './game/parish-journal.js';
 import {goods as parishGoods} from './game/gift-shop.js';
 import {parishPlan as giftParishes} from './game/parish-plan.js';
@@ -26,11 +44,12 @@ const tips={
   snow:'Độ bám thấp. Giảm tốc, tránh đánh lái đột ngột.'
 };
 const apps=[
+  ['receipts','Hóa đơn',Landmark,'#985335'],
   ['music','Nhạc trên xe',Music2,'#a74965'],['remote','Chìa khóa',CarFront,'#246f65'],
-  ['gps','GPS',MapPinned,'#287363'],['work','Việc làm',BriefcaseBusiness,'#ba5d36'],['ride','Đặt xe',CarTaxiFront,'#98630a'],
+  ['cab','Gọi taxi',CarTaxiFront,'#006b65'],['trips','Chuyến đi',Backpack,'#157c76'],['gps','GPS',MapPinned,'#287363'],['work','Việc làm',BriefcaseBusiness,'#ba5d36'],['ride','Đặt xe',CarTaxiFront,'#98630a'],
   ['bag','Túi đồ',Backpack,'#7e5036'],['taximeter','Nhận khách',CarTaxiFront,'#187463'],
   ['wallet','Ngân hàng',Landmark,'#35649c'],['homes','Nhà đất',House,'#87538c'],['cars','Chợ xe',CarFront,'#39565e'],
-  ['contacts','Danh bạ',ContactRound,'#397674'],['weather','Thời tiết',CloudSun,'#256593'],['rescue','Cứu hộ',LifeBuoy,'#ae4437'],
+  ['world82','Chợ liên vùng',House,'#15635a'],['vntrip','Xuyên Việt',Backpack,'#11675a'],['factory','Nhà máy',House,'#9c581b'],['village','Đồng Nam',House,'#367052'],['household','Gia đình',ContactRound,'#a14e45'],['academy','Học tập',Backpack,'#225674'],['hospital','Bệnh viện',LifeBuoy,'#11766e'],['rail','Đường sắt',MapPinned,'#31506f'],['contacts','Danh bạ',ContactRound,'#397674'],['weather','Thời tiết',CloudSun,'#256593'],['rescue','Cứu hộ',LifeBuoy,'#ae4437'],
   ['traffic','Giao thông',ShieldCheck,'#235078'],['chat','Tin nhắn',MessagesSquare,'#308454'],['photo','Máy ảnh',Camera,'#454552'],['me','Hồ sơ',UserRound,'#994258']
 ];
 import {reputation,offences,sides,assistance} from './game/road-care.js';
@@ -38,7 +57,7 @@ import {garageStop} from './game/garage-lot.js';
 import {recordWear as wearAtStop} from './game/garage.js';
 const giftLabels=Object.fromEntries(giftParishes.flatMap(site=>parishGoods.map(item=>
   [site.id+':'+item.id,item.name+' · '+site.name])));
-const labels={resort:'Ẩm thực & lưu trú Hồ Sen',gift:'Mua quà lưu niệm',...auctionLabels,branch:'Mở chi nhánh',brand:'Tên và logo công ty',rent_out:"Cho thuê xe",rent_return:"Lãi cho thuê xe",parking_start:'Lấy vé đỗ xe',parking_pay:'Phí đỗ xe',toll:'Phí cao tốc Hồ Sen',ferry:'Vé phà Hồ Sen',fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
+const labels={world82:'Chợ liên vùng',vntrip:'Xuyên Việt',bank:'Ngân hàng',factory:'Nhà máy',village:'Đồng Nam',property:'Nhà đất',household:'Quỹ sinh hoạt',academy:'Học tập',hospital:'Hòa An',work_shift:'Lương ca làm',resort:'Ẩm thực & lưu trú Hồ Sen',gift:'Mua quà lưu niệm',...auctionLabels,branch:'Mở chi nhánh',brand:'Tên và logo công ty',rent_out:"Cho thuê xe",rent_return:"Lãi cho thuê xe",parking_start:'Lấy vé đỗ xe',parking_pay:'Phí đỗ xe',toll:'Phí cao tốc Hồ Sen',ferry:'Vé phà Hồ Sen',fleetcare:'Bảo dưỡng xe dự phòng',market_buy:'Mua xe từ người chơi',market_sale:'Bán xe cho người chơi',plot:'Mua đất',build:'Xây nhà',expand:'Mở rộng gara',recruit:'Tuyển tài xế',payout:'Lãi vận tải',tow:'Kéo xe về gara',roadfix:'Sửa lưu động',fine:'Nộp phạt',fuel:'Nạp tại trạm',insure:'Bảo hiểm',plate:'Đăng ký biển số',supply:'Mua đồ ăn, nước uống',freight:'Giao hàng nhóm',trade:'Mua bán xe với bạn',invest:'Vốn mở cơ sở',settle:'Lãi kinh doanh',collect:'Tiền thuê nhà',furnish:'Nội thất',buy:'Mua xe',sell:'Bán xe',order:'Mua xe',house:'Mua nhà',ride:'Đặt xe',upgrade:'Nâng cấp',service:'Bảo dưỡng',attendance:'Điểm danh',deliver:'Tiền chuyến'};
 function ParishJournal(){
   const [id,select]=useState(giftParishes[0].id);
   const rows=journal(id);
@@ -48,8 +67,8 @@ function ParishJournal(){
       {giftParishes.map(site=><option key={site.id} value={site.id}>{site.name}</option>)}
     </select>
     <p>Hang đá Đức Mẹ ở giữa sân sau nhà thờ. Nhật ký giữ 200 lần gần nhất trên máy, theo giờ game.</p>
-    {!rows.length&&<p>Chưa có lần thắp nến hay dự lễ tại đây.</p>}
-    {rows.map(({at,kind,title},i)=><Row key={i} title={({light:'Thắp nến',mass:'Dự Thánh lễ',passion:'Nghi thức Thương Khó'})[kind]}
+    {!rows.length&&<p>Chưa có hoạt động tại giáo xứ này.</p>}
+    {rows.map(({at,kind,title},i)=><Row key={i} title={({event:'Sinh hoạt cộng đoàn',light:'Thắp nến',mass:'Dự Thánh lễ',passion:'Nghi thức Thương Khó'})[kind]}
       detail={[new Date(at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),title].filter(Boolean).join(' · ')}/>)}
   </details>;
 }
@@ -96,13 +115,13 @@ function TicketPicture({ticket,rows}){
   </div>;
 }
 
-export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,mission,run,close,openMap,navigate,capture,area,setTakingPhoto,weather,rescue}){
+export default function CareerPhone({climateModel,openMusic,remote,startPhoto,dialog,initial,mission,run,close,openMap,navigate,capture,area,setTakingPhoto,weather,rescue}){
   const {profile:p,act,online}=mission.phone;
   const {fleet,prices,unlockXP,homes,base}=market(p);
-  const [stack,setStack]=useState(initial==='home'?['home']:['home',initial]);
+  const [stack,setStack]=useState(['hail','northcab'].includes(initial)?['home','cab']:initial==='counter'?['home','trips']:initial==='home'?['home']:['home',initial]);
   const page=stack.at(-1);
   const hour=datHour(run.car);
-  const sky=DAT_WEATHER[weather]??DAT_WEATHER.clear;
+  const sky=climateModel?.active.kind==='cloud'?{label:'Nhiều mây'}:DAT_WEATHER[weather]??DAT_WEATHER.clear;
   const [delay,setDelay]=useState(0);
   const [request,rotateRequest]=useState(0);
   const [listening,listen]=useState(false);
@@ -116,9 +135,21 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   const [info,setInfo]=useState('');
   const [photo,setPhoto]=useState(null);
   const [reply,setReply]=useState(null);
-  const body=useRef();
+  const body=useRef(),submitting=useRef(false);
+  useEffect(()=>{
+    const el=dialog.current,v=window.visualViewport;
+    if(!v||!matchMedia('(pointer:coarse)').matches)return;
+    const fit=()=>{
+      el.style.setProperty('--keyboard-height',v.height+'px');
+      el.style.setProperty('--screen-top',v.offsetTop+'px');
+      if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))
+        document.activeElement.scrollIntoView({block:'nearest'});
+    };
+    fit();v.addEventListener('resize',fit);v.addEventListener('scroll',fit);
+    return ()=>{v.removeEventListener('resize',fit);v.removeEventListener('scroll',fit)};
+  },[]);
   const active=p.active,job=active&&offer(p,active.kind);
-  const model=fleet.find(v=>v.id===p.vehicle);
+  const model=fleet.find(v=>v.id===p.vehicle)??{label:'Đi bộ'};
   const vehicle=run.car;
   const ticket=p.road?.parking;
   const parkingRows=<>
@@ -157,7 +188,10 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   };
   const back=()=>ask?setAsk(null):page==='home'?close():go('back');
   async function submit(action,key){
-    const next=await act(action,key);
+    if(submitting.current||mission.busy)return;
+    submitting.current=true;
+    let next;
+    try{next=await act(action,key)}finally{submitting.current=false}
     if(!next)return;
     if(action==='contract'){setAsk(null);setInfo('Đã ký hợp đồng. Không giới hạn thời gian.');return}
     if(action==='tow')return;
@@ -176,6 +210,8 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   const busy=mission.busy;
   const road=p.road??{};
   const covered=road.insured?.[p.vehicle];
+  const bankPolicy=p.driver_life?.bank?.cover[0];
+  const bankCovered=bankPolicy&&bankPolicy.asset===p.vehicle&&!bankPolicy.bill;
   const due=road.due??[];
   const rows=React.useMemo(()=>page==='traffic'||page==='rescue'?pictures():[],[page,road.tickets]);
   const points=licencePoints(due);
@@ -187,11 +223,15 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
   return <dialog className="career-phone" ref={dialog} aria-label="Điện thoại" onCancel={e=>{e.preventDefault();if(!busy)back()}}>
     <header>
       {!home&&<button disabled={busy} aria-label="Quay lại" onClick={back}><ArrowLeft size={18}/></button>}
-      <b>{home?'Việt Nam Life':apps.find(([key])=>key===page)[1]}</b>
+      <b>{home?'Việt Nam Life':page==='railcab'?'Taxi ga Bắc Thành':apps.find(([key])=>key===page)[1]}</b>
       <time>{new Date(time).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'})}</time>
       <button disabled={busy} aria-label="Đóng điện thoại" onClick={close}><X size={19}/></button>
     </header>
     <div ref={body} className="mobile-body">
+      {home&&!ask&&<nav className="phone-fast" aria-label="Truy cập nhanh">
+        {[['gps','GPS'],['work','Việc'],['trips','Vé'],['receipts','Hóa đơn'],['bag','Túi']].map(([id,name])=>
+          <button key={id} onClick={()=>go(id)} aria-label={'Mở nhanh '+name}>{name}</button>)}
+      </nav>}
       {mission.error&&<p role="alert">{mission.error}</p>}
       {info&&<p role="status">{info}</p>}
       {ask?<><h3>{ask.title}</h3><p>{ask.detail}</p>
@@ -201,17 +241,28 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         <span>{model.label} · Cấp {level}</span>
         {home&&<button className="phone-sky" onClick={()=>go('weather')}><CloudSun size={17}/>{sky.label} · {datDayPart(hour)}</button>}</div>}
       {home&&<>
+        {health(p,Date.now()).fatigue>=60&&<Row title="Nhân vật đang mệt" detail="Nghỉ 8 giây · Giữ nhiệm vụ đang làm" action={()=>go('hospital')}/>}
         {mission.caller&&<Row title={mission.caller.name+' gọi đặt xe'} detail="Xem cuộc gọi trong Danh bạ" action={()=>go('contacts')}/>}
-        <AppGrid go={id=>id==='music'?openMusic():go(id)}/>
+        <Reminder p={p} online={online}/><AppGrid go={id=>id==='music'?openMusic():go(id)}/>
         <Row title={job?.title??'Tìm việc quanh đây'} detail={job?mission.label:area} action={()=>go('work')}/>
         <small>Xe tạm dừng khi mở điện thoại. Thời hạn giao hàng vẫn chạy.</small>
       </>}
       {page==='remote'&&<>{parkingRows}{remote}</>}
+      {page==='world82'&&<World82 owner={mission.phone.albumOwner}/>}
+      {page==='vntrip'&&<TourPlanner {...{p,act,busy}} owner={mission.phone.albumOwner}/>}
+      {page==='factory'&&<Mill car={run.car} {...{p,act,busy,directions}} route={run.route}/>}
+      {page==='village'&&<Village {...{p,act,busy,directions,weather}} hour={hour} seasonOverride={online?undefined:vehicle.climate?.season}/>}
+      {page==='household'&&<Household initial={initial==='household'?vehicle.greeting:0} profile={p} act={act} busy={busy} route={run.route} navigate={directions}/>}
+      {page==='contacts'&&<Row title="Cư dân An Bình" detail="Bạn bè, gia đình và lịch hẹn" action={()=>go('household')}/>}
+      {page==='academy'&&<Academy profile={p} act={act} busy={busy} route={run.route} navigate={directions} work={()=>go('work')}/>}
+      {page==='hospital'&&<Hospital profile={p} {...{act,busy}} site={run.route.cityLots?.find(l=>l.type==='hospital')} navigate={directions}/>}
+      {page==='rail'&&<RailBoard owner={mission.phone.albumOwner} enterHall={initial==='rail'} profile={p} act={act} busy={busy} online={online} taxi={()=>go('railcab')} car={vehicle} site={!active&&run.route.railway?.find(p=>p.id==='rail-0')} navigate={directions}/>}
       {page==='weather'&&<>
         <div className="mobile-card"><small>THỜI TIẾT TRONG GAME</small>
           <strong><CloudSun size={24}/> {sky.label}</strong>
           <span>{area} · {datDayPart(hour)} · {String(Math.floor(hour)).padStart(2,'0')}:{String(Math.floor(hour%1*60)).padStart(2,'0')}</span>
         </div>
+        <ClimatePanel model={climateModel}/>
         <p>{tips[weather]??tips.clear}</p>
         <Row title="Xem bản đồ" action={()=>{close();openMap()}}/>
       </>}
@@ -231,7 +282,7 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
           <p>Điểm bị trừ khi còn biên bản chưa nộp và được tính lại sau khi thanh toán. Không khóa xe khi hết điểm.</p>
           {vehicle.freight&&<Row title={'Tải hàng · '+vehicle.freight.kg+' kg'}
             detail={vehicle.freight.limit?'Tối đa '+vehicle.freight.limit+' km/h hoặc thấp hơn theo biển báo':'Theo giới hạn trên đường'}/>}
-          <Row title={covered?'Đã bảo hiểm':'Chưa bảo hiểm'} detail="Xem bảo hiểm và sửa xe" action={()=>go('rescue')}/>
+          <Row title={bankCovered?'Bảo hiểm An Bình':covered?'Đã bảo hiểm':'Chưa bảo hiểm'} detail="Xem bảo hiểm và sửa xe" action={()=>go('rescue')}/>
         </>}
         <h3>Uy tín · {reputation(p)}/100</h3>
         <p>Khách VIP cần 80 điểm. Mỗi biên bản chưa nộp trừ 10 điểm. Dừng xe để thanh toán.</p>
@@ -248,12 +299,13 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         </details>}
       </>}
       {page==='rescue'&&<>
+        <button onClick={()=>go('hospital')}>Cấp cứu · Hòa An</button>
         <h3>{model.label}</h3>
         {!vehicle.careerCycle&&<>
-          <p>Hư hỏng {Math.ceil(vehicle.damage)}% · {covered?'Đã bảo hiểm':'Chưa bảo hiểm'}</p>
-          <p>Bảo hiểm giảm 75% tiền sửa cho một lần gọi cứu hộ, chưa gồm phí điều xe. Mua khi xe nguyên vẹn.</p>
+          <p>Hư hỏng {Math.ceil(vehicle.damage)}% · {bankCovered?'Bảo hiểm An Bình':covered?'Đã bảo hiểm':'Chưa bảo hiểm'}</p>
+          {bankCovered?<p>Trả tiền sửa rồi đính kèm hóa đơn tại Ngân hàng → Bảo hiểm. Phí điều xe không được bồi thường.</p>:<p>Bảo hiểm giảm 75% tiền sửa cho một lần gọi cứu hộ, chưa gồm phí điều xe. Mua khi xe nguyên vẹn.</p>}
           {wear&&<p>Bảo hiểm chi trả {money(assistance({...wear,road:{...road,insured:{}}},false)-assistance(wear,false))} nếu sửa ngay.</p>}
-          {!covered&&!vehicle.damage&&incident('insure','Mua bảo hiểm',25000)}
+          {!covered&&!bankCovered&&!vehicle.damage&&incident('insure','Mua bảo hiểm',25000)}
           {vehicle.damage>0&&['roadfix','tow'].map(a=>incident(a,labels[a],assistance(wearAtStop(p,vehicle),a==='tow')))}
           {!!road.crashes?.length&&<details><summary>Va chạm mạnh gần đây</summary><p>{road.crashes.map(k=>sides[k]).join(' · ')}</p></details>}
         </>}
@@ -267,6 +319,11 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         <button className="mobile-primary" disabled={busy||!!active} onClick={()=>directions(garageStop)}>GPS đến gara</button>
       </>}
       {page==='gps'&&<>
+        {run.route.containerYard&&<Row title={run.route.containerYard.label} detail="Đường xe tải · Ô vàng giữa hai dãy container" action={()=>directions(run.route.containerYard.stop)}/>}
+        {run.route.ports?.map(q=><Row key={q.id} title={q.label} detail="Dừng xe lấy vé · Đi bộ nhận ca lái phà, tàu hàng" action={()=>directions(q.stop)}/>)}
+        {run.route.landings&&quays.map(q=><Row key={q.id} title={q.label} detail={'Từ đường vòng đi về hạ lưu '+(q.z-498)+' m, sát bờ sông'} action={()=>directions(q.stop)}/>)}
+        {run.route.landings?.map(l=><Row key={l.id} title={l.label} detail="Đò đi bộ · Dừng ở đường vòng, đi bộ ra bến" action={()=>directions(l.stop)}/>)}
+        {run.route.cityLots?.filter(l=>l.north).map(l=><Row key={l.id} title={l.label} detail="Siêu thị · Thu ngân · 9–22h" action={()=>directions(l.stop)}/>)}
         {parkingRows}
         {floors.map(f=>{
           const place=run.route.district?.find(d=>d.icon===f.id);
@@ -317,17 +374,17 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
             <button className="mobile-back" disabled={busy} onClick={()=>{rotateRequest((request+1)%7);wait(Date.now()+4000)}}>Từ chối</button>
           </>)}
         </>)}
-      {page==='work'&&<Row title={'Hợp đồng 5 chuyến · '+(p.driver_life?.contract??0)+'/5'}
+      {page==='work'&&!p.driver_life?.work?.shift&&<Row title={'Hợp đồng 5 chuyến · '+(p.driver_life?.contract??0)+'/5'}
         detail={p.driver_life?.contract!=null?'Đã ký · Thưởng 100.000 ₫ khi đủ 5 chuyến':'Thưởng 100.000 ₫ · Không giới hạn thời gian'}
         action={active||p.driver_life?.contract!=null?null:()=>setAsk({action:'contract',key:'five',title:'Ký hợp đồng 5 chuyến?',detail:'Mỗi đơn hoàn thành được tính một lần. Hủy chuyến không mất tiến độ.'})}/>}
       {page==='work'&&(job?<><Row title={job.title} detail={job.from+' → '+job.to+' · '+money(job.quoted)}/>
         <Row title={'Dẫn đường · '+mission.label} action={()=>directions(target)}/><Row title={job.customer} detail={job.item} action={()=>go('chat')}/></>:
-        run.route.firstSector!==0?<p>Hãy về khu trung tâm để nhận việc.</p>:
-        <><PairedJobs profile={p} disabled={mission.busy} accept={key=>setAsk({title:'Nhận tuyến '+key.split(',').length+' đơn',detail:key.split(',').map(k=>jobs[k].title).join(' → '),action:'accept',key})}/>
-        {Object.keys(jobs).filter(k=>k!=='bus'&&canDrive(p,k)).map(k=>{
-          const j=offer(p,k);
-          return <Row key={k} title={(k==='intercity'?'Tuyến cố định · ': '')+j.title+' · '+money(j.quoted)} detail={j.from+' → '+j.to+' · '+j.metres+' m'} action={()=>setAsk({title:'Nhận việc · '+j.title,detail:j.from+' → '+j.to+' · '+money(j.quoted),action:'accept',key:k})}/>;
-        })}</>)}
+        <><ServiceBoard openBusiness={kind=>{close();mission.phone.openBusiness(kind)}} camera={{capture,setTakingPhoto,owner:mission.phone.albumOwner}} profile={p} act={act} busy={busy} central={run.route.firstSector===0} model={model}
+          accept={(key,j)=>setAsk({title:'Nhận việc · '+j.title,detail:j.from+' → '+j.to+' · '+money(j.quoted),action:'accept',key})}/>
+        {p.vehicle&&!p.driver_life?.work?.shift&&run.route.firstSector===0&&<PairedJobs profile={p} disabled={mission.busy} accept={key=>setAsk({title:'Nhận tuyến '+key.split(',').length+' đơn',detail:key.split(',').map(k=>jobs[k].title).join(' → '),action:'accept',key})}/>}</>)}
+      {(page==='cab'||page==='railcab')&&<TaxiForm rail={page==='railcab'} north={initial==='northcab'} run={run} profile={p} wave={initial==='hail'} close={close} directions={directions}/>}
+      {page==='trips'&&<CityTrips owner={mission.phone.albumOwner} profile={p} car={run.car} act={act} busy={busy}
+        directions={directions} close={close} counter={initial==='counter'}/>}
       {page==='ride'&&(active?<p>Hoàn thành chuyến hiện tại trước khi đặt xe.</p>:<>
         <p>Di chuyển nhanh cùng phương tiện đến trạm. Phí mỗi lần {money(rideFare)}.</p>
         {!stopped&&<p>Dừng hẳn trên xe của bạn để đặt chuyến.</p>}
@@ -335,12 +392,12 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         {stations.map(([key,name])=><Row key={key} title={name} disabled={!stopped||p.balance<rideFare}
           action={()=>setAsk({title:'Đến '+name,detail:'Trừ '+money(rideFare)+' và chuyển cả xe của bạn đến trạm.',action:'ride',key})}/>)}
       </>)}
-      {page==='wallet'&&<><h3>Giao dịch gần đây</h3>
+      {(page==='wallet'||page==='receipts')&&<>{page==='wallet'&&<Bank {...{p,act,busy,online,directions,vehicle}} status={mission.phone.bankStatus} verify={mission.phone.verifyBank}/>}<h3>Giao dịch gần đây</h3>
         {(p.transactions??p.history.map(h=>({action:'deliver',amount:h.reward,kind:h.kind}))).map((e,i)=>
           <Row key={e.revision??i} title={labels[e.action]??e.action} detail={e.action==='gift'?giftLabels[e.kind]:['recruit','payout'].includes(e.action)?drivers[e.kind?.replace('fleet_','').split(':')[0]]?.name:e.action==='plate'?e.kind:companies[e.kind?.split(':')[0]]?.name??jobs[e.kind]?.title??fleet.find(v=>v.id===e.kind?.split(':')[0])?.label??homes[e.kind?.split(':')[0]]?.label??stations.find(([id])=>id===e.kind)?.[1]}>
             <b className={e.amount>0?'credit':'debit'}>{e.amount>0?'+':'−'}{money(Math.abs(e.amount))}</b></Row>)}
         {!p.transactions?.length&&!p.history.length&&<p>Chưa có giao dịch.</p>}</>}
-      {page==='homes'&&<><p>Chọn địa chỉ để dẫn đường. Dừng trước nhà trong lái tự do để mua.</p>
+      {page==='homes'&&<><Property profile={p} route={run.route} car={run.car} act={act} busy={busy} gps={k=>directions(homePoint(k))}/><p>Chọn địa chỉ để dẫn đường. Dừng trước nhà trong lái tự do để mua.</p>
         {p.homes?.map(key=><Row key={key} title={key==='room'?'Phòng trọ':homes[key]?.label} detail={p.estate?.leases?.[key]?'Đang cho thuê':p.home===key?'Điểm xuất phát':'Đã sở hữu'} disabled={!homePoint(key)} action={()=>directions(homePoint(key))}/>)}
         {Object.entries(homes).filter(([key])=>!p.homes?.includes(key)).map(([key,h])=>
           <Row key={key} title={(h.land?'Đất ':'')+h.label} detail={p.estate?.plots?.[key]==='land'?'Đã mua · Xây tại bảng việc':money(h.land??h.price)} disabled={!homePoint(key)} action={()=>directions(homePoint(key))}/>)}</>}
@@ -362,8 +419,9 @@ export default function CareerPhone({openMusic,remote,startPhoto,dialog,initial,
         {['Mình đang đến','Cho mình xin vị trí'].map(text=><button className="mobile-back" key={text} onClick={()=>setReply(text)}>{text}</button>)}
         <Row title="Mở vị trí trên GPS" action={()=>directions(target)}/></>:<p>Nhận việc để nhắn với khách trong game.</p>}
         {p.history.slice(0,4).map(h=><Row key={h.id} title={jobs[h.kind]?.title??'Chuyến cũ'} detail={'Đã thanh toán '+money(h.reward)+(h.stars?' · '+h.stars+'/5 ★ '+passengerReview(h.review):'')}/>)}</>}
-      {page==='photo'&&<><button className="mobile-primary" disabled={!photo} onClick={startPhoto}>Chụp ảnh điện ảnh</button>{photo?<><img src={photo} alt="Ảnh khung cảnh hiện tại"/><a className="mobile-primary" href={photo} download={'The-Gioi-Tai-Xe-'+time+'.jpg'}> <Download size={17}/> Lưu ảnh JPG</a></>:<p>Đang chụp…</p>}<p>Ảnh dùng góc nhìn hiện tại và ẩn bảng điều khiển.</p></>}
-      {page==='me'&&<><h3>{title} · Cấp {level}</h3><progress max={100} value={100-left}/><p>{p.xp} XP · Còn {left} XP để lên cấp</p>
+      {page==='photo'&&<><Souvenirs car={run.car} owner={mission.phone.albumOwner} photo={photo}/><button className="mobile-primary" disabled={!photo} onClick={startPhoto}>Chụp ảnh điện ảnh</button>{photo?<><img src={photo} alt="Ảnh khung cảnh hiện tại"/><a className="mobile-primary" href={photo} download={'The-Gioi-Tai-Xe-'+time+'.jpg'}> <Download size={17}/> Lưu ảnh JPG</a></>:<p>Đang chụp…</p>}<p>Ảnh dùng góc nhìn hiện tại và ẩn bảng điều khiển.</p></>}
+      {page==='me'&&<><h3>Quà chợ đêm Hồ Sen · {keepsakes.filter(([key])=>hasKeepsake(p,key)).length}/{keepsakes.length}</h3>
+        <p>{keepsakes.map(([id,name])=><span key={id}>{hasKeepsake(p,id)?'✓':'○'} {name}<br/></span>)}</p><h3>{title} · Cấp {level}</h3><progress max={100} value={100-left}/><p>{p.xp} XP · Còn {left} XP để lên cấp</p>
         <Row title="Phương tiện" detail={model.label+' · '+p.owned.length+' xe'} action={()=>go('cars')}/>
         <Row title="Nơi ở" detail={p.home==='room'?'Phòng trọ':homes[p.home]?.label??'Chưa đặt điểm xuất phát'} action={()=>go('homes')}/>
         <Row title="Điểm danh" detail={(p.attendance?.total??0)+' lần nhận quà'}/></>}

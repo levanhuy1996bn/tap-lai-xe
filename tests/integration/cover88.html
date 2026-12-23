@@ -1,0 +1,20 @@
+<!doctype html><style>body{margin:0}#root{height:100vh}</style><div id="root"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {Canvas,useFrame} from '@react-three/fiber';
+import {Window} from '/src/air-passenger.jsx';
+import {RouteScene} from '/src/pilot.jsx';
+const h=React.createElement,rain=location.search.includes('rain');
+window.progress=0;
+const b={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,hold:true,step:5,rain};
+function Probe(){
+ useFrame(({scene})=>{
+   b.y=75*Math.sin(Math.PI*window.progress);
+   window.sky=scene.getObjectByName(rain?'flight-rain':'flight-snow');
+ },-1);
+ return null;
+}
+createRoot(document.querySelector('#root')).render(h(Canvas,null,h(Probe),h('hemisphereLight',{intensity:1.6}),
+ location.search.includes('pilot')?h(RouteScene,{b,keys:{},refresh:()=>{}}):h(Window,{t:{rain,seat:'1A'},look:{current:0},progress:()=>window.progress})));
+</script>

@@ -1,5 +1,7 @@
+import {outfits} from './outfits.js';
 import {personal} from './cloud.js';
 export const choices={
+  build:['Cân đối','Nhỏ gọn','Cao thanh','Vai rộng'],
   skin:['Mật ong','Nâu đậm','Nâu sáng','Đồng'],
   hair:['Nâu sẫm','Đen','Nâu hạt dẻ'],
   cut:['Mái lệch','Vuốt cao','Búi sau','Tóc bob'],
@@ -12,7 +14,7 @@ export const choices={
 export function lookIndex(look,key){
   if(look[key]!==undefined)return look[key];
   if(key==='cut')return look.hair;
-  if(key==='face'||key==='top')return 0;
+  if(key==='build'||key==='face'||key==='top')return 0;
 }
 export function validLook(look){
   return !!look&&Object.entries(choices).every(([key,values])=>{
@@ -51,4 +53,11 @@ export function outfitSlots(data){
 export function loadOutfits(){
   try{return outfitSlots(JSON.parse(localStorage.getItem(personal('vdo:outfit-slots'))))}
   catch{return outfitSlots(null)}
+}
+
+export function readOutfit(){
+  try {
+    const n=Number(localStorage.getItem(personal('vdo:outfit')));
+    return outfits[n]?n:0;
+  } catch { return 0; }
 }

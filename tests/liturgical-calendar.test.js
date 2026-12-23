@@ -64,9 +64,10 @@ for(const site of route.churches)test(site.id+' · Thương Khó, Canh thức, P
     stepParish(route,car,.05);
     return site.mass;
   };
-  for(const t of [0,27,62,137,144,172]){
+  for(const t of [0,21,27,62,137,144,152,172,219]){
     const m=visit('2026-04-03',15,t);
     assert.ok(m.passion);
+    assert.equal(m.gesture,null);
     assert.equal(m.ritual.host+m.ritual.chalice+m.ritual.offer,0);
     assert.equal(m.audio,null);
   }

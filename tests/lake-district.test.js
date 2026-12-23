@@ -8,7 +8,9 @@ import {rectangleFootprint,overlapsFootprint} from '../src/driving.js';
 const route=generateDatExploration('ho-sen',['city']);
 test('Hồ Sen connects to the original GPS network and has clear driving lanes',()=>{
   const graph=roadGraph(route);
-  assert.equal(route.district.length,8);
+  assert.deepEqual(route.district.map(p=>p.id),[
+    ...Array.from({length:8},(_,i)=>'sen-'+i),'sen-pier-0','sen-pier-1'
+  ]);
   for(const p of route.district){
     assert.ok(navigate(graph,{x:0,z:0},p.stop)?.metres>0,p.label);
     assert.ok(route.pavement(p,{surface:'paved'}),p.label);

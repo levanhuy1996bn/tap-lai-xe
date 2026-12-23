@@ -1,3 +1,4 @@
+import {rideParked} from './game/park-hours.js';
 import React,{useEffect,useMemo,useRef,useContext} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {batch} from './primitive-batch.js';
@@ -136,6 +137,7 @@ function booth({origin,box,ball},r){
 const snowCounters=counters.filter(r=>!r.zone&&!r.lane&&!r.wildlife);
 export default function WinterCrowd({session,reducedMotion,stations=snowCounters,zone}){
   const counters=stations;
+  const signs=useRef(new Map());
   const compact=useContext(LightBudget)!=='normal';
   const water=!!stations[0]?.lane;
   const stalls=useMemo(()=>{
@@ -170,6 +172,16 @@ export default function WinterCrowd({session,reducedMotion,stations=snowCounters
       }
       if(p.ride&&counters.some(r=>r.id===p.ride.id))inspectRide(api,p,t,draw);
       counters.forEach((r,j)=>{
+        const closed=rideParked(r.id,car);
+        const sign=signs.current.get(r.id);
+        if(sign){sign.children[0].visible=!closed;sign.children[1].visible=closed}
+        if(closed){
+          api.origin(r.x,0,r.z,r.angle);
+          api.box(red,-5,1.04,-6.28,1.62,.21,.09);
+          for(const dx of [-.55,0,.55])api.box(cream,-5+dx,1.04,-6.34,.18,.23,.02,.32);
+          draw({...stationPoint(r,-2,-1.94),yaw:r.angle,inspect:.65},j+1,'checker');
+          return;
+        }
         let payment=0;
         for(let i=0;i<5*r.seats;i++){
           const pos=guestAtCounter(r,i,t,p.admission);
@@ -214,7 +226,10 @@ export default function WinterCrowd({session,reducedMotion,stations=snowCounters
         position={[-5,r===entrance?4:3.25,-5]} rotation={Math.PI} width={4.85} height={.69} color={navy} ink={gold} post={false}/>}
       {r!==entrance&&<Sign text="SOÁT VÉ" position={[-2.55,2.31,-1.7]} rotation={Math.PI} width={1.78} height={.45} color={navy} ink={cream} post={false}/>}
       {r===entrance&&<Sign text="24 TRÒ  •  KHÔNG GIỚI HẠN" position={[-5,3.24,-5]} rotation={Math.PI} width={4.7} height={.72} color={navy} ink={cream} post={false}/>}
+      <group ref={node=>{if(node)signs.current.set(r.id,node);else signs.current.delete(r.id)}}>
       <Sign text={r.harbor?'DU THUYỀN · 30.000 ₫':r===entrance?'TRỌN GÓI · 300.000 ₫':r.id==='cable'?'CÁP TREO · 50.000 ₫':'QUẦY VÉ · 10.000 ₫'}  position={[-5,2.49,-6.15]} rotation={Math.PI} width={2.65} height={.44} color={navy} ink={cream} post={false}/>
+        <group visible={false}><Sign text="TẠM ĐÓNG" position={[-5,2.49,-6.15]} rotation={Math.PI} width={2.65} height={.44} color={red} ink={cream} post={false}/></group>
+      </group>
     </group>)}
   </>;
 }

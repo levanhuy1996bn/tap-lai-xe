@@ -13,7 +13,8 @@ export const architecture={
   'la-vang':{colors:['#e6be80','#ffdc94','#783522','#ae4226'],towers:right(12,'pagoda',6)},
   'man-coi':{colors:['#e6c5aa','#fff3db','#964035','#315f86'],towers:[[-8,-2,3.6,11,'cupola',4],[8,-2,3.6,11,'cupola',4]]},
   'thanh-phero':{colors:['#e6d2ae','#fff4dd','#a77850','#57887d'],towers:right(13,'lantern',5)},
-  'kito-vua':{colors:['#eddbbd','#fff6e6','#91704e','#386b66'],towers:twin(19,'crown',6)}
+  'kito-vua':{colors:['#eddbbd','#fff6e6','#91704e','#386b66'],towers:twin(19,'crown',6)},
+  'nam-dinh':{colors:['#e2dcc6','#faf0d7','#98897a','#733b30'],towers:[[0,-2.15,5.4,26,'parapet',3.4]]}
 };
 const tau=2*Math.PI;
 const gold='#dca748',bronze='#70512d',shadow='#242839',sides=[-1,1];

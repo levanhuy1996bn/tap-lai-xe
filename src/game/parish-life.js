@@ -11,7 +11,8 @@ export const residents={
   'la-vang':['Gioan Ân','Maria Trúc','Nga','#282b41','#7f3949',6],
   'man-coi':['Phanxicô Hòa','Rosa Như','Hải','#514438','#327774',15],
   'thanh-phero':['Phêrô Lâm','Anna Vân','Thu','#373b50','#9a642b',21],
-  'kito-vua':['Đa Minh Bình','Têrêsa Ngọc','Đức','#292830','#445986',27]
+  'kito-vua':['Đa Minh Bình','Têrêsa Ngọc','Đức','#292830','#445986',27],
+  'nam-dinh':['Gioan Khôi','Anna Hương','Hà','#303842','#577260',9]
 };
 export const greetings=[
   'Chúc con về bình an. Nhớ giữ ấm khi đi đường nhé.',

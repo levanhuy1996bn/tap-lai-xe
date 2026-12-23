@@ -1,0 +1,38 @@
+[
+  {
+    "geometries": 773,
+    "textures": 74,
+    "heap": 558997156,
+    "rssMiB": 1927
+  },
+  {
+    "geometries": 945,
+    "textures": 138,
+    "heap": 552425175,
+    "rssMiB": 1886
+  },
+  {
+    "geometries": 951,
+    "textures": 138,
+    "heap": 498636935,
+    "rssMiB": 1828
+  },
+  {
+    "geometries": 940,
+    "textures": 132,
+    "heap": 374448595,
+    "rssMiB": 2037
+  },
+  {
+    "geometries": 948,
+    "textures": 132,
+    "heap": 564044579,
+    "rssMiB": 2018
+  },
+  {
+    "geometries": 952,
+    "textures": 132,
+    "heap": 548857955,
+    "rssMiB": 2100
+  }
+]

@@ -1,3 +1,4 @@
+import {naveMix,rehearsalAudio} from './parish-sound.js';
 import {courtyardVoice} from './parish-life.js';
 import {serviceAt,hymnLength} from './parish.js';
 
@@ -36,7 +37,7 @@ export function nextRecording(site,room,service){
 }
 
 export function parishAudio(ctx,bus){
-  const courtyard=courtyardVoice(ctx,bus);
+  const courtyard=courtyardVoice(ctx,bus),piano=rehearsalAudio(ctx,bus);
   const volume=ctx.createGain(),pan=ctx.createStereoPanner(),filter=ctx.createBiquadFilter();
   volume.gain.value=0;
   filter.type='lowpass';
@@ -82,6 +83,7 @@ export function parishAudio(ctx,bus){
   }
   function update(scene,car){
     courtyard.update(scene,car);
+    piano.update(scene,car);
     const site=car.parish,seat=car.onFoot?.activity?.seat;
     const p=seat?.church?seat:car.onFoot??car,s=scene.settings;
     if(!site||site.silent)return quiet(true);
@@ -93,10 +95,7 @@ export function parishAudio(ctx,bus){
       return;
     }
     if(scene.musicOnly||!s.roadVolume||!s.ambientVolume||s.musicState?.current.playing)return quiet();
-    const dx=site.x-p.x,dz=site.z-p.z;
-    const inside=Math.abs(dx)<site.width&&dz>0&&dz<22;
-    const outside=Math.max(0,1-Math.hypot(dx,dz)/27)*(.09+.36*site.open);
-    if(!inside&&outside<.001)return quiet(true);
+    if(Math.hypot(site.x-p.x,site.z-p.z)>=27)return quiet(true);
     if(room!==(site.style??site.id)){
       quiet(true);
       room=site.style??site.id;
@@ -107,13 +106,12 @@ export function parishAudio(ctx,bus){
       :serviceAt(site.mass?.audio??site.time,voiceId);
     const {phase,singing,clip,offset,remaining}=service;
     const yaw=car.soundYaw??p.yaw??0;
-    const x=dx+(singing?-3:2.78),z=dz-18.13;
-    const distance=Math.hypot(x,z);
+    const mix=naveMix(site,p,yaw,singing);
     const now=ctx.currentTime;
-    pan.pan.setTargetAtTime(.77*(x*Math.cos(yaw)-z*Math.sin(yaw))/Math.max(2,distance),now,.1);
-    volume.gain.setTargetAtTime(inside?1.08/(1+distance*.025):outside,now,.12);
-    filter.frequency.setTargetAtTime(inside?14500:1200+site.open*3500,now,.1);
-    wet.gain.setTargetAtTime(inside ? .28+.019*distance : .32,now,.12);
+    pan.pan.setTargetAtTime(mix.pan,now,.1);
+    volume.gain.setTargetAtTime(mix.gain,now,.12);
+    filter.frequency.setTargetAtTime(mix.cutoff,now,.1);
+    wet.gain.setTargetAtTime(mix.wet,now,.12);
     const hymn=site.waiting&&s.christmas!==false?'jingle':'song';
     const readingKey=i=>site.readings?.cues?.[i]?.file??'reading-'+i;
     const key=cue?readingKey(site.mass.reading):singing?hymn:voiceId+'-'+clip;
@@ -159,5 +157,5 @@ export function parishAudio(ctx,bus){
       site.mouth=old+(level-old)*(1-Math.exp(-dt*(level>old?38:16)));
     }
   }
-  return {quiet(release){courtyard.stop();quiet(release)},update};
+  return {quiet(release){courtyard.stop();piano.quiet();quiet(release)},update};
 }

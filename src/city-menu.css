@@ -49,3 +49,11 @@
 .city-menu .fuel-choices button{padding:6px;font-size:14px}
 .city-menu .fuel-choices button[aria-pressed=true]{background:#135449;color:white}
 .fuel-meter input{width:55%;padding:7px;border:1px solid #9bada7;border-radius:8px;font:inherit}
+.mall-desk,.mall-jobs{display:grid;gap:9px;min-width:0}
+.mall-desk strong{color:#176156}
+.mall-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.city-menu .mall-tabs button:not(.leave){flex:1 0 28%;min-height:44px;background:#dfede6;padding:8px}
+.city-menu .mall-tabs button[aria-pressed=true]:not(.leave),.city-menu .mall-desk .shift-options button{color:white;background:#115e54}
+.city-menu .mall-home{background:#dce8e3}
+.mall-desk .shift-card{padding:12px;border-radius:14px;background:#fff3d5}
+.mall-desk .shift-card button.mobile-back,.mall-desk .shift-card button.mobile-primary{width:100%;margin-top:8px}

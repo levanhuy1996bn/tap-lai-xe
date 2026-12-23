@@ -1,3 +1,4 @@
+import {parkHours} from './park-hours.js';
 import {ports,boardYacht} from './islands.js';
 import {dispatch,stops} from './sky-loop.js';
 import {slideGuest} from './aqua.js';
@@ -40,7 +41,7 @@ export function ticketStation(p){
   }
   return nearest;
 }
-export function ticketLabel(p,pass){
+export function ticketLabel(p,pass,car){
   if(p?.slide)return 'Rời đường trượt';
   if(p?.ride?.id==='yacht')return;
   if(p?.ride?.id==='cable')return p.ride.stop?'Hủy xuống ga':p.ride.next?'Xuống '+p.ride.next:undefined;
@@ -49,6 +50,8 @@ export function ticketLabel(p,pass){
   const r=ticketStation(p);
   if(!r)return;
   const q=p.admission;
+  const {reason}=parkHours(r.id,car);
+  if(reason&&(!q||q.stage==='counter'))return r.name+' · '+reason;
   if(!q&&pass&&r===entrance)return 'Đã có vé trọn gói';
   if(!q&&pass&&covered(r))return 'Xếp hàng · Vé trọn gói';
   if(!q)return 'Xếp hàng · '+r.name+' · '+price(r);
@@ -90,6 +93,12 @@ export function ticketAction(car,phone,bundle=false){
   const r=ticketStation(p);
   if(!r)return false;
   const q=p.admission;
+  const {reason}=parkHours(r.id,car);
+  if(reason&&(!q||q.stage==='counter')){
+    delete p.admission;
+    car.notice=r.name+' · '+reason;
+    return true;
+  }
   if(!q){
     if(r===entrance&&car.parkPass){car.notice='Bạn đã có vé trọn gói · Cáp treo bán vé riêng';return true}
     if(!phone){car.notice='Mua vé trong Hành trình của tôi.';return true}
@@ -135,6 +144,15 @@ function approach(p,target,dt){
 export function stepAdmission(car,dt){
   const p=car.onFoot,q=p.admission,r=ticketStation(p),t=car.datClock;
   if(!r){delete p.admission;return}
+  if(q.stage==='line'||q.stage==='counter'){
+    const {reason}=parkHours(r.id,car);
+    if(reason){
+      delete p.admission;
+      p.moving=false;
+      car.notice=r.name+' · '+reason+' · Chưa trừ tiền';
+      return;
+    }
+  }
   const go=(x,z)=>approach(p,worldStation(r,x,z),dt);
   if(q.stage==='line'){
     const left=Math.max(0,q.service-t);

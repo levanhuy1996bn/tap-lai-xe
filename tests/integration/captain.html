@@ -1,0 +1,20 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{font:16px sans-serif}</style><div id="root"></div>
+<script type="module">
+  import React from 'react';
+  import {createRoot} from 'react-dom/client';
+  import '/src/hai-minh.css';
+  import Harbor from '/src/harbor.jsx';
+  import {captainAction} from '/src/game/captain.js';
+  const car={};
+  function Trip(){
+    const [profile,set]=React.useState({balance:20000,revision:0,driver_life:{arrival:3,visit:{back:1}}});
+    async function act(action,key){
+      const next=captainAction(profile,key,car);
+      set(next);
+      return next;
+    }
+    return React.createElement(Harbor,{profile,car,act,close:()=>{}});
+  }
+  createRoot(document.getElementById('root')).render(React.createElement(Trip));
+</script>

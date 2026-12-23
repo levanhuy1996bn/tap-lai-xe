@@ -10,7 +10,8 @@ export const shrines={
   'la-vang':['Đài sen','lotus','#93462e','#ffa9c3'],
   'man-coi':['Chuỗi Mân Côi','rosary','#6c395e','#ff7397'],
   'thanh-phero':['Hàng cột đá','columns','#567271','#ffbd80'],
-  'kito-vua':['Vương miện vàng','crown','#60365a','#ffcc55']
+  'kito-vua':['Vương miện vàng','crown','#60365a','#ffcc55'],
+  'nam-dinh':['Hoa Hồng','star','#244761','#eac682']
 };
 export const shrineBlocks=[[0,0,4.4,3],[0,-1.9,8,.9]];
 for(const s of [-1,1]){

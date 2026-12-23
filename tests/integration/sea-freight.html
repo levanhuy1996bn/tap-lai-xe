@@ -1,0 +1,19 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font:16px sans-serif}</style><div id="root"></div>
+<script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import HaiMinh from '/src/hai-minh.jsx';
+import {freightAction} from '/src/game/sea-freight.js';
+const car={onFoot:{x:37,z:0,distance:0},datStartedAt:Date.now(),datClock:0};
+function Trial(){
+ const [profile,set]=React.useState(()=>JSON.parse(localStorage.getItem('trial'))??{balance:8000,revision:0,driver_life:{arrival:3,visit:{back:1}}});
+ async function act(action,key){
+   const next=freightAction(profile,key,crypto.randomUUID());
+   localStorage.setItem('trial',JSON.stringify(next));
+   set(next);
+   return next;
+ }
+ return React.createElement(HaiMinh,{car,profile,act});
+}
+createRoot(document.getElementById('root')).render(React.createElement(Trial));
+</script>

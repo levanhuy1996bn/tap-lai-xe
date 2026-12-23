@@ -1,0 +1,9 @@
+.air-passenger{background:linear-gradient(120deg,#144152,#47606c)}
+.air-scene{position:absolute;inset:0}
+.air-window{position:absolute;top:14%;left:50%;transform:translateX(-50%);width:min(84vw,760px);height:56%;border-radius:28%;overflow:hidden;box-shadow:0 0 0 8px #132735,0 0 0 22px #b3b9b7,0 0 0 28px #e6e5d9,0 18px 40px #112331;touch-action:none}
+.air-window.aisle{width:min(66vw,540px)}
+.air-seats{display:grid;grid-template-columns:1fr 1fr 10% 1fr 1fr}
+.air-seats button:nth-child(4n+3){grid-column:4}
+.air-passenger>header{flex-wrap:wrap;gap:5px}
+@media(max-width:600px){.air-passenger>header strong{font-size:15px}.air-window{top:21%;height:44%}}
+@media(max-height:520px){.air-window{top:27%;left:28%;width:45%;height:56%}}

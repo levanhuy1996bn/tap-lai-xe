@@ -3,14 +3,37 @@ import {MathUtils,Vector3,Quaternion} from 'three';
 const up=new Vector3(0,1,0);
 export function cameraDrag(){
   const center=new Vector3(),offset=new Vector3(),right=new Vector3(),rotation=new Quaternion();
-  let yaw=0,tilt=0;
+  let yaw=0,tilt=0,pendingYaw=0,targetTilt=0,filtered=false;
   return {
     get yaw(){return yaw},
     get tilt(){return tilt},
-    reset(){yaw=tilt=0},
+    reset(){yaw=tilt=pendingYaw=targetTilt=0},
+    update(enabled,delta){
+      filtered=enabled;
+      if(!enabled){
+        yaw+=pendingYaw;
+        pendingYaw=0;
+        tilt=targetTilt;
+        return;
+      }
+      // Share one angular speed budget between both axes, including diagonal swipes.
+      const dt=Math.min(delta,.05),pitch=targetTilt-tilt;
+      const distance=Math.hypot(pendingYaw,pitch);
+      if(!distance)return;
+      const fraction=distance<.0001?1:Math.min(-Math.expm1(-13*dt),2.15*dt/distance);
+      yaw+=pendingYaw*fraction;
+      pendingYaw*=1-fraction;
+      tilt+=pitch*fraction;
+    },
     move(dx,dy,width,height){
-      yaw=(yaw-2*Math.PI*dx/Math.max(1,width))%(2*Math.PI);
-      tilt=MathUtils.clamp(tilt+Math.PI*dy/Math.max(1,height),-Math.PI/2,Math.PI/2);
+      const turn=-2*Math.PI*dx/Math.max(1,width);
+      targetTilt=MathUtils.clamp(targetTilt+Math.PI*dy/Math.max(1,height),-Math.PI/2,Math.PI/2);
+      if(filtered){
+        pendingYaw=MathUtils.clamp(pendingYaw+turn,-Math.PI,Math.PI);
+      }else{
+        yaw=(yaw+turn)%(2*Math.PI);
+        tilt=targetTilt;
+      }
     },
     apply(camera,inside,point,y,heightAt){
       if(!yaw&&!tilt)return;

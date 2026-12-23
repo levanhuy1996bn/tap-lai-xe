@@ -1,0 +1,139 @@
+{
+  "rows": [
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 119,
+      "scene": 0,
+      "weather": 0
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 230,
+      "scene": 0,
+      "weather": 1
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 340,
+      "scene": 0,
+      "weather": 2
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 450,
+      "scene": 0,
+      "weather": 3
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 610,
+      "scene": 1,
+      "weather": 0
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 721,
+      "scene": 1,
+      "weather": 1
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 831,
+      "scene": 1,
+      "weather": 2
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 941,
+      "scene": 1,
+      "weather": 3
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 1100,
+      "scene": 2,
+      "weather": 0
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 1210,
+      "scene": 2,
+      "weather": 1
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 1320,
+      "scene": 2,
+      "weather": 2
+    },
+    {
+      "geometries": 4,
+      "textures": 1,
+      "draws": 3,
+      "frame": 1430,
+      "scene": 2,
+      "weather": 3
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 1589,
+      "scene": 3,
+      "weather": 0
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 1699,
+      "scene": 3,
+      "weather": 1
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 1809,
+      "scene": 3,
+      "weather": 2
+    },
+    {
+      "geometries": 8,
+      "textures": 1,
+      "draws": 8,
+      "frame": 1919,
+      "scene": 3,
+      "weather": 3
+    }
+  ],
+  "memory": [
+    8,
+    8,
+    8,
+    8,
+    8
+  ]
+}

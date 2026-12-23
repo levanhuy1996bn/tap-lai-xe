@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -35,7 +36,7 @@ try{
     },value);
     const shot=async name=>{
       assert.deepEqual(errors,[]);
-      await p.screenshot({path:'/tmp/asphalt-'+quality+'-'+name+'.png',clip:await canvas.boundingBox()});
+      await testShot(p,{path:'/tmp/asphalt-'+quality+'-'+name+'.png',clip:await canvas.boundingBox()});
       console.log(quality,name,await p.evaluate(()=>window.roadCar.roadWet),await p.locator('.frame-stats').first().evaluate(e=>e.dataset.p95));
     };
     await p.waitForTimeout(1300);

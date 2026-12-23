@@ -2172,5 +2172,1449 @@ for(const [key,cost] of [['safari',10000],['pass-safari',300000]]){
   assert.equal((await call(...args)).balance,next.balance);
   last73=next;
 }
+await db.exec('reset role');
+const sql79=fs.readFileSync('supabase/migrations/202612220079_night_market.sql','utf8');
+await db.exec(sql79);
+await db.exec(sql79);
+await login(buyer68);
+const {marketStalls}=await import('../../src/game/night-market.js');
+for(const stall of marketStalls)for(const [id,,cost] of stall.items){
+  await age();
+  await assert.rejects(call('resort',id,crypto.randomUUID(),last73.revision,stall.x+6,stall.z,0));
+  const args=['resort',id,crypto.randomUUID(),last73.revision,stall.x,stall.z,0];
+  const next=await call(...args);
+  assert.equal(next.balance,last73.balance-cost);
+  await age();
+  assert.equal((await call(...args)).balance,next.balance);
+  if(stall.gift){
+    assert.equal(next.driver_life.souvenirs[id],true);
+    await assert.rejects(call('resort',id,crypto.randomUUID(),next.revision,stall.x,stall.z,0));
+  }
+  last73=next;
+}
+await db.exec('reset role');
+const sql80=fs.readFileSync('supabase/migrations/202612220080_city_trips.sql','utf8');
+await db.exec(sql80);
+await db.exec(sql80);
+await login(buyer68);
+await age();
+const booking80=['trip_book','0:1:3:2',crypto.randomUUID(),last73.revision];
+const booked80=await call(...booking80);
+assert.equal(booked80.balance,last73.balance-3000);
+assert.equal(booked80.driver_life.ticket.seat,3);
+await age();
+assert.equal((await call(...booking80)).balance,booked80.balance);
+const refund80=['trip_cancel',booking80[2],crypto.randomUUID(),booked80.revision];
+const refunded80=await call(...refund80);
+assert.equal(refunded80.balance,last73.balance);
+await age();
+assert.equal((await call(...refund80)).balance,last73.balance);
+await assert.rejects(call('trip_cancel',booking80[2],crypto.randomUUID(),refunded80.revision));
+const id80=crypto.randomUUID();
+const tripSecond80=await call('trip_book','0:2:1:0',id80,refunded80.revision);
+await age();
+await assert.rejects(call('trip_board','none',crypto.randomUUID(),tripSecond80.revision,910,-17,0));
+const on80=await call('trip_board','394.0000:-113.0000:0.0000',crypto.randomUUID(),tripSecond80.revision,394,-113,0);
+await age();
+await assert.rejects(call('trip_arrive',id80,crypto.randomUUID(),on80.revision));
+await assert.rejects(call('trip_cancel',id80,crypto.randomUUID(),on80.revision));
+await db.exec(`reset role; update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{ticket,until}','0') where driver_life ? 'ticket'; set role authenticated`);
+const off80=await call('trip_arrive',id80,crypto.randomUUID(),on80.revision);
+assert.equal(off80.driver_life.arrival,2);
+await age();
+await assert.rejects(call('trip_collect','return',crypto.randomUUID(),off80.revision,910,-17,0));
+const collected80=await call('trip_collect','return',crypto.randomUUID(),off80.revision,394,-113,0);
+assert.ok(!collected80.driver_life.parking);
+await db.exec('reset role');
+const coastSql=fs.readFileSync('supabase/migrations/202612220081_hai_minh.sql','utf8');
+await db.exec(coastSql);
+await db.exec(coastSql);
+await login(buyer68);
+let coastProfile=collected80;
+async function coastalCall(action,key,x=0,z=0){
+  await age();
+  coastProfile=await call(action,key,crypto.randomUUID(),coastProfile.revision,x,z,0);
+}
+async function finishCoastLeg(){
+  await db.exec(`reset role; update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{ticket,until}','0') where driver_life ? 'ticket'; set role authenticated`);
+  await coastalCall('trip_arrive',coastProfile.driver_life.ticket.id);
+}
+await assert.rejects(coastalCall('trip_book','3:0:1:0'));
+await coastalCall('trip_book','0:3:1:2');
+assert.equal(coastProfile.balance,collected80.balance-12000);
+await coastalCall('trip_board','none',394,-113);
+await finishCoastLeg();
+assert.equal(coastProfile.driver_life.visit.back,0);
+await assert.rejects(coastalCall('trip_coast','room'));
+await coastalCall('trip_coast','room',-16);
+await assert.rejects(coastalCall('trip_coast','room',-16));
+await coastalCall('trip_coast','gift',16);
+await assert.rejects(coastalCall('trip_book','3:1:1:0'));
+await coastalCall('trip_book','3:0:1:0');
+await coastalCall('trip_board','none');
+await finishCoastLeg();
+assert.equal(coastProfile.balance,collected80.balance-18000);
+assert.equal(coastProfile.driver_life.arrival,0);
+assert.ok(!coastProfile.driver_life.visit);
+await db.exec('reset role');
+const coachSql=fs.readFileSync('supabase/migrations/202612220082_passengers.sql','utf8');
+await db.exec(coachSql);
+await db.exec(coachSql);
+await login(buyer68);
+const taxiKey=crypto.randomUUID()+'|Mai|43A-218.65|9000|Showroom';
+const beforeTaxi=coastProfile.balance;
+await coastalCall('taxi_pay',taxiKey);
+assert.equal(coastProfile.balance,beforeTaxi-9000);
+await assert.rejects(coastalCall('taxi_pay',taxiKey));
+const reviewKey=coastProfile.driver_life.taxi.id+':4';
+await coastalCall('taxi_rate',reviewKey);
+assert.equal(coastProfile.driver_life.taxi.stars,4);
+await assert.rejects(coastalCall('taxi_rate',reviewKey));
+await assert.rejects(coastalCall('trip_book','0:1:8:2'));
+await coastalCall('trip_book','0:3:8:2');
+await coastalCall('trip_board','none',394,-113);
+assert.equal(coastProfile.driver_life.ticket.departs%10000,0);
+assert.equal(coastProfile.driver_life.ticket.seat,8);
+await db.exec('reset role');
+const sql83=fs.readFileSync('supabase/migrations/202612220083_coach_routes.sql','utf8');
+await db.exec(sql83);
+await db.exec(sql83);
+await login(buyer68);
+const time83=async ms=>db.exec(`reset role;update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{ticket,until}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)::bigint+${ms})) where owner=auth.uid();set role authenticated`);
+await assert.rejects(coastalCall('trip_mid',coastProfile.driver_life.ticket.id));
+await time83(12000);
+await coastalCall('trip_mid',coastProfile.driver_life.ticket.id);
+assert.equal(coastProfile.driver_life.ticket.status,'resting');
+await coastalCall('trip_resume',coastProfile.driver_life.ticket.id);
+await finishCoastLeg();
+await coastalCall('trip_book','3:0:2:0');
+await coastalCall('trip_board','none');
+await finishCoastLeg();
+await assert.rejects(coastalCall('trip_book','bus:0:3:1:0'));
+for(const service of ['bus','van']){
+  await coastalCall('trip_book',service+':0:2:3:1');
+  const ticket=coastProfile.driver_life.ticket;
+  assert.equal(ticket.fare,service==='bus'?2000:4000);
+  await coastalCall('trip_board','none',394,-113);
+  await assert.rejects(coastalCall('trip_mid',ticket.id));
+  await time83(ticket.seconds*500);
+  await coastalCall('trip_mid',ticket.id);
+  assert.equal(coastProfile.driver_life.arrival,1);
+}
+const routeDriver83=crypto.randomUUID(),job83=crypto.randomUUID();
+await db.exec('reset role');
+await db.query('insert into auth.users values($1)',[routeDriver83]);
+await db.query('insert into public.vdo_profiles(owner,balance,xp,station) values($1,500000000,4000,0)',[routeDriver83]);
+await login(routeDriver83);
+await call('buy','coach',crypto.randomUUID(),0,381.71,-6.8,0);
+await age();
+let duty83=await call('accept','intercity',job83,1);
+assert.equal(duty83.active.routeStep,0);
+await age();
+await assert.rejects(call('pickup',null,job83,duty83.revision,142,-13,0,0,100));
+const clientDuty=crypto.randomUUID();
+let sampleDuty=0;
+for(let i=0;i<8;i++){
+  await age();
+  const [x,z]=i===6?[910,-28]:i===7?[1984,-648]:[142,-13];
+  if(i>=6){
+    const [sx,sz]=i===6?[142,-13]:[910,-28];
+    const n=Math.ceil(Math.hypot(x-sx,z-sz)/120);
+    for(let j=1;j<=n;j++){
+      await tick83();
+      await db.query('select public.vdo_checkpoint($1,$2,$3,$4,$5,0,0,100)',
+        [clientDuty,++sampleDuty,duty83.revision,sx+(x-sx)*j/n,sz+(z-sz)*j/n]);
+    }
+    await age();
+  }
+  if(i===6)await assert.rejects(call('coach_step','6',crypto.randomUUID(),duty83.revision,142,-13,0));
+  duty83=await call(i===5?'pickup':'coach_step',String(i),i===5?job83:crypto.randomUUID(),duty83.revision,x,z,0,0,100);
+  assert.equal(duty83.active.routeStep,i+1);
+}
+await age();
+const paidDuty=await call('deliver','8',job83,duty83.revision,1984,-648,0,0,100);
+assert.equal(paidDuty.active,null);
+assert.ok(paidDuty.balance>duty83.balance);
+await db.exec('reset role');
+const sql84=fs.readFileSync('supabase/migrations/202612220084_service_shifts.sql','utf8');
+await db.exec(sql84);
+await db.exec(sql84);
+await login(routeDriver83);
+let barista=paidDuty;
+const staff=async key=>{
+  await age();
+  barista=await call('work_shift',key,crypto.randomUUID(),barista.revision);
+};
+await assert.rejects(staff('start:0:1'));
+await staff('start:0:0');
+await assert.rejects(staff('finish'));
+await age();
+await assert.rejects(call('accept','intercity',crypto.randomUUID(),barista.revision));
+for(const [i,a] of [0,0,1,1,0,3].entries())await staff('pick:0:'+i+':'+a);
+await staff('finish');
+assert.equal(barista.balance,paidDuty.balance+15000);
+assert.equal(barista.driver_life.work.points,2);
+assert.equal(barista.xp,paidDuty.xp);
+await assert.rejects(staff('finish'));
+await staff('start:1:1');
+await staff('leave');
+assert.equal(barista.balance,paidDuty.balance+15000);
+// Replay UI choices against the database for both tea recipes and promotion.
+const {orderFor}=await import('../../src/game/service-shift.js');
+for(const mode of [1,1,2]){
+  await staff('start:1:'+mode);
+  for(let i=0;i<6*(mode+1);i++){
+    const shift=barista.driver_life.work.shift;
+    await staff(['pick',shift.done,shift.step,orderFor(shift).answer].join(':'));
+  }
+  await staff('finish');
+  assert.equal(barista.driver_life.work.review.stars,5);
+}
+assert.equal(barista.balance,paidDuty.balance+175000);
+await db.exec('reset role');
+const sql85=fs.readFileSync('supabase/migrations/202612220085_retail_kitchen.sql','utf8');
+await db.exec(sql85);
+await db.exec(sql85);
+await login(routeDriver83);
+const before85=barista.driver_life.work.points;
+for(const v of [2,3,4,5,6,7,7,7,7]){
+  const mode=v===7?[0,1,1,2][Math.min(3,(barista.driver_life.work.skills?.[7]??0)/2)]:0;
+  const balance=barista.balance;
+  await staff('start:'+v+':'+mode);
+  await assert.rejects(staff('finish'));
+  await assert.rejects(staff('pick:0:0:3'));
+  for(let i=0;i<6*(mode+1);i++){
+    const shift=barista.driver_life.work.shift;
+    await staff(['pick',shift.done,shift.step,orderFor(shift).answer].join(':'));
+  }
+  await staff('finish');
+  assert.equal(barista.driver_life.work.review.stars,5);
+  assert.equal(barista.balance,balance+[15000,40000,65000][mode]+v*5000);
+  await assert.rejects(staff('finish'));
+}
+assert.equal(barista.driver_life.work.deliveries.length,5);
+assert.equal(barista.driver_life.work.points,before85);
+await staff('start:0:0');
+await staff('leave');
+await staff('start:5:1');
+await db.exec('reset role');
+const sql86=fs.readFileSync('supabase/migrations/202612220086_tourism_services.sql','utf8');
+await db.exec(sql86);
+await db.exec(sql86);
+await login(routeDriver83);
+const runOrders86=async n=>{
+  for(let i=0;i<n*6;i++){
+    const s=barista.driver_life.work.shift;
+    if(s.done>0)assert.equal(!!s.deadline,s.venue===5);
+    await staff(['pick',s.done,s.step,orderFor(s).answer].join(':'));
+  }
+  await staff('finish');
+};
+await runOrders86(2);
+await assert.rejects(staff('start:16:0'));
+for(let v=8;v<=15;v++){
+  const balance=barista.balance;
+  await assert.rejects(staff('start:'+v+':1'));
+  await staff('start:'+v+':0');
+  assert.equal(barista.driver_life.work.shift.venue,v);
+  await assert.rejects(staff('pick:0:3:0'));
+  await runOrders86(1);
+  assert.equal(barista.balance,balance+15000+5000*v);
+  assert.equal(barista.driver_life.work.skills[v],2);
+  await assert.rejects(staff('finish'));
+  await staff('start:'+v+':1');
+  await runOrders86(2);
+}
+await staff('start:8:0');
+await db.exec('reset role');
+const sql87=fs.readFileSync('supabase/migrations/202612220087_community_supply.sql','utf8');
+await db.exec(sql87);
+await db.exec(sql87);
+await login(routeDriver83);
+await runOrders86(1);
+for(const k of ['start:24:0','start:19:0','start:19:0:0:0','start:16:0:1:1'])await assert.rejects(staff(k));
+for(const v of [16,17,18,20,21,22,23]){
+  await staff('start:'+v+':0');
+  await runOrders86(1);
+  assert.equal(barista.driver_life.work.skills[v],2);
+}
+const stock87=()=>barista.driver_life.work.stock;
+assert.equal(stock87()[0],1);
+await staff('start:19:0:0:1');
+await staff('leave');
+assert.equal(stock87()[0],1);
+for(const [i,b] of [[0,1],[1,0],[2,0]]){
+  await staff('start:19:0:'+i+':'+b);
+  await runOrders86(1);
+  assert.equal(stock87()[i],0);
+  assert.equal(stock87()[3+i+3*b],1);
+  await assert.rejects(staff('finish'));
+}
+for(const [v,lot] of [[2,6],[5,4],[5,5]]){
+  await staff('start:'+v+':0');
+  assert.equal(barista.driver_life.work.shift.lot,lot);
+  const before=barista.balance;
+  await runOrders86(1);
+  assert.equal(barista.balance,before+20000+v*5000);
+  assert.equal(stock87()[lot],0);
+}
+await staff('start:16:1');
+await runOrders86(2);
+await staff('start:19:1:0:0');
+await runOrders86(2);
+assert.equal(stock87()[3],2);
+await db.exec('reset role');
+const sql88=fs.readFileSync('supabase/migrations/202612220088_enterprise_paths.sql','utf8');
+await db.exec(sql88);
+await db.exec(sql88);
+const owner88=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[owner88]);
+await db.query('insert into public.vdo_profiles(owner,balance,xp) values($1,500000000,0)',[owner88]);
+await login(owner88);
+barista=await call('read');
+const company88=async(action,key)=>{
+  await age();
+  barista=await call(action,key,crypto.randomUUID(),barista.revision);
+};
+await assert.rejects(company88('invest','tea'));
+for(const venue of [0,1,0]){
+  await staff('start:'+venue+':0');
+  await runOrders86(1);
+}
+assert.deepEqual(barista.driver_life.work.earnings,{'0':30000,'1':20000});
+await assert.rejects(staff('finish'));
+await assert.rejects(company88('invest','shop'));
+await company88('invest','tea');
+await assert.rejects(company88('invest','tea'));
+await company88('dispatch','tea:linh');
+const tea88=barista.business.tea.shift;
+const oldWallet88=barista.balance;
+await staff('start:5:0');
+await runOrders86(1);
+assert.equal(barista.driver_life.work.earnings[5],40000);
+await assert.rejects(company88('settle','tea:'+tea88.id));
+await db.exec("reset role; update public.vdo_profiles set business=jsonb_set(business,'{tea,shift,due}','0') where owner=auth.uid();set role authenticated");
+await company88('settle','tea:'+tea88.id);
+assert.equal(barista.balance,oldWallet88+40000+tea88.net);
+assert.equal(barista.business.tea.gross-barista.business.tea.expenses,tea88.net);
+await assert.rejects(company88('settle','tea:'+tea88.id));
+await db.exec(`reset role; update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{work,skills}','{"10":6,"15":6,"5":6,"2":6,"12":6,"13":6,"4":6}') where owner=auth.uid();set role authenticated`);
+for(const id of ['transport','flowers','cafe','shop','garage','fuel','delivery'])await company88('invest',id);
+assert.equal(barista.xp,0);
+assert.equal(barista.driver_life.work.earnings[5],40000);
+await db.exec('reset role');
+const sql89=fs.readFileSync('supabase/migrations/202612220089_north_center.sql','utf8');
+await db.exec(sql89);
+await db.exec(sql89);
+await login(owner88);
+const mallFare=crypto.randomUUID()+'|Mai|43A-218.65|9000|Bắc Thành Center';
+const beforeMall=barista.balance;
+await company88('taxi_pay',mallFare);
+assert.equal(barista.balance,beforeMall-9000);
+await assert.rejects(company88('taxi_pay',mallFare));
+await assert.rejects(company88('taxi_pay',crypto.randomUUID()+'|Mai|43A-218.65|9000|Missing mall'));
+const sql90=fs.readFileSync('supabase/migrations/202612220090_ben_ngoc.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql90);
+await db.exec(sql90);
+const tourist90=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[tourist90]);
+await db.query('insert into public.vdo_profiles(owner,balance,driver_life) values($1,8000,$2)',[tourist90,{arrival:3,visit:{back:0}}]);
+await login(tourist90);
+coastProfile={revision:0};
+const order90=(k,x=16)=>coastalCall('trip_coast',k,x);
+await assert.rejects(order90('claim'));
+await assert.rejects(order90('card',0));
+await assert.rejects(order90('back'));
+await order90('store');
+await assert.rejects(order90('store'));
+await order90('claim');
+for(const k of ['card','shell','salt','gift','soup','lime'])await order90(k);
+await assert.rejects(order90('shell'));
+assert.equal(coastProfile.balance,1000);
+assert.deepEqual(coastProfile.driver_life.benNgoc,{card:1,shell:1});
+const sql91=fs.readFileSync('supabase/migrations/202612220091_mall_retail.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql91);
+await db.exec(sql91);
+const shopper91=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[shopper91]);
+await db.query('insert into public.vdo_profiles(owner,balance) values($1,40000)',[shopper91]);
+await login(shopper91);
+coastProfile={revision:0};
+const shop91=(k,x=420,z=-124)=>coastalCall('mall',k,x,z);
+await assert.rejects(shop91('buy:jade',16,0));
+await assert.rejects(shop91('buy:free'));
+await shop91('buy:coral');
+await assert.rejects(shop91('buy:coral'));
+await shop91('swap:coral');
+assert.equal(coastProfile.balance,36000);
+await shop91('use:jade');
+assert.equal(coastProfile.driver_life.mall.wear,'jade');
+await assert.rejects(shop91('refund:jade'));
+await shop91('buy:lamp');
+await shop91('install:lamp',0,0);
+assert.equal(coastProfile.estate.rooms.room.lamp,1);
+await assert.rejects(shop91('refund:lamp'));
+await assert.rejects(shop91('buy:plant'));
+await shop91('buy:bay');
+await shop91('refund:bay');
+await assert.rejects(shop91('refund:bay'));
+await shop91('buy:play');
+await assert.rejects(shop91('refund:play'));
+await shop91('use:play');
+await assert.rejects(shop91('use:play'));
+await shop91('buy:rice');
+assert.ok(coastProfile.driver_life.meal>0);
+assert.equal(coastProfile.balance,7500);
+const sql92=fs.readFileSync('supabase/migrations/202612220092_mall_ops.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql92);
+await db.exec(sql92);
+await login(shopper91);
+const ops92=(key,x=420,z=-124)=>coastalCall('mall_ops',key,x,z);
+await assert.rejects(ops92('guard',0,0));
+await ops92('kiosk');
+assert.equal(coastProfile.balance,1500);
+await assert.rejects(ops92('manager'));
+await assert.rejects(ops92('serve:0:1'));
+await assert.rejects(ops92('serve:0:0',333,-366));
+for(const step of [0,1,2])await ops92('serve:'+step+':'+step);
+await assert.rejects(ops92('serve:2:2'));
+await db.exec('reset role');
+await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{mallOps,shift,started}','0') where owner=$1",[shopper91]);
+await login(shopper91);
+await ops92('finish');
+await assert.rejects(ops92('finish'));
+assert.equal(coastProfile.balance,13500);
+assert.equal(coastProfile.driver_life.mallOps.kiosk,1);
+await ops92('manager');
+await ops92('cancel');
+const sql93=fs.readFileSync('supabase/migrations/202612220093_skiff.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql93);
+await db.exec(sql93);
+await login(shopper91);
+const boat93=(k,x=-357,z=499.5)=>coastalCall('skiff',k,x,z);
+async function age93(field){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,array['skiff',$2::text],'0') where owner=$1",[shopper91,field]);
+  await login(shopper91);
+}
+await assert.rejects(boat93('buy',-376,480));
+await boat93('buy');
+await assert.rejects(boat93('buy'));
+await assert.rejects(boat93('refund',-293));
+await boat93('refund');
+await assert.rejects(boat93('refund'));
+await boat93('buy');
+await assert.rejects(boat93('board:3'));
+await age93('issued');
+await boat93('vest');
+await assert.rejects(boat93('board:1'));
+await assert.rejects(boat93('board:4',-371));
+await boat93('board:4');
+assert.equal(coastProfile.driver_life.skiff.seat,4);
+await assert.rejects(boat93('refund'));
+await age93('boarded');
+await assert.rejects(boat93('land',-351));
+await boat93('land',-298);
+assert.equal(coastProfile.driver_life.skiffTrips,1);
+assert.equal(coastProfile.balance,11500);
+await assert.rejects(boat93('land',-298));
+const sql94=fs.readFileSync('supabase/migrations/202612220094_skipper.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql94);
+await db.exec(sql94);
+await login(shopper91);
+const sail94=(k,x=-351.8)=>coastalCall('skipper',k,x,499.5);
+await assert.rejects(sail94('hire',-370));
+await sail94('practice',-357);
+await assert.rejects(sail94('load:1'));
+await sail94('abort');
+await sail94('hire',-357);
+await assert.rejects(boat93('buy'));
+for(const side of [-1,1]){
+  const x=-325+side*26.8;
+  await assert.rejects(sail94('load:7',x));
+  await sail94('load:6',x);
+  await assert.rejects(sail94('cast',x));
+  await sail94('collect',x);
+  await assert.rejects(sail94('collect',x));
+  await sail94('cast',x);
+  await assert.rejects(sail94('finish',x));
+  await assert.rejects(sail94('moor',-325-side*26.8));
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{skipper,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+  await assert.rejects(sail94('moor',x));
+  await sail94('moor',-325-side*26.8);
+  assert.equal(coastProfile.balance,11500);
+}
+await sail94('finish');
+assert.equal(coastProfile.balance,35500);
+assert.deepEqual(coastProfile.driver_life.skipperStats,{trips:2,passengers:12,income:24000});
+await assert.rejects(sail94('finish'));
+const sql95=fs.readFileSync('supabase/migrations/202612220095_river_bus.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql95);
+await db.exec(sql95);
+await login(shopper91);
+const river95=(k,x=-368,z=510)=>coastalCall('river',k,x,z);
+async function arrive95(){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{river,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+}
+await assert.rejects(river95('tour',0));
+await assert.rejects(river95('to:0'));
+await river95('to:3');
+assert.equal(coastProfile.balance,29500);
+await assert.rejects(river95('bus'));
+await assert.rejects(sail94('hire',-357));
+await assert.rejects(river95('next',-361,550));
+await arrive95();
+await assert.rejects(river95('land',-289,510));
+await river95('next',-361,550);
+await arrive95();
+await river95('land',-289,550);
+assert.equal(coastProfile.driver_life.riverTrips,1);
+await river95('tour',-282,550);
+for(const [x,z,k] of [[-289,510,'next'],[-361,510,'next'],[-361,550,'next'],[-289,550,'land']]){
+  await arrive95();
+  if(k==='land')await assert.rejects(river95('next',x,z));
+  await river95(k,x,z);
+}
+await river95('bus',-282,550);
+await arrive95();
+await river95('land',-282,550);
+assert.equal(coastProfile.balance,19500);
+assert.equal(coastProfile.driver_life.riverTrips,2);
+const sql96=fs.readFileSync('supabase/migrations/202612220096_deck_duty.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql96);
+await db.exec(sql96);
+await login(shopper91);
+const deck96=(key,x)=>coastalCall('deck',key,x,480);
+await assert.rejects(deck96('cargo',0));
+for(const kind of ['ferry','cargo']){
+  const before=coastProfile.balance;
+  await deck96(kind,-376);
+  await assert.rejects(river95('tour'));
+  await assert.rejects(deck96('raise',-353));
+  await deck96('lower',-353);
+  await assert.rejects(deck96('load:7',-353));
+  await deck96('load:5',-353);
+  await assert.rejects(deck96('cast',-353));
+  await deck96('raise',-353);
+  if(kind==='cargo')await assert.rejects(deck96('last:1',-353));
+  await deck96(kind==='cargo'?'last:2':'last:1',-353);
+  await assert.rejects(deck96('finish',-353));
+  await assert.rejects(deck96('dock',-297));
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{deck,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+  await assert.rejects(deck96('dock',-353));
+  await deck96('dock',-297);
+  await deck96('lower',-297);
+  await deck96('unload',-297);
+  await assert.rejects(deck96('lower',-297));
+  assert.equal(coastProfile.balance,before);
+  await deck96('finish',-297);
+  assert.equal(coastProfile.balance,before+(kind==='ferry'?7750:10000));
+  await assert.rejects(deck96('finish',-297));
+}
+await deck96('cargo',-274);
+await deck96('abort',-297);
+assert.equal(coastProfile.driver_life.deckStats.cargo.income,10000);
+const sql97=fs.readFileSync('supabase/migrations/202612220097_captain.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql97);
+await db.exec(sql97);
+await login(shopper91);
+const captain97=(key,x=0,z=0)=>coastalCall('captain',key,x,z);
+await assert.rejects(captain97('express'));
+await db.exec('reset role');
+await db.query(`update public.vdo_profiles set driver_life=driver_life||'{"arrival":3,"visit":{"back":1}}'::jsonb where owner=$1`,[shopper91]);
+await login(shopper91);
+const {voyages,captainGrade}=await import('../../src/game/captain.js');
+for(const [kind,v] of Object.entries(voyages)){
+  const before=coastProfile.balance;
+  await captain97(kind);
+  await assert.rejects(captain97('cast'));
+  await assert.rejects(captain97('crew:111'));
+  await captain97('crew:201');
+  await captain97('board');
+  await assert.rejects(captain97('cast'));
+  await captain97('board');
+  assert.equal(coastProfile.driver_life.captain.aboard,v.guests);
+  await captain97('cast');
+  await assert.rejects(captain97('finish:0:0',37,28));
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{captain,started}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)::bigint-30000)) where owner=$1",[shopper91]);
+  await login(shopper91);
+  await assert.rejects(captain97('mark:0:0',...v.points[1]));
+  for(const point of v.points)await captain97('mark:1:2',...point);
+  await assert.rejects(captain97('finish:0:0',37,28));
+  await assert.rejects(captain97('finish:1:2',9,28));
+  await captain97('finish:1:2',37,28);
+  const result=coastProfile.driver_life.captainResult;
+  assert.deepEqual(result,captainGrade({kind,hits:1,rough:2},result.seconds));
+  assert.equal(coastProfile.balance,before+result.pay);
+  await assert.rejects(captain97('finish:1:2',37,28));
+}
+await captain97('yacht');
+await captain97('abort');
+assert.equal(coastProfile.driver_life.captainTrips,3);
+const sql98=fs.readFileSync('supabase/migrations/202612220098_bay_trip.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql98);
+await db.exec(sql98);
+await login(shopper91);
+const bay98=k=>coastalCall('bay_trip',k);
+const start98=coastProfile.balance;
+async function ageBay(){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{bayTrip,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+}
+for(const [seat,back] of [['C2',false],['A1',true]]){
+  await assert.rejects(bay98('A3'));
+  await bay98(seat);
+  await bay98('cancel');
+  await assert.rejects(bay98('cancel'));
+  await bay98(seat);
+  assert.equal(coastProfile.driver_life.bayTrip.back,back);
+  await assert.rejects(captain97('yacht'));
+  await assert.rejects(bay98('board'));
+  await assert.rejects(bay98('bags:3'));
+  if(back)await assert.rejects(bay98('bags:1'));
+  await bay98('bags:2');
+  await assert.rejects(bay98('cancel'));
+  await bay98('board');
+  for(const key of ['sail','land','claim']){
+    await assert.rejects(bay98(key));
+    await ageBay();
+    await bay98(key);
+  }
+  await assert.rejects(bay98('claim'));
+  if(!back)assert.deepEqual(coastProfile.driver_life.bayTrip,{stage:'island',bags:2});
+}
+assert.equal(coastProfile.balance,start98-6000);
+assert.equal(coastProfile.driver_life.bayReturns,1);
+assert.equal(coastProfile.driver_life.arrival,3);
+assert.equal(coastProfile.driver_life.visit.back,1);
+const sql99=fs.readFileSync('supabase/migrations/202612220099_sea_freight.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql99);
+await db.exec(sql99);
+await db.query("update public.vdo_profiles set station=2,xp=4000,vehicle='truck-c1',owned=array['truck-c1'],driver_life='{}' where owner=$1",[shopper91]);
+await login(shopper91);
+const road99=await action37('accept','container');
+coastProfile=await finish43(road99);
+assert.deepEqual(coastProfile.driver_life.freightQueue,[road99.active.id]);
+const freight99=k=>coastalCall('sea_freight',k);
+await assert.rejects(freight99('start'));
+await db.exec('reset role');
+await db.query(`update public.vdo_profiles set driver_life=driver_life||'{"arrival":3,"visit":{"back":1}}'::jsonb where owner=$1`,[shopper91]);
+await login(shopper91);
+const balance99=coastProfile.balance;
+await freight99('start');
+assert.equal(coastProfile.driver_life.seaFreight.id,road99.active.id);
+await assert.rejects(bay98('A1'));
+await assert.rejects(freight99('dispatch:wrong'));
+await assert.rejects(freight99('release'));
+const {freightSteps}=await import('../../src/game/sea-freight.js');
+for(const [i,op] of freightSteps.entries()){
+  const key=['dispatch','sign'].includes(op)?op+':'+road99.active.id:op;
+  if(i>=10&&i<=12){
+    await assert.rejects(freight99(key));
+    await db.exec('reset role');
+    await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{seaFreight,started}','0') where owner=$1",[shopper91]);
+    await login(shopper91);
+  }
+  await freight99(key);
+}
+assert.equal(coastProfile.balance,balance99+320000);
+assert.equal(coastProfile.driver_life.freightReceipt.id,road99.active.id);
+await assert.rejects(freight99('sign:'+road99.active.id));
+await freight99('start');
+assert.equal(coastProfile.driver_life.seaFreight.truck,false);
+const sql100=fs.readFileSync('supabase/migrations/202612220100_marine.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql100);
+await db.exec(sql100);
+await login(shopper91);
+async function ageSea(ms){
+  await db.exec('reset role');
+  await db.query(`update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{seaFreight,started}',
+    to_jsonb(floor(extract(epoch from clock_timestamp())*1000)::bigint-$2::bigint)) where owner=$1`,[shopper91,ms]);
+  await login(shopper91);
+}
+for(const mode of ['legacy','storm','tide','hazard']){
+  if(mode==='storm'){
+    await db.exec('reset role');
+    await db.query(`update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{freightQueue}','["from-truck","later"]') where owner=$1`,[shopper91]);
+    await login(shopper91);
+  }
+  if(mode!=='legacy')await freight99('start:'+mode);
+  const id=coastProfile.driver_life.seaFreight.id;
+  await freight99('dispatch:'+id);
+  if(mode==='hazard'){
+    await assert.rejects(freight99('unlock'));
+    await freight99('inspect');
+  }
+  for(const key of freightSteps.slice(1,10))await freight99(key);
+  await freight99('save');
+  await assert.rejects(freight99('south-10'));
+  await freight99('resume');
+  await ageSea(7000);
+  if(mode!=='legacy')await assert.rejects(freight99('south-10'));
+  await ageSea(12000);
+  if(mode==='legacy'){await freight99('return');continue}
+  if(mode==='storm'){
+    await assert.rejects(freight99('south-10'));
+    await freight99('return');
+    assert.equal(coastProfile.driver_life.freightReturn.reason,'storm');
+    assert.deepEqual(coastProfile.driver_life.freightQueue,['from-truck','later']);
+    continue;
+  }
+  if(mode==='tide'){
+    await freight99('south-10');
+    assert.equal(coastProfile.driver_life.seaFreight.grounded,true);
+    await freight99('return');
+    continue;
+  }
+  await freight99('divert');
+  await freight99('south-10');
+  for(const key of freightSteps.slice(11,-1)){
+    if(['east-2','moor'].includes(key))await ageSea(14000);
+    await freight99(key);
+  }
+  await freight99('sign:'+id);
+  assert.equal(coastProfile.driver_life.freightReceipt.berth,'VN02');
+  assert.equal(coastProfile.driver_life.freightReceipt.hazard,true);
+}
+const sql101=fs.readFileSync('supabase/migrations/202612220101_pilot.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql101);
+await db.exec(sql101);
+await login(shopper91);
+async function pilot101(key,x=0,z=0,speed=0){
+  await age();
+  coastProfile=await call('pilot',key,crypto.randomUUID(),coastProfile.revision,x,z,speed);
+}
+async function agePilot(){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{pilot,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+}
+const before101=coastProfile.balance;
+await pilot101('TX246');
+await assert.rejects(pilot101('park',-80,46));
+await assert.rejects(freight99('start'));
+await pilot101('abort');
+assert.equal(coastProfile.balance,before101);
+for(const alt of [false,true]){
+  await pilot101('TX246');
+  for(const key of ['power','instruments','cabin'])await pilot101(key);
+  for(const args of [['taxi',-202],['takeoff',63,1,33],['cruise',1050,0,33],['approach',-15],['park',alt?-50:-80,alt?83:46]]){
+    if(args[0]==='approach'){
+      await pilot101('around');
+      if(alt)await pilot101('divert');
+      assert.equal((await call()).driver_life.pilot.retries,1);
+    }
+    await assert.rejects(pilot101(...args));
+    await agePilot();
+    await assert.rejects(pilot101(args[0],666,333,0));
+    await pilot101(...args);
+  }
+  assert.equal(coastProfile.driver_life.pilotReceipt.diverted,alt);
+  assert.equal(coastProfile.balance,before101+(alt?720000:480000));
+  await assert.rejects(pilot101('park',-80,46));
+}
+const sql102=fs.readFileSync('supabase/migrations/202612220102_air_passenger.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql102);
+await db.exec(sql102);
+await db.query("update public.vdo_profiles set driver_life='{}' where owner=$1",[shopper91]);
+await login(shopper91);
+const air102=(k,x=0,z=0)=>coastalCall('air_trip',k,x,z);
+const sql122=fs.readFileSync('supabase/migrations/202612230122_air_bag_validation.sql','utf8');
+await db.exec('reset role');await db.exec(sql122);await db.exec(sql122);await login(shopper91);
+await assert.rejects(air102('invalid'),/Invalid flight passage/);
+const {passCode,airTags}=await import('../../src/game/air-passenger.js');
+const bal102=coastProfile.balance;
+async function exit102(){
+  await assert.rejects(air102('exit'));
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{airTrip,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+  await air102('exit');
+}
+await assert.rejects(air102('taxi:none'));
+await air102('taxi:none',394,-113);
+await air102('cancel');
+assert.equal(coastProfile.balance,bal102);
+assert.equal(coastProfile.driver_life.parking,undefined);
+for(const back of [false,true]){
+  await air102('taxi:none',back?0:394,back?0:-113);
+  await assert.rejects(pilot101('TX246'));
+  await exit102();
+  await assert.rejects(air102('3F'));
+  await air102('2D');
+  await air102(back?'bags:0':'bags:2');
+  const t=coastProfile.driver_life.airTrip;
+  await assert.rejects(air102('wrong'));
+  await air102(passCode(t));
+  await air102(back?'H1':'A1');
+  await air102('bus');
+  await assert.rejects(air102('cancel'));
+  await exit102();
+  await air102('fly');
+  if(back)await exit102();else await air102('skip');
+  await exit102();
+  for(const tag of airTags(t)){
+    await air102(tag);
+    await assert.rejects(air102(tag));
+  }
+  await air102('ride');
+  await exit102();
+  assert.equal(coastProfile.driver_life.arrival,back?0:3);
+  assert.equal(coastProfile.balance,bal102-16000);
+  assert.equal(coastProfile.driver_life.parking.origin,0);
+}
+await coastalCall('trip_collect','return');
+assert.equal(coastProfile.driver_life.parking,undefined);
+const sql103=fs.readFileSync('supabase/migrations/202612220103_air_ops.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql103);
+await db.exec(sql103);
+await db.query(`update public.vdo_profiles set driver_life='{"arrival":3,"visit":{"back":1}}' where owner=$1`,[shopper91]);
+await login(shopper91);
+const ops103=k=>coastalCall('air_ops',k);
+async function shift103(){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{airOps,started}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+}
+const start103=coastProfile.balance;
+await ops103('start:0');
+const code103='TX246C-'+coastProfile.driver_life.airOps.id.slice(0,6).toUpperCase();
+await assert.rejects(pilot101('TX246'));
+await assert.rejects(ops103('seat:1C:2'));
+await ops103('seat:1C:1');
+await assert.rejects(ops103('seat:1C:2'));
+await ops103('seat:2A:2');
+await assert.rejects(ops103('seat:1B:0'));
+await shift103();
+await ops103('seat:1B:0');
+await assert.rejects(ops103('board:2A'));
+await shift103();
+for(const k of ['board:1C','board:2A','board:1B','serve:1C:0','serve:2A:1','serve:1B:2','secure','stand:H2'])await ops103(k);
+await shift103();
+await assert.rejects(ops103('load:'+code103+'-2A-2'));
+for(const tag of ['1C-1','2A-1','2A-2'])await ops103('load:'+code103+'-'+tag);
+await assert.rejects(ops103(code103+'-P1:B'));
+for(const k of [code103+'-P1:A',code103+'-P2:B','clear'])await ops103(k);
+await assert.rejects(ops103('weight:760'));
+await ops103('weight:780');
+await assert.rejects(ops103('abort'));
+await pilot101('abort');
+assert.equal(coastProfile.driver_life.airOps.step,17);
+await ops103('weight:780');
+for(const key of ['power','instruments','cabin'])await pilot101(key);
+for(const args of [['taxi',-202],['takeoff',63,1,33],['cruise',1050,0,33],['approach',-15],['park',-80,46]]){
+  await agePilot();
+  await pilot101(...args);
+}
+assert.equal(coastProfile.balance,start103+605000);
+assert.deepEqual(coastProfile.driver_life.airOpsReceipt.seats,['1C','2A','1B']);
+assert.equal(coastProfile.driver_life.airOpsReceipt.paid,605000);
+await assert.rejects(pilot101('park',-80,46));
+await ops103('start:2');
+assert.equal(coastProfile.driver_life.airOps.step,10);
+await ops103('abort');
+assert.equal(coastProfile.balance,start103+605000);
+const sql104=fs.readFileSync('supabase/migrations/202612220104_air_weather.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql104);
+await db.exec(sql104);
+await login(shopper91);
+await pilot101('TX246');
+await pilot101('rain');
+assert.equal(coastProfile.driver_life.pilot.rain,true);
+await assert.rejects(pilot101('rain'));
+await pilot101('abort');
+async function clearWeather104(){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{airTrip,waitUntil}','0') where owner=$1",[shopper91]);
+  await login(shopper91);
+}
+await db.exec('reset role');
+await db.query("update public.vdo_profiles set driver_life='{}' where owner=$1",[shopper91]);
+await login(shopper91);
+await air102('taxi:none',394,-113);
+await exit102();
+await air102('rain');
+await air102('1A');
+await air102('bags:2');
+const wet104=coastProfile.driver_life.airTrip;
+await air102(passCode(wet104));
+await assert.rejects(air102('A1'),/Airport weather hold/);
+await clearWeather104();
+await air102('A1');
+await air102('bus');
+await exit102();
+await air102('fly');
+await air102('skip');
+await exit102();
+const until104=coastProfile.driver_life.airTrip.waitUntil;
+const [early104,late104]=airTags(wet104);
+await air102(early104);
+assert.equal((await call()).driver_life.airTrip.waitUntil,until104);
+await assert.rejects(air102(late104),/Airport weather hold/);
+await clearWeather104();
+await air102(late104);
+assert.equal(coastProfile.driver_life.airTrip.stage,'complete');
+const sql105=fs.readFileSync('supabase/migrations/202612220105_carrier_duty.sql','utf8');
+await db.exec('reset role');
+await db.exec(sql105);
+await db.exec(sql105);
+await db.query(`update public.vdo_profiles set driver_life='{"arrival":3,"visit":{"back":1}}' where owner=$1`,[shopper91]);
+await login(shopper91);
+const carrier105=k=>coastalCall('carrier',k);
+const balance105=coastProfile.balance;
+await assert.rejects(carrier105('start:1'));
+await carrier105('start:0');
+await carrier105('abort');
+for(const [slot,steps] of [['hangar','flightdeck','lookout','ashore'],['lower','park','raise'],['gate1','gate2','moor']].entries()){
+  await carrier105('start:'+slot);
+  await assert.rejects(carrier105(steps[0]));
+  await assert.rejects(carrier105('wait'));
+  await assert.rejects(ops103('start:0'));
+  for(const key of steps){
+    await db.exec('reset role');
+    await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{carrierDuty,since}','0') where owner=$1",[shopper91]);
+    await login(shopper91);
+    if(key===steps.at(-1)){
+      const payment=['carrier',key,crypto.randomUUID(),coastProfile.revision,0,0,0];
+      await age();
+      coastProfile=await call(...payment);
+      await age();
+      assert.equal((await call(...payment)).balance,coastProfile.balance);
+      assert.equal((await call()).revision,coastProfile.revision);
+    }else await carrier105(key);
+  }
+  await assert.rejects(carrier105(steps.at(-1)));
+  assert.equal(coastProfile.driver_life.carrierSlot,(slot+1)%3);
+}
+assert.equal(coastProfile.balance,balance105+305000);
+const sql107=fs.readFileSync('supabase/migrations/202612220107_trip_schedule.sql','utf8');
+await db.exec('reset role');
+const legacy107=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[legacy107]);
+await db.query('insert into public.vdo_profiles(owner,balance) values($1,20000)',[legacy107]);
+await login(legacy107);await age();
+const ticket107=await call('trip_book','0:3:6:1',crypto.randomUUID(),0);
+await db.exec('reset role');
+await db.exec(sql107);await db.exec(sql107);
+await login(legacy107);await age();
+assert.deepEqual((await call()).driver_life.ticket,ticket107.driver_life.ticket);
+const legacyBoard107=await call('trip_board','none',crypto.randomUUID(),1,394,-113,0);
+assert.equal(legacyBoard107.balance,8000);
+assert.equal(legacyBoard107.driver_life.ticket.until-legacyBoard107.driver_life.ticket.departs,24000);
+await db.exec('reset role');
+const users107=[crypto.randomUUID(),crypto.randomUUID(),crypto.randomUUID()];
+for(const [i,user] of users107.entries()){
+  await db.query('insert into auth.users values($1)',[user]);
+  await db.query('insert into public.vdo_profiles(owner,balance) values($1,$2)',[user,i===2?11999:20000]);
+}
+async function trip107(i,action,key,rev,id=crypto.randomUUID()){
+  await login(users107[i]);await age();
+  return call('trip_'+action,key,id,rev,394,-113,0);
+}
+const t107=Math.ceil(Date.now()/10000)*10000+90000;
+const seat107='0:3:2:1@'+t107;
+await assert.rejects(trip107(2,'book',seat107,0));
+assert.equal((await call()).balance,11999);
+const first107=await trip107(0,'book',seat107,0);
+const id107=first107.driver_life.ticket.id;
+assert.equal(first107.balance,8000);
+assert.equal(first107.driver_life.ticket.scheduled,t107);
+await assert.rejects(trip107(1,'book',seat107,0),/vdo_trip_seat107/);
+assert.equal((await call()).balance,20000);
+const second107=await trip107(1,'book','0:3:2:1@'+(t107+10000),0);
+await assert.rejects(trip107(0,'change',id107+'@'+(t107+10000),1),/vdo_trip_seat107/);
+assert.equal((await call()).driver_life.ticket.scheduled,t107);
+await assert.rejects(trip107(0,'change',id107+'@'+(t107-180000),1));
+const change107=await trip107(0,'change',id107+'@'+(t107+20000),1);
+assert.equal(change107.balance,8000);
+assert.equal(change107.driver_life.ticket.scheduled,t107+20000);
+const cancel107=crypto.randomUUID();
+for(let i=0;i<2;i++)assert.equal((await trip107(1,'cancel',second107.driver_life.ticket.id,1,cancel107)).balance,20000);
+await assert.rejects(trip107(1,'cancel',second107.driver_life.ticket.id,2));
+await trip107(1,'book',seat107,2);
+const boarded107=await trip107(0,'board','none',2);
+assert.equal(boarded107.driver_life.ticket.until,t107+44000);
+await assert.rejects(trip107(0,'change',id107+'@'+(t107+30000),3));
+await assert.rejects(trip107(0,'cancel',id107,3));
+assert.deepEqual((await call()).driver_life.ticket,boarded107.driver_life.ticket);
+await db.exec('reset role');
+const sql108=fs.readFileSync('supabase/migrations/202612220108_avatar_build.sql','utf8');
+await db.exec(sql108);
+await db.exec(sql108);
+await login(alice);
+const look108={...style35,build:3};
+const saved108=await cloud(write80('look',look108,(await cloud()).fields.look?.revision??0));
+assert.deepEqual(saved108.fields.look.value,look108);
+for(const build of [-1,4,'2'])await assert.rejects(cloud(write80('look',{...look108,build},saved108.fields.look.revision)));
+await cloud(write80('look',old35,saved108.fields.look.revision));
+await db.exec('reset role');
+await db.exec("delete from public.vdo_rooms");
+const sql109=fs.readFileSync('supabase/migrations/202612230109_convoy_seasons.sql','utf8');
+await db.exec(sql109);
+await db.exec(sql109);
+await login(alice);
+const host109=crypto.randomUUID(),guest109=crypto.randomUUID();
+const room109=await rpc('private',null,host109,opts);
+assert.equal((await rpc('weather',room109.room,host109,{value:'season'})).team.weather,'season');
+await login(bob);
+const joined109=await rpc('link',room109.room,guest109,{...opts,invite:room109.invite});
+assert.equal(joined109.team.weather,'season');
+assert.equal(joined109.start,room109.start);
+await assert.rejects(rpc('weather',room109.room,guest109,{value:'clear'}));
+await db.exec('reset role');
+const sql110=fs.readFileSync('supabase/migrations/202612230110_rail_tickets.sql','utf8');
+await db.exec(sql110);
+await db.exec(sql110);
+const riders110=[crypto.randomUUID(),crypto.randomUUID()];
+for(const user of riders110){
+  await db.query('insert into auth.users values($1)',[user]);
+  await db.query('insert into public.vdo_profiles(owner,balance) values($1,20000)',[user]);
+}
+async function rail110(i,action,key,rev,id=crypto.randomUUID()){
+  await login(riders110[i]);await age();
+  return call('rail_'+action,key,id,rev,608,0,0);
+}
+const slot110=Math.ceil(Date.now()/160000)*160000+160000;
+const hold110=await rail110(0,'hold','0:2:1:3:'+slot110,0);
+assert.equal(hold110.balance,20000);
+const rid110=hold110.driver_life.rail.id;
+await assert.rejects(rail110(1,'hold','1:2:1:3:'+slot110,0),/vdo_rail_claims/);
+assert.deepEqual((await db.query('select public.vdo_rail_taken($1,1,2,1) as taken',[slot110])).rows[0].taken,[3]);
+const second110=await rail110(1,'hold','1:2:2:4:'+slot110,0);
+const pay110=crypto.randomUUID();
+for(let i=0;i<2;i++)assert.equal((await rail110(0,'pay',rid110,1,pay110)).balance,14000);
+await assert.rejects(rail110(0,'change','0:2:2:4:'+slot110,2),/vdo_rail_claims/);
+assert.equal((await call()).driver_life.rail.id,rid110);
+const changed110=await rail110(0,'change','0:2:2:5:'+slot110,2);
+assert.equal(changed110.balance,10000);
+assert.equal((await rail110(0,'cancel',changed110.driver_life.rail.id,3)).balance,20000);
+await assert.rejects(rail110(0,'cancel',rid110,4));
+await db.exec('reset role');
+const sql111=fs.readFileSync('supabase/migrations/202612230111_rail_journey.sql','utf8');
+await db.exec(sql111);await db.exec(sql111);
+const hold111=await rail110(0,'hold','0:1:1:3:'+slot110,4);
+const id111=hold111.driver_life.rail.id;
+await rail110(0,'pay',id111,5);
+await assert.rejects(rail110(0,'check',id111+'|1B|none',6));
+await rail110(0,'check',id111+'|1A|none',6);
+await rail110(0,'store',id111,7);
+await rail110(0,'request',id111,8);
+await assert.rejects(rail110(0,'exit',id111,9));
+async function reset111(i,path,v){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,$1::text[],to_jsonb($2::bigint)) where owner=$3",[path,v,riders110[i]]);
+}
+await reset111(0,'{railRide,slot}',Date.now()-55000);
+assert.equal((await rail110(0,'exit',id111,9)).driver_life.railMiddle,true);
+await rail110(0,'return','bus',10);
+await rail110(1,'cancel',second110.driver_life.rail.id,1);
+const shift111=(await rail110(1,'shift','BT',2)).driver_life.railDuty.id;
+await rail110(1,'inspect','power:brake:radio',3);
+await assert.rejects(rail110(1,'signal',shift111,4));
+for(const leg of [0,1]){
+  await reset111(1,'{railDuty,ready}',0);
+  await rail110(1,'signal',shift111,4+2*leg);
+  await reset111(1,'{railDuty,start}',Date.now()-50000);
+  await assert.rejects(rail110(1,'doors','R:95',5+2*leg));
+  await age();
+  const door111=await call('rail_doors','R:95',crypto.randomUUID(),5+2*leg,leg?643.5:280,0,0);
+  assert.equal(door111.balance,leg?27800:20000);
+}
+await db.exec('reset role');
+const sql112=fs.readFileSync('supabase/migrations/202612230112_rail_network.sql','utf8');
+await db.exec(sql112);await db.exec(sql112);
+const slot112=Math.ceil(Date.now()/160000)*160000+320000;
+await assert.rejects(rail110(0,'hold','0:2:1:11:'+slot112+':3',11));
+const group112=await rail110(0,'hold','0:2:1:3:'+slot112+':3',11);
+assert.equal(group112.driver_life.rail.fare,18000);
+await assert.rejects(rail110(1,'hold','1:2:1:5:'+slot112,8),/vdo_rail_claims/);
+await rail110(0,'cancel',group112.driver_life.rail.id,12);
+assert.equal((await rail110(0,'metro','buy',13)).driver_life.passes,3);
+await assert.rejects(rail110(0,'metro','buy',14));
+await rail110(0,'staff','dispatch',14);
+await assert.rejects(rail110(0,'staff','publish',15));
+await rail110(0,'staff','platform',15);
+await rail110(0,'staff','delay',16);
+await reset111(0,'{railStaff,start}',0);
+assert.equal((await rail110(0,'staff','publish',17)).driver_life.railNotice.platform,2);
+const {metroTimes}=await import('../../src/game/rail-network.js');
+const metro112=metroTimes(Date.now()+1500,2,0);
+if(metro112.depart<=Date.now()+33000){
+  const gate112='go|2|0|'+metro112.depart+'|none';
+  await age();
+  await assert.rejects(call('rail_metro',gate112,crypto.randomUUID(),18,394,-113,0));
+  await age();
+  const m112=await call('rail_metro',gate112,crypto.randomUUID(),18,614,-13,0);
+  assert.equal(m112.driver_life.passes,2);
+  await assert.rejects(rail110(0,'metro','exit',19));
+  await reset111(0,'{metroRide,arrival}',0);
+  assert.equal((await rail110(0,'metro','exit',19)).driver_life.metroStop,0);
+}
+await db.exec('reset role');
+const haSQL=fs.readFileSync('supabase/migrations/202612230113_hospital.sql','utf8');
+await db.exec(haSQL);await db.exec(haSQL);
+await login(riders110[1]);
+let haProfile=await call();
+const haStart=haProfile.balance;
+async function ha(key,id=crypto.randomUUID(),revision=haProfile.revision){
+  await login(riders110[1]);await age();
+  haProfile=await call('hospital',key,id,revision);
+  return haProfile.driver_life.hospital;
+}
+const haID=(await ha('call')).visit.id;
+await assert.rejects(ha('locate'));
+const haAge=path=>reset111(1,'{hospital,'+path+'}',0);
+await haAge('visit,ready');await ha('locate');await haAge('visit,ready');await ha('admit');
+await assert.rejects(ha('bed1'));await haAge('visit,start');await ha('bed1');
+await assert.rejects(ha('release'));await haAge('visit,ready');
+assert.ok(!(await ha('release')).visit.bed);await ha('pack');
+const haPay=crypto.randomUUID(),haRev=haProfile.revision;
+for(let i=0;i<2;i++)assert.equal((await ha('pay',haPay,haRev)).history[0].code,'HA-'+haID);
+assert.equal(haProfile.balance,haStart-3000);
+await assert.rejects(ha('pay'));
+await ha('desk');await ha('verify');await ha('pause');await assert.rejects(ha('route0'));await ha('resume');await ha('route0');
+await haAge('shift,start');await ha('handover');await assert.rejects(ha('handover'));
+assert.equal(haProfile.balance,haStart-500);
+const haNurse=(await ha('continue')).shift;
+assert.equal(haNurse.role,'nurse');
+await ha('receive');await haAge('shift,start');await ha('bed2');await haAge('shift,ready');await ha('release');await ha('handover');
+assert.equal((await ha('continue')).shift.id,haNurse.id);
+await ha('read');await ha('care0');await haAge('shift,start');await haAge('shift,ready');await ha('finish');await ha('handover');
+const haRx=(await ha('continue')).shift.id;
+assert.equal(haRx,haNurse.id);
+await ha('stock');await ha('prepare');await assert.rejects(ha('match-other'));
+await ha('match-'+haRx.slice(0,8).toUpperCase());assert.equal((await ha('return')).shift.stock,0);
+await haAge('shift,start');await ha('handover');
+assert.equal(haProfile.balance,haStart+7000);
+await db.exec('reset role');
+const sql114=fs.readFileSync('supabase/migrations/202612230114_academy.sql','utf8');
+await db.exec(sql114);await db.exec(sql114);
+const {assignment:task114}=await import('../../src/game/academy.js');
+let student114=haProfile;
+async function edu114(k,id=crypto.randomUUID(),rev=student114.revision){
+  await login(riders110[1]);await age();
+  student114=await call('academy',k,id,rev);
+  return student114.driver_life.academy.course;
+}
+const age114=key=>reset111(1,'{academy,course,'+key+'}',0);
+const start114=student114.balance;
+await assert.rejects(edu114('join:4:2:0'));
+let c114=await edu114('join:4:1:1');
+await assert.rejects(edu114('attend'));
+await age114('at');await assert.rejects(edu114('attend'));
+await edu114('now');await edu114('pause');await assert.rejects(edu114('attend'));
+await edu114('resume');c114=await edu114('attend');
+for(let i=0;i<12;i++)c114=await edu114('pick:'+task114(c114).answer);
+assert.equal(c114.phase,'submit');
+await edu114('submit');await edu114('place:0');await assert.rejects(edu114('place:1'));
+await age114('closes');c114=await edu114('place:1');
+for(let i=0;i<3;i++)c114=await edu114('pick:'+task114(c114).answer);
+await assert.rejects(edu114('pick:1'));await age114('placed');
+const allowance114=crypto.randomUUID(),rev114=student114.revision;
+for(let i=0;i<2;i++)assert.equal((await edu114('pick:1',allowance114,rev114)).phase,'exam');
+assert.equal(student114.balance,start114-(start114<25000?1000:2000)+1500);
+await edu114('pick:0');await assert.rejects(edu114('pick:2'));await age114('retry');
+c114=await edu114('pick:2');
+for(let i=0;i<2;i++)c114=await edu114('pick:'+task114(c114).answer);
+assert.equal(student114.driver_life.academy.certs[4].tries,2);
+await assert.rejects(edu114('join:4:1:0'));
+c114=await edu114('teach:1');
+for(let i=0;i<4;i++)c114=await edu114('pick:'+task114(c114).answer);
+await age114('start');await edu114('grade');await assert.rejects(edu114('grade'));
+await age();
+const first114=await call('work_shift','start:5:1',crypto.randomUUID(),student114.revision);
+assert.equal(first114.driver_life.work.shift.venue,5);
+await db.exec('reset role');
+const sql115=fs.readFileSync('supabase/migrations/202612230115_household.sql','utf8');
+await db.exec(sql115);await db.exec(sql115);
+let family115=first114;
+async function social115(k,id=crypto.randomUUID(),rev=family115.revision){
+  await login(riders110[1]);await age();
+  family115=await call('household',k,id,rev);
+  return family115.driver_life.household;
+}
+const age115=(key,t=0)=>reset111(1,'{household,'+key+'}',t);
+await social115('hello:0');await social115('visit:0');await assert.rejects(social115('visit:0'));
+await social115('create:0');await social115('invite:0:1');await assert.rejects(social115('join:0'));
+await age115('invite,at');await social115('join:0');
+await assert.rejects(social115('task:0:0'));
+await social115('right:0:0');await social115('task:0:0');
+const gift115=crypto.randomUUID(),rev115=family115.revision,bal115=family115.balance;
+for(let i=0;i<2;i++)assert.equal((await social115('give:0',gift115,rev115)).fund,1000);
+assert.equal(family115.balance,bal115-1000);
+await social115('share:0');await assert.rejects(social115('share:0'));
+await social115('right:0:3');assert.equal((await social115('task:0:1')).fund,1000);
+await social115('book:0:3');await assert.rejects(social115('book:0:1'));await assert.rejects(social115('shift:0'));
+await social115('later:0');await age115('plan,at',Date.now()-11000);
+assert.equal((await social115('meet:0')).album[0].late,true);
+assert.equal((await social115('privacy:0:0')).album[0].shared,true);
+assert.ok(!(await social115('leave:0')).members[0]);
+await assert.rejects(social115('right:0:1'));await social115('end:0');
+await assert.rejects(social115('hello:0'));
+await db.exec('reset role');
+const sql116=fs.readFileSync('supabase/migrations/202612230116_property.sql','utf8');
+await db.exec(sql116);await db.exec(sql116);
+const user116=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[user116]);
+await db.query('insert into public.vdo_profiles(owner,balance) values($1,150000000)',[user116]);
+let rev116=0;
+async function act116(k,action='property'){
+ await login(user116);await age();
+ const x=await call(action,k,crypto.randomUUID(),rev116,319,-112,0);rev116=x.revision;return x;
+}
+async function skip116(path){
+ await db.exec('reset role');
+ await db.query("update public.vdo_profiles set estate=jsonb_set(estate,$1::text[],'0') where owner=$2",['{properties,creek,'+path+'}',user116]);
+}
+assert.equal((await db.query("select public.vdo_plan_valid('EW.PF.....WW.WWG....W.D..') valid")).rows[0].valid,false);
+await act116('creek','plot');
+await act116('creek:save:EW.PF.....WW.WWG....W.D..:0');
+await assert.rejects(act116('creek:hire'));
+await act116('creek:save:EW.PF.....WW.WWG......D..:0');
+await act116('creek:hire');await assert.rejects(act116('creek:modern','build'));
+await act116('creek:pause');await assert.rejects(act116('creek:order'));await act116('creek:pause');
+for(let i=0;i<4;i++){
+ await act116('creek:order');await skip116('job,ready');await act116('creek:accept');
+}
+const built116=await act116('creek:finish');
+assert.ok(built116.homes.includes('creek'));
+await act116('creek:split:1');
+for(const i of [0,1]){
+ await act116('creek:list:'+i+':1:1:1');await act116('creek:inspect:'+i);await act116('creek:sign:'+i);
+}
+await act116('creek:manage:0');await act116('creek:report:0');await act116('creek:repair:0');
+await skip116('units,0,due');await assert.rejects(act116('creek:meter:0:11'));await act116('creek:meter:0:12');
+await act116('creek:out:0');
+for(const s of ['mandate','show','offer:0','hold:0'])await act116('creek:'+s);
+await assert.rejects(act116('creek:hold:1'));await skip116('deal,start');
+const sold116=await act116('creek:transfer');
+assert.equal(sold116.estate.transfers.creek.escrow,100000);
+assert.equal(sold116.balance, built116.balance+170000+28000000);
+await assert.rejects(act116('creek','plot'));
+await act116('garden:view:0');
+await assert.rejects(act116('garden:tour'));
+await db.exec('reset role');
+await db.query("update public.vdo_profiles set estate=jsonb_set(estate,'{properties,garden,view}','1') where owner=$1",[user116]);
+await act116('garden:tour');await act116('garden:rent');
+await assert.rejects(act116('garden:rent'));await assert.rejects(act116('garden:extend'));
+assert.equal((await act116('garden:return')).balance,sold116.balance-2000);
+await assert.rejects(act116('garden:return'));
+await db.exec('reset role');
+const sql117=fs.readFileSync('supabase/migrations/202612230117_village.sql','utf8');
+await db.exec(sql117);await db.exec(sql117);
+const farm117=(cmd)=>act116(cmd,'village');
+async function age117(path,ms=0){
+ await db.exec('reset role');
+ await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,$1::text[],to_jsonb($2::bigint)) where owner=$3",['{village,'+path+'}',ms,user116]);
+}
+const start117=(await farm117('land:1:0')).balance+1500;
+await farm117('divide:0:0');await farm117('hire:0:0');await farm117('row:0:0');
+await assert.rejects(farm117('row:0:0'));await assert.rejects(farm117('sow:0:3'));
+for(const cmd of ['row:0:1','row:0:2','release:0:0','sow:0:3','care:0:3','care:0:1','hire:0:1'])await farm117(cmd);
+await assert.rejects(farm117('row:0:1'));
+await age117('fields,0,start',1);await age117('fields,0,due',2);
+for(const cmd of ['row:0:0','row:0:1','row:0:2','release:0:0','sort:1:0','weigh:1:0','pack:1:0','cold:1:0','order:1:2','hire:0:2'])await farm117(cmd);
+await assert.rejects(farm117('ship:1:0'));await age117('lots,0,ready');
+await assert.rejects(farm117('ship:1:1'));await farm117('ship:1:2');await assert.rejects(farm117('ship:1:2'));
+const end117=await farm117('release:0:0'),v117=end117.driver_life.village;
+assert.equal(v117.cost,4600);assert.equal(v117.income,v117.receipt.own);assert.equal(v117.lots.length,0);assert.equal(v117.receipt.neighbors,5400);
+assert.equal(v117.receipt.net,v117.receipt.kg*450-300);
+assert.equal(end117.balance,start117+v117.income-v117.cost);
+for(const j of [0,1]){
+ for(const op of ['open','feed','clean'])await farm117(op+':'+j+':0');
+ await age117('pens,'+j+',due');await farm117('gather:'+j+':0');
+}
+await age117('lots,1,expires');await assert.rejects(farm117('sort:3:0'));await farm117('discard:3:0');
+for(const op of ['sort','weigh','pack','stock'])await farm117(op+':2:0');
+assert.equal((await farm117('book:0:1')).driver_life.work.stock[1],1);
+assert.equal((await farm117('join:0:0')).driver_life.village.visit.count,2);
+await assert.rejects(farm117('join:0:0'));
+await assert.rejects(farm117('host:0:0'));await age117('visit,due');
+assert.equal((await farm117('host:0:0')).driver_life.village.visit,undefined);
+await db.exec('reset role');
+const sql118=fs.readFileSync('supabase/migrations/202612230118_factory.sql','utf8');
+await db.exec(sql118);await db.exec(sql118);
+const sql124=fs.readFileSync('supabase/migrations/202612230124_factory_refunds.sql','utf8');
+await db.exec(sql124);await db.exec(sql124);
+const mill118=cmd=>act116(cmd,'factory');
+async function shift118(field,offset){
+ await db.exec('reset role');
+ await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,$1::text[],to_jsonb($2::bigint)) where owner=$3",['{factory,batch,'+field+'}',Date.now()+offset,user116]);
+}
+const cash118=(await mill118('start:0:0')).balance;
+await assert.rejects(mill118('order:12:0'));await mill118('order:6:0');
+await mill118('buy:999999999:3');await assert.rejects(mill118('weigh:3:0'));await mill118('reject:0:0');
+await mill118('buy:0:3');await assert.rejects(mill118('weigh:6:0'));await mill118('weigh:3:0');
+for(const key of ['buy:0:3','weigh:3:0','load:1:0','run:0:0','handover:0:0','run:0:0'])await mill118(key);
+await shift118('run',-5000);await assert.rejects(mill118('finish:0:0'));await mill118('stop:0:0');
+await mill118('schedule:0:0');await shift118('repair',-1000);await mill118('fix:0:0');await mill118('run:0:0');
+await shift118('run',-6000);await mill118('finish:0:0');await mill118('sample:0:0');await assert.rejects(mill118('approve:0:0'));
+for(const key of ['rework','sample','approve'])await mill118(key+':0:0');
+for(const i of [0,1]){
+ await assert.rejects(mill118('seal:0:0'));
+ for(const key of ['lift:'+i,'drive:1','scan:1','lift:'+i,'drive:2','drive:3','scan:3'])await mill118(key+':0');
+ if(!i)for(const j of [2,1,0])await mill118('drive:'+j+':0');
+}
+await mill118('seal:0:0');await mill118('book:0:0');await mill118('depart:0:0');await shift118('arrive',-1000);
+await mill118('transfer:0:0');await mill118('book:1:0');await shift118('slot',-23000);
+await mill118('depart:0:0');await shift118('arrive',-1000);
+const done118=await mill118('sign:0:0');
+assert.equal(done118.balance,cash118+1200);assert.equal(done118.driver_life.factory.shelf,5);
+await assert.rejects(mill118('sign:0:0'));assert.equal((await mill118('archive:0:0')).driver_life.factory.history[0].profit,1200);
+const key124='refund:'+done118.driver_life.factory.batch.id;
+await db.exec('reset role');
+await db.query('update public.vdo_profiles set balance=5599 where owner=$1',[user116]);
+await assert.rejects(mill118(key124),/Insufficient funds/);
+await db.exec('reset role');
+const denied124=(await db.query('select driver_life from public.vdo_profiles where owner=$1',[user116])).rows[0].driver_life.factory;
+assert.equal(denied124.shelf,5);assert.equal(denied124.history[0].refund,undefined);
+await db.query('update public.vdo_profiles set balance=$1 where owner=$2',[done118.balance,user116]);
+const legacy124={factory:{...denied124,held:5,shelf:0,history:[{...denied124.history[0],quarantined:true}]}};
+const old124=(await db.query('select public.vdo_factory_step($1,$2,$3,100) as result',[legacy124,key124,crypto.randomUUID()])).rows[0].result;
+assert.equal(old124.life.factory.held,5);assert.equal(old124.delta,-5600);
+const refunded124=await mill118(key124);
+assert.equal(refunded124.balance,done118.balance-5600);
+assert.equal(refunded124.driver_life.factory.history[0].profit,-4400);
+assert.equal(refunded124.driver_life.factory.held,5);
+await assert.rejects(mill118(key124));
+// Paid export through 69.5, then an owner shift splitting farm stock.
+await db.exec('reset role');
+await db.query(`update public.vdo_profiles set driver_life=jsonb_set(driver_life||'{"arrival":3,"visit":{"back":1}}'::jsonb,
+ '{village,lots}',jsonb_build_array(jsonb_build_object('id',4,'kg',12,'type',0,'stage',3,'quality',true,'expires',$1::bigint))) where owner=$2`,[Date.now()+600000,user116]);
+const wage118=(await mill118('start:2:1')).balance;
+await mill118('order:6:0');await assert.rejects(mill118('buy:4:6'));
+for(const key of ['buy:0:6','weigh:6:0','load:0:0','run:0:0'])await mill118(key);
+await shift118('run',-14000);
+for(const key of ['finish','sample','approve'])await mill118(key+':0:0');
+for(const i of [0,1]){
+ for(const key of ['lift:'+i,'drive:1','scan:1','lift:'+i,'drive:2','drive:3','scan:3'])await mill118(key+':0');
+ if(!i)for(const j of [2,1,0])await mill118('drive:'+j+':0');
+}
+await mill118('seal:0:0');await mill118('book:0:2');await mill118('depart:0:0');await shift118('arrive',-1000);
+await mill118('transfer:0:0');await mill118('book:2:0');const ship118=await mill118('depart:0:0');
+const box118=ship118.driver_life.factory.batch.id;
+assert.deepEqual(ship118.driver_life.freightQueue,[box118]);assert.equal(ship118.balance,wage118);
+await shift118('arrive',-1000);await assert.rejects(mill118('sign:0:0'));
+await act116('start','sea_freight');
+for(const [i,op] of freightSteps.entries()){
+ if(i>=10&&i<=12){
+  await db.exec('reset role');
+  await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{seaFreight,started}','0') where owner=$1",[user116]);
+ }
+ await act116(['dispatch','sign'].includes(op)?op+':'+box118:op,'sea_freight');
+}
+const wagePaid118=await mill118('sign:0:0');
+assert.equal(wagePaid118.driver_life.factory.batch.signedSea,true);
+assert.equal(wagePaid118.balance,wage118+320000+1000);
+const export124=await mill118('refund:'+box118);
+assert.equal(export124.balance,wagePaid118.balance);
+assert.equal(export124.driver_life.factory.batch.refund.amount,5600);
+assert.equal(export124.driver_life.factory.shelf,0);
+await assert.rejects(mill118('refund:'+box118));await mill118('archive:0:0');
+await mill118('start:1:0');await mill118('order:12:0');await mill118('buy:4:6');
+const local118=await mill118('weigh:6:0');
+assert.equal(local118.driver_life.village.lots[0].kg,6);
+assert.equal(local118.driver_life.factory.batch.sources[0].code,'DN-4');
+assert.equal(local118.balance,wagePaid118.balance-500);
+await db.exec('reset role');
+const sql119=fs.readFileSync('supabase/migrations/202612230119_bank.sql','utf8');
+await db.exec(sql119);await db.exec(sql119);
+const user119=crypto.randomUUID();
+await db.query('insert into auth.users values($1)',[user119]);
+await db.query("insert into public.vdo_profiles(owner,balance,xp,owned,vehicle) values($1,50000000,1450,array['xforce'],'xforce')",[user119]);
+let rev119=0;
+async function bank119(k,action='bank',id=crypto.randomUUID(),damage=0){
+ await login(user119);await age();
+ const x=await call(action,k,id,rev119,401,-102,0,damage,100);rev119=x.revision;return x;
+}
+async function time119(path,ms=0){
+ await db.exec('reset role');
+ await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,$1::text[],to_jsonb($2::bigint)) where owner=$3",['{bank,'+path+'}',ms,user119]);
+}
+const id119=crypto.randomUUID();
+const open119=await bank119('in:0:5000:0','bank',id119);
+assert.equal(open119.balance,49995000);assert.ok(open119.bankTime>0);
+const replay119=await bank119('in:0:5000:0','bank',id119);assert.equal(replay119.balance,open119.balance);assert.equal(replay119.revision,open119.revision);
+await bank119('wire:0:1000:1');await assert.rejects(bank119('out:1:1001:0'));
+await bank119('save:0:1000:4');await assert.rejects(bank119('sync:0:0:0'));
+await time119('save,start',Date.now()-65000);
+await bank119('sync:0:0:0');await assert.rejects(bank119('sync:0:0:0'));
+await time119('save,end');const matured119=await bank119('close:0:0:0');
+assert.deepEqual(matured119.driver_life.bank.accounts,[4030,1000,0]);await assert.rejects(bank119('close:0:0:0'));
+const loan119=await bank119('loan:0:0:0');
+assert.ok(loan119.owned.includes('vf3'));assert.equal(loan119.balance,42995000);
+assert.equal(loan119.driver_life.bank.loan.part,9613334);
+await assert.rejects(bank119('loan:1:0:0'));await bank119('pay:0:0:0');
+assert.equal((await bank119('settle:0:0:0')).balance,14155000);
+await bank119('policy:0:0:0');
+const repair119=await bank119('repair','service',crypto.randomUUID(),8);
+const bill119=repair119.driver_life.bank.cover[0].bill;
+assert.equal(bill119.amount,4000);assert.equal(bill119.rev,rev119);
+await bank119('claim:0:0:0');await assert.rejects(bank119('review:0:0:0'));await time119('cover,0,review');
+assert.equal((await bank119('review:0:0:0')).driver_life.bank.cover[0].reason,'missing');
+await bank119('claim:0:'+bill119.rev+':0');await time119('cover,0,review');
+assert.equal((await bank119('review:0:0:0')).balance,repair119.balance+3500);
+await assert.rejects(bank119('review:0:0:0'));await bank119('shift:2:0:0');await time119('shift,ready');
+await assert.rejects(bank119('decide:1:1:1'));await assert.rejects(bank119('decide:2:0:1'));
+await bank119('decide:2:1:1');await assert.rejects(bank119('decide:2:1:1'));
+await bank119('loan:2:0:1');const field119=await bank119('land:0:0','village');
+assert.equal((await bank119('hire:0:0','village')).balance,field119.balance);
+await db.exec('reset role');
+const sql120=fs.readFileSync('supabase/migrations/202612230120_tour.sql','utf8');
+await db.exec(sql120);await db.exec(sql120);
+const tour120=k=>bank119(k,'vntrip');
+await assert.rejects(tour120('start:1:8:1:1'));
+const req120=crypto.randomUUID();
+const start120=await bank119('start:1:2:1:1','vntrip',req120);
+const again120=await bank119('start:1:2:1:1','vntrip',req120);
+assert.equal(start120.revision,again120.revision);
+assert.equal(start120.balance,again120.balance);
+await assert.rejects(tour120('start:1:2:1:1'));
+await assert.rejects(tour120('rest'));
+for(let i=0;i<4;i++){
+ await db.exec('reset role');
+ await db.query("update public.vdo_profiles set driver_life=jsonb_set(driver_life,'{tour,due}','1') where owner=$1",[user119]);
+ await tour120('rest');await tour120('visit');
+ if(i===3)break;
+ await tour120('gift');await assert.rejects(tour120('gift'));
+ if(i===1){await assert.rejects(tour120('count'));await tour120('find')}
+ await tour120('count');await tour120('talk');await assert.rejects(tour120('next'));
+ await tour120('change');await tour120('next');
+}
+assert.equal((await tour120('home')).balance,start120.balance-600-900+6300);
+await assert.rejects(tour120('home'));
+for(let m=0;m<5;m++){
+ const booked=await tour120('start:'+m+':5:1:0');
+ const cancelled=await tour120('abort');
+ assert.equal(cancelled.balance,booked.balance);
+ assert.equal(booked.driver_life.tour.m,m);
+ assert.equal(booked.driver_life.tour.b,1);
+ assert.equal(booked.driver_life.tour.n,5);
+ assert.equal(cancelled.driver_life.tour,undefined);
+ assert.equal(Object.keys(cancelled.driver_life.passport).length,3);
+}
 console.log('SQL passed');
 await db.close();

@@ -10,7 +10,8 @@ export const parishPlan=[
   ['la-vang','La Vang',2,1800,960,'an-binh'],
   ['man-coi','Mân Côi',4,2680,940,'thien-an'],
   ['thanh-phero','Thánh Phêrô',4,3080,-220,'an-binh'],
-  ['kito-vua','Chúa Kitô Vua',5,3320,980,'anh-sao']
+  ['kito-vua','Chúa Kitô Vua',5,3320,980,'anh-sao'],
+  ['nam-dinh','Lớn Nam Định',0,520,400,'anh-sao']
 ].map(([id,name,sector,x,roadZ,style])=>({
   id,name,x,roadZ,style,connector:'access/'+sector+'/'+(roadZ<0?-2:4),
   lot:{left:x-85,right:x+85,top:roadZ-137,bottom:roadZ-7}

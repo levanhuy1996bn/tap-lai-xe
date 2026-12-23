@@ -1,10 +1,11 @@
+import {markCrowns,seasonPart} from './map-season.js';
 import * as T from 'three';
 import {datRandom,datPoint} from './dat-geometry.js';
 
 // Bake all opaque props at one landmark into a single local vertex buffer.
 export function scenery(route,id,low){
   const site=route.pass.sites[id],random=datRandom('hamlet-'+id);
-  const pos=[],colors=[],tint=new T.Color();
+  const crowns=[],pos=[],colors=[],tint=new T.Color();
   const {angle}=site,c=Math.cos(angle),s=Math.sin(angle);
   const ground=(x,z)=>route.heightAt(site.x+c*x-s*z,site.z+s*x+c*z);
   const y0=ground(0,0);
@@ -37,7 +38,9 @@ export function scenery(route,id,low){
   function tree(x,z,fruit=false){
     const y=h(x,z),r=1.25+random()*.86;
     block(x,y-.35,z,.3,2.6,.28,wood);
+    const start=pos.length/3;
     crown(x,y+2.45,z,r,random()>.5?'#588439':'#387344',low?5:8);
+    crowns.push(seasonPart(start,pos.length/3-start,x,y+2.45,z));
     if(fruit&&Math.abs(z)<48)for(let j=0;j<(low?2:4);j++){
       const a=random()*Math.PI*2;
       crown(x+Math.cos(a)*r*.94,y+2.5+random()*.27,z+Math.sin(a)*r*.94,.145,'#ff9824',4);
@@ -175,6 +178,7 @@ export function scenery(route,id,low){
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  markCrowns(g,crowns);
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   g.computeVertexNormals();
   return g;
@@ -195,19 +199,25 @@ export function passVehicle(vehicle){
     g.dispose();
   }
   const box=(x,y,z,a,b,d,color)=>add(new T.BoxGeometry(a,b,d),x,y,z,color);
-  const van=vehicle.id==='dat-van',paint=vehicle.paint,height=van?2.17:1.78;
+  const cargo=vehicle.id==='dat-truck'||vehicle.commercial;
+  const van=vehicle.id==='dat-van'||cargo,paint=vehicle.paint;
+  const height=cargo?2.72:vehicle.wheelbase>4?3.12:van?2.17:1.65;
+  const radius=vehicle.wheelRadius??.34;
   box(0,.71,(f+r)/2,w*2,.89,r-f,paint);
   box(0,(1+height)/2,(f+r+.72)/2,w*1.91,height-1,r-f-.76,'#293a40');
   box(0,height,(f+r+.72)/2,w*1.98,.13,r-f-.74,paint);
-  if(van)box(0,1.53,r-1.15,w*1.95,1.2,2.31,paint);
+  if(van){
+    const span=(r-f)*.62;
+    box(0,(height+1)/2,r-span/2,w*1.96,height-1,span,paint);
+  }
   box(0,.68,f,w,.34,.08,'#26343e');
   for(const k of [-1,1]){
     box(k*w*.72,.87,f,.38,.18,.1,'#fff2c1');
     box(k*w*.82,.82,r,.22,.42,.08,'#c34032');
     box(k*w*.95,1.55,f+1.92,.08,height-1,.17,paint);
     for(const z of [0,-vehicle.wheelbase]){
-      add(new T.CylinderGeometry(.34,.34,.22,9).rotateZ(Math.PI/2),k*w*.91,.34,z,'#24272b');
-      add(new T.CylinderGeometry(.18,.18,.03,8).rotateZ(Math.PI/2),k*(w+.04),.34,z,'#9fa8a9');
+      add(new T.CylinderGeometry(radius,radius,.22,9).rotateZ(Math.PI/2),k*w*.91,radius,z,'#24272b');
+      add(new T.CylinderGeometry(.18,.18,.03,8).rotateZ(Math.PI/2),k*(w+.04),radius,z,'#9fa8a9');
     }
   }
   const g=new T.BufferGeometry();

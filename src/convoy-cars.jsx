@@ -22,7 +22,19 @@ function Companion({route,net,member}){
     }
     const k=JSON.stringify([p.outfit,p.look]);
     if(k!==last.current){last.current=k;setStyle({shirt:p.outfit,look:p.look})}
-    const a=pose.current?1-Math.exp(-dt*14):1;
+    const ride=net.run.car.onFoot?.ride;
+    if(ride?.park?.to===member.id&&ride.friend){
+      const s=ride.friend;
+      node.position.set(s.x,s.y,s.z);
+      node.rotation.y=s.yaw;
+      pose.current={...p,moving:!!s.walking,stride:ride.age*9,ride};
+      node.visible=true;
+      return;
+    }
+    if(frame.park?.start&&frame.park.start<=Date.now()){
+      node.visible=false;pose.current=null;return;
+    }
+    const a=pose.current?.ride?1:pose.current?1-Math.exp(-dt*14):1;
     const v=node.position;
     v.x+=(p.x-v.x)*a;v.z+=(p.z-v.z)*a;
     v.y=route.heightAt(v.x,v.z)+.026;

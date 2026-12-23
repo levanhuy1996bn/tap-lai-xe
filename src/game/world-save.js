@@ -31,6 +31,7 @@ export function saveWorld({route,car}, weather, storage) {
   const data = { generatorVersion, seed:route.seed, regions:route.regions ?? [],
     firstSector:route.firstSector, origin:{x,z}, x:car.x, z:car.z, yaw:car.yaw,
     vehicle:car.vehicle.id, energy:car.energy, damage:car.damage, dust:car.dust, weather };
+  if(Number.isFinite(car.datStartedAt+car.datClock*90000))data.calendarMs=car.datStartedAt+car.datClock*90000;
   if(route.pass&&car.shipment?.stage<2)data.shipment=car.shipment;
   const p=car.onFoot;
   const safe=car.ferry?.safe;

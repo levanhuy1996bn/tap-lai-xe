@@ -13,8 +13,10 @@ try{
   await p.addInitScript(()=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,business:{transport:{cost:5000000,gross:0,expenses:0},fleet_vy:{count:3,cost:200000,gross:510000,expenses:300000}},owned:['xforce','vf3'],xp:900,station:0,vehicle:'xforce',paints:{},active:null,revision:2,history:[],homes:['room'],home:'room'})));
   await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({quality:'low',batterySaver:true})));
   p.on('dialog',d=>d.accept());
-  await p.goto(new URL('/nghe-nghiep',server.resolvedUrls.local[0]).href);
-  await p.getByRole('button',{name:'Kinh doanh',exact:true}).click();
+  await p.goto(new URL('/nghe-nghiep/tiep-tuc',server.resolvedUrls.local[0]).href);
+  await p.getByRole('button',{name:'Bảng việc',exact:true}).click();
+  await p.locator('.career-paths summary').click();
+  await p.locator('.career-paths').getByRole('button',{name:/Công ty vận tải/}).click();
   await p.getByText('Tên và logo công ty',{exact:true}).click();
   await p.getByLabel('Tên công ty').fill('Vận tải Sao Việt');
   await p.getByRole('button',{name:'Mỏ neo'}).click();
@@ -22,6 +24,7 @@ try{
   await p.getByRole('heading',{name:'Vận tải Sao Việt'}).waitFor();
   await p.getByText('Chi nhánh · 0/3',{exact:true}).click();
   await p.getByText('Mở chi nhánh',{exact:true}).click();
+  await p.getByRole("button",{name:"Đồng ý",exact:true}).click();
   await p.getByText('Chi nhánh · 1/3',{exact:true}).waitFor();
   const driver=p.locator('.fleet-driver').filter({hasText:'Thảo Vy'});
   await driver.getByText(/Doanh thu đã gồm/).waitFor();

@@ -143,7 +143,7 @@ export function CounterRoom({kind,hour,order}){
     gain.connect(ctx.destination);
     const mixer=streetAudio(ctx,gain,gain);
     const type=['bar','karaoke','cafe','market','night','walk'].includes(kind)?kind:'mall';
-    const scene={hour,settings:{...settings,radioStation:'off',streetVoices:false},
+    const scene={hour,settings:{...settings,radioStation:'off'},
       route:{cityLots:[{x:0,z:0,type}]},biome:'city'};
     const timer=setInterval(()=>mixer.update(scene,{x:0,z:0,yaw:0}),100);
     audio.current={ctx,gain};

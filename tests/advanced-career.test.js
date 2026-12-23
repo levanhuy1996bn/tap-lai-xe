@@ -1,3 +1,4 @@
+import {pickupAndStop} from './job-pickup.js';
 import {legacyProfile} from './legacy-profile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ function complete(profile,kind,late=false){
   let p=guestAction(profile,'accept',kind,id);
   const trip=offer(p,kind);
   assert.notEqual(trip.start,trip.end);
-  p=guestAction(p,'pickup',null,id,goal,goal);
+  p=pickupAndStop(p,null,id,goal);
   if(late)p.active.since-=1e6;
   return guestAction(p,'deliver',null,id,late?{...goal,x:5,damage:10}:goal,goal);
 }

@@ -1,3 +1,4 @@
+import {sway as plantWind} from './tree-wind.js';
 import React,{useMemo,useRef,useEffect,useContext} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {ConeGeometry,TorusGeometry,SphereGeometry} from 'three';
@@ -16,10 +17,10 @@ import {animal,swimmer} from './wildlife-animals.js';
 const cream='#fff3cc',teal='#104f50',wood='#965a37',navy='#123655',coral='#f67559';
 const sides=[-1,1],gates=[safari];
 function grounds(){
-  const m=staticModel(),{box,bush,disk,add}=m;
+  const m=staticModel('tagged'),{box,bush,disk,add}=m;
   function tree(x,z,h){
     disk(wood,x,h*.38,z,.19,h*.76);
-    for(let i=0;i<3;i++)bush(['#27764b','#409655','#81b845'][i],x+.65*Math.sin(i*3.5),h*(.73+i*.13),z+.65*Math.cos(i*3.5),1.86-i*.27,1.47);
+    for(let i=0;i<3;i++)m.treeCrown(['#27764b','#409655','#81b845'][i],x+.65*Math.sin(i*3.5),h*(.73+i*.13),z+.65*Math.cos(i*3.5),1.86-i*.27,1.47);
   }
   box('#70ac68',0,.036,738,34,.086,198);
   box('#eac68b',0,.075,639,7,.08,26);
@@ -249,7 +250,7 @@ export default function Wildlife({session,reducedMotion}){
   return <group ref={root}>
     <group position={[snowPark.x,0,snowPark.z]}><WinterCrowd stations={gates} zone={wildlife} session={session} reducedMotion={reducedMotion}/></group>
     <group position-x={wildlife.x}>
-      <mesh geometry={extension} receiveShadow><meshStandardMaterial vertexColors emissive="#101820"/></mesh>
+      <mesh geometry={extension} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind} emissive="#101820"/></mesh>
       <Sign text="SAFARI   •   LỐI BÊN HỒ" position={[12,2.65,808.6]} rotation={Math.PI} width={6} height={.81} color={teal} ink={cream}/>
       <Sign text="←   SAFARI   •   10 SINH CẢNH" position={[13,2.46,856.8]} rotation={Math.PI} width={6} height={.88} color={teal} ink={cream}/>
       <Sign text="10 SINH CẢNH   •   SAFARI" position={[14,3.7,838]} rotation={Math.PI} width={7.2} height={.94} post={false} color={teal} ink={cream}/>
@@ -260,7 +261,7 @@ export default function Wildlife({session,reducedMotion}){
           <boxGeometry args={[.08,e.i>=8?8:3.5,25]}/><meshBasicMaterial color="#70ddff" transparent opacity={e.i>=8?.135:.055} depthWrite={false}/>
         </mesh>}
       </group>)}
-      <mesh geometry={land} receiveShadow><meshStandardMaterial vertexColors emissive="#101820"/></mesh>
+      <mesh geometry={land} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind} emissive="#101820"/></mesh>
       {[...animals.meshes,...people.meshes].map(m=><primitive key={m.uuid} object={m}/>)}
       <Sign text="27   •   VƯỜN THÚ HỒ SEN" position={[0,5.66,656.42]} rotation={Math.PI} width={12} height={1.22} post={false} color={teal} ink={cream}/>
       <Sign text={schedule} position={[7,2.89,656.4]} rotation={Math.PI} width={7.4} height={.94} color={navy} ink={cream}/>

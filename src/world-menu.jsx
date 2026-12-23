@@ -14,7 +14,7 @@ const activities=[
   [Users,'Chơi cùng bạn',Convoy,'Tạo đoàn xe hoặc tham gia cùng bạn bè'],
   [Trophy,'Bảng xếp hạng',Friends,'Xem thứ hạng và thành tích của các tài xế']
 ];
-export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,route,car,navigate,settings,clear,disabled,free,balance,seat,cycleCamera}){
+export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,route,car,navigate,settings,clear,disabled,free,balance,seat,cycleCamera,rearCamera,centerCamera}){
   const menu=useRef(),trigger=useRef();
   useEffect(()=>{
     if(reopenMenu.current){
@@ -44,7 +44,7 @@ export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,rou
     [Store,'GPS đến showroom',()=>navigate(dealer.stop),!free||!dealer],
     [BriefcaseBusiness,'Kinh doanh',()=>openPanel('business'),!free],
     [Flag,'Giải đua cá nhân',()=>openPanel('race'),!free],
-    ...(route.district?[[MapPinned,'Bản đồ công viên',openPark,!free],[Snowflake,'GPS sân tuyết Hồ Sen',()=>navigate(snowStop),!free],[Store,'GPS ẩm thực & nghỉ dưỡng',()=>navigate(resortStop.stop),!free]]:[]),
+    ...(route.district?[[MapPinned,'Bản đồ công viên',openPark,!free],[Snowflake,'GPS sân tuyết Hồ Sen',()=>navigate(snowStop),!free],[Store,'GPS chợ đêm, ẩm thực & nghỉ dưỡng',()=>navigate(resortStop.stop),!free]]:[]),
     [Settings,'Cài đặt',settings],
     [LayoutGrid,'Hoạt động khác',null]
   ];
@@ -68,8 +68,10 @@ export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,rou
       })}</section>:<>
         <div className="world-identity"><span>{balance}</span><AccountButton/></div>
         <section>{actions.map(([Icon,title,fn,locked])=><button key={title} disabled={locked} onClick={()=>fn?choose(fn):setScreen([Icon,title])}><Icon/>{title}</button>)}</section>
-        {(seat||cycleCamera)&&<footer className="world-controls">
+        {(seat||cycleCamera||rearCamera)&&<footer className="world-controls">
           {cycleCamera&&<button onClick={()=>choose(cycleCamera)}><Camera size={17}/>Đổi góc nhìn</button>}
+          {rearCamera&&<button onClick={()=>choose(rearCamera)}>Nhìn sau</button>}
+          {centerCamera&&<button onClick={()=>choose(centerCamera)}>Căn lại góc</button>}
           {seat&&<button onClick={()=>choose(seat)}><DoorOpen size={17}/>Xuống xe</button>}
         </footer>}
         <p>{free?'Đổi xe tại gara riêng. Mua xe mới tại showroom.':'Hoàn thành hoặc hủy nhiệm vụ trước khi đổi xe.'}</p>

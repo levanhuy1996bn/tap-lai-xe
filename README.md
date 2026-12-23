@@ -10,7 +10,7 @@ Tiếp theo chạy [SQL 038](supabase/migrations/202612160038_traffic_tickets.sq
 
 Sau 038, chạy [SQL 039](supabase/migrations/202612160039_service_jobs.sql) và kiểm tra `services_ready = true` trước khi triển khai frontend. Trong Nghề nghiệp → Bảng việc, chọn xe con để chở bệnh nhân (200 XP), xe tải C1 để cứu hỏa (300 XP), hoặc xe con hay tải C1 để thay lốp lưu động (150 XP). Dừng cách mỗi mốc tối đa 10 m, chạm nút nhiệm vụ và đợi thao tác kết thúc. Trang bị chỉ xuất hiện trong ca. Công viên không cần SQL riêng.
 
-Trong game, vào Cài đặt → Hiển thị và âm thanh để chọn kênh radio, chỉnh xe lưu thông và môi trường riêng. Nếu có thanh đang ở 0%, chọn Bật âm thanh đường phố rồi đóng cài đặt. Để nghe nhạc tại quán cà phê, tắt radio và đến gần quán từ 6h đến trước 22h trong game. Trình duyệt cần một thao tác chạm hoặc nhấn phím. Lời thoại cần giọng Việt cục bộ.
+Trong game, vào Cài đặt → Hiển thị và âm thanh để chọn kênh radio, chỉnh xe lưu thông và môi trường riêng. Nếu có thanh đang ở 0%, chọn Bật âm thanh đường phố rồi đóng cài đặt. Để nghe nhạc tại quán cà phê, tắt radio và đến gần quán từ 6h đến trước 22h trong game. Trình duyệt cần một thao tác chạm hoặc nhấn phím. Báo trạm xe khách và buýt sông dùng chữ kèm chuông tùy chọn.
 
 [Kiểm thử, triển khai và quay lui bản ứng viên 13.0.0](docs/phat-hanh-13.md)
 

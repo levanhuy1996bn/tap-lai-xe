@@ -1,6 +1,6 @@
 import Landscape from './grotto-landscape.jsx';
 import {sculpture} from './game/devotional-art.js';
-import {enclosedNave} from './game/church-view.js';
+import {enclosedNave,shrineOccluded} from './game/church-view.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {CanvasTexture,SRGBColorSpace,Color,DoubleSide} from 'three';
@@ -233,20 +233,25 @@ function Sanctuary({site,session,reducedMotion}){
   },[theme,compact,festive]);
   useEffect(()=>()=>{fixed.dispose();people.dispose()},[fixed,people]);
   const [night,setNight]=useState(false);
+  const detail=React.useRef();
   useFrame(({clock,camera})=>{
     if(enclosedNave(session.current,camera.position))return;
     const dark=eveningLight(datHour(session.current))>.25;
     if(dark!==night)setNight(dark);
+    detail.current.visible=!shrineOccluded(site,camera.position,session.current.photo);
+    if(!detail.current.visible)return;
     const far=Math.hypot(camera.position.x-site.x,camera.position.z-site.z-shrineZ)>28;
     if(clock.elapsedTime-last.current<(far?.1:compact?.032:0))return;
     last.current=clock.elapsedTime;
     people.update(api=>visitors(api,reducedMotion?19:clock.elapsedTime,site.votives));
   });
   return <group position={[0,0,shrineZ]}>
+    <group ref={detail}>
     <Landscape id={site.id} compact={compact} night={night} festive={festive} still={reducedMotion}/>
     <Grotto compact={compact}/>
     {festive&&<HolyFamily compact={compact}/>}
     {[...fixed.meshes,...people.meshes].map(m=><primitive key={m.uuid} object={m}/>)}
+    </group>
     {night&&<pointLight position={[0,4.2,3.7]} color="#ffd6a0" distance={11} intensity={42}/>}
   </group>;
 }

@@ -19,8 +19,10 @@ for(const site of route.churches){
     const {x,z,y,stop}=site;
     assert.ok(navigate(graph,{x:354,z:-104},stop).metres>0);
     const fixed=[...route.objects,...route.branchRails,...site.vehicles].filter(o=>Math.hypot(o.x-x,o.z-z)<80);
-    for(let dz=stop.z-z;dz>=13;dz-=.25){
-      const box=carFootprint({x,z:z+dz,yaw:0,vehicle:car.vehicle});
+    // Approach along either side of the Nam Định central garden.
+    const detour=dz=>site.id==='nam-dinh'?6.65*Math.min(1,Math.max(0,(19-Math.abs(dz-42))/12)):0;
+    for(const side of site.id==='nam-dinh'?[-1,1]:[1])for(let dz=stop.z-z;dz>=13;dz-=.25){
+      const box=carFootprint({x:x+side*detour(dz),z:z+dz,yaw:Math.atan(side*(detour(dz)-detour(dz-1))),vehicle:car.vehicle});
       for(const o of fixed)assert.ok(!o.footprint||!overlapsFootprint(box,o.footprint),o.name+' '+dz);
     }
     for(const dx of [-13,13]){
@@ -109,9 +111,9 @@ test('Ba bảng màu, sân và gian chính đều có dây đèn gộp theo cụ
   }
 });
 
-test('10 giáo xứ · ranh đất, công trình, đường nối và GPS đến đúng cổng',()=>{
+test('11 giáo xứ · ranh đất, công trình, đường nối và GPS đến đúng cổng',()=>{
   const sites=route.churches;
-  assert.equal(new Set(sites.map(s=>s.id)).size,10);
+  assert.equal(new Set(sites.map(s=>s.id)).size,11);
   const fixed=[...route.objects,...route.branchRails,...route.places,...servicePoints(route,datRoadWidth),...route.parks,
     ...route.cityLots,...route.homeSites,...route.district,...route.farms,...route.infrastructure];
   for(const site of sites){
@@ -153,13 +155,19 @@ test('10 giáo xứ · ranh đất, công trình, đường nối và GPS đến
   }
 });
 
-test('Mười mặt tiền riêng, UV đủ và cửa tháp khớp với va chạm',async()=>{
+test('Mười một mặt tiền riêng, UV đủ và cửa tháp khớp với va chạm',async()=>{
   const {architecture}=await import('../src/game/church-architecture.js');
   const silhouettes=new Set();
   for(const site of route.churches){
     const {towers}=architecture[site.id];
     silhouettes.add(JSON.stringify(towers));
     for(const [dx,dz] of towers){
+      if(site.id==='nam-dinh'){
+        assert.equal(dx,0);
+        assert.ok(clearForPlayer(route,car,{x:site.x,z:site.z+dz}));
+        for(const side of [-1,1])assert.equal(clearForPlayer(route,car,{x:site.x+side*2.23,z:site.z+.49}),false);
+        continue;
+      }
       assert.equal(clearForPlayer(route,car,{x:site.x+dx,z:site.z+dz}),false);
     }
     const [body,lights]=churchModel(site);
@@ -169,7 +177,7 @@ test('Mười mặt tiền riêng, UV đủ và cửa tháp khớp với va ch�
     body.dispose();
     lights.dispose();
   }
-  assert.equal(silhouettes.size,10);
+  assert.equal(silhouettes.size,11);
 });
 
 test('Mười sân riêng · ranh giới, ba cổng, đường dạo và lối qua hồ sen',()=>{
@@ -181,6 +189,10 @@ test('Mười sân riêng · ranh giới, ba cổng, đường dạo và lối q
       assert.equal(canWalk(s*84,-42),false);
       for(let z=64;z>=49;z-=.5)assert.ok(canWalk(s*18,z),site.id+' gate '+z);
       for(let z=-52;z<=49;z+=.5)assert.ok(canWalk(s*45,z),site.id+' walk '+z);
+      if(site.id==='nam-dinh'){
+        assert.equal(canWalk(0,42),false);
+        for(let z=48;z>=35;z-=.25)assert.ok(canWalk(s*5,z));
+      }
       if(site.id==='la-vang'){
         for(let x=19;x<=39;x+=.25)assert.ok(canWalk(s*x,32));
         assert.equal(canWalk(s*29,36),false);

@@ -37,3 +37,16 @@ test('Overlapping fireworks remain bounded and inaudible beyond the bay',()=>{
     for(const p of venues)assert.ok(boom(hour,p)>=0&&boom(hour,p)<=.85);
   }
 });
+
+test('Chỉ tải lại màu khi nhóm nhân vật đổi màu',()=>{
+  const crowd=batch(true,[2,2,2]);
+  const attr=()=>crowd.meshes[0].instanceColor.version;
+  try{
+    crowd.update(api=>api.box('red',0,0,0,1,1,1));
+    const before=attr();
+    crowd.update(api=>api.box('red',2,0,0,1,1,1));
+    assert.equal(attr(),before);
+    crowd.update(api=>api.box('blue',2,0,0,1,1,1));
+    assert.equal(attr(),before+1);
+  }finally{crowd.dispose()}
+});

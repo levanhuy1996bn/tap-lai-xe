@@ -11,7 +11,7 @@ import {snowPark} from './game/winter.js';
 
 const ivory='#fff4dc',teak='#b47747',navy='#173654';
 function reef(){
-  const mesh=new RingGeometry(29,55,108,14);
+  const mesh=new RingGeometry(29,55,168,30);
   mesh.rotateX(-Math.PI/2);
   const pos=mesh.attributes.position,colors=[];
   const shallow=new Color('#abf0d5'),deep=new Color('#105e91');
@@ -121,12 +121,33 @@ function vessel(){
 }
 function Beach({a,i,session}){
   const lagoon=useMemo(reef,[]);
+  const time=useMemo(()=>({value:0}),[]);
+  useFrame(()=>{time.value=session.current.datClock});
+  const surf=useMemo(()=>shader=>{
+    shader.uniforms.surfClock=time;
+    const inputs='uniform float surfClock; varying vec2 beach;\n';
+    shader.vertexShader=inputs+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      beach=position.xz;
+      float r=length(beach)-30.;
+      transformed.y=mix(-.18+.045*sin(2.*surfClock+position.z+modelMatrix[3].z),position.y,smoothstep(16.,24.,r));
+    `);
+    shader.fragmentShader=inputs+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float reach=length(beach)-30.-1.2-.54*sin(surfClock*2.+beach.y*.28);
+      float foam=exp(-abs(reach)*4.)*(.72+.23*sin(beach.x*16.+surfClock*4.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.89,.99,.96),foam);
+    `);
+  },[time]);
   const land=useMemo(()=>beach(a,i),[a,i]);
   const stations=useMemo(()=>[ports[i]], [i]);
   useEffect(()=>()=>{land.dispose();lagoon.dispose()},[land,lagoon]);
   return <>
     <group position={[a.x,0,a.z]}>
-      <mesh geometry={lagoon}><meshStandardMaterial vertexColors/></mesh>
+      <mesh geometry={lagoon}><meshStandardMaterial vertexColors onBeforeCompile={surf}/></mesh>
+      <mesh rotation-x={-Math.PI/2} position-y={.122}>
+        <ringGeometry args={[29.35,30,96]}/><meshStandardMaterial color="#bf9465" roughness={.27}/>
+      </mesh>
       <mesh geometry={land}><meshStandardMaterial vertexColors/></mesh>
       {[1,-1].map(s=><Sign key={s} text={a.name.toUpperCase()} color={navy} ink={ivory} width={5} height={.75} post={false} position={[-4.5,3.21,s*3.21]} rotation={s<0?Math.PI:0}/>)}
       <Sign text="BẾN DU THUYỀN" position={[-7.13,2.72,0]} rotation={Math.PI/2} width={3} height={.6} post={false} color={navy} ink={ivory}/>
@@ -144,7 +165,9 @@ export default function IslandTour({session}){
   const guests=useMemo(()=>batch(true,[160,500,300],true),[]);
   useEffect(()=>()=>{guests.dispose();hull.dispose()},[guests,hull]);
   useFrame(()=>{
-    const car=session.current,p=car.onFoot??car,t=car.datClock;
+    const car=session.current,p=car.onFoot??car;
+    const shared=p.ride?.park?.kind==='yacht'&&p.ride.age!=null;
+    const t=shared?p.ride.age:car.datClock;
     root.current.visible=p.x< -680;
     if(!root.current.visible)return;
     guests.update(api=>islands.forEach((a,i)=>{
@@ -153,7 +176,7 @@ export default function IslandTour({session}){
       if(Math.hypot(p.x-b.x,p.z-b.z)<82){
         for(const s of [-1,1]){
           const u=Math.min(1,Math.max(0,(Math.min(age,crossing-age)-(s+1)*.63)/4));
-          person(api,{x:b.x+4*(1-u)+s*1.15*u*Math.cos(b.yaw),z:b.z-s*1.15*u*Math.sin(b.yaw)+s*(1-u)+(age>54?1-u:0)*2,
+          if(!shared||i!==0)person(api,{x:b.x+4*(1-u)+s*1.15*u*Math.cos(b.yaw),z:b.z-s*1.15*u*Math.sin(b.yaw)+s*(1-u)+(age>54?1-u:0)*2,
             y:.15+(b.y-.15)*u,yaw:u===1?b.yaw:age<6?Math.PI/2:-Math.PI/2,phase:u===1?'ride':'walk',walking:u<1},s<0?6:7,t,true);
           if(b.f>0&&b.f<1){
             api.origin(b.x,b.y,b.z,b.yaw);

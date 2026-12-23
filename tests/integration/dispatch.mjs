@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -36,7 +37,7 @@ try{
       await p.waitForFunction(()=>!!window.driveProps.mission?.exchange);
       if(process.env.SNAPSHOTS){
         await p.waitForTimeout(2000);
-        await p.screenshot({path:'/tmp/'+(fire?'fire49':'medic49')+'.png'});
+        await testShot(p,{path:'/tmp/'+(fire?'fire49':'medic49')+'.png'});
       }
     }
     await p.waitForFunction(i=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision===i+4,i,{timeout:60000}).catch(async e=>{console.log((await p.locator('body').innerText()).slice(-900));throw e});

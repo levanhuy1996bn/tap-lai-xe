@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -37,14 +38,14 @@ try{
   await studio.getByText('Ngang thân xe').click();
   await studio.getByRole('slider',{name:'Xóa phông'}).press('Home');
   await page.waitForTimeout(850);
-  await page.screenshot({path:'/tmp/damage57.png'});
+  await testShot(page,{path:'/tmp/damage57.png'});
   await studio.getByText('Sát mặt đường').click();
   await studio.getByLabel('Khung ảnh').selectOption({label:'Điện ảnh 2.39:1'});
   await page.waitForFunction(()=>{
     const c=document.querySelector('.photo-stage canvas');
     return Math.abs(c.width/c.height-2.39)<.01;
   });
-  await page.screenshot({path:'/tmp/photo56.png'});
+  await testShot(page,{path:'/tmp/photo56.png'});
   const download=page.waitForEvent('download');
   await studio.getByText('Lưu ảnh JPG').click();
   assert.match((await download).suggestedFilename(),/jpg$/);

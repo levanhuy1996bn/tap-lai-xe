@@ -64,7 +64,7 @@ export function reflectionProbe(quality,road){
       elapsed=0;
       if(face===0){
         sync(exterior);
-        if(!bindings.size){interval=.5;return}
+        if(!bindings.size){publish(0);gain.value=0;ready=false;interval=.5;return}
         body.localToWorld(origin.set(0,1.15,-1.25));
         cube.position.copy(origin);
         if(cube.coordinateSystem!==gl.coordinateSystem){

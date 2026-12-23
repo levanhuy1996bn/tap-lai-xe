@@ -1,3 +1,5 @@
+import {people,spot} from './household.js';
+import {rainDetour} from './avatar-expression.js';
 import {weekend} from './neighborhood.js';
 import {lakeActivities,lakeSites} from './lake-life.js';
 import {datHour} from '../dat-clock.js';
@@ -122,8 +124,24 @@ function refresh(route,car,limit){
   const next=[];
   const radius=limit<=8?48:76;
   const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
+  // Preserve nearby crossings before spending a small crowd budget on distant venues.
+  const priority=p=>distance(p)*(limit<=8&&p.lake&&p.type==='promenade'?.72:1);
   const sites=[...(route.district?lakeSites:[]),...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
-    .sort((a,b)=>distance(a)-distance(b));
+    .sort((a,b)=>priority(a)-priority(b));
+  const profile=car.residentContext;
+  if(profile){
+    const now=Date.now();
+    for(const resident of people){
+      if(next.length>=limit)break;
+      if(profile.passenger===resident.id)continue;
+      const pose=spot(route,profile,resident.id,now);
+      if(!pose||distance(pose)>=radius**2||occupied(car,pose))continue;
+      const id='resident/'+resident.id,prior=old.get(id);
+      if(prior&&prior.pose.x===pose.x&&prior.pose.z===pose.z&&prior.pose.angle===pose.angle){next.push(prior);continue}
+      next.push({id,resident,site:pose,job:{role:resident.id%2?'chat':'waiting'},style:resident.id+40,pose,
+        mobile:false,distance:0,clock:car.datClock,person:{cross:false},ground:route.heightAt(pose.x,pose.z)+.04});
+    }
+  }
   for(const site of sites){
     const jobs=activities(site,hour,car.drivingWeather,dayOff);
     for(const job of jobs){
@@ -172,6 +190,12 @@ export function advanceNeighbors(route,car,dt,online){
     if(!n.mobile)continue;
     const pose=location(n.site,n.job,n.clock+dt);
     n.moving=false;
+    if(n.site.type==='promenade'){
+      const offset=rainDetour(pose.x-n.site.x,car.drivingWeather==='rain');
+      n.detour=(n.detour??0)+(offset-(n.detour??0))*(1-Math.exp(-dt*12));
+      pose.z+=n.detour;
+    }
+    avoidBystanders(n,pose,car.neighbors);
     if(occupied(car,pose))continue;
     const step=Math.hypot(n.pose.x-pose.x,n.pose.z-pose.z);
     n.distance+=step;
@@ -179,4 +203,23 @@ export function advanceNeighbors(route,car,dt,online){
     n.pose=pose;
     n.clock+=dt;
   }
+}
+
+// Use the route axis, independent of the direction of travel on the return leg.
+export function avoidBystanders(n,pose,neighbors){
+  const alongX=n.job.role==='commuter'||(n.site.lake&&n.job.role==='jog');
+  const axis=(alongX&&n.site.lake?0:n.site.angle)+(alongX?0:half);
+  const c=Math.cos(axis),s=Math.sin(axis);
+  let shift=0;
+  for(const other of neighbors){
+    if(other===n||other.mobile)continue;
+    const x=pose.x-other.pose.x,z=pose.z-other.pose.z;
+    const lateral=z*c-x*s,forward=Math.abs(x*c+z*s);
+    if(forward>=1.7||Math.abs(lateral)>=.7)continue;
+    const u=Math.min(1,(1.7-forward)/1.1);
+    const offset=(.7-Math.abs(lateral))*u*u*(3-2*u);
+    if(offset>Math.abs(shift))shift=lateral<0?-offset:offset;
+  }
+  pose.x-=shift*s;
+  pose.z+=shift*c;
 }

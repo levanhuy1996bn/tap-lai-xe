@@ -1,9 +1,10 @@
+import {testShot} from './media.mjs';
 import {mockConvoy} from './convoy-fixture.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-const base=new URL(process.env.VDO_URL||'http://127.0.0.1:5197');
+const base=new URL(process.env.VDO_URL||'http://localhost:5173');
 assert(['localhost','127.0.0.1'].includes(base.hostname));
 const site=process.argv.includes('--site');
 const company=site||process.argv.includes('--company');
@@ -39,7 +40,12 @@ const [a,c]=await Promise.all(ids.map(async(id,index)=>{
   return {data}
  }).catch(error=>{console.log(error.message);return {error:{message:error.message,code:error.code}}}));
  await mockConvoy(p);
- await p.goto(new URL('/#doan-xe/the-gioi/coast',base).href)
+ // The career shell now clears legacy hashes. Mount the convoy screen directly in this fixture.
+ await p.route('**/src/career.jsx*',r=>r.fulfill({contentType:'application/javascript',body:`
+   import Convoy from '/src/convoy.jsx';
+   export default function World(){return Convoy({route:'doan-xe/the-gioi/coast'})}
+ `}));
+ await p.goto(base.href)
  return p;
 }));
 const click=async(p,name)=>p.getByRole('button',{name,exact:typeof name==='string'}).first().click()
@@ -85,7 +91,7 @@ if(company){
     await a.bringToFront();
     await a.locator('.convoy-toggle').click();
     await a.waitForTimeout(1850);
-    await a.screenshot({path:'/tmp/'+(site?'site':'rescue')+'49.png',clip:await a.locator('canvas').first().boundingBox()});
+    await testShot(a,{path:'/tmp/'+(site?'site':'rescue')+'49.png',clip:await a.locator('canvas').first().boundingBox()});
     await a.locator('.convoy-toggle').click();
   }
   await click(a,site?'Xúc đất':'Tời xe');
@@ -103,6 +109,25 @@ await c.keyboard.press('Enter');
 await c.getByRole('button',{name:'Vẫy tay'}).click({timeout:6000});
 await a.waitForFunction(()=>[...window.net.peers.values()].some(m=>m.foot?.waving),null,{timeout:6000});
 console.log('avatar received');
+// Compare the same instant, independent of Chrome throttling a background tab.
+const instant=Date.now();
+const roadStates=await Promise.all([a,c].map(page=>page.evaluate(async now=>{
+  const {updateInfrastructure}=await import('/src/game/infrastructure.js');
+  const {car,route}=window.net.run;
+  const copy={...car,roads:null,datTraffic:[]};
+  const realNow=Date.now;
+  try{
+    Date.now=()=>now;
+    updateInfrastructure({route,car:copy},0);
+    return {epoch:car.datStartedAt,signals:route.infrastructure.filter(s=>['works','lift'].includes(s.kind)).map(s=>{
+      const light=copy.roads.signals.get(s.id);
+      return [s.id,s.kind,s.kind==='works'?light.direction:light.phase];
+    })};
+  }finally{Date.now=realNow}
+},instant)));
+assert.ok(roadStates[0].signals.length);
+assert.deepEqual(roadStates[0],roadStates[1]);
+console.log('shared road signals',roadStates[0].signals.length);
 await c.keyboard.press('Enter');
 await a.waitForFunction(()=>[...window.net.peers.values()].some(m=>!m.foot),null,{timeout:6000});
 await a.locator('.convoy-toggle').filter({hasText:'2/4'}).click()

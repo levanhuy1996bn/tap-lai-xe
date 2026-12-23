@@ -1,3 +1,7 @@
+import {ticketPort} from './ferry.js';
+import {quayAt} from './river-bus.js';
+import {landingAt} from './river-piers.js';
+import {booths,northPoint,northTaxi,bays} from './north-center.js';
 import {benches as highwayBenches} from './expressway.js';
 import {marketFair} from './neighborhood.js';
 import {lakeSites,guests} from './lake-life.js';
@@ -35,6 +39,7 @@ export function nearestCourts(parks,p){
   });
 }
 
+import {branch as bankBranch} from './bank.js';
 export function cityAction(route,car){
   const p=car.onFoot,hour=datHour(car);
   if(!p){
@@ -49,6 +54,16 @@ export function cityAction(route,car){
   if(p.carrying||p.bike&&(!p.bike.side||Math.abs(p.bike.speed)>.08))return;
   if(p.activity?.seat?.arena||p.activity?.seat?.garden||p.activity?.seat?.church||p.activity?.prayer)return;
   if(p.activity)return {kind:'stop',label:p.activity.seat?'Đứng dậy':'Dừng tập'};
+  if(route.seed==='vdo3'&&!p.bike&&Math.abs(p.z-bankBranch.z)<1.6&&Math.abs(p.x-bankBranch.x)<3.5)
+    return {kind:'bank80',site:bankBranch,label:p.x>403?'Dùng ATM':'Giao dịch tại quầy'};
+  const station=route.railway?.find(s=>s.entrance&&distance(p,s.entrance)<5);
+  if(station&&!p.bike)return {kind:'rail-hall',site:station,label:'Vào sảnh ga Bắc Thành'};
+  const port=route.ports&&!p.bike&&ticketPort(p);
+  if(port)return {kind:'deck-duty',site:port,label:'Điều độ phà và tàu hàng'};
+  const quay=route.landings&&quayAt(p);
+  if(quay)return {kind:'river-bus',site:quay,label:'Buýt sông · '+quay.name};
+  const landing=route.landings&&landingAt(p);
+  if(landing)return {kind:'river-pier',site:landing,label:'Xem giờ đò ngang'};
   let best,range=Infinity;
   function add(site,kind,label,point,r,extra){
     const gap=distance(point,p);
@@ -89,6 +104,15 @@ export function cityAction(route,car){
     if(site.court)add(site,'ball','Ném bóng rổ',parkPoint(site,4,0),3.4);
   }
   for(const site of route.cityLots??[]){
+    if(site.north){
+      if(distance(site,p)>21)continue;
+      const open=cityOpen('mall',hour);
+      for(const [zone,label,x] of booths)add(site,'mall',label,northPoint(x,.9),3.05,{open,zone});
+      add(site,'mall','Bắc Thành Center',site.stop,3.5,{open,zone:'hall'});
+      add(site,'mall','Điểm đón taxi',northTaxi,3,{open,zone:'taxi'});
+      for(const bay of bays)add(site,'mall','Bãi xe Bắc Thành',bay,3.4,{open,zone:'parking'});
+      continue;
+    }
     if(distance(site,p)>13)continue;
     const at=(x,z)=>parkPoint(site,x,z);
     if(site.type==='cafe'){
@@ -103,11 +127,19 @@ export function cityAction(route,car){
         const fair=site.type==='market'&&marketFair(car);
         add(site,site.type,fair?'Ghé chợ cuối tuần':'Ghé sạp hàng',at(x,z),3.7,{open:cityOpen(site.type,hour),fair});
       }
-    const labels={hospital:'Quầy tiếp đón',school:'Cổng trường',mall:'Sảnh mua sắm'};
+    if(site.type==='hospital'){
+      add(site,'hospital','A · Lối khách',at(-3.3,5.6),2.6,{open:true,zone:'guest'});
+      add(site,'hospital','B · Bàn giao cấp cứu',at(3.3,5.6),2.6,{open:true,zone:'emergency'});
+    }
+    if(site.type==='school')add(site,'school','Điểm đón BM01',at(4,6),2.1,{open:true,zone:'pickup'});
+    const labels={library:'Đại học Ánh Dương · Thư viện',hospital:'Quầy tiếp đón',school:'Cổng trường',mall:'Sảnh mua sắm'};
     if(labels[site.type])add(site,site.type,labels[site.type],at(0,2.3),4.5,{open:cityOpen(site.type,hour)});
     if(site.type==='mart')add(site,'mart','Siêu thị',at(0,2),4.5,{open:true});
     if(site.type==='walk')for(const [x,z] of carts)
       add(site,'walk','Xe hàng rong',at(x,z),3,{open:hour>=15&&hour<23&&!['rain','snow'].includes(car.drivingWeather)});
+  }
+  if(!p.bike)for(const n of car.neighbors??[]){
+    if(n.resident&&!n.reaction)add(n.resident,'resident','Trò chuyện · '+n.resident.name,n.pose,2.2,{open:true});
   }
   return best;
 }

@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -35,7 +36,7 @@ try{
   });
   await p.waitForFunction(()=>window.driveProps.session.current.rail?.z>5);
   assert.ok(await p.evaluate(()=>[945,311,105].every(hz=>window.tones.includes(hz))));
-  if(process.env.CAPTURE)await p.screenshot({path:'/tmp/rail.png'});
+  if(process.env.CAPTURE)await testShot(p,{path:'/tmp/rail.png'});
   await p.keyboard.press('m');
   await p.locator('.world-places').waitFor();
   assert.ok(await p.locator('.world-places option[value^="rail-"]').count());

@@ -1,3 +1,4 @@
+import {mallOrders,product} from './game/mall-retail.js';
 import {readDecor,presets} from './game/decor.js';
 import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
@@ -142,9 +143,14 @@ export default function Interior({garageGPS,p,home,decorKey,walkIn,act,close,bus
       <button disabled={busy} onClick={close}>{returning?'Quay lại':'Về bảng việc'}</button>
     </header>
     {error&&<p role="alert">{error}</p>}
-    {lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
+    {lease?.managed?<section><h2>Đang quản lý cho thuê</h2><p>Mở Điện thoại → Nhà đất → Quản lý để xem hợp đồng, công tơ và cọc.</p></section>:lease?<section><h2>Đang cho thuê · {money(lease.amount)}</h2>
       <p>Hết hạn lúc {new Date(lease.due).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})} (giờ Việt Nam)</p>
       <button disabled={busy||now<lease.due} onClick={()=>send('collect')}>Nhận tiền và lấy lại nhà</button></section>:<>
+    {Object.entries(mallOrders(p)).filter(([,o])=>o.home===home).map(([id])=><section key={id}>
+      <b>Kiện hàng · {product(id)?.name}</b>
+      {room[id]!=null?<p>Đã có món này. Mang hóa đơn về trung tâm để đổi trả.</p>:
+        <button disabled={busy} onClick={()=>act('mall','install:'+id)}>Mở kiện và lắp tại nhà</button>}
+    </section>)}
     {notice&&<p role="status">{notice}</p>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
     {tab==='Xem nhà 3D'&&<HomeView gifts={p.driver_life?.gifts} lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={garageGPS??(()=>setTab('Gara 3D'))} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}

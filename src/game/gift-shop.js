@@ -11,7 +11,8 @@ export const shops={
   'la-vang':['Sen Hồng','Lan','#993f26','#ffbca5','lotus'],
   'man-coi':['Chuỗi Ngọc','Thu','#593864','#f5bcdf','beads'],
   'thanh-phero':['Bến Đá','Phúc','#45606b','#ffe2ae','portico'],
-  'kito-vua':['Hoàng Kim','Bảo','#4c2840','#ffca52','crown']
+  'kito-vua':['Hoàng Kim','Bảo','#4c2840','#ffca52','crown'],
+  'nam-dinh':['Thành Nam','Linh','#354859','#f6deaa','star']
 };
 export const goods=[
   {id:'candle',name:'Nến thơm',price:5000,x:-4.5,z:2},

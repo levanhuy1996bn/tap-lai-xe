@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ try{
     console.log('Reflection faces',faces.length,errors[0]?.slice(-700));
     assert.deepEqual(faces.slice(0,6),quality!=='low'?[0,1,2,3,4,5]:[]);
     const canvas=p.locator('.dat-sim canvas').first();
-    await p.screenshot({path:'/tmp/strada53-'+quality+'.png',clip:await canvas.boundingBox()});
+    await testShot(p,{path:'/tmp/strada53-'+quality+'.png',clip:await canvas.boundingBox()});
     console.log(quality,files,errors.slice(0,1),await p.locator('.frame-stats').first().evaluate(e=>({...e.dataset})));
     assert.deepEqual(errors,[]);
     assert.deepEqual(files.sort(),quality==='ultra'?['bark.png','schist.png']:quality==='high'?['0.car','bark.png','beads.png','schist.png']:['0-lite.car']);

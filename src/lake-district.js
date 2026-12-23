@@ -1,3 +1,5 @@
+import {benchSite} from './game/sen-bench.js';
+import {landings,pierHeight,channel,pierZ} from './game/river-piers.js';
 import {inWildlife,inReserve} from './game/wildlife.js';
 import {parkFixtures} from './game/lotus-park.js';
 import {islandAt} from './game/islands.js';
@@ -48,6 +50,7 @@ export function installDistrict(world,width){
     road([[-270,z],[-251,z],[-251,exit],[-270,exit],[-415,exit]],6);
   }
   world.ports=ports;
+  world.landings=landings;
   road([[-415,390],[-415,460],[-415,480],[-380,480]],5);
   road([[-205,390],[-205,460],[-205,480],[-270,480]],5);
   for(const x of [-388,-262]){
@@ -60,9 +63,13 @@ export function installDistrict(world,width){
   for(const key of ['heightAt','terrainAt']){
     const base=world[key];
     world[key]=(x,z)=>{
+      if(key==='heightAt'&&Math.abs(z-pierZ)<=2.4){
+        const y=pierHeight(x,z);
+        if(y!=null)return y;
+      }
       if(key==='heightAt'&&islandAt(x,z))return .12;
       if(x< -700&&x<coastX(z))return -4*smooth((coastX(z)-x)/9);
-      if(key==='terrainAt'&&inRiver(world,{x,z}))return -2;
+      if(key==='terrainAt'&&inRiver(world,{x,z}))return channel.bed;
       const mix=Math.max(smooth(Math.min((x+633)/14,(-155-x)/25,(z-150)/50,(925-z)/40)),
         inReserve(x,z,9)?smooth(Math.min(x+630,-523-x,1008-z)/8):0);
       if(!mix)return base(x,z);
@@ -76,6 +83,7 @@ export function installDistrict(world,width){
     ['Cầu vượt · 90 km/h',-325,392,'90'],['Bãi xe tầng 1',-275,343,'P1'],['Bãi xe tầng 2',-275,315,'P2'],
     ['Sân tuyết Hồ Sen',snowStop.x,snowStop.z,'❄']
   ].map(([label,x,z,icon],i)=>({label,id:'sen-'+i,x,z,stop:{x,z},icon,color:'#166e65'}));
+  world.district.push(...landings.map(l=>({...l,...l.stop})));
   function block(name,x,z,w,d){
     const nx=Math.ceil(w/12),nz=Math.ceil(d/12);
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
@@ -88,9 +96,19 @@ export function installDistrict(world,width){
   for(const s of [-1,1])for(let i=0;i<10;i++)block('Cây xanh',-480+36*s,276+i*10,.46,.46);
   for(const x of [-477,-448])block('Cây xanh',x,241,.46,.46);
   for(const side of [-1,1]){
+    const at=d=>-325+side*d;
+    for(const edge of [-1,1]){
+      block('Tay vịn bến đò',at(37),pierZ+edge*1.5,6,.12);
+      block('Lan can sàn chờ',at(32),pierZ+edge*2.35,4,.12);
+      block('Cọc đi bộ',at(49),pierZ+edge*1.1,.28,.28);
+    }
+    block('Lan can đầu bến',at(30),pierZ,.12,4.8);
+    block('Ghế chờ đò',at(44),pierZ+1.95,4,.6);
+    block('Bảng giờ đò',at(42),pierZ-2,.25,.25);
     block('Nhà vé',-325+side*51,471,6,5);
     for(const z of [475,485])block('Lan can bến phà',-325+side*45,z,10,.3);
   }
+  block('Ghế công viên',benchSite.x,benchSite.z,benchSite.width,benchSite.depth);
   block('Hồ Sen',-480,326,56,48);
   for(const [x,z] of [...pines,[-6,-11],[6,-11]])block('Sân tuyết',snowPark.x+x,snowPark.z+z,1.4,1.4);
   parkFixtures(block);

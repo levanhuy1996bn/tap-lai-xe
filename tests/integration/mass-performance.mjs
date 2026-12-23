@@ -16,7 +16,7 @@ try{
   });
   await page.route('**/src/dat.jsx*',async r=>{
     const response=await r.fetch();
-    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([^;]+;/,"$&window.inspectRoad={car,route,setView,view};")});
+    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([\s\S]*?\n  \}\);/,"$&window.inspectRoad={car,route,setView,view};")});
   });
   await page.route('**/src/simulator.jsx*',async r=>{
     const res=await r.fetch();
@@ -29,7 +29,7 @@ try{
   await page.waitForFunction(()=>window.inspectRoad?.route.churches);
   await page.locator('.drive-loading').waitFor({state:'hidden'});
   const ids=await page.evaluate(()=>inspectRoad.route.churches.map(site=>site.id));
-  assert.equal(ids.length,10);
+  assert.equal(ids.length,11);
   await page.evaluate(()=>{
     const {car,route}=inspectRoad;
     const site=route.churches.find(p=>p.id==='anh-sao');

@@ -1,3 +1,4 @@
+import {XforceMotion} from './xforce-motion.jsx';
 import { stripeMaterial } from './vehicle-stripe.js';
 import React, { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
@@ -31,9 +32,9 @@ reflections.magFilter = THREE.LinearFilter;
 reflections.minFilter = THREE.LinearFilter;
 reflections.needsUpdate = true;
 
-function Finish({ color, stripe, glass = false, opacity=1, attach }) {
+function Finish({ color, stripe, glass = false, opacity=1, attach,wet=false }) {
   return <meshPhysicalMaterial attach={attach} transparent={opacity<1} opacity={opacity} depthWrite={opacity===1} {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? 1.15 : 1.35}
-    metalness={glass ? .21 : .37} roughness={glass ? .13 : .24} clearcoat={.87} clearcoatRoughness={.14}
+    metalness={glass ? .21 : .37} roughness={glass ? .13 : wet?.135:.24} clearcoat={.87} clearcoatRoughness={.14}
     side={THREE.DoubleSide} />;
 }
 
@@ -300,6 +301,8 @@ function BodySide({ side, vehicle, signal = false }) {
       [.864,.47,-1.98],[.811,.311,-1.98]])} />
     <TrimLine points={sidePoints([[.732,1.085,-.951],[.859,.92,-.94],[.869,.76,-.938],[.852,.52,-.965],[.805,.32,-.974]])} />
     <TrimLine points={sidePoints([[.739,1.091,.427],[.865,.993,.404],[.900,.87,.392],[.908,.745,.348]])} />
+    <TrimLine points={sidePoints([[.822,.497,-1.99],[.855,.492,-1.57],[.856,.488,-1.05]])} color="#697278"/>
+    <TrimLine points={sidePoints([[.746,1.069,-.958],[.793,1.025,-.953],[.855,.901,-.948]])} color="#20252b"/>
     <Panel points={sidePoints(panel)} axis="side" color="#353941" />
     <RoundedPart position={[side*.827,.316,-1.305]} size={[.135,.120,1.886]} radius={.029} color="#22252b" />
     {[-vehicle.wheelbase, 0].map(z => <Arch key={z} x={side * (body.halfWidth + .005)} z={z}
@@ -348,14 +351,16 @@ function XforceWheels({ vehicle, frontWheels, spinningWheels }) {
   });
 }
 
-export const XforceExterior = memo(function XforceExterior({ glazed, vehicle, frontWheels, spinningWheels, signals }) {
+export const XforceExterior = memo(function XforceExterior({ session,motion,lite,boarding,glazed, wet, vehicle, frontWheels, spinningWheels, signals }) {
   const { body, paint, roof } = vehicle;
   const nose = body.front, tail = body.rear;
+  const root=React.useRef();
   const shell = useMemo(() => buildBody(vehicle), [vehicle]);
   const windows = useMemo(()=>buildCabin(glazed), [glazed]);
   useEffect(() => () => { shell.dispose(); windows.dispose(); }, [shell, windows]);
-  return <group>
-    <mesh name="body-shell" geometry={shell} castShadow><Finish key={vehicle.stripe} stripe={vehicle.stripe} color={paint} /></mesh>
+  return <group ref={root}>
+    <XforceMotion {...{root,session,motion,vehicle,lite,boarding}}/>
+    <mesh name="body-shell" geometry={shell} castShadow><Finish key={vehicle.stripe} wet={wet} stripe={vehicle.stripe} color={paint} /></mesh>
     <mesh geometry={windows} castShadow>
       <Finish color={roof} attach={glazed?'material-0':'material'} />
       {glazed&&<Finish color="#132331" glass opacity={.22} attach="material-1"/>}

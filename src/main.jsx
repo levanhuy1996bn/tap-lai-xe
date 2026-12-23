@@ -10,12 +10,14 @@ import {pages} from './game/routes.js';
 import './styles.css';
 import './lobby.css';
 
-const Career=lazy(()=>import('./career.jsx'));
+// Load the only entry screen while the account provider restores the session.
+const careerModule=import('./career.jsx');
+const Career=lazy(()=>careerModule);
 
 // Preserve auth callback parameters. Old game URLs must never mount another screen.
 function normalizeLocation(){
   const hash=location.hash;
-  const legacy=Object.hasOwn(pages,hash.slice(1).split('/')[0]);
+  const legacy=hash==='#sanh'||Object.hasOwn(pages,hash.slice(1).split('/')[0]);
   if(location.pathname!=='/'||legacy&&hash)
     history.replaceState(history.state,'','/'+location.search+(legacy?'':hash));
 }

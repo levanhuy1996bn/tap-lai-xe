@@ -65,7 +65,9 @@ export function installHaiVan(world,widthAt){
       y=grade+(y-grade)*smooth((p.distance-edge)/(65-edge));
     }
     if(Math.abs(z-tunnelZ)<10)y=0;
-    return h+(y-h)*weight;
+    // Fade out the pass before the western runway threshold and its lights.
+    const shoulder=smooth((x-965)/28)*smooth((90-Math.abs(z+867))/40);
+    return h+(y-h)*weight*(1-shoulder);
   }
   world.heightAt=(x,z)=>height(x,z,false);
   world.terrainAt=(x,z)=>height(x,z,true);

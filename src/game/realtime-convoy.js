@@ -43,9 +43,10 @@ export function routeStops(run,type){
     return {x,z};
   });
 }
+import {validOffer} from './park-pair.js';
 import {footPose,validFoot} from './appearance.js';
 export function validPose(p){
-  return p&&(p.tool===undefined||typeof p.tool==='boolean')&&(p.foot==null||validFoot(p.foot,p))&&typeof p.id==='string'&&[p.x,p.z,p.yaw,p.speed,p.steer,p.clock].every(Number.isFinite)
+  return p&&(p.park==null||validOffer(p.park))&&(p.tool===undefined||typeof p.tool==='boolean')&&(p.foot==null||validFoot(p.foot,p))&&typeof p.id==='string'&&[p.x,p.z,p.yaw,p.speed,p.steer,p.clock].every(Number.isFinite)
     &&Math.abs(p.x)<1e7&&Math.abs(p.z)<1e7&&Math.abs(p.speed)<=50&&Math.abs(p.steer)<2
     &&Math.abs(p.yaw)<1e5&&[null,'left','right','both'].includes(p.signal);
 }
@@ -61,6 +62,7 @@ export function compactPose(frame){
   const {x,z,yaw,speed,steer,clock,foot,id,brake,signal}=frame;
   const pose={id,x:round(x,100),z:round(z,100),yaw:round(yaw,10000),speed:round(speed,100),
     steer:round(steer,1000),clock:round(clock,1000),signal};
+  if(frame.park)pose.park=frame.park;
   if(brake)pose.brake=true;
   if(frame.tool)pose.tool=true;
   if(foot)pose.foot={...foot,x:round(foot.x,100),z:round(foot.z,100),
@@ -68,10 +70,21 @@ export function compactPose(frame){
   return pose;
 }
 export function shouldSend(previous,next,ms){
-  return !previous||ms>=2400||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake','tool'].some(k=>previous[k]!==next[k]);
+  return !previous||ms>=2400||JSON.stringify(previous.park)!==JSON.stringify(next.park)||JSON.stringify(previous.foot)!==JSON.stringify(next.foot)||['x','z','yaw','steer','speed','signal','brake','tool'].some(k=>previous[k]!==next[k]);
 }
 
 // PostgreSQL owns membership and the trip. Realtime packets only animate peers.
+// Nearby actors cross cell boundaries at full rate. Distant actors keep a coarse pose.
+export function zoneDelay(local,remote){
+  const a=local.onFoot?.ride?.origin??local.onFoot??local,b=remote.foot??remote;
+  const gap=Math.hypot(a.x-b.x,a.z-b.z);
+  if(gap<=120)return 0;
+  const cell=x=>Math.floor(x/200);
+  return gap<400&&Math.max(Math.abs(cell(a.x)-cell(b.x)),Math.abs(cell(a.z)-cell(b.z)))<=1?250:1000;
+}
+function priorityPose(a,b){
+  return !!(a.park||b.park)||['brake','signal','tool'].some(k=>!!a[k]!==!!b[k])||a.signal!==b.signal||!!a.foot!==!!b.foot;
+}
 export function createConvoy(client,events){
   const session=newId();
   const net={peers:new Map(),blocked:[],generation:0,connected:false,room:{},input:{}};
@@ -90,6 +103,7 @@ export function createConvoy(client,events){
   function receive(p,fallback=false){
     if(!validPose(p)||p.id===net.room.sessionId||!net.team.members.some(m=>m.id===p.id&&!m.riding))return;
     const old=net.peers.get(p.id);
+    if(old&&!fallback&&!priorityPose(old,p)&&net.riding!==p.id&&performance.now()-old.at<zoneDelay(net.run.car,p))return;
     // A delayed broadcast must not rewind a peer or the passenger camera.
     // Database snapshots use our clock, so don't compare them to remote time.
     if(!fallback&&old&&!old.fallback&&p.clock<old.clock&&performance.now()-old.at<3200)return;
@@ -221,9 +235,19 @@ export function createConvoy(client,events){
   net.pose=signal=>{
     if(closed||!subscribed||!net.connected||net.riding||net.team.members.length<2)return;
     const {x,z,yaw,speed,steer,datClock}=net.run.car;
-    const frame=compactPose({tool:net.run.car.toolActive,foot:footPose(net.run.car.onFoot),id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal});
+    const p=net.run.car.onFoot,park=p?.ride?.park;
+    // Keep the parked avatar within the normal walking radius on the wire.
+    const foot=footPose(park?{...p,...p.ride.origin,moving:false,stride:0}:p);
+    const frame=compactPose({tool:net.run.car.toolActive,foot,park,id:net.room.sessionId,x,z,yaw,speed,steer,clock:datClock,brake:!!net.input.brake,signal});
     const now=performance.now();
     if(!shouldSend(lastPose,frame,now-lastSent))return;
+    // Use the fastest required cadence in this private room. Riders always need their driver's pose.
+    if(lastPose&&!priorityPose(lastPose,frame)&&now-lastSent<1000&&net.team.members.every(m=>{
+      if(m.id===net.room.sessionId)return true;
+      if(m.riding===net.room.sessionId)return false;
+      const peer=net.peers.get(m.riding||m.id);
+      return peer&&now-peer.at<3200&&now-lastSent<zoneDelay(net.run.car,peer);
+    }))return;
     lastPose=frame;lastSent=now;
     channel.send({type:'broadcast',event:'pose',payload:frame});
   };

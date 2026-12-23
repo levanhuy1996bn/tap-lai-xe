@@ -1,3 +1,5 @@
+import {sway as plantWind} from './tree-wind.js';
+import NorthCenter from './north-center.jsx';
 import {marketFair} from './game/neighborhood.js';
 import React,{useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -11,7 +13,7 @@ const ivory='#fff1cf',blue='#215364',wood='#94512e',red='#da4933',gold='#ffba3e'
 const cache=new Map();
 function model(type){
   if(cache.has(type))return cache.get(type);
-  const {box,disk,bush,add,finish}=staticModel(),glow=staticModel();
+  const {box,disk,bush,treeCrown,add,finish}=staticModel('tagged'),glow=staticModel();
   const accent=citySites[type][2];
   const night=type==='night',mall=type==='mall';
   const walk=type==='walk',market=type==='market'||night,cafe=type==='cafe';
@@ -26,8 +28,8 @@ function model(type){
       bush(i%2?gold:'#f4899a',x+i*.53,1.27,z+.1,.17);
     }
     disk(wood,x,1.85,z,.135,2.5);
-    bush('#348158',x,3.2,z,1.46,1.37);
-    bush('#74ad4e',x+.31,3.95,z,1.18,1.23);
+    treeCrown('#348158',x,3.2,z,1.46,1.37);
+    treeCrown('#74ad4e',x+.31,3.95,z,1.18,1.23);
   }
   function canopy(x,y,z,width,depth,tint){
     for(let i=-4;i<=4;i++)box(i%2?ivory:tint,x+i*width/9,y,z,width/9+.005,.17,depth,.105);
@@ -155,7 +157,7 @@ function model(type){
       }
     }else{
       planter(-7,4.5);planter(7,4.5);
-      box(accent,0,3.08,3,10,.22,2.64);
+      box(accent,0,3.08,3,hospital?4.8:10,.22,2.64);
       if(type==='library'){
         // Open book above the entrance and two banks of coloured book spines.
         for(const side of [-1,1]){
@@ -169,6 +171,11 @@ function model(type){
       }
       if(mall){
         for(const side of [-1,1]){
+          box(blue,side*6.65,1.4,2.16,2.9,2.4,.15);
+          for(let j=0;j<5;j++)glow.box(j%2?gold:'#84dee2',side*(5.7+j*.47),1.36,2.31,.23,1.65,.12);
+        }
+        for(let i=0;i<4;i++)box(i%2?ivory:'#c3a46f',0,.065,3.3+i*.95,4,.045,.46);
+        for(const side of [-1,1]){
           for(let i=0;i<7;i++)box(i%2?accent:'#c79354',side*(5.2+i*.51),7.6,2.33,.21,10.8,.57);
           glow.box('#60e5ef',side*4.8,8.5,2.32,.12,8.82,.26);
         }
@@ -181,6 +188,11 @@ function model(type){
         glow.box('#ffd67d',0,3,4.33,10,.12,.14);
       }
       if(hospital){
+        for(const side of [-1,1]){
+          const stripe=side<0?'#108a78':'#c44131';
+          box(stripe,side*3.3,.08,4.58,.15,.035,5);
+          box(stripe,side*3.3,2.68,2.24,4,.68,.12);
+        }
         for(const s of [-1,1]){
           glow.box('#4de5bd',s*7.55,top/2,2.23,.23,top,.22);
           for(let j=0;j<4;j++)box(ivory,s*3.3,.077,3.1+j*.85,2,.025,.46);
@@ -262,6 +274,7 @@ function Clock({session}){
 }
 
 export default function CityLot({lot,route,evening,session}){
+  if(lot.north)return <NorthCenter {...{lot,route,session}}/>;
   const {type,x,z,angle,label,color}=lot;
   const design=model(type);
   const sign=type==='walk'?[0,3.55,5.3]:['market','night'].includes(type)?[0,4.18,5.76]:[0,3.84,2.28];
@@ -269,14 +282,18 @@ export default function CityLot({lot,route,evening,session}){
     {lot.depth>8&&<mesh position={[lot.entrance,-.065,(lot.depth+6)/2]} receiveShadow>
       <boxGeometry args={[1.55,.18,lot.depth-8]}/><meshStandardMaterial color="#dfc7a6"/>
     </mesh>}
-    <mesh geometry={design.base} receiveShadow><meshStandardMaterial vertexColors/></mesh>
+    <mesh geometry={design.base} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind}/></mesh>
     {design.lit&&<mesh geometry={design.lit}>{evening?<meshBasicMaterial vertexColors/>:<meshStandardMaterial vertexColors/>}</mesh>}
     {type==='flats'&&<Sign text="NGÕ 18" position={[7.4,3.55,2.4]} post={false} width={2.3} height={.68} fontSize={110} color="#165189" ink="#fff"/>}
     {type==='cafe'&&<Sign text="BÁNH MÌ • VÒM LÁ" position={[0,2.84,2.42]} post={false} width={5.5} height={.62} fontSize={104} color="#9a3621" ink="#ffe3a1"/>}
     {type==='walk'&&<Sign text="BAR • ÁNH TRĂNG   20–23H" position={[0,4.58,5.3]} post={false} width={6} height={.78} fontSize={104} color="#34204f" ink="#ff99da"/>}
     {type==='market'&&<MarketBanner session={session}/>}
+    {type==='library'&&<Sign text="ĐẠI HỌC ÁNH DƯƠNG" position={[0,2.76,4.36]} post={false} width={6} height={.62} color="#194562" ink="#fff"/>}
+    {type==='school'&&<Sign text="BM01 · ĐÓN XE" position={[4,2.1,6]} width={2.5} height={.6} color="#f1ba40" ink="#173854"/>}
     {type==='school'&&<Clock session={session}/>}
     {type==='mall'&&<Sign text="VỊNH SAO   /   PLAZA" position={[0,14.45,2.15]} post={false} width={11} height={1.25} fontSize={126} color="#214273" ink="#ffdf93"/>}
+    {type==='mall'&&<Sign text="SẢNH DỊCH VỤ   •   09–22H" position={[0,3.57,4.39]} post={false} width={7.8} height={.72} color="#184263" ink="#ffdb8b"/>}
+    {type==='hospital'&&[-1,1].map(side=><Sign key={side} text={side<0?'A · KHÁCH':'B · CẤP CỨU'} position={[side*3.3,2.68,2.34]} post={false} width={3.9} height={.66} color={side<0?'#108a78':'#c44131'} ink="#fff"/>)}
     {type==='hospital'&&<Sign text="TIẾP ĐÓN   •   24/24" position={[0,2.86,4.36]} post={false} width={5} height={.54} fontSize={116} color="#156557" ink="#fff"/>}
     {type==='mart'&&<Sign text="RAU SẠCH  •  MỖI NGÀY" position={[0,5.28,2.25]} post={false} width={7.4} height={1.24} fontSize={86} color="#f1b73f" ink="#183e37"/>}
     <Sign text={label.toUpperCase()} position={sign} post={false} width={type==='walk'?5.8:8.7} height={1.09}

@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-22T13:40:23.976Z",
+  "node": "v22.23.3",
+  "cpu": "Apple M4",
+  "ramGiB": 16,
+  "runs": 30,
+  "scenes": [
+    {
+      "name": "bac-thanh-ho-sen",
+      "triangles": 45812,
+      "bytes": 2582700,
+      "medianMs": 10.62,
+      "p95Ms": 14.25,
+      "nodeRssMiB": 171.5
+    },
+    {
+      "name": "bac-thanh-ho-sen-low",
+      "triangles": 42452,
+      "bytes": 2582700,
+      "medianMs": 10.54,
+      "p95Ms": 12.49,
+      "nodeRssMiB": 184.2
+    },
+    {
+      "name": "hai-minh",
+      "triangles": 27600,
+      "bytes": 2980800,
+      "medianMs": 11.28,
+      "p95Ms": 14.12,
+      "nodeRssMiB": 193.9
+    }
+  ]
+}

@@ -7,6 +7,9 @@ export function batch(dynamic,limits=dynamic?[260,390,340]:[1100,350,250],compac
     .map((geo,i)=>new InstancedMesh(geo,mat,limits[i]));
   const m=new Matrix4(),v=new Vector3(),q=new Quaternion(),e=new Euler(),c=new Color(),up=new Vector3(0,1,0);
   const root=new Matrix4();
+  // The same actors often retain their palette across thousands of frames.
+  const colors=dynamic?meshes.map(()=>[]):null;
+  const dirty=[false,false,false];
   // Keep a conservative local bound while writing each moving instance.
   const bounds=dynamic?meshes.map(mesh=>{
     mesh.count=0;
@@ -22,7 +25,10 @@ export function batch(dynamic,limits=dynamic?[260,390,340]:[1100,350,250],compac
     m.makeRotationFromQuaternion(q).scale(v.set(w,h,d));
     m.setPosition(x,y,z);
     mesh.setMatrixAt(i,m.premultiply(root));
-    mesh.setColorAt(i,c.set(color));
+    if(!dynamic||typeof color==='object'||colors[k][i]!==color){
+      mesh.setColorAt(i,c.set(color));
+      if(dynamic){colors[k][i]=color;dirty[k]=true}
+    }
     if(dynamic){
       const b=bounds[k],a=m.elements;
       const radius=k===1?Math.max(Math.abs(w),Math.abs(h),Math.abs(d)):Math.sqrt((w*w+d*d)*(k===0?.25:1)+h*h*.25);
@@ -59,13 +65,18 @@ export function batch(dynamic,limits=dynamic?[260,390,340]:[1100,350,250],compac
         mesh.visible=mesh.count>0;
         if(!mesh.visible)continue;
         for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
+          if(attr===mesh.instanceColor&&!dirty[k])continue;
           attr.setUsage(DynamicDrawUsage);
           attr.clearUpdateRanges();
-          attr.addUpdateRange(0,mesh.count*attr.itemSize);
+          const count=attr===mesh.instanceColor?colors[k].length:mesh.count;
+          attr.addUpdateRange(0,count*attr.itemSize);
         }
       }
       mesh.instanceMatrix.needsUpdate=true;
-      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      if(mesh.instanceColor&&(!dynamic||dirty[k])){
+        mesh.instanceColor.needsUpdate=true;
+        dirty[k]=false;
+      }
     }
   },dispose(){
     for(const mesh of meshes){mesh.geometry.dispose();mesh.dispose()}

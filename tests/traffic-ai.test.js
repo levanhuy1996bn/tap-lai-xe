@@ -333,3 +333,22 @@ test('ambulance gets space at a side street and a clear approach on the main roa
   for(let i=0;i<60;i++)step();
   assert.ok(lead.laneShift>0&&responder.laneShift<0);
 });
+
+test('cars use a connected side road around a crash in either direction',async()=>{
+  const {bumpDatTraffic}=await import('../src/dat-impact.js');
+  for(const direction of [1,-1]){
+    const branch=Object.assign(path('road',null,[[100,0],[110,25],[150,25],[160,0]]),{at:100,rejoins:160,width:4.3});
+    const {bots:[bike,car],step}=scene([spec(DAT_MOTORCYCLES[0],130,0),
+      {...spec(DAT_CARS[0],direction===1?92:168,4,9),direction}],
+      {exploration:true,trafficRoad:null,sideRoads:[branch],infrastructure:[]});
+    bumpDatTraffic(bike,{x:1,z:0},3);
+    bike.crash.age=2;
+    let used=false;
+    for(let i=0;i<1700;i++){
+      step();
+      used ||= car.z>18;
+      if(used&&!car.detour)break;
+    }
+    assert.ok(used&& !car.detour && (car.at-130)*direction>35,JSON.stringify([direction,car.x,car.z,car.at]));
+  }
+});

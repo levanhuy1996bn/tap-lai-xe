@@ -1,0 +1,7 @@
+.bank80{padding:10px 0;color:#143b51;font:14px/1.46 system-ui}
+.bank80 article{margin:9px 0;padding:12px 10px;border-radius:13px;background:#e4eef1}
+.bank80.bank80 :is(button,input,select){background:white;border:1px solid #b7ccd2;border-radius:9px;padding:9px 7px;margin:3px 2px;max-width:96%;color:#184860;font:600 12px/1.35 system-ui}
+.bank80.bank80 button[aria-pressed=true]{background:#18516d;color:white}
+.bank80.bank80 .account80{display:block;width:100%;text-align:left;padding:12px}
+.bank80 label{display:block;margin:7px 0}
+.bank80 .due80{padding:10px;background:#ffedc4;border-radius:10px;color:#714004}

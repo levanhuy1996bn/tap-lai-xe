@@ -10,21 +10,24 @@ const profile=[[.03,0],[.26,0],[.29,-.21],[.44,-.28],[.49,-.44],[.55,-1.04],
 
 function Tower({spec,session,reducedMotion}){
   const [x,z,d,h]=spec;
-  const hour=useRef(),minute=useRef(),bell=useRef(),clapper=useRef();
+  const square=spec[4]==='parapet';
+  const hour=useRef([]),minute=useRef([]),bell=useRef(),clapper=useRef();
   useFrame(()=>{
     const car=session.current,t=datHour(car),strike=car.liturgy?.chime;
-    hour.current.rotation.z=-t*Math.PI/6;
-    minute.current.rotation.z=-t*Math.PI*2;
+    for(const hand of hour.current)hand.rotation.z=-t*Math.PI/6;
+    for(const hand of minute.current)hand.rotation.z=-t*Math.PI*2;
     const length=car.liturgy?.bell==='midnight'?27.92:17.4;
     const swing=reducedMotion||strike==null?0:Math.max(0,Math.min(1,strike*2,length-strike));
     bell.current.rotation.x=swing*.71*Math.sin(strike*4.4||0);
     clapper.current.rotation.x=-swing*.41*Math.sin(strike*4.4-.56||0);
   });
   return <group position={[x,h,z]}>
+    {(square?[0,1,2,3]:[0]).map(i=><group key={i} rotation-y={i*Math.PI/2}>
     <group position={[0,-5.5,d/2+.27]}>
-      <group ref={hour}><mesh position={[0,.19,0]}><boxGeometry args={[.096,.58,.06]}/><meshBasicMaterial color="#ffc553"/></mesh></group>
-      <group ref={minute}><mesh position={[0,.28,.06]}><boxGeometry args={[.056,.85,.06]}/><meshBasicMaterial color="#fff3d5"/></mesh></group>
+      <group ref={el=>{hour.current[i]=el}}><mesh position={[0,.19,0]}><boxGeometry args={[.096,.58,.06]}/><meshBasicMaterial color={square?"#28242a":"#ffc553"}/></mesh></group>
+      <group ref={el=>{minute.current[i]=el}}><mesh position={[0,.28,.06]}><boxGeometry args={[.056,.85,.06]}/><meshBasicMaterial color={square?"#28242a":"#fff3d5"}/></mesh></group>
     </group>
+    </group>)}
     <group ref={bell} position={[0,-.69,0]}>
       <mesh><latheGeometry args={[profile,32]}/><meshStandardMaterial color="#ca8a42" metalness={.38} roughness={.41}/></mesh>
       <group ref={clapper}>

@@ -1,3 +1,10 @@
+import {installMill} from './game/mill-map.js';
+import {installContainerYard} from './game/container-yard.js';
+import {advanceDeck} from './game/deck-duty.js';
+import {advanceRiver} from './game/river-bus.js';
+import {steerSkiff} from './game/skipper.js';
+import {advanceSkiff} from './game/skiff.js';
+import {installNorthCenter} from './game/north-center.js';
 import {checkParkVisit} from './game/winter-tickets.js';
 import {stepParish} from './game/parish.js';
 import {installChurches,churchSolids,stepChurchDoors,inChurchLot} from './game/churches.js';
@@ -10,6 +17,7 @@ import {installPass,passSeed,passStart,passEdge} from './game/cloud-pass.js';
 import {trailerStep} from './game/semi.js';
 import {tollStep} from './game/expressway.js';
 import {advanceFerry,offDeck} from './game/ferry.js';
+import {installVillage} from './game/village-map.js';
 import {farmStops} from './game/agriculture.js';
 import {airportRoad,airportGrade,airportLot,installAirport} from './game/airport.js';
 import {installInfrastructure,updateInfrastructure} from './game/infrastructure.js';
@@ -849,8 +857,10 @@ function* connectSteps(routes, seed, exploration = null) {
     installInfrastructure(world,datRoadWidth);
     installAirport(world);
     if(seed==='vdo3'&&world.firstSector===0){
+      world.branchRails=world.branchRails.filter(o=>!(Math.abs(o.x-402.21)<4&&Math.abs(o.z+107.66)<.8));
       installHaiVan(world,datRoadWidth);
       installChurches(world,datRoadWidth);
+      installNorthCenter(world);
     }
     if(seed===passSeed && world.firstSector===0){
       installPass(world);
@@ -858,7 +868,8 @@ function* connectSteps(routes, seed, exploration = null) {
       preparePumps(world.pass.stations);
       world.pavement=datPavementIndex(world,datRoadWidth);
     }
-    if(world.seed==='vdo3'&&world.sideRoads.some(r=>r.worldId==='access/2/4'))world.farms=farmStops;
+    if(seed==='vdo3')installContainerYard(world,datRoadWidth);
+    if(world.seed==='vdo3'&&world.sideRoads.some(r=>r.worldId==='access/2/4')){world.farms=farmStops;installVillage(world,datRoadWidth);installMill(world,datRoadWidth);}
   }
   return world;
 }
@@ -1079,7 +1090,7 @@ function streamExploration(run) {
   const at = locationOnPath(next.main, car).at;
   const quiet = quietDatTraffic(datHour(car));
   const nearby = car.datTraffic.filter(bot => bot.visible && Math.hypot(bot.x - car.x, bot.z - car.z) < 180);
-  nearby.forEach(bot => { bot.at += shift; });
+  nearby.forEach(bot => { bot.at += shift; if(bot.detour){bot.detour.from+=shift;bot.detour.exit+=shift} });
   car.datTraffic = [...nearby, ...newDatTraffic(next, at, quiet).filter(bot => Math.abs(bot.at - at) > 190)];
 
   const walkerKey = (walker, offset) =>
@@ -1273,12 +1284,12 @@ export function advanceDat(run, input, dt) {
   } else advanceDatTraffic(route, car, before.at, dt);
   if(car.blockCars?.[0]?.passCar)advancePassCars(route.pass,car,dt);
   else if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
-  if(advanceFerry(car,dt))return;
-  const wet=input.weather==='rain'?1:0;
+  if(advanceDeck(car,dt,input.weather)||advanceRiver(car,dt)||steerSkiff(car,dt)||advanceSkiff(car,dt)||advanceFerry(car,dt))return;
+  const wet=car.climate?.auto?Math.max(car.climate.wet,car.climate.cover*.45):input.weather==='rain'?1:0;
   car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
   advanceNeighbors(route,car,dt,run.online);
   const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
-  car.rainLevel=route.exploration&&!run.race?rainLevel(car.rainLevel??0,wet?rainStrength(car.datClock):0,dt):0;
+  car.rainLevel=route.exploration&&!run.race?rainLevel(car.rainLevel??0,input.weather==='rain'?(car.climate?.auto?car.climate.strength:rainStrength(car.datClock)):0,dt):0;
   car.waterDepth=flooded?floodDepth(car.rainLevel):0;
   car.crosswind=crosswind(car);
   if (car.onFoot) {
@@ -1293,6 +1304,7 @@ export function advanceDat(run, input, dt) {
       car.rules.at=null;
       if(car.police?.active&&car.datClock-car.police.started>28)car.police.active=false;
     }
+    if(car.taxiPickup?.trip)return;
     if (car.onFoot.bike) cycle(route,car,input,dt);
     else walk(route,car,input,dt);
     return;

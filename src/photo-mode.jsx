@@ -1,4 +1,5 @@
 import React,{useLayoutEffect,useRef,useState} from 'react';
+import Souvenirs from './travel-album.jsx';
 import {Camera,RotateCcw,X} from 'lucide-react';
 import {DAT_WEATHER} from './dat-clock.js';
 import {composePhoto,compositions} from './game/photo.js';
@@ -11,7 +12,7 @@ const controls=[
   ['roll','Nghiêng máy',-25,25,1,'°'],['focus','Dịch tiêu điểm',-8,18,.1,' m'],['blur','Xóa phông',0,10,.5,''],
   ['hour','Giờ chụp',0,23,1,'h']
 ];
-export default function PhotoMode({car,photo,setPhoto,preview,close,reset}){
+export default function PhotoMode({owner,car,photo,setPhoto,preview,close,reset}){
   const dialog=useRef(),drag=useRef();
   const [message,say]=useState('');
   useLayoutEffect(()=>{
@@ -57,7 +58,7 @@ export default function PhotoMode({car,photo,setPhoto,preview,close,reset}){
         <div className="photo-shots" role="group" aria-label="Góc máy">
           {Object.entries(compositions).map(([id,[title]])=><button key={id} onClick={()=>{
             setPhoto(p=>composePhoto(car,p,id));say('');
-          }}>{title}</button>)}
+          }}>{car.onFoot&&id==='portrait'?'Chân dung':title}</button>)}
         </div>
         <label>Khung ảnh<select value={photo.ratio} onChange={e=>change('ratio',Number(e.target.value))}>
           <option value={0}>Gốc</option><option value={2.39}>Điện ảnh 2.39:1</option>
@@ -72,7 +73,8 @@ export default function PhotoMode({car,photo,setPhoto,preview,close,reset}){
           <input type="range" aria-label={label} min={min} max={max} step={step} value={photo[key]}
             onChange={e=>change(key,Number(e.target.value))}/></label>)}
       </div>
-      <button className="photo-save" onClick={save}><Camera size={18}/> Lưu ảnh JPG</button>
+      <div><Souvenirs car={car} owner={owner} preview={preview}/>
+      <button className="photo-save" onClick={save}><Camera size={18}/> Lưu ảnh JPG</button></div>
     </section>
   </dialog>;
 }

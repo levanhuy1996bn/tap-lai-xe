@@ -1,0 +1,13 @@
+.prop77.prop77{display:block;width:100%;background:#f1f6f5;color:#193f41;border-radius:14px;padding:10px;font:13px/1.5 system-ui;box-sizing:border-box}
+.prop77.prop77 :is(button,input,select){display:inline-block;width:auto;max-width:100%;height:auto;min-width:0;padding:7px;margin:2px;background:white;color:#195254;border:1px solid #b4ceca;border-radius:8px;font:600 12px/1.35 system-ui;white-space:normal;box-sizing:border-box}
+.prop77.prop77 button[aria-pressed=true]{background:#12675c;color:white}
+.prop77.prop77 p,.prop77 label{display:block;margin:7px 0;color:#345456;font:13px/1.45 system-ui}
+.prop77.prop77 article{border-top:1px solid #aac8bf;padding-top:8px;margin-top:8px}
+.prop77.prop77 .row77{width:98%;text-align:left}
+.prop77 .map77{position:relative;height:135px;background:linear-gradient(#c4dfc6 46%,#fff 46% 54%,#c4dfc6 54%);border-radius:10px;margin-top:8px}
+.prop77.prop77 .map77 button{position:absolute;padding:5px;font-size:11px}
+.prop77 .filters77,.prop77 .grid77{display:grid;grid-template-columns:repeat(2,1fr)}
+.prop77 .grid77{grid-template-columns:repeat(5,1fr)}
+.prop77.prop77 .grid77 button{padding:2px;min-height:36px;opacity:1;font-size:10px}
+.prop77.prop77 [data-kind=W]{background:#476166;color:white}
+.prop77.prop77 [data-kind]:not([data-kind=W],[data-kind="."]){background:#ffdda5}

@@ -1,3 +1,4 @@
+import {rideParked} from './game/park-hours.js';
 import React,{useEffect,useMemo,useRef} from 'react';
 import {parkPlaces} from './game/park-guide.js';
 import {useFrame} from '@react-three/fiber';
@@ -145,7 +146,7 @@ function Machine({r,session}){
   useFrame(()=>{
     const c=session.current,p=c.onFoot??c;
     if(Math.hypot(p.x-avenueX,p.z-r.zone.z)>(p.ride?.id==='cable'?250:155))return;
-    car.update(api=>carriage(api,r,rideTime(r,c.datClock)));
+    car.update(api=>carriage(api,r,rideParked(r.id,c)?0:rideTime(r,c.datClock)));
   });
   return <group position={[r.x,0,r.z]}>
     <mesh geometry={base} receiveShadow><meshStandardMaterial vertexColors emissive="#211523"/></mesh>

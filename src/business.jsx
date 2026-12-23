@@ -1,8 +1,9 @@
+import {pathway,enterpriseReport} from './game/enterprise.js';
 import React,{useEffect,useState} from 'react';
 import {branches,logos,validName,fleetTotals,fleetLimit,hoursUsed} from './game/carrier.js';
 import {Anchor,Compass,Plane,ArrowLeft,Clock,Flower2,Coffee,Utensils,Store,Wrench,Fuel,Truck} from 'lucide-react';
 import {market,money} from './game/career.js';
-import {scale,renters,rentQuote,fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
+import {canFound,scale,renters,rentQuote,fleetCareCost,routes,haulVehicle,haulRoutes,fleetSlot,hiringCost,transportQuote,companies,drivers,staff,capital,canAssign,hired,forecast,classNames,shiftMs} from './game/business.js';
 import './business.css';
 
 const icons={transport:Truck,flowers:Flower2,tea:Coffee,cafe:Utensils,shop:Store,garage:Wrench,fuel:Fuel,delivery:Truck};
@@ -186,6 +187,39 @@ function FleetOffice({p,busy,act,totals}){
     </details>
   </div>;
 }
+function CareerPath({p,kind}){
+  const {roles,qualified,salary}=pathway(p,kind);
+  const lead=roles[0];
+  return <section className="biz-path">
+    <b>{qualified?'Trưởng ca · '+lead.name:lead.name+' · '+lead.points+'/6 điểm'}</b>
+    <progress max={6} value={Math.min(6,lead.points)} aria-label="Tay nghề mở cơ sở"/>
+    <small>{roles.map(r=>r.name+' ('+r.points+')').join(' · ')}</small>
+    {!p.business?.[kind]&&<p>{canFound(p,kind)?'Đã đủ điều kiện nghề. Chuẩn bị vốn để mở cơ sở.':
+      'Đạt 6 điểm ở một nghề trên hoặc '+companies[kind].xp+' XP lái xe để mở cơ sở.'}</p>}
+    <small>Lương cá nhân từ các nghề này · {money(salary)}</small>
+  </section>;
+}
+
+function Report({p,select}){
+  const {rows,total}=enterpriseReport(p);
+  return <details className="biz-report">
+    <summary>Sổ tổng hợp · 8 mô hình kinh doanh</summary>
+    <small>Chỉ tính ca đã nhận tiền. Chi phí ca gồm lương NPC và đi lại. Cho thuê xe được theo dõi riêng.</small>
+    <div className="biz-row">Doanh thu <b>{money(total.gross)}</b></div>
+    <div className="biz-row">Chi phí ca <b>{money(total.costs)}</b></div>
+    <div className="biz-row">Lãi hoạt động <b>{money(total.net)}</b></div>
+    <div className="biz-row">Vốn, tuyển dụng và chi nhánh <b>{money(total.investment)}</b></div>
+    <div className="biz-row">Sau đầu tư <b>{money(total.profit)}</b></div>
+    <div className="biz-row">Lương cá nhân <b>{money(total.salary)}</b></div>
+    <small>Lương được ghi riêng từ bản 66.9. Vốn và chi phí đã hạch toán sẽ không bị trừ lại.</small>
+    <div className="biz-report-list">{rows.map(row=><button key={row.kind} onClick={()=>select(row.kind)}>
+      <b>{companies[row.kind].name}</b>
+      <small>Thu {money(row.gross)} · Chi {money(row.costs)}</small>
+      <small>Lãi {money(row.net)} · Lương cá nhân {money(row.salary)}</small>
+    </button>)}</div>
+  </details>;
+}
+
 function Transport({p,busy,act,now}){
   const open=p.business?.transport,cost=capital(p,'transport');
   const team=Object.keys(drivers).filter(id=>p.business?.[fleetSlot(id)]);
@@ -196,13 +230,14 @@ function Transport({p,busy,act,now}){
   const Logo=brandIcons[open?.logo]??Truck;
   return <section className="biz-main">
     <header><div><small>ĐIỀU HÀNH ĐỘI XE</small><h2 className="fleet-name">{open?.name??companies.transport.name}</h2></div><Logo size={32}/></header>
+    <CareerPath p={p} kind="transport"/>
     <p>Tối đa 4 tài xế, mỗi người chạy một ca tại một thời điểm. Giới hạn 12 giờ giao tuyến mỗi ngày theo giờ Việt Nam. Ca vẫn chạy khi thoát game và không tự lặp.</p>
     {!open?<><div className="biz-row">Vốn thành lập <b>{money(cost)}</b></div>
-      <p>Cần 1.000 XP. Chi phí tuyển riêng từ {money(hiringCost(p,'an'))}. Chuẩn bị xe dự phòng trước khi phân công.</p>
+      <p>Chi phí tuyển riêng từ {money(hiringCost(p,'an'))}. Chuẩn bị xe dự phòng trước khi phân công.</p>
       <h3>Ví dụ · Tuyến nội thành 2 giờ</h3>{breakdown(transportQuote(p,'an','local'))}
-      <button className="biz-action" disabled={busy||p.xp<1000||p.balance<cost} onClick={()=>{
+      <button className="biz-action" disabled={busy||!canFound(p,'transport')||p.balance<cost} onClick={()=>{
         if(window.confirm('Mở công ty vận tải với '+money(cost)+'?'))act('invest','transport');
-      }}>{p.xp<1000?'Cần thêm '+(1000-p.xp)+' XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
+      }}>{!canFound(p,'transport')?'Chưa đủ tay nghề hoặc XP':p.balance<cost?'Thiếu '+money(cost-p.balance):'Thành lập · '+money(cost)}</button></>:<>
       <div className="biz-row"><b>{team.length}/4 tài xế</b><span>Sau đầu tư · {money(totals.profit)}</span></div>
       <FleetOffice {...{p,busy,act,totals}}/>
       {shifts.length>0&&<details open><summary>Dự toán {shifts.length} ca đang giao</summary>
@@ -247,14 +282,15 @@ function Operation({p,kind,busy,act,now}){
     <header><div><small>{company.service}</small><h2>{company.name}</h2></div>
       <span><Clock size={16}/>Ca 4 giờ thực</span></header>
     {note&&<p role="status">{note}</p>}
+    <CareerPath p={p} kind={kind}/>
     {!shop?<><p>{required?'Cần thuê tài xế và phân một xe dự phòng cho mỗi ca.':'Tự vận hành, thuê nhân viên tại chỗ hoặc giao thêm hàng bằng xe dự phòng.'}</p>
       <div className="biz-row"><span>Vốn mở cơ sở</span><b>{money(cost)}</b></div>
-      <div className="biz-row"><span>Yêu cầu</span><b>{company.xp} XP</b></div>
+
       <h3>{required?'Ví dụ với Minh An và xe điện':'Dự kiến mỗi ca tự vận hành'}</h3>
       {breakdown(required?forecast(p,kind,'an','dat-ebike'):forecast(p,kind))}
-      <button className="biz-action" disabled={busy||p.balance<cost||p.xp<company.xp}
+      <button className="biz-action" disabled={busy||p.balance<cost||!canFound(p,kind)}
         onClick={()=>{if(window.confirm('Mở '+company.name+' với '+money(cost)+'? Vốn đầu tư sẽ trừ ngay vào ví.'))execute('invest',kind)}}>
-        {p.xp<company.xp?'Cần thêm '+(company.xp-p.xp)+' XP':p.balance<cost?'Còn thiếu '+money(cost-p.balance):'Mở cơ sở · '+money(cost)}</button>
+        {!canFound(p,kind)?'Chưa đủ tay nghề hoặc XP':p.balance<cost?'Còn thiếu '+money(cost-p.balance):'Mở cơ sở · '+money(cost)}</button>
     </>:<>
       {shift?<><h3>{due?'Đã hết ca':'Đang hoạt động'}</h3>
         <progress max={shiftMs} value={Math.min(shiftMs,Math.max(0,shiftMs+now-shift.due))}/>
@@ -293,7 +329,7 @@ function Operation({p,kind,busy,act,now}){
     </>}
   </section>;
 }
-export default function Business({p,busy,act,error,close,retry}){
+export default function Business({p,busy,act,error,close,retry,initialKind}){
   const [now,tick]=useState(Date.now);
   useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
   const routesInUse=Object.keys(drivers).map(id=>p.business?.[fleetSlot(id)]?.shift).filter(Boolean);
@@ -301,7 +337,7 @@ export default function Business({p,busy,act,error,close,retry}){
   const leases=Object.entries(p.business??{}).filter(([key,s])=>key.startsWith('rental_')&&s.shift)
     .map(([,s])=>s.shift).sort((a,b)=>a.due-b.due);
   const due=leases.filter(s=>s.due<=now).length;
-  const [kind,select]=useState(()=>due?'rentals':pending?'transport':entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{}).find(k=>companies[k])??'cafe');
+  const [kind,select]=useState(()=>initialKind?initialKind:due?'rentals':pending?'transport':entries.find(([k])=>p.business?.[k]?.shift?.due<=Date.now())?.[0]??Object.keys(p.business??{}).find(k=>companies[k])??'cafe');
   useEffect(()=>{
     const nav=document.querySelector('.biz nav');
     const selected=nav?.querySelector('[aria-pressed="true"]');
@@ -318,6 +354,7 @@ export default function Business({p,busy,act,error,close,retry}){
       <div><small>Lãi đã nhận</small><strong>{money(total)}</strong></div>
     </div>
     {error&&<p role="alert">{error} {retry}</p>}
+    <Report p={p} select={select}/>
     <details className="staff-list"><summary>Nhân sự · {Object.keys({...staff,...drivers}).filter(id=>hired(p,id)).length}/7 đang làm việc</summary>
       {Object.entries({...staff,...drivers}).map(([id,person])=>{
         const active=p.business?.[fleetSlot(id)]?.shift?['transport',companies.transport]:entries.find(([k])=>p.business?.[k]?.shift?.driver===id);
@@ -332,7 +369,7 @@ export default function Business({p,busy,act,error,close,retry}){
       {entries.map(([id,c])=>{
       const Icon=icons[id],shop=p.business?.[id],shift=shop?.shift;
       return <button key={id} aria-pressed={kind===id} disabled={busy} onClick={()=>select(id)}><Icon/>
-        <span>{c.name}<small>{id==='transport'&&shop?(pending?pending+' ca chờ nhận':routesInUse.length+' xe đang chạy'):shift?shift.due<=now?'Chờ nhận lãi':'Đang chạy ca':shop?'Sẵn sàng':money(capital(p,id))}</small></span></button>;
+        <span>{c.name}<small>{id==='transport'&&shop?(pending?pending+' ca chờ nhận':routesInUse.length+' xe đang chạy'):shift?shift.due<=now?'Chờ nhận lãi':'Đang chạy ca':shop?'Sẵn sàng':(pathway(p,id).qualified?'Trưởng ca · ':'')+money(capital(p,id))}</small></span></button>;
     })}</nav>
     {kind==='rentals'?<Rentals {...{p,busy,act,now,leases}}/>:kind==='transport'?<Transport {...{p,busy,act,now}}/>:<Operation key={kind} p={p} kind={kind} busy={busy} act={act} now={now}/>}
     </div>

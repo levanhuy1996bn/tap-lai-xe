@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -46,7 +47,7 @@ try{
       await p.waitForTimeout(mode==='clear'&&name!=='night'?1700:3200);
       assert.deepEqual(errors,[]);
       assert.equal(await p.locator('.dat-weather-select').inputValue(),mode);
-      await p.screenshot({path:'/tmp/light-'+quality+'-'+name+'.png',clip:await canvas.boundingBox()});
+      await testShot(p,{path:'/tmp/light-'+quality+'-'+name+'.png',clip:await canvas.boundingBox()});
       console.log(quality,name,await p.locator('.frame-stats').first().evaluate(e=>e.dataset.p95));
     }
     assert.deepEqual(errors,[]);

@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import {stops,loopSeconds} from '../../src/game/sky-loop.js';
 import {rides,snowPark} from '../../src/game/winter.js';
 import assert from 'node:assert/strict';
@@ -20,7 +21,7 @@ try{
   },bench);
   await page.route('**/src/dat.jsx*',async r=>{
     const response=await r.fetch();
-    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([^;]+;/,"$&window.inspectRoad={car,route,setView,view,weather};")});
+    await r.fulfill({response,body:(await response.text()).replace(/const \[view, setView\] = useState\([^;]+;/,"$&window.inspectRoad={car,route,setView,view,weather,setWeather};")});
   });
   // Fixed view from the path beside the lake.
   await page.route('**/src/simulator.jsx*',async r=>{
@@ -32,9 +33,10 @@ try{
         const {x,yaw,orbit,depth}=window.riverPose;
         Object.assign(car.onFoot,{x,z:737,yaw,facing:yaw,dive:{depth,start:car.datClock-1}});
         drag.reset();
+        drag.update(false,0);
         drag.move(-orbit,0,2*Math.PI,1);
       }
-      window.cabinCamera=camera;window.riverDrag=drag;window.renderStats=gl.info.render;
+      window.cabinCamera=camera;window.riverDrag=drag;window.renderStats=gl.info.render;window.resources=gl.info.memory;
       if(window.winterCamera){
         const {x,y,z,eye,aim}=window.winterCamera;
         camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
@@ -55,7 +57,7 @@ try{
     const guide=page.locator('.sen-guide');
     await guide.waitFor();
     assert.equal(await guide.locator('svg g[role=button]').count(),27);
-    await guide.screenshot({path:'test-results/winter/map-sen.jpg'});
+    await testShot(guide,{path:'test-results/winter/map-sen.jpg'});
     await guide.getByRole('searchbox').fill('bao tim');
     await guide.locator('footer button').click();
     await page.waitForSelector('.gps-pilot');
@@ -64,7 +66,7 @@ try{
     await enter();
     await page.setViewportSize({width:390,height:844});
     await guide.getByLabel('Chọn Cáp treo Vịnh Ngọc').click();
-    await page.screenshot({path:'test-results/winter/map-mobile.jpg'});
+    await testShot(page,{path:'test-results/winter/map-mobile.jpg'});
     await guide.locator('footer button').click();
     await page.setViewportSize({width:1280,height:780});
     await page.evaluate(()=>Object.assign(inspectRoad.car,{x:-537,z:320,gear:'P',speed:0,handbrake:true}));
@@ -85,7 +87,7 @@ try{
   await page.waitForSelector('.gps-pilot[aria-pressed=false]');
   await page.keyboard.up('ArrowDown');
   await page.evaluate(()=>{inspectRoad.car.handbrake=true});
-  await page.addStyleTag({content:'body *{visibility:hidden!important} .dat-viewport canvas[data-engine]{visibility:visible!important}'});
+  if(!process.env.PARADE&&!process.env.NIGHT_MARKET)await page.addStyleTag({content:'body *{visibility:hidden!important} .dat-viewport canvas[data-engine]{visibility:visible!important}'});
   if(process.env.WILDLIFE){
     await page.evaluate(()=>Object.assign(inspectRoad.car,{x:-518,z:628,gear:'P',speed:0}));
     await page.keyboard.press('Enter');
@@ -97,7 +99,7 @@ try{
     },{x,z,yaw,h});
     const shot=async name=>{
       await page.waitForTimeout(650);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/zoo-'+name+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/zoo-'+name+'.jpg'});
     };
     if(!process.env.RESERVE_ONLY){
       await at(-606,648);
@@ -156,7 +158,41 @@ try{
     await page.evaluate(()=>Object.assign(inspectRoad.car,{x:-537,z:320,gear:'P',speed:0}));
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>inspectRoad.car.onFoot);
-    for(const place of bench?['beach','plaza']:['beach','plaza','yacht','cable','family']){
+    if(process.env.PARK_PAIR){
+      for(const kind of ['cable','yacht']){
+        await page.evaluate(async kind=>{
+          const {pairUp,stepPair,leavePair}=await import('/src/game/park-pair.js');
+          const c=inspectRoad.car,p=c.onFoot;
+          leavePair(c);
+          Object.assign(p,{x:-554,z:302});
+          const now=Date.now(),id='guest';
+          const f={get at(){return performance.now()},foot:{x:-555,z:302}};
+          c.convoy={room:{sessionId:'host'},team:{members:[{id}]},blocked:[],connected:true,peers:new Map([[id,f]])};
+          if(!pairUp(c,id,kind,now-24000))throw Error('invite');
+          f.park={...p.ride.park,to:'host',start:now-20000};
+          stepPair(c,now);
+          if(!p.ride?.inside)throw Error(kind+" "+c.notice);
+        },kind);
+        await page.waitForFunction(()=>inspectRoad.car.onFoot.ride?.inside);
+        await page.waitForTimeout(750);
+        assert.ok(await page.evaluate(()=>{
+          const p=inspectRoad.car.onFoot;
+          return p.ride?.friend&&Math.hypot(p.x-p.ride.friend.x,p.z-p.ride.friend.z)>1&&
+            window.cabinCamera.position.toArray().every(Number.isFinite);
+        }));
+      }
+      await page.evaluate(async()=>{
+        const c=inspectRoad.car;
+        (await import('/src/game/park-pair.js')).leavePair(c);
+        delete c.convoy;
+      });
+      console.log('Pair seats and camera passed');
+    }
+    const laps=Number(process.env.PARK_LAPS||0);
+    const cdp=laps&&await page.context().newCDPSession(page);
+    const history=[];
+    for(let lap=0;lap<(laps||1);lap++){
+    for(const place of laps?['beach','plaza','yacht','cable']:bench?['beach','plaza']:['beach','plaza','yacht','cable','family']){
       await page.evaluate(({place,age})=>{
         const c=inspectRoad.car,p=c.onFoot;
         delete p.ride;
@@ -191,12 +227,27 @@ try{
           return {median:ms[22],p95:ms[42],calls:avg('calls'),triangles:avg('triangles'),points:avg('points')};
         });
         console.log(place,metrics);
+        if(laps){
+          assert.ok(metrics.calls>0&&metrics.median>0);
+          continue;
+        }
         assert.ok(metrics.points>0);
       }
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/show-'+place+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/show-'+place+'.jpg'});
+    }
+    if(laps){
+      await cdp.send('HeapProfiler.collectGarbage');
+      const {usedSize}=await cdp.send('Runtime.getHeapUsage');
+      history.push({...await page.evaluate(()=>({...window.resources})),heapMB:Math.round(usedSize/1048576)});
+      console.log('lap',lap+1,history.at(-1));
+    }
+    }
+    if(history.length>1){
+      for(const key of ['geometries','textures','heapMB'])
+        assert.ok(history.at(-1)[key]<=history[0][key]*1.15+5,key+' growth');
     }
     assert.deepEqual(errors,[]);
-    if(bench){
+    if(bench&&!laps){
       const levels=await page.evaluate(async()=>{
         const {createExamAudio}=await import('/src/exam-audio.js');
         const player=createExamAudio();
@@ -237,7 +288,7 @@ try{
     await page.waitForFunction(()=>inspectRoad.car.onFoot);
     const shot=async name=>{
       await page.waitForTimeout(550);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/is-'+name+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/is-'+name+'.jpg'});
     };
     await page.evaluate(age=>{
       const c=inspectRoad.car;
@@ -278,6 +329,66 @@ try{
     assert.equal(await page.evaluate(()=>inspectRoad.car.onFoot.x),-554);
     assert.deepEqual(errors,[]);
     console.log('Island stop, swimming, yacht ticket, crossing and cable return passed');
+  }else if(process.env.NIGHT_MARKET){
+    await page.evaluate(()=>{Object.assign(inspectRoad.car,{x:-518,z:628,gear:'P',speed:0})});
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>inspectRoad.car.onFoot);
+    const at=(x,z,h)=>page.evaluate(({x,z,h})=>{
+      const c=inspectRoad.car;
+      c.datStartedAt=Date.UTC(2026,5,21,h-7)-c.datClock*90000;
+      Object.assign(c.onFoot,{x,z,yaw:0,facing:0});
+    },{x,z,h});
+    const shot=async name=>{
+      await page.waitForTimeout(550);
+      await testShot(page,{path:'test-results/phase-63.15/'+name+'.jpg',quality:88});
+    };
+    await at(-502,619.5,11);
+    await page.locator('.seat-button:has-text("Mở 18h")').waitFor();
+    await at(-491,625,20);
+    await shot('night');
+    await at(-502,619.5,20);
+    await page.locator('.seat-button:has-text("Ăn đêm")').click();
+    await shot('food');
+    await page.getByRole('button',{name:/Xiên nướng/}).click();
+    await page.waitForFunction(()=>inspectRoad.car.onFoot.order?.phase==='snack');
+    await page.waitForFunction(()=>!inspectRoad.car.onFoot.order);
+    await at(-469,619.5,20);
+    await page.locator('.seat-button:has-text("Mua quà")').click();
+    await shot('shop');
+    await page.getByRole('button',{name:/Thỏ Sen bông/}).click();
+    await page.waitForFunction(()=>inspectRoad.car.onFoot.order?.phase==='souvenir');
+    await page.waitForFunction(()=>!inspectRoad.car.onFoot.order);
+    await page.keyboard.press('Enter');
+    await page.getByRole('button',{name:/Thỏ Sen bông.*Đã có/}).waitFor();
+    assert.ok(await page.getByRole('button',{name:/Thỏ Sen bông/}).isDisabled());
+    await page.getByText('Để sau',{exact:true}).click();
+    const profile=await page.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')));
+    assert.equal(profile.balance,550000);
+    assert.ok(profile.driver_life.souvenirs.bunny);
+    const station=await page.evaluate(async()=>{
+      const {parkPlaces}=await import('/src/game/park-guide.js');
+      return parkPlaces.find(p=>p.id==='coaster');
+    });
+    await page.evaluate(()=>inspectRoad.setWeather('clear'));
+    await at(station.x,station.z,1);
+    await page.locator('.seat-button:has-text("Bảo trì")').click();
+    assert.ok(!await page.evaluate(()=>inspectRoad.car.onFoot.admission));
+    await shot('maintenance');
+    await at(station.x,station.z,6);
+    await page.locator('.seat-button:has-text("Xếp hàng")').waitFor();
+    assert.deepEqual(errors,[]);
+    await page.evaluate(()=>inspectRoad.setWeather('rain'));
+    await page.locator('.seat-button:has-text("Tạm dừng do mưa")').click();
+    assert.ok(!await page.evaluate(()=>inspectRoad.car.onFoot.admission));
+    await shot('rain');
+    await page.evaluate(()=>inspectRoad.setWeather('clear'));
+    await page.locator('.seat-button:has-text("Xếp hàng")').click();
+    await page.waitForFunction(()=>inspectRoad.car.onFoot.admission?.stage==='line');
+    await page.evaluate(()=>inspectRoad.setWeather('rain'));
+    await page.waitForFunction(()=>!inspectRoad.car.onFoot.admission);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),550000);
+    assert.deepEqual(errors,[]);
+    console.log('Night market, souvenirs, weather and maintenance passed');
   }else if(process.env.RESORT){
     await page.addStyleTag({content:'.sen-service,.sen-service *,.sen-status,.sen-status *{visibility:visible!important}'});
     await page.evaluate(()=>{Object.assign(inspectRoad.car,{x:-518,z:628,gear:'P',speed:0})});
@@ -290,7 +401,7 @@ try{
     },{x,z,yaw});
     const shot=async name=>{
       await page.waitForTimeout(520);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/sen-'+name+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/sen-'+name+'.jpg'});
     };
     await at(-497,615);
     await shot('street');
@@ -320,6 +431,67 @@ try{
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),435000);
     assert.deepEqual(errors,[]);
     console.log('Dining, check-in, room access, sleep and checkout passed');
+  }else if(process.env.PARADE){
+    await page.evaluate(()=>{Object.assign(inspectRoad.car,{x:-537,z:320,gear:'P',speed:0})});
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>inspectRoad.car.onFoot);
+    await page.evaluate(()=>{
+      const c=inspectRoad.car;
+      c.datClock=2;
+      c.datStartedAt=Date.UTC(2026,5,21,4);
+      Object.assign(c.onFoot,{x:-560.2,z:422.6,yaw:Math.PI,facing:Math.PI});
+    });
+    const tip=page.locator('.parade-tip');
+    await tip.waitFor();
+    const shot=name=>testShot(page,{path:'test-results/phase-63.14/'+name+'.jpg',quality:86});
+    await page.waitForTimeout(750);
+    await shot('parade');
+    await tip.click();
+    await page.waitForFunction(()=>document.querySelector('.photo-stage canvas')?.width>0);
+    await page.waitForTimeout(520);
+    await shot('souvenir');
+    await page.getByRole('button',{name:'Lưu vào album'}).click();
+    await page.getByText('Đã lưu · Vườn cổ tích').waitFor();
+    const album=page.getByRole('button',{name:'Album',exact:true});
+    await album.click();
+    const card=page.locator('.travel-grid button');
+    await card.waitFor();
+    await page.getByLabel('Đóng album').click();
+    await album.click();
+    await card.click();
+    await page.waitForFunction(()=>document.querySelector('.travel-detail img')?.naturalWidth>0);
+    await shot('album');
+    assert.equal(await page.evaluate(async()=>{
+      const {travelAlbum}=await import('/src/game/travel-album.js');
+      return (await travelAlbum('another-profile','list')).length;
+    }),0);
+    await page.setViewportSize({width:390,height:844});
+    await shot('mobile');
+    await page.getByText('Xóa ảnh',{exact:true}).click();
+    await page.getByText('Xác nhận xóa').click();
+    await page.getByText(/Chưa có ảnh/).waitFor();
+    await page.getByLabel('Đóng album').click();
+    await page.getByLabel('Thoát điện ảnh').click();
+    await page.evaluate(()=>{inspectRoad.car.datClock=34});
+    await page.getByText(/Diễu hành · Rừng phiêu lưu/).waitFor();
+    await page.setViewportSize({width:1280,height:800});
+    await page.evaluate(()=>{
+      const c=inspectRoad.car;
+      Object.assign(c.onFoot,{x:-561,z:456,yaw:0,facing:0});
+    });
+    await page.waitForTimeout(500);
+    await shot('march');
+    await page.getByRole('button',{name:'Điện thoại',exact:true}).click();
+    await page.getByRole('button',{name:'Máy ảnh',exact:true}).click();
+    await page.getByRole('button',{name:'Lưu vào album'}).click();
+    await page.getByText('Đã lưu · Rừng phiêu lưu').waitFor();
+    await album.click();
+    await card.click();
+    const exported=page.waitForEvent('download');
+    await page.getByText('Tải JPG',{exact:true}).click();
+    assert.match((await exported).suggestedFilename(),/\.jpg$/);
+    assert.deepEqual(errors,[]);
+    console.log('Parade, souvenir, album, isolation, deletion and mobile passed');
   }else if(process.env.RIVER_LAP){
     await page.evaluate(()=>{Object.assign(inspectRoad.car,{x:-537,z:320,gear:'P',speed:0})});
     await page.keyboard.press('Enter');
@@ -464,11 +636,11 @@ try{
       console.log(side,Math.min(...radii),Math.max(...radii));
       assert.ok(radii.every(r=>r>.78&&r<1.22*Math.cos(Math.PI/96)));
       const canvas=page.locator('.dat-viewport canvas[data-engine]').first();
-      await canvas.screenshot({path:'test-results/winter/river-'+side+'.jpg'});
+      await testShot(canvas,{path:'test-results/winter/river-'+side+'.jpg'});
       if(side.endsWith('-rise')){
         await page.evaluate(()=>{delete window.riverPose});
         await page.waitForFunction(()=>!inspectRoad.car.onFoot.dive&&cabinCamera.position.y>inspectRoad.car.onFoot.water.surface);
-        await canvas.screenshot({path:'test-results/winter/river-'+side+'-after.jpg'});
+        await testShot(canvas,{path:'test-results/winter/river-'+side+'-after.jpg'});
       }
     }
     assert.deepEqual(errors,[]);
@@ -478,7 +650,7 @@ try{
     await page.waitForFunction(()=>inspectRoad.car.onFoot);
     const shot=async name=>{
       await page.waitForTimeout(650);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/aqua-'+name+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/aqua-'+name+'.jpg'});
     };
     await page.evaluate(()=>Object.assign(inspectRoad.car.onFoot,{x:-555,z:649.25,yaw:Math.PI,facing:Math.PI}));
     await page.waitForSelector('.seat-button:has-text("Nhảy xuống hồ")',{state:'attached'});
@@ -544,7 +716,7 @@ try{
         car.datStartedAt=Date.UTC(2026,11,24,hour-7)-car.datClock*90000;
       },{z,hour,eye});
       await page.waitForTimeout(1300);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/avenue-'+z+'.jpg'});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/avenue-'+z+'.jpg'});
       assert.ok(await page.evaluate(()=>inspectRoad.car.parkPass));
       console.log('Avenue',z);
     }
@@ -558,7 +730,7 @@ try{
     },hour);
     await page.waitForTimeout(1800);
     assert.equal(await page.evaluate(()=>inspectRoad.weather),'snow');
-    await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/ho-sen-'+hour+'.jpg',quality:90});
+    await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/ho-sen-'+hour+'.jpg',quality:90});
   }
   await page.evaluate(()=>{
     const {car}=inspectRoad;
@@ -566,7 +738,7 @@ try{
     Object.assign(car,{x:-558,z:319,gear:'P',speed:0,handbrake:true});
   });
   await page.waitForTimeout(800);
-  await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/snow.jpg',quality:90});
+  await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/snow.jpg',quality:90});
   await page.evaluate(()=>{
     const {car}=inspectRoad;
     car.datClock=6.25;
@@ -574,7 +746,7 @@ try{
     window.winterCamera={x:-568,y:0,z:314,eye:[5,3.2,7],aim:1.3};
   });
   await page.waitForTimeout(550);
-  await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/tickets.jpg',quality:90});
+  await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/tickets.jpg',quality:90});
   await page.keyboard.press('Enter');
   await page.waitForFunction(()=>inspectRoad.car.onFoot);
   if(['entrance','cable'].includes(process.env.RIDE)){
@@ -584,7 +756,7 @@ try{
       Object.assign(car.onFoot,{x:-544.5,z:311});
     });
     await page.waitForTimeout(900);
-    await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/entrance.jpg',quality:90});
+    await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/entrance.jpg',quality:90});
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>inspectRoad.car.onFoot.admission?.id==='entrance');
     await page.evaluate(()=>{const c=inspectRoad.car;c.datClock=c.onFoot.admission.service+.04});
@@ -630,9 +802,9 @@ try{
     assert.equal(await balance(),before-(process.env.PASS?300000:ride.id==='cable'?50000:10000));
     if(ride.id==='coaster'){
       await page.waitForFunction(()=>inspectRoad.car.onFoot.admission.motion>.16);
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/payment.jpg',quality:90});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/payment.jpg',quality:90});
       await page.waitForFunction(()=>inspectRoad.car.onFoot.admission.stage==='scan');
-      await page.locator('.dat-viewport canvas[data-engine]').first().screenshot({path:'test-results/winter/check.jpg',quality:90});
+      await testShot(page.locator('.dat-viewport canvas[data-engine]').first(),{path:'test-results/winter/check.jpg',quality:90});
     }
     await page.waitForFunction(id=>inspectRoad.car.onFoot?.ride?.id===id,ride.id);
     }
@@ -640,7 +812,7 @@ try{
       const viewport=page.locator('.dat-viewport canvas[data-engine]').first();
       await page.evaluate(()=>{const c=inspectRoad.car;c.datClock=c.onFoot.ride.start+1.25});
       await page.waitForFunction(()=>inspectRoad.car.onFoot.ride?.inside===false);
-      await viewport.screenshot({path:'test-results/winter/cable-doors.jpg',quality:90});
+      await testShot(viewport,{path:'test-results/winter/cable-doors.jpg',quality:90});
       for(const [name,t] of [['city',.09],['bay',.56],['lighthouse',.67],['return',.89]]){
         await page.evaluate(age=>{
           const {car}=inspectRoad;
@@ -658,7 +830,7 @@ try{
           await page.mouse.up();
           await page.waitForTimeout(240);
         }
-        await viewport.screenshot({path:'test-results/winter/inside-'+name+'.jpg',quality:90});
+        await testShot(viewport,{path:'test-results/winter/inside-'+name+'.jpg',quality:90});
         if(name==='bay'){
           const rect=await viewport.boundingBox();
           const x=rect.x+rect.width*.24,y=rect.y+rect.height*.5;
@@ -676,7 +848,7 @@ try{
       }
       await page.evaluate(end=>{const c=inspectRoad.car;c.datClock=c.onFoot.ride.start+end-2.8},loopSeconds);
       await page.waitForFunction(()=>inspectRoad.car.onFoot.ride?.inside===false);
-      await viewport.screenshot({path:'test-results/winter/cable-exit.jpg',quality:90});
+      await testShot(viewport,{path:'test-results/winter/cable-exit.jpg',quality:90});
       await page.waitForFunction(()=>!inspectRoad.car.onFoot.ride);
       assert.ok(await page.evaluate(()=>inspectRoad.car.parkPass));
       console.log('Cable returned');
@@ -692,10 +864,10 @@ try{
     };
     const canvas=page.locator('.dat-viewport canvas[data-engine]').first();
     await seek(2.86,'check');
-    if(['coaster','ski','eagle','pumpkin'].includes(ride.id))await canvas.screenshot({path:'test-results/winter/check-'+ride.id+'.jpg'});
+    if(['coaster','ski','eagle','pumpkin'].includes(ride.id))await testShot(canvas,{path:'test-results/winter/check-'+ride.id+'.jpg'});
     await seek(5+(ride.id==='ski'?.64:.39)*(ride.period-9),'ride');
     await page.waitForFunction(()=>cabinCamera.fov===80&&inspectRoad.car.onFoot.ride.checked);
-    await canvas.screenshot({path:'test-results/winter/'+ride.id+'.jpg',quality:90});
+    await testShot(canvas,{path:'test-results/winter/'+ride.id+'.jpg',quality:90});
     if(ride.id==='wheel'||ride.id==='temple'){
       const rect=await canvas.boundingBox(),x=rect.x+rect.width*.23,y=rect.y+rect.height*.5;
       await page.mouse.move(x,y);

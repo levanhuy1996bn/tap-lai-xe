@@ -23,6 +23,7 @@ function displayTexture(width, height) {
 }
 
 function XforceDisplays({ gps,turn,session, inputs, rpm, autoGear, signal, hazards, handbrake, belt, exam, danger }) {
+  const clusterScreen=React.useRef(),mapScreen=React.useRef();
   const cluster = useMemo(() => displayTexture(...CLUSTER_SIZE), []);
   const center = useMemo(() => displayTexture(...CENTER_SIZE), []);
   const trip = useMemo(() => ({ car: null, travel: 0, distance: 0, clusterKey: '', centerKey: '' }), []);
@@ -30,8 +31,12 @@ function XforceDisplays({ gps,turn,session, inputs, rpm, autoGear, signal, hazar
     cluster.texture.dispose();
     center.texture.dispose();
   }, [cluster, center]);
-  useFrame(() => {
+  useFrame((_,dt) => {
     const car = session.current;
+    const dim=1-.26*Math.min(1,Math.max(0,car.roads?.shade??0));
+    for(const screen of [clusterScreen.current,mapScreen.current]){
+      if(screen)screen.color.setScalar(THREE.MathUtils.damp(screen.color.r,dim,5,dt));
+    }
     if (trip.car !== car) Object.assign(trip, { car, travel: car.travel, distance: 0 });
     trip.distance += Math.abs(car.travel - trip.travel);
     trip.travel = car.travel;
@@ -70,11 +75,11 @@ function XforceDisplays({ gps,turn,session, inputs, rpm, autoGear, signal, hazar
     <RoundedPart position={[.245, 0, .040]} size={[.633, .287, .036]} radius={.024} color="#090b10" roughness={.26} />
     <mesh position={[-.389, .039, .060]}>
       <planeGeometry args={[.563, .234]} />
-      <meshBasicMaterial map={cluster.texture} toneMapped={false} />
+      <meshBasicMaterial ref={clusterScreen} map={cluster.texture} toneMapped={false} />
     </mesh>
     <mesh position={[.245, .004, .060]}>
       <planeGeometry args={[.597, .240]} />
-      <meshBasicMaterial map={center.texture} toneMapped={false} />
+      <meshBasicMaterial ref={mapScreen} map={center.texture} toneMapped={false} />
     </mesh>
     <Inlay position={[.245, -.132, .060]} size={[.43, .024]} lines={['⏻            ♪            ◇            ◁            ▷']}
       resolution={[512, 40]} color="#718899" />

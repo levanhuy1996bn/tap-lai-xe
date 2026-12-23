@@ -46,6 +46,8 @@ test('Recovery cable and slide bed maintain load pose between button presses',()
       }
       op=op.next&&serviceAt(job('assist'),op.next,vehicle.id);
     }
+    const load=recoveryPose({vehicle,operation:{type:'haul',group:model}},5000);
+    for(const key of ['y','z','angle'])assert.ok(Math.abs(prev[key]-load[key])<1e-6);
     if(model==='flatbed'){
       assert.equal(prev.angle,0);
       assert.ok(prev.y>1&&prev.z<vehicle.body.rear-1.85);

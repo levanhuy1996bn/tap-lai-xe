@@ -1,6 +1,7 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {createServer} from './chrome-server.mjs';
 const server=await createServer({server:{host:'127.0.0.1',port:5247,open:false}});
 await server.listen();
 let browser;
@@ -30,6 +31,16 @@ try{
   await p.getByText('Ghép và niêm phong',{exact:true}).click();
   await p.getByText('Tháo tạm',{exact:true}).click();
   await p.getByText('Ghép lại',{exact:true}).click();
+  // Stage the coupled trailer in the yard before returning to the existing seal checkpoint.
+  await place(2224,17,-Math.PI/2);
+  await p.evaluate(()=>{
+    const c=window.driveProps.session.current;
+    Object.assign(c.semi,{x:c.x-.32,z:c.z,yaw:c.yaw});
+    c.datStartedAt=4*3600000-c.datClock*90000;
+  });
+  await p.waitForTimeout(1800);
+  await testShot(p,{path:'test-results/port-container-yard.png'});
+  assert.ok(await p.evaluate(()=>Math.abs(window.driveProps.session.current.z-17)<.5));
   await dock('destination');
   await p.evaluate(()=>{
     const c=window.driveProps.session.current,t=c.semi;

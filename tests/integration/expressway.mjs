@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -25,13 +26,13 @@ try{
   await place(-420,531,Math.PI);
   const manual=p.getByRole('button',{name:'Nhận thẻ'});
   await manual.waitFor();
-  if(process.env.CAPTURE)await p.screenshot({path:'/tmp/manual33.png'});
+  if(process.env.CAPTURE)await testShot(p,{path:'/tmp/manual33.png'});
   await manual.click();
   await place(-420,552,Math.PI);
   await p.waitForFunction(()=>window.driveProps.session.current.highwayEntry==='west');
   await place(-390,620,Math.PI);
   await p.waitForTimeout(650);
-  if(process.env.CAPTURE)await p.screenshot({path:'/tmp/rest33.png'});
+  if(process.env.CAPTURE)await testShot(p,{path:'/tmp/rest33.png'});
   await place(-203,561,0);
   await p.waitForFunction(()=>window.driveProps.session.current.tollPass?.key==='west:east');
   await place(-203,548,0);

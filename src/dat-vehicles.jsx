@@ -1,3 +1,4 @@
+import {builds,expression,neckLimit} from './game/avatar-expression.js';
 import {tyre,hub} from './game/model-parts.js';
 import {transitStyles} from './transit-body.js';
 import {TransitBody,Light} from './transit-model.jsx';
@@ -6,25 +7,45 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Box, Sign } from './yard.jsx';
 import { RoundedPart } from './vehicle-model.jsx';
-import { DatHead, DatLimb, TROUSERS, useLimbPose } from './dat-people.jsx';
+import { animateFace, SKIN, DatHead, DatLimb, TROUSERS, useLimbPose } from './dat-people.jsx';
 import { datPedalPosition } from './dat-vehicle-types.js';
 
 const GLASS = '#29414d';
 const RUBBER = '#232529';
 
-function Wheel({ position, radius, width, spinRef, narrow = false }) {
+function Spokes({radius}){
+  const vertices=React.useMemo(()=>{
+    const points=[];
+    for(let i=0;i<28;i++){
+      const a=i*Math.PI/14,side=i%2?1:-1;
+      points.push(.029*side,.025*Math.sin(a+side*.5),.025*Math.cos(a+side*.5),
+        0,radius*Math.sin(a),radius*Math.cos(a));
+    }
+    return new Float32Array(points);
+  },[radius]);
+  return <>
+    <lineSegments>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[vertices,3]}/></bufferGeometry>
+      <lineBasicMaterial color="#bac7c8"/>
+    </lineSegments>
+    <mesh rotation-z={Math.PI/2}><cylinderGeometry args={[.025,.025,.085,12]}/><meshStandardMaterial color="#838f95" metalness={.68}/></mesh>
+    <Box position={[0,radius*.73,0]} size={[.019,.08,.028]} color="#ffb139"/>
+  </>;
+}
+
+function Wheel({ position, radius, width, spinRef, narrow = false, detailed=false }) {
   return <group position={position} ref={spinRef}>
     <mesh geometry={narrow?undefined:tyre} scale={narrow?1:[radius,width,radius]} rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]} castShadow>
-      {narrow ? <torusGeometry args={[radius - width / 2, width / 2, 8, 26]} />
+      {narrow ? <torusGeometry args={[radius - width / 2, width / 2, 8, detailed?48:26]} />
         : null}
       <meshStandardMaterial color={RUBBER} roughness={.91} />
     </mesh>
     <mesh geometry={narrow?undefined:hub} scale={narrow?1:[radius,width+.012,radius]} rotation={narrow ? [0, Math.PI / 2, 0] : [0, 0, Math.PI / 2]}>
-      {narrow ? <torusGeometry args={[radius * .85, radius * .028, 6, 23]} />
+      {narrow ? <torusGeometry args={[detailed?radius-width:radius*.85, radius * .028, 6, detailed?44:23]} />
         : null}
       <meshStandardMaterial color="#a1a9ac" metalness={.35} roughness={.44} />
     </mesh>
-    {narrow && Array.from({ length: 6 }, (_, i) =>
+    {detailed?<Spokes radius={radius-width}/>:narrow && Array.from({ length: 6 }, (_, i) =>
       <Box key={i} size={[.012, radius * 1.62, .012]} position={[width / 2 + .002, 0, 0]}
         rotation={[i * Math.PI / 6, 0, 0]} color="#899297" />)}
   </group>;
@@ -137,20 +158,24 @@ const MOTO_SADDLE = {
   'dat-electric-moto': [.80, -.25, .14],
 };
 
-function BikeRider({ bot, seat, handleY, crankY, crankZ }) {
+function BikeRider({ bot, appearance, shirtColor, seat, handleY, crankY, crankZ }) {
   const upperCrank = useRef([]);
   const lowerCrank = useRef([]);
   const head=useRef(), arms=useRef([]);
+  const eyes=useRef([]),mouth=useRef(),mood=useRef({});
+  const build=builds[appearance?.build]??builds[0];
   const shoes = useRef([]);
   const pose = useLimbPose();
   const bike = bot.vehicle.kind === 'bicycle';
   const [saddleY, saddleZ, lean] = seat;
   const index = bot.outfit ?? Math.round(bot.cruising * 77) % 9;
-  const shirt = bot.shirt ?? ['#cc5f45', '#748f9f', '#e2bd7c', '#667c54', '#7e566a'][index % 5];
-  useFrame(() => {
+  const shirt = shirtColor ?? bot.shirt ?? ['#cc5f45', '#748f9f', '#e2bd7c', '#667c54', '#7e566a'][index % 5];
+  useFrame(({clock},dt) => {
     if (bot.crash) return;
     const push=bot.push??0;
-    head.current.rotation.y=push*1.65;
+    const face=expression(mood.current,clock.elapsedTime,index,dt);
+    head.current.rotation.y=Math.min(neckLimit,push*.8+face.yaw);
+    animateFace(eyes,mouth,face);
     const steer=bike?(bot.steer??0):0;
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
@@ -179,19 +204,19 @@ function BikeRider({ bot, seat, handleY, crankY, crankZ }) {
     }
   });
   return <>
-    <RoundedPart position={[0, saddleY + .335, saddleZ - lean * .55]} size={[.32, .46, .223]}
+    <RoundedPart position={[0, saddleY + .335, saddleZ - lean * .55]} size={[.32*build[0], .46*build[1], .223*build[2]]}
       rotation={[-lean, 0, 0]} radius={.073} color={shirt} />
     <group ref={head} position={[0, saddleY + .63, saddleZ - lean]}>
-      <DatHead position={[0,0,0]} index={index} look={bot.appearance} helmet={['#e4e0d2', '#383c47', '#bf6248'][index % 3]} />
+      <DatHead position={[0,0,0]} index={index} look={appearance} eyes={eyes} mouth={mouth} helmet={['#e4e0d2', '#383c47', '#bf6248'][index % 3]} />
     </group>
     {[-1, 1].map((side, i) => {
       const shoulder = [side * .17, saddleY + .49, saddleZ - lean];
       const elbow = [side * .235, saddleY + .29, saddleZ - lean - .19];
       return <React.Fragment key={side}>
         <Tube a={shoulder} b={elbow} color={shirt} radius={.065} />
-        <DatLimb partRef={ref=>{arms.current[i]=ref;}} color="#bc9073" width={.044} />
-        <DatLimb partRef={ref => { upperCrank.current[i] = ref; }} width={.069} color={TROUSERS[bot.appearance?.pants]??'#3a4955'} />
-        <DatLimb partRef={ref => { lowerCrank.current[i] = ref; }} width={.055} color={TROUSERS[bot.appearance?.pants]??'#35444e'} />
+        <DatLimb partRef={ref=>{arms.current[i]=ref;}} color={SKIN[appearance?.skin]??"#bc9073"} width={.044} />
+        <DatLimb partRef={ref => { upperCrank.current[i] = ref; }} width={.069} color={TROUSERS[appearance?.pants]??'#3a4955'} />
+        <DatLimb partRef={ref => { lowerCrank.current[i] = ref; }} width={.055} color={TROUSERS[appearance?.pants]??'#35444e'} />
         <group ref={ref => { shoes.current[i] = ref; }}>
           <RoundedPart position={[0, 0, 0]} radius={.028} size={[.105, .073, .19]} color="#293036" />
         </group>
@@ -238,7 +263,34 @@ function RoadBikeEquipment({bot,base,seatY}){
   </>;
 }
 
-export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false }) {
+// Keep fine components off the traffic fleet and cull them away from the rider.
+function CycleKit({bot,r,seatY,seatZ,crankY:y,crankZ:z,parked}){
+  const root=useRef(),chain=useRef();
+  const length=Math.hypot(z,y-r);
+  useFrame(({camera})=>{
+    const kit=root.current;
+    kit.visible=camera.position.distanceToSquared(kit.getWorldPosition(kit.userData.point??=new THREE.Vector3()))<225;
+    if(!kit.visible)return;
+    const u=((bot.crank??0)*.115)%(length*2);
+    const t=Math.min(u,2*length-u)/length;
+    chain.current.position.set(.079,r+(y-r)*t+(u<length?1:-1)*(.052+.063*t),z*t);
+  });
+  return <group ref={root}>
+    {[[y,z,.115],[r,0,.052]].map(([h,d,radius])=><mesh key={d} position={[.079,h,d]} rotation-y={Math.PI/2}>
+      <ringGeometry args={[radius*.55,radius,32]}/><meshStandardMaterial side={THREE.DoubleSide} color="#a7b0ae" metalness={.78} roughness={.32}/>
+    </mesh>)}
+    {[-1,1].map(k=><React.Fragment key={k}>
+      <Tube a={[.079,r+.052*k,0]} b={[.079,y+.115*k,z]} radius={.008} color="#353d41"/>
+      <Tube a={[.052*k,r,0]} b={[.052*k,y,z]} radius={.013} color={bot.vehicle.paint}/>
+      <Tube a={[.052*k,r,0]} b={[.018*k,seatY-.08,seatZ]} radius={.012} color={bot.vehicle.paint}/>
+    </React.Fragment>)}
+    <group ref={chain}><Box size={[.023,.018,.033]} color="#d6aa53"/></group>
+    <RoundedPart position={[0,seatY-.096,seatZ+.09]} size={[.092,.048,.04]} radius={.012} color="#ff4135"/>
+    <Tube a={[-.04,y,z]} b={parked?[-.23,.01,z+.16]:[-.075,y-.06,z+.32]} radius={.012} color="#343c43"/>
+  </group>;
+}
+
+export function TwoWheelerBody({ bot, appearance=bot.appearance, shirt, bodyRef, riderRef, wheelRefs, parked=false }) {
   const { vehicle } = bot;
   const bike = vehicle.kind === 'bicycle';
   const scooter = ['dat-scooter', 'dat-electric-moto','pro-courier'].includes(vehicle.id);
@@ -251,6 +303,7 @@ export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false
   const crankY = bike ? r + .09 : r + .12;
   const crankZ = -base * .47;
   const pedalRefs = useRef([]);
+  const detailed=bike&&bot.stamina!=null;
   const crankRefs = useRef([]);
   const pose = useLimbPose();
   const rear = [0, r, 0];
@@ -271,15 +324,21 @@ export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false
     }
   });
   const model = <>
-    <Wheel position={rear} radius={r} width={bike ? vehicle.id === 'dat-mtb' ? .061 : .032 : .12} narrow={bike}
+    <Wheel position={rear} radius={r} width={bike ? vehicle.id === 'dat-mtb' ? .061 : .032 : .12} narrow={bike} detailed={detailed}
       spinRef={el => { wheelRefs.current[0] = el; }} />
     <group ref={steering} position={fork}>
       <group position={fork.map(value=>-value)}>
-        <Wheel position={front} radius={r} width={bike ? vehicle.id === 'dat-mtb' ? .061 : .032 : .105} narrow={bike}
+        <Wheel position={front} radius={r} width={bike ? vehicle.id === 'dat-mtb' ? .061 : .032 : .105} narrow={bike} detailed={detailed}
           spinRef={el => { wheelRefs.current[1] = el; }} />
         <Tube a={front} b={fork} radius={bike ? .023 : .037} color="#9facad" />
         <Tube a={fork} b={[0, handleY, -base + .16]} radius={.025} color="#77898a" />
         <Tube a={[-.244, handleY, -base + .16]} b={[.244, handleY, -base + .16]} radius={.024} color="#323837" />
+          {detailed&&[-1,1].map(k=><React.Fragment key={k}>
+            <Tube a={[k*.048,r,-base]} b={[k*.026,handleY-.19,-base+.2]} radius={.016} color={paint}/>
+            <Tube a={[k*.13,handleY,-base+.16]} b={[k*.24,handleY-.046,-base+.11]} radius={.009} color="#c5ced1"/>
+            <Tube a={[k*.13,handleY,-base+.16]} b={[k*.085,handleY-.13,-base+.04]} radius={.005} color="#202933"/>
+            <Tube a={[k*.085,handleY-.13,-base+.04]} b={[k*.036,r+.24,-base+.09]} radius={.005} color="#202933"/>
+          </React.Fragment>)}
           {urban && <RoundedPart position={[0, .82, -base - .10]} size={[.38, .245, .30]} radius={.035} color="#697a65" />}
           {bike && sports && [-1, 1].map(side => <Tube key={side} a={[side * .23, handleY, -base + .16]}
             b={[side * .225, handleY - .12, -base + .22]} color="#323837" radius={.025} />)}
@@ -292,6 +351,7 @@ export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false
     <Tube a={bottom} b={top} radius={bike ? .023 : .046} color={paint} />
     <RoundedPart position={[0, seatY, seatZ + .015]} size={[bike ? .15 : .29, .085, bike ? .29 : .48]} radius={.038} color="#313436" />
     {bike ? <>
+      {detailed&&<CycleKit {...{bot,r,seatY,seatZ,crankY,crankZ,parked}}/>}
       {vehicle.id === 'dat-ebike' && <RoundedPart position={[0, .62, -.30]} size={[.13, .37, .11]} radius={.025} color="#444a4c" />}
       {[-1, 1].map((side, i) => <React.Fragment key={side}>
         <DatLimb partRef={ref => { crankRefs.current[i] = ref; }} width={.014} color="#8a9193" />
@@ -324,7 +384,7 @@ export function TwoWheelerBody({ bot, bodyRef, riderRef, wheelRefs, parked=false
       {vehicle.motor && !parked && <RoadBikeEquipment bot={bot} base={base} seatY={seatY}/>}
     </group>
     {!parked && <group ref={riderRef}>
-      <BikeRider bot={bot} seat={seat} handleY={handleY} crankY={crankY} crankZ={crankZ} />
+      <BikeRider appearance={appearance} shirtColor={shirt} bot={bot} seat={seat} handleY={handleY} crankY={crankY} crankZ={crankZ} />
     </group>}
   </>;
 }

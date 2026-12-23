@@ -1,0 +1,18 @@
+.souvenir-tools{display:flex;flex-wrap:wrap;gap:5px}
+.souvenir-tools small{flex-basis:100%;text-align:center}
+.souvenir-tools button,.travel-album button,.travel-album a{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px;border:0;border-radius:10px;font:600 13px system-ui;min-height:40px;background:#26534f;color:white;text-decoration:none}
+.souvenir-tools button{flex:auto}
+.souvenir-tools button:disabled{opacity:.55}
+dialog.travel-album[open]{box-sizing:border-box;width:min(860px,96vw);max-height:90dvh;padding:16px;border:0;border-radius:18px;background:#102b2a;color:#fff5d9;overflow:auto;text-align:left}
+.travel-album::backdrop{background:#041715d9}
+.travel-head,.travel-detail>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.travel-head{font-size:20px;margin-bottom:14px}
+.travel-album small{display:block;font:12px system-ui;color:#bee1d2}
+.travel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:12px}
+.travel-grid button{display:grid;grid-template-columns:100%;text-align:left;justify-items:start}
+.travel-grid button:hover{background:#396c65}
+dialog.travel-album .travel-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+dialog.travel-album .travel-detail img{display:block;width:100%;height:54dvh;object-fit:contain}
+.travel-detail a{background:#ffda77;color:#122a24}
+.parade-tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);z-index:4;max-width:78%;width:max-content;background:#132547ed;color:#fff;border:1px solid #ffdc94;border-radius:14px;padding:8px 14px;font:600 13px system-ui;text-align:center;cursor:pointer}
+.parade-tip span{display:block;color:#ffda77}

@@ -1,0 +1,15 @@
+.w82{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 9px 20px;font-size:14px;line-height:1.4;color:#163f40;background:#f3f6ef}
+.career-phone .w82 header{display:block;padding:14px;background:linear-gradient(130deg,#0f4b4a,#18645b);border-radius:16px;color:white}
+.w82 header small{color:#dbf4e8}
+.w82 header strong{display:block;margin:6px 0;font-size:20px;color:#ffdb98}
+.w82 p{margin:5px 0}
+.w82 small{display:block;color:inherit;font-size:12px}
+.w82 label{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.w82 input,.w82 select{width:46%;min-width:0;padding:7px;border:1px solid #b6cac0;border-radius:8px;background:white;color:#163f40;font:inherit}
+.career-phone .w82 button{border:none;border-radius:9px;background:#155954;color:white;padding:9px 10px;min-height:37px;cursor:pointer;margin:2px;font:inherit;font-weight:600}
+.w82 button:disabled{opacity:.5;cursor:default}
+.w82 nav{display:flex;justify-content:space-between}
+.career-phone .w82 nav button{flex:1;padding:9px 3px}
+.career-phone .w82 nav button[aria-pressed=true]{background:#f6c775;color:#39270b}
+.w82 article{background:white;border:1px solid #d9e3da;padding:11px;border-radius:12px}
+.career-phone .w82 [role=status]{color:#784411;background:#ffedce;padding:8px;border-radius:8px}

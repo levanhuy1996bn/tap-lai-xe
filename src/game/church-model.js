@@ -1,3 +1,4 @@
+import {namDinh} from './nam-dinh.js';
 import {sanctuaries} from './sanctuary.js';
 import {architecture,facade} from './church-architecture.js';
 import {furnishChurch} from './church-interior.js';
@@ -22,7 +23,7 @@ export function churchModel(site,interior=false,decorate=null,compact=false){
     const points=g.attributes.position;
     const surface=decorate?0:lit?(g===lancet?4:0):interior?
       (timber.has(c)?3:c==='#685f5a'||c==='#c69869'||c==='#fff1ce'?1:0):
-      (c===slate?2:c===stone||c===ivory?1:0);
+      (c===slate?2:c===stone||c===ivory?(site.id==='nam-dinh'?5:1):0);
     const scale=site.id==='an-binh'||site.id==='anh-sao'?.61:.34;
     for(let i=0;i<points.count;i++){
       v.fromBufferAttribute(points,i).applyMatrix4(m);
@@ -103,6 +104,11 @@ export function churchModel(site,interior=false,decorate=null,compact=false){
   }
   if(interior){
     furnishChurch(site,{add,box,round,ring,cross,windowAt,lancet,rock});
+    return bake(batches);
+  }
+  if(site.id==='nam-dinh'){
+    namDinh(site,{box,round,ring,add,rock,windowAt,lancet,compact});
+    courtyard();
     return bake(batches);
   }
   const roofW=gothic?5.6:w+.55;
@@ -211,48 +217,52 @@ export function churchModel(site,interior=false,decorate=null,compact=false){
     }
     cross(0,4.61,.56,.55);
   }
-  box('#bb9674',0,.012,-11,w*2,.06,22);
-
-  // Courtyard, parking pockets and inlaid paving.
-  box('#967e69',0,-.23,-1.5,42,.5,47);
-  box('#c7b298',0,.028,11,42,.03,22);
-
-  // Stone compass set into the paving, clear of the entrance.
-  round(trim,0,.066,12,1.91,1.91,.016,40);
-  round(ivory,0,.078,12,1.74,1.74,.012,40);
-  for(let i=0;i<8;i++){
-    const a=i*tau/8;
-    const shape=new Shape();
-    shape.moveTo(-.29,0);shape.lineTo(0,i%2?1.18:1.65);shape.lineTo(.29,0);
-    const star=new ShapeGeometry(shape);
-    star.rotateX(-Math.PI/2);
-    add(star,i%2?gold:slate,0,.09+i*.001,12,1,1,1,0,a);
-  }
-  round(gold,0,.105,12,.32,.32,.02,16);
-  for(let i=0;i<22;i++)box('#a48e79',0,.053,i,41,.008,.024);
-  for(let i=-19;i<=19;i++)box('#a48e79',i,.058,11,.026,.01,22);
-  for(const s of sides){
-    // Lawn and clipped shrubs behind each parking row.
-    const edge=gothic?10:hill?7:11.5;
-    box(hill?'#455f46':'#608450',s*(edge+17.5)/2,.055,-11.4,17.5-edge,.052,22.5);
-    for(let i=0;i<9;i++){
-      add(rock,i%2?'#356444':'#305c3e',s*16.7,.64,-20+i*2.2,1.1,.93,1.27);
-    }
-    box('#e4d2af',s*2.16,.06,11,.31,.018,22);
-    box('#5b6268',s*13,.067,6,9.42,.04,6.2);
-    for(let j=0;j<=3;j++)box('#ffefce',s*(8.45+j*3.04),.093,6,.086,.012,6);
-    box(trim,s*7,.21,7,3,.4,8);
-    box('#386345',s*7,.54,7,2.78,.46,7.8);
-    for(let j=0;j<20;j++)add(rock,j%3?'#ecce86':'#c94954',s*(7+Math.sin(j*5)),.8,3.5+j*.36,.19,.14,.18);
-    for(const z of [3.6,10.4]){
-      const x=s*7;
-      box(iron,x,1.47,z,.14,2.94,.14);
-      for(const y of [.28,2.91,3.68])box(iron,x,y,z,.53,.15,.53);
-      round(light,x,3.31,z,.35,.28,.68,6,true);
-      round(slate,x,3.89,z,.03,.49,.43,4);
-    }
-  }
+  courtyard();
   return bake(batches);
+
+  function courtyard(){
+    box('#bb9674',0,.012,-11,w*2,.06,22);
+
+    // Courtyard, parking pockets and inlaid paving.
+    box('#967e69',0,-.23,-1.5,42,.5,47);
+    box('#c7b298',0,.028,11,42,.03,22);
+
+    // Stone compass set into the paving, clear of the entrance.
+    round(trim,0,.066,12,1.91,1.91,.016,40);
+    round(ivory,0,.078,12,1.74,1.74,.012,40);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8;
+      const shape=new Shape();
+      shape.moveTo(-.29,0);shape.lineTo(0,i%2?1.18:1.65);shape.lineTo(.29,0);
+      const star=new ShapeGeometry(shape);
+      star.rotateX(-Math.PI/2);
+      add(star,i%2?gold:slate,0,.09+i*.001,12,1,1,1,0,a);
+    }
+    round(gold,0,.105,12,.32,.32,.02,16);
+    for(let i=0;i<22;i++)box('#a48e79',0,.053,i,41,.008,.024);
+    for(let i=-19;i<=19;i++)box('#a48e79',i,.058,11,.026,.01,22);
+    for(const s of sides){
+      // Lawn and clipped shrubs behind each parking row.
+      const edge=gothic?10:hill?7:11.5;
+      box(hill?'#455f46':'#608450',s*(edge+17.5)/2,.055,-11.4,17.5-edge,.052,22.5);
+      for(let i=0;i<9;i++){
+        add(rock,i%2?'#356444':'#305c3e',s*16.7,.64,-20+i*2.2,1.1,.93,1.27);
+      }
+      box('#e4d2af',s*2.16,.06,11,.31,.018,22);
+      box('#5b6268',s*13,.067,6,9.42,.04,6.2);
+      for(let j=0;j<=3;j++)box('#ffefce',s*(8.45+j*3.04),.093,6,.086,.012,6);
+      box(trim,s*7,.21,7,3,.4,8);
+      box('#386345',s*7,.54,7,2.78,.46,7.8);
+      for(let j=0;j<20;j++)add(rock,j%3?'#ecce86':'#c94954',s*(7+Math.sin(j*5)),.8,3.5+j*.36,.19,.14,.18);
+      for(const z of [3.6,10.4]){
+        const x=s*7;
+        box(iron,x,1.47,z,.14,2.94,.14);
+        for(const y of [.28,2.91,3.68])box(iron,x,y,z,.53,.15,.53);
+        round(light,x,3.31,z,.35,.28,.68,6,true);
+        round(slate,x,3.89,z,.03,.49,.43,4);
+      }
+    }
+  }
 }
 
 function bake(batches){

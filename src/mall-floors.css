@@ -1,0 +1,19 @@
+dialog.mall-floors{padding:0;border:none;border-radius:18px;width:min(720px,96vw);max-height:94dvh;background:#fffaf0;color:#163c40;overflow:auto;margin:auto;font:15px/1.35 system-ui}
+.mall-floors::backdrop{background:#031d29bf}
+.mall-floors header,.mall-floors nav,.mall-floors .floor-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mall-floors header{justify-content:space-between;padding:10px 14px;color:white;background:#12535b}
+.mall-floors .floor-scene{height:clamp(185px,36dvh,365px);background:#193545}
+.mall-floors .floor-controls{padding:12px}
+.mall-floors button{margin:0;padding:9px;border:0;border-radius:9px;background:#daebe7;color:#113c42;font:700 14px system-ui;cursor:pointer;min-height:40px}
+.mall-floors button:disabled{opacity:.6}
+.mall-floors nav button,.mall-floors .floor-row button{flex:auto}
+.mall-floors nav button[aria-pressed=true]{background:#126361;color:#fff}
+.mall-floors .actions button,.mall-floors header button{background:#ffcd76}
+.mall-floors .floor-map{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-size:13px;margin-top:9px}
+.mall-floors .floor-map span{background:#eee6d7;border-radius:5px;padding:5px 2px}
+.mall-floors .floor-map span:nth-child(5){color:#096452;font-weight:bold}
+.mall-floors fieldset{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:0;padding:0;margin:0;min-width:0}
+.mall-floors .floor-row:empty{display:none}
+.mall-floors .actions,.mall-floors .floor-row:first-child{grid-column:1/-1}
+.mall-floors p{margin:8px 0;font-size:14px}
+.mall-floors small{display:block;margin-top:6px}

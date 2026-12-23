@@ -12,7 +12,8 @@ export const sanctuaries={
   'la-vang':['#952e21','#5b2417','#bd6844','#ff9689','#ffabb7','lotus'],
   'man-coi':['#563065','#5c3026','#424776','#bc85e6','#f589be','beads'],
   'thanh-phero':['#225678','#513729','#ccdacd','#53adc6','#ffc591','shell'],
-  'kito-vua':['#642141','#482923','#323e55','#eeb653','#f2b634','crown']
+  'kito-vua':['#642141','#482923','#323e55','#eeb653','#f2b634','crown'],
+  'nam-dinh':['#873527','#512e21','#286b71','#5bc6c7','#e6b047','wheel'],
 };
 const gold='#e0ad53',ivory='#fff1d1',tau=2*Math.PI;
 
@@ -144,6 +145,8 @@ export function reredos(site,api,cy,k){
     case 'water':
       for(let i=-9;i<=9;i++)box(i%2?glass:gold,i*.2,cy,-21.33,.038,2.3+.7*Math.cos(i*.78),.022,0,0,true);
       break;
+    case 'wheel':
+      petals(16,1.21,.59,.15,glass);arc(.56,gold);arc(1.86,ivory);break;
     case 'rose':
       petals(12,1.15,.63,.27,glass);arc(1.82,gold);arc(1.71,ivory);break;
     case 'timber':

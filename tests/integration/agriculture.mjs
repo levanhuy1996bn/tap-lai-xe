@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -32,7 +33,7 @@ try{
     await p.getByRole('button',{name:label,exact:true}).click();
     if(process.env.CAPTURE&&i>0&&i<3){
       await p.waitForTimeout(1450);
-      await p.screenshot({path:'/tmp/work-'+(vehicle||'agriculture')+i+'.png'});
+      await testShot(p,{path:'/tmp/work-'+(vehicle||'agriculture')+i+'.png'});
     }
     const extra=i===1&&!citrus?'Cày ruộng sau gặt':null;
     if(extra){
@@ -42,7 +43,7 @@ try{
       await finish.click();
       if(process.env.CAPTURE){
         await p.waitForTimeout(1350);
-        await p.screenshot({path:'/tmp/phase46-'+(vehicle||'agriculture')+'.png'});
+        await testShot(p,{path:'/tmp/phase46-'+(vehicle||'agriculture')+'.png'});
       }
     }
     await p.waitForFunction(i=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).revision===i+3,i,{timeout:60000}).catch(async e=>{console.log((await p.locator('body').innerText()).slice(-900));throw e});

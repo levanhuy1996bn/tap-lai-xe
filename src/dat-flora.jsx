@@ -1,3 +1,4 @@
+import {markCrowns,seasonPart} from './map-season.js';
 import {forestShapes} from './forest-shapes.js';
 import {forestFloor,broadleaf} from './game/forest.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +29,7 @@ function flowerGeometry() {
   return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p));
 }
 
-function Instances({ items, geometry, material, shadow=false, depth, bark=false }) {
+function Instances({ items, geometry, material, shadow=false, depth, seasonal=false,bark=false }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const mesh = ref.current, m = new THREE.Object3D(), tint = new THREE.Color();
@@ -44,26 +45,28 @@ function Instances({ items, geometry, material, shadow=false, depth, bark=false 
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items,geometry,material,bark]);
+    if(seasonal)markCrowns(mesh,items.map(({x,y,z,scale},i)=>seasonPart(i,1,x,y+3.1*scale,z,x*17+z,!broadleaf({x,z}))));
+  }, [items,geometry,material,bark,seasonal]);
   // Bucket capacity so crossing a patch rarely reallocates instance buffers.
   const capacity=2**Math.ceil(Math.log2(items.length));
   return <instancedMesh castShadow={shadow} customDepthMaterial={depth} ref={ref} args={[geometry, material, capacity]} />;
 }
 
-import {sway,breeze} from './tree-wind.js';
+import {sway,breeze,direction,gust} from './tree-wind.js';
 function assets(reduced) {
   const wind = { value: 0 };
   const petals = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   petals.onBeforeCompile = shader => {
     shader.uniforms.breeze = wind;
-    shader.vertexShader = 'uniform float breeze;\n' + shader.vertexShader
+    Object.assign(shader.uniforms,{direction,gust});
+    shader.vertexShader = 'uniform float breeze,gust; uniform vec2 direction;\n' + shader.vertexShader
       .replace('#include <color_vertex>', 'vColor = color.r > .98 && color.b > .98 ? instanceColor : color;')
       .replace('#include <begin_vertex>', `
         vec3 transformed = vec3(position);
         vec3 root = instanceMatrix[3].xyz;
         float wave = sin(breeze * 1.85 + root.x * .52 + root.z * .33)
                    + .35 * sin(breeze * 3.2 + root.z * 1.1);
-        vec3 sway = vec3(.14, 0., .06) * wave * position.y * position.y;
+        vec3 sway = vec3(direction.x,0.,direction.y)*.14*gust*(.7+.4*wave) * position.y * position.y;
         transformed += vec3(dot(instanceMatrix[0].xyz, sway), 0., dot(instanceMatrix[2].xyz, sway));
       `);
   };
@@ -131,15 +134,15 @@ export function DatFlora({ route, session, reduced }) {
     {grass.length>0&&<Instances items={grass} geometry={shapes.grass} material={shapes.blades}/>}
     {shrubs.length>0&&<Instances items={shrubs} geometry={shapes.bush} material={shapes.canopy}/>}
     {bamboo.length>0&&<Instances items={bamboo} geometry={shapes.bamboo} material={shapes.canopy}/>}
-    {farBroad.length>0&&<Instances items={farBroad} geometry={shapes.farBroad} material={shapes.needles}/>}
+    {farBroad.length>0&&<Instances seasonal items={farBroad} geometry={shapes.farBroad} material={shapes.needles}/>}
     {broad.length>0&&<>
-      <Instances items={broad} shadow depth={shapes.depth} geometry={shapes.broad} material={shapes.canopy}/>
+      <Instances seasonal items={broad} shadow depth={shapes.depth} geometry={shapes.broad} material={shapes.canopy}/>
       <Instances items={broad} shadow geometry={shapes.bole} bark material={shapes.bark}/>
     </>}
     {flowers.length > 0 && <Instances items={flowers} geometry={shapes.flower} material={shapes.petals} />}
-    {distant.length>0&&<Instances items={distant} geometry={shapes.skyline} material={shapes.needles}/> }
+    {distant.length>0&&<Instances seasonal={reduced} items={distant} geometry={shapes.skyline} material={shapes.needles}/> }
     {pines.length > 0 && <>
-      <Instances items={pines} shadow={!reduced} depth={shapes.depth} geometry={shapes.layered??shapes.pine} material={shapes.canopy??shapes.needles} />
+      <Instances seasonal={reduced} items={pines} shadow={!reduced} depth={shapes.depth} geometry={shapes.layered??shapes.pine} material={shapes.canopy??shapes.needles} />
       <Instances items={pines} shadow={!reduced} geometry={shapes.trunk} bark material={shapes.bark} />
     </>}
     {rocks.length > 0 && <Instances items={rocks} geometry={shapes.stone} material={shapes.matte} />}

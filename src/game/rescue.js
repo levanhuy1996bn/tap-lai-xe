@@ -30,6 +30,7 @@ export function ease(t){
 export function equipmentPosition(car,now){
   const t=workProgress(car,now);
   switch(car.operation?.type){
+    case 'haul':return car.operation.group==='tow'?.08:0;
     case 'hook':return .5*ease(t);
     case 'ramp':case 'raise':return ease(t);
     case 'winch':return .5-.42*ease((t-.76)/.24);
@@ -50,11 +51,11 @@ export function recoveryPose(car,now){
   const t=workProgress(car,now),op=car.operation.type;
   const rear=car.vehicle.body.rear,amount=equipmentPosition(car,now);
   if(car.operation.group==='tow'){
-    const pull=op==='winch'?ease(t):0;
+    const pull=op==='haul'?1:op==='winch'?ease(t):0;
     const angle=.19*ease((pull-.77)/.23);
     return {z:rear+7-4.35*pull,y:1.2*Math.sin(angle),angle,hook:ease(t*1.8)};
   }
-  const u=op==='secure'?1:op==='loadCar'?ease(t):0;
+  const u=op==='haul'||op==='secure'?1:op==='loadCar'?ease(t):0;
   const floor=Math.max(.81,car.vehicle.wheelRadius*2+.08);
   const angle=.15*amount,local=-1.93;
   const z=rear-.62+1.26*amount+local*Math.cos(angle)+.09*Math.sin(angle);

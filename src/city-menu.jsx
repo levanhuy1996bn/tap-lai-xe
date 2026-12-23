@@ -1,3 +1,10 @@
+import {DeckDesk} from './deck-duty.jsx';
+import {RiverDesk} from './river-bus.jsx';
+import {PierDesk} from './skiff.jsx';
+import {MallOps,useMallClock} from './mall-ops.jsx';
+import Academy from './academy.jsx';
+import Hospital from './hospital.jsx';
+import {MallDesk} from './mall-desk.jsx';
 import FuelMeter from './fuel-meter.jsx';
 import {tankSize} from './game/fuel.js';
 import {tiles,newBoard,flip} from './game/neighborhood.js';
@@ -9,6 +16,8 @@ import {schedule} from './game/city-lots.js';
 import {effectSeconds,supplies} from './game/supplies.js';
 import {serviceDesk} from './game/service-desks.js';
 import {sportChallenge,sports,shoot,startActivity} from './game/city-actions.js';
+const Retail=React.lazy(()=>import('./mall-retail.jsx'));
+const MallFloors=React.lazy(()=>import('./mall-floors.jsx'));
 const CounterRoom=React.lazy(()=>import('./venue.jsx').then(m=>({default:m.CounterRoom})));
 import {datHour} from './dat-clock.js';
 import './city-menu.css';
@@ -75,8 +84,12 @@ function PairGame(){
   </>;
 }
 
-export default function CityMenu({action,car,mission,close,refuel}){
+export default function CityMenu({action,car,mission,close,refuel,home,navigate,taxi}){
   const {site,kind,seat}=action;
+  const clock=useMallClock(car,kind==='mall');
+  if(clock)action={...action,open:clock.open};
+  const [shopping,browse]=useState(false);
+  const [floors,explore]=useState(false);
   const [result,show]=useState('');
   const [order,serve]=useState(0);
   const phone=mission?.phone,p=phone?.profile;
@@ -100,6 +113,9 @@ export default function CityMenu({action,car,mission,close,refuel}){
   }
   const cost=kind==='garage'?mission?.repairCost?.(car):null;
   const hour=datHour(car);
+  if(kind==='deck-duty')return <DeckDesk {...{site,mission,car,close}}/>;
+  if(kind==='river-bus')return <RiverDesk {...{site,mission,car,close}} taxi={()=>taxi('cab')}/>;
+  if(kind==='river-pier')return <PierDesk {...{site,mission,car,close}}/>;
   if(kind==='energy'&&tankSize(p?.vehicle??car.vehicle.id))return <FuelMeter {...{car,mission,site,refuel,close}}/>;
   return <section className="city-menu">
     <header>
@@ -107,9 +123,25 @@ export default function CityMenu({action,car,mission,close,refuel}){
       <button className="leave" onClick={close}>Quay lại</button>
     </header>
     <h2>{kind==='pairs'?'Lật ô tìm cặp':action.fair?'Chợ cuối tuần · Hoa Nắng':kind==='cafe'?'Bánh mì & cà phê Vòm Lá':site.label}</h2>
+    {kind==='mall'&&<>
+      {p&&mission.free&&<MallOps {...{clock,p,car}} act={phone.act} busy={mission.busy}/>}
+      {clock.closing&&<small>Sắp đóng cửa · 22h</small>}
+      {p&&mission.free&&action.open&&<button onClick={()=>browse(true)}>Mua sắm và giải trí</button>}
+      {shopping&&<React.Suspense fallback={<p>Đang mở gian hàng…</p>}>
+        <Retail closed={!clock.open} p={p} act={phone.act} busy={mission.busy} name={site.label} look={car.onFoot?.look} close={()=>browse(false)}/>
+      </React.Suspense>}
+      <button onClick={()=>explore(true)}>Sơ đồ tầng · Gửi xe và giao hàng</button>
+      {floors&&<React.Suspense fallback={<p>Đang mở sơ đồ…</p>}>
+        <MallFloors first={p?.driver_life?.mallOps?.shift?.step} closed={!clock.open} shop={p&&mission.free&&action.open?()=>browse(true):null} car={car} site={site} name={site.label} leave={()=>explore(false)} services={()=>explore(false)}/>
+      </React.Suspense>}
+    </>}
+    {kind==='mall'&&<MallDesk {...{action,mission,car,home,navigate,taxi,transact}}/>}
+    {p&&['school','library','garage','market','cafe'].includes(kind)&&<details><summary>Học tập · {kind==='school'?'Ban Mai':kind==='library'?'Đại học Ánh Dương':'Xưởng nghề'}</summary>
+      <Academy pickup={action.zone==='pickup'} entry={kind} profile={p} act={phone.act} busy={mission.busy}/>
+    </details>}
     {kind==='pairs'&&<PairGame/>}
     {kind==='market'&&<small>Chợ phiên thứ Bảy và Chủ nhật · 6–12h</small>}
-    {(kind==='energy'||kind==='garage'||action.open&&item)&&
+    {(kind==='energy'||kind==='garage'||action.open&&item&&!site.north)&&
       <React.Suspense fallback={<p>Đang mở cửa…</p>}><CounterRoom kind={kind} hour={hour} order={order}/></React.Suspense>}
     {kind==='garage'&&<>
       <p>Kiểm tra xe · Độ bền {Math.floor(100-car.damage)}%</p>
@@ -125,7 +157,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
       <button disabled={car.energy>=100||mission?.busy||p&&price>p.balance} onClick={()=>p?transact('fuel',quote.key):refuel()}>
         {car.energy>=100?'Xe đã đầy':action.label+' · '+(p?money(price):'Miễn phí')}</button>
     </>}
-    {item&&(action.open?<><p>{site.lake&&kind==='mall'?'Quầy dịch vụ Hồ Sen Plaza':line}</p>
+    {item&&!site.north&&(action.open?<><p>{site.lake&&kind==='mall'?'Quầy dịch vụ Hồ Sen Plaza':line}</p>
       {!p&&action.fair&&menu.slice(1).map(id=><button key={id} onClick={()=>{serve(n=>n+1);show(supplies[id].label+' · Đã phục vụ tại chỗ')}}>Gọi thử · {supplies[id].label} miễn phí</button>)}
       {!p&&<button onClick={()=>{serve(n=>n+1);show('Đã phục vụ tại chỗ · Không trừ tiền hoặc thêm vào túi.')}}>Gọi thử · {item.label} miễn phí</button>}
       {seat&&<button onClick={()=>{startActivity(car,{kind:'rest',seat});close()}}>Ngồi nghỉ</button>}
@@ -142,6 +174,7 @@ export default function CityMenu({action,car,mission,close,refuel}){
             onClick={()=>transact('consume',id)}>
             Dùng {s.label} × {p.supplies[id]}<small>{s.effect}</small>
           </button>)}
+        {kind==='hospital'&&<Hospital entry={action.zone} profile={p} act={phone.act} busy={mission.busy}/>}
         {desk&&<div className="service-desk">
           <strong>Nhận ca · {desk.title}</strong>
           <small>{desk.requirements}</small>

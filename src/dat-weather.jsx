@@ -1,14 +1,21 @@
+import {west,east,tunnelZ} from './game/hai-van.js';
+import {SnowTracks} from './snow-tracks.jsx';
+import {snowDepth} from './snow-cover.js';
+import {beneathCanopy,sheltered} from './game/climate.js';
+import {direction} from './tree-wind.js';
+import {airAt} from './game/landscape.js';
+import {adaptLight,configureRoadRenderer} from './game/scene-light.js';
 import {snowPark} from './game/winter.js';
 import CityLights from './city-lights.jsx';
 import {regionalLight,visibilityDensity,climateAt} from './game/regional-light.js';
 import {StreetLights} from './street-lights.jsx';
 import {streetGrid} from './game/street-lights.js';
 import {datRoadWidth} from './dat.js';
-import {stormAt,windAt,rainStrength,sprayPower} from './game/storm.js';
+import {stormAt,rainStrength,sprayPower} from './game/storm.js';
 import {breeze,gust} from './dat-art.jsx';
 import {filmLevels} from './drive-film.js';
-import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import React, { useMemo, useRef, useLayoutEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DAT_WEATHER, datHour, streetLightLevel } from './dat-clock.js';
 import { datRandom } from './dat-geometry.js';
@@ -73,6 +80,7 @@ function softFlakes(shader){
   `);
 }
 function DatPrecipitation({ weather, session, route,count,local=false,reduced=false }) {
+  const roofs=useMemo(()=>route.places?.filter(p=>p.kind==='energy')??[],[route]);
   const snow = weather === 'snow';
   const drops = useMemo(() => {
     const random = datRandom('dat-air');
@@ -81,6 +89,7 @@ function DatPrecipitation({ weather, session, route,count,local=false,reduced=fa
       y: random() * 18, speed: snow ? 1.05 + random() * 1.8 : 12 + random() * 11, phase: random() * 6.28,
     }));
   }, [snow,count]);
+  const drift=useRef([0,0,0]);
   const buffer = useMemo(() => new Float32Array(drops.length * (snow ? 3 : 6)), [drops, snow]);
   const mesh = useRef(null);
   useFrame(() => {
@@ -88,40 +97,61 @@ function DatPrecipitation({ weather, session, route,count,local=false,reduced=fa
     const car = session.current;
     const actor=car.onFoot??car;
     const distance=local?Math.max(Math.abs(actor.x-snowPark.x),Math.abs(actor.z-snowPark.z)-26):0;
-    mesh.current.visible=distance<64&&(car.roads?.shade??0)<.6&&(!snow||!(actor.interior||car.parish&&Math.abs(actor.x-car.parish.x)<car.parish.width&&actor.z<car.parish.z&&actor.z>car.parish.z-22));
+    const climate=car.climate;
+    const density=(climate?.particles??100)/100;
+    mesh.current.visible=density>0&&!sheltered(car,actor)&&distance<64;
     if(!mesh.current.visible)return;
     mesh.current.position.set(actor.x, route.heightAt(actor.x,actor.z)+(actor.ride?.height??0),actor.z);
     const speed=car.onFoot?.bike?.speed??car.speed;
     const t = car.datClock*(snow&&reduced?.38:1);
-    if(snow)mesh.current.material.opacity=.86*Math.min(1,(64-distance)/16);
-    const wind=windAt(t);
+    const amount=local||!climate?.auto?1:climate.strength;
+    if(snow){
+      mesh.current.material.opacity=.86*Math.min(1,(64-distance)/16)*amount;
+      mesh.current.geometry.setDrawRange(0,Math.round(drops.length*density));
+    }
+    const wind=airAt(t,actor.x,actor.z,Math.max(car.roadWet??0,climate?.gust??0));
+    const delta=Math.min(.1,Math.max(0,t-drift.current[2]))*(snow?.34:1);
+    drift.current[0]+=wind.x*delta;drift.current[1]+=wind.z*delta;drift.current[2]=t;
     const shower=snow?0:rainStrength(t);
     if(!snow){
-      mesh.current.material.opacity=.35+.38*shower;
-      mesh.current.geometry.setDrawRange(0,2*Math.round(drops.length*(.45+.55*shower)));
+      mesh.current.material.opacity=(.35+.38*shower)*amount;
+      mesh.current.geometry.setDrawRange(0,2*Math.round(drops.length*density*(.45+.55*shower)));
     }
-    const dx=actor.x-wind.drift*(snow?.34:1),dz=actor.z+t*(snow?.26:.85);
-    drops.forEach((drop, index) => {
+    const dx=actor.x-drift.current[0],dz=actor.z-drift.current[1];
+    const portal=route.haiVan&&Math.abs(actor.z-tunnelZ)<42&&actor.x>west-32&&actor.x<east+32;
+    const roof=roofs.find(p=>Math.abs(p.x-actor.x)<44&&Math.abs(p.z-actor.z)<44);
+    const sin=Math.sin(actor.yaw),cos=Math.cos(actor.yaw);
+    // The active prefix varies with intensity. Hidden drops have no state to advance.
+    const active=Math.min(drops.length,mesh.current.geometry.drawRange.count/(snow?1:2));
+    const trailX=sin*speed*.02-wind.x*.023,trailZ=cos*speed*.02-wind.z*.023;
+    for(let index=0;index<active;index++){
+      const drop=drops[index];
       const i = index * (snow ? 3 : 6);
 
       const x = (drop.x-Math.floor((drop.x-dx+30)/60)*60-dx) + (snow ? Math.sin(t * .67 + drop.phase) * 1.45 : 0);
       const y = ((drop.y - t * drop.speed) % 18 + 18) % 18;
       const z = drop.z-Math.floor((drop.z-dz+30)/60)*60-dz;
       buffer[i] = x;
-      buffer[i + 1] = y;
+      const cabin=!car.onFoot&&Math.abs(x*cos-z*sin)<1.25&&Math.abs(x*sin+z*cos)<2.8&&y<2.2;
+      const underTunnel=portal&&actor.x+x>west&&actor.x+x<east&&Math.abs(actor.z+z-tunnelZ)<10;
+      const hidden=cabin||underTunnel||(roof&&y<6.8&&beneathCanopy(roof,x+actor.x,z+actor.z));
+      buffer[i + 1] = hidden?-50:y;
       buffer[i + 2] = z;
       if (!snow) {
-        buffer[i + 3] = x - wind.speed*.023 + Math.sin(actor.yaw)*speed*.02;
-        buffer[i + 4] = y + (.016+.018*shower)*drop.speed;
-        buffer[i + 5] = z + .03 + Math.cos(actor.yaw)*speed*.02;
+        buffer[i + 3] = x+trailX;
+        buffer[i + 4] = hidden?-50:y + (.016+.018*shower)*drop.speed;
+        buffer[i + 5] = z+trailZ;
       }
-    });
-    mesh.current.geometry.attributes.position.needsUpdate = true;
+    }
+    const positions=mesh.current.geometry.attributes.position;
+    positions.clearUpdateRanges();
+    if(active)positions.addUpdateRange(0,active*(snow?3:6));
+    positions.needsUpdate=active>0;
   });
   const vertices = <bufferGeometry><bufferAttribute attach="attributes-position" args={[buffer, 3]} /></bufferGeometry>;
   return snow
-    ? <points ref={mesh} frustumCulled={false}>{vertices}<pointsMaterial color="#f2f9ff" size={.105} onBeforeCompile={softFlakes} transparent opacity={.83} depthWrite={false} /></points>
-    : <lineSegments ref={mesh} frustumCulled={false}>{vertices}<lineBasicMaterial color="#adcbdd" transparent opacity={.6} depthWrite={false} /></lineSegments>;
+    ? <points name="local-snow" ref={mesh} frustumCulled={false}>{vertices}<pointsMaterial color="#f2f9ff" size={.105} onBeforeCompile={softFlakes} transparent opacity={.83} depthWrite={false} /></points>
+    : <lineSegments name="local-rain" ref={mesh} frustumCulled={false}>{vertices}<lineBasicMaterial color="#adcbdd" transparent opacity={.6} depthWrite={false} /></lineSegments>;
 }
 
 // Camera-relative sky keeps the horizon fixed in the main view and mirrors.
@@ -222,11 +252,15 @@ const skyFragment = `
     // Match distant fog below the horizon, including the valley under the pass.
     color=mix(color,horizon,1.-smoothstep(-.17,.012,d.y));
     gl_FragColor=vec4(color,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
 
 export function DatEnvironment({ reducedMotion,weather, session, route,quality,finish,lights,inputs }) {
+  const renderer=useThree(state=>state.gl);
+  const adaptation=useRef({});
+  useLayoutEffect(()=>configureRoadRenderer(renderer),[renderer]);
   const {rain,shadow}=route.exploration?filmLevels[quality]:{rain:680,shadow:1024};
   const fronts=useMemo(()=>route.objects.filter(o=>o.kind==='building' && o.city),[route]);
   const prefersReduced = useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);
@@ -251,7 +285,11 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     if(session.current.photo||sky.current.userData.photo){
       atmosphere.clarity.value=1-DAT_WEATHER[weather].mist;
       sky.current.userData.photo=!!session.current.photo;
-    }else atmosphere.clarity.value = THREE.MathUtils.damp(atmosphere.clarity.value,1-DAT_WEATHER[weather].mist,.7,dt);
+    }else{
+      const c=session.current.climate;
+      const mist=c?.auto?Math.max(c.fog*DAT_WEATHER.fog.mist,c.strength*DAT_WEATHER[weather].mist):DAT_WEATHER[weather].mist;
+      atmosphere.clarity.value=THREE.MathUtils.damp(atmosphere.clarity.value,1-mist,.7,dt);
+    }
   });
   const grid=useMemo(()=>streetGrid(route,datRoadWidth),[route]);
   useFrame((_,dt) => {
@@ -265,18 +303,22 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     const b = LIGHT[next];
     const t = (hour - a.hour) / (b.hour - a.hour);
     const atmosphere = sky.current.uniforms;
-    const shower=weather==='rain'?rainStrength(car.datClock):0;
+    const climate=car.photo?null:car.climate;
+    snowDepth.value=climate?.cover??(weather==='snow'?1:0);
+    const shower=weather==='rain'?(climate?.auto?climate.strength:rainStrength(car.datClock)):0;
     const mist = Math.min(.95,1 - atmosphere.clarity.value+Math.max(0,shower-.65)*.38);
     const elevation=route.pass?route.heightAt(actor.x,actor.z):0;
     const region=route.exploration&&route.sectors?climateAt(route,actor):null;
     const air=region?regionalLight(region,hour,actor.x,actor.z,elevation):null;
     const blend=car.photo||!sky.current.userData.ready?1:1-Math.exp(-dt*.85);
     sky.current.userData.ready=true;
-    atmosphere.cloudiness.value=THREE.MathUtils.lerp(atmosphere.cloudiness.value,air?.cloud??0,blend);
+    atmosphere.cloudiness.value=THREE.MathUtils.lerp(atmosphere.cloudiness.value,(air?.cloud??0)+.64*(climate?.clouds??0),blend);
     atmosphere.haze.value=THREE.MathUtils.lerp(atmosphere.haze.value,air?.haze??0,blend);
     regionTint.lerp(regionTarget.set(air?.tint??0xffffff),blend);
-    const flash=weather==='rain'&&!reduced?stormAt(car.datClock).flash:0;
-    gust.value=reduced?0:(.54+.11*windAt(car.datClock).speed)*(1+.9*mist);
+    const flash=weather==='rain'&&!reduced&&!climate?.noFlash&&climate?.storm!==false?stormAt(car.datClock).flash:0;
+    const flow=airAt(car.datClock,actor.x,actor.z,Math.max(car.roadWet??0,climate?.gust??0));
+    direction.value[0]=flow.dx;direction.value[1]=flow.dz;
+    gust.value=reduced?0:flow.speed*.32;
     const angle = (hour-6)*Math.PI/12;
     atmosphere.mountains.value=route.pass?THREE.MathUtils.smoothstep(-actor.z,1250,1650)*(1-mist):0;
     atmosphere.film.value=finish?1:0;
@@ -304,12 +346,17 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     fog.current.near = 74 - 65 * density+flight*25;
     fog.current.far = 180 - 132 * density+flight*(30+92*density);
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
-    const tunnel=car.roads?.shade??0;
+    const {tunnel,exposure}=adaptLight(adaptation.current,car.roads?.shade??0,darkness,mist,dt,!!car.photo);
+    renderer.toneMappingExposure=exposure;
     fog.current.color.lerp(tunnelFog,tunnel*.88);
     ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.86,tunnel);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
-    sun.current.intensity*=1-.32*scattering;
+    sun.current.intensity*=(1-.32*scattering)*(1-.28*atmosphere.cloudiness.value)*(climate?.season===1?1.12:1);
+    // Keep more contrast between pavement in sunlight and shade.
+    ambient.current.intensity*=1-.065*(1-darkness)*(1-mist)*(1-tunnel);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
+    if(climate?.season===2)sun.current.color.lerp(dusk,.32);
+    if(climate?.season===0)sun.current.color.lerp(dusk,.12);
     // Keep the shadow frustum local even thousands of metres from the origin.
     const fx=actor.x-Math.sin(actor.yaw)*12;
     const fz=actor.z-Math.cos(actor.yaw)*12;
@@ -386,8 +433,9 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     <directionalLight ref={sun} position={[-42,72,-33]} target={sunFocus} intensity={1.5}
       key={shadow} shadow-radius={weather==='clear'?(quality==='ultra'?2.4:1.6):3} castShadow shadow-mapSize-width={shadow} shadow-mapSize-height={shadow}
       shadow-camera-left={-36} shadow-camera-right={36} shadow-camera-top={36} shadow-camera-bottom={-36}
-      shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={Math.max(.045,72/shadow)} shadow-bias={-.00042}/>
+      shadow-camera-near={1} shadow-camera-far={135} shadow-normalBias={Math.max(.022,43/shadow)} shadow-bias={-.00028}/>
     {route.churches&&<CityLights grid={grid} session={session} route={route} low={quality==='low'} reducedMotion={reducedMotion}/>}
+    <SnowTracks session={session} route={route}/>
     <StreetLights grid={grid} session={session} weather={weather} route={route} quality={quality}/>
     <primitive object={target} />
     <spotLight ref={beam} target={target} intensity={0} color="#fff1ca" distance={42} angle={.38} penumbra={.73} />

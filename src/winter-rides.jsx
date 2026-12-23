@@ -1,3 +1,4 @@
+import {rideParked} from './game/park-hours.js';
 import {festivalCar,festivalGround,WheelBoxes} from './festival-rides.jsx';
 import React,{useMemo,useRef,useEffect} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -186,7 +187,7 @@ function Cabin({ride,offset=0,session}){
   const ref=useRef(),model=useMemo(()=>vehicle(ride.id,offset),[ride,offset]);
   useEffect(()=>()=>model.dispose(),[model]);
   useFrame(()=>{
-    const car=session.current,t=rideTime(ride,car.datClock);
+    const car=session.current,t=rideParked(ride.id,car)?0:rideTime(ride,car.datClock);
     const p=offset?carriage(t,offset):ridePose(ride.id,t);
     if(ride.id==='wheel'){
       ref.current.position.set(6,7.9,51);

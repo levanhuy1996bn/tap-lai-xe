@@ -1,3 +1,8 @@
+import {coat} from './snow-cover.js';
+import {Contacts} from './contact-shadows.jsx';
+import {incomingRoad,trafficRadius} from './game/scenery-detail.js';
+import {paintWear} from './sen-pavement.js';
+import {yardGeometry} from './harbor-model.js';
 import Wildlife from './wildlife.jsx';
 import Festival from './festival.jsx';
 import SkyLoop from './sky-loop.jsx';
@@ -26,6 +31,10 @@ import LotusAvenue from './lotus-avenue.jsx';
 import SnowPark from './snow-park.jsx';
 import Park from './park.jsx';
 import {homePad} from './game/homes.js';
+import {branch as bankBranch} from './game/bank.js';
+import {parkBounds} from "./game/mill-map.js";
+import MillScene,{RiceShelf} from './mill-scene.jsx';
+import VillageScene from './village-scene.jsx';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
 import {Attendant,RoadsideLot,ShowroomFront} from './roadside-life.jsx';
 import { OutdoorLife, WaitingArea } from './street-life.jsx';
@@ -232,7 +241,7 @@ const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
   }, [route, left, right, top, bottom, tile]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} receiveShadow>
-    <meshStandardMaterial key={snow ? 'snow' : 'grass'} vertexColors={!snow && !!route.sectors}
+    <meshStandardMaterial onBeforeCompile={coat} key={snow ? 'snow' : 'grass'} vertexColors={!snow && !!route.sectors}
       color={snow ? '#d9e2e1' : route.sectors ? '#ffffff' : route.scenery === 'highlands' ? '#b7c9ae' : '#c1cfac'}
       map={snow ? null : texture} roughness={1} />
   </mesh>;
@@ -266,7 +275,7 @@ const RoadPaint = memo(function RoadPaint({ route, road, session }) {
     return {geometry,arrows:plan.arrows};
   }, [route,pavement,road,session]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const paint = <mesh geometry={geometry}><meshBasicMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} /></mesh>;
+  const paint = <mesh geometry={geometry}><meshBasicMaterial onBeforeCompile={paintWear} vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} /></mesh>;
   if (road !== route.main) return paint;
   return <>
     {paint}
@@ -851,7 +860,7 @@ function DatTrafficLight({ point, route, junction, session }) {
     {LIGHTS.map((name, i) => <mesh key={name} position={[0, 3.72 - i * .38, .212]}>
       <circleGeometry args={[.158, 24]} />
       <meshStandardMaterial ref={bulb => { if (bulb) bulbs.current[i] = bulb; }}
-        color="#242c31" emissive={LIGHT_COLORS[name]} emissiveIntensity={.025} />
+        toneMapped={false} color="#242c31" emissive={LIGHT_COLORS[name]} emissiveIntensity={.025} />
     </mesh>)}
   </group>;
 }
@@ -940,6 +949,7 @@ function PassTraffic({bot,route,session}){
 }
 
 function DatTrafficVehicle({ bot, route, session }) {
+  const distant=useRef(),detail=useRef(),lamps=useRef([]);
   const root = useRef(null);
   const body = useRef(null);
   const rider = useRef(null);
@@ -951,7 +961,7 @@ function DatTrafficVehicle({ bot, route, session }) {
     if (!root.current || !body.current) return;
     const car = session.current;
     const focus = car.onFoot ?? car;
-    const radius=car.trafficQuality==='low'?125:160;
+    const radius=trafficRadius(focus,bot,car.trafficQuality==='low');
     root.current.visible = bot.visible && (bot.x-focus.x)**2+(bot.z-focus.z)**2 < radius*radius;
     if (!root.current.visible) return;
     const ground = route.heightAt(bot.x, bot.z);
@@ -982,6 +992,17 @@ function DatTrafficVehicle({ bot, route, session }) {
       lights.current.visible = hour < 6 || hour >=18 || ['rain','fog','snow'].includes(car.drivingWeather);
     }
     const flash = car.datClock % .8 < .4;
+    if(distant.current){
+      const far=Math.hypot(bot.x-focus.x,bot.z-focus.z)>(car.trafficQuality==='low'?38:66)+(distant.current.visible?0:7);
+      distant.current.visible=far;
+      detail.current.visible=!far;
+      if(far)for(let i=0;i<4;i++){
+        const side=i%2?1:-1,indicator=flash&&Math.sign(bot.indicator??bot.laneShift??0)===side;
+        const lamp=lamps.current[i];
+        lamp.visible=indicator||i<2&&!!bot.braking;
+        if(lamp.visible)lamp.material.color.set(indicator?'#ffad28':'#ff2520');
+      }
+    }
     if(signals.current.beaconA&&signals.current.beaconB){
       const phase=car.datClock%.8<.4;
       signals.current.beaconA.material.color.set(phase?'#ff3828':'#691f22');
@@ -1008,9 +1029,18 @@ function DatTrafficVehicle({ bot, route, session }) {
         {[-1,1].map(side=><Sign key={side} text="CSGT" post={false} width={1.18} height={.29} fontSize={126}
           position={[side*(bot.vehicle.body.halfWidth+.025),.78,-1.35]} rotation={side*Math.PI/2} color="#174996" ink="#fff"/>)}
       </>}
+      <group ref={distant} visible={false}>
+        <mesh geometry={passVehicle(bot.vehicle)} dispose={null}><meshLambertMaterial vertexColors/></mesh>
+        {[0,1,2,3].map(i=><mesh key={i} ref={m=>lamps.current[i]=m}
+          position={[(i%2?1:-1)*bot.vehicle.body.halfWidth*.81,.86,i<2?bot.vehicle.body.rear+.068:bot.vehicle.body.front-.068]}>
+          <boxGeometry args={[.25,.15,.042]}/><meshBasicMaterial toneMapped={false}/>
+        </mesh>)}
+      </group>
+      <group ref={detail}>
       {bot.vehicle.existing ? <Exterior vehicle={bot.vehicle} frontWheels={frontWheels}
         spinningWheels={spinningWheels} signals={signals} decal="" />
         : <RoadTrafficBody vehicle={bot.vehicle} signals={signals} wheelRefs={spinningWheels} />}
+      </group>
     </group> : <TwoWheelerBody bot={bot} bodyRef={body} riderRef={rider} wheelRefs={spinningWheels} />}
   </group>;
 }
@@ -1232,6 +1262,15 @@ function DeliveryMarkings({ route }) {
   </>;
 }
 
+function ContainerYard({yard}){
+  const geometry=useMemo(yardGeometry,[]);
+  return <group position={[yard.x,0,yard.z]}>
+    <mesh geometry={geometry}><meshStandardMaterial vertexColors/></mesh>
+    {[-1,1].map(d=><Sign key={d} position={[6.5,6,d*8]} rotation={d===1?Math.PI:0} width={10} height={1.35}
+      color="#09475a" ink="#ffe8ac" text="BÃI CONTAINER  •  CT" post={false}/>)}
+  </group>;
+}
+
 function ServiceStop({ place, route, session, reducedMotion }) {
   const { x,z,angle,direction,label,color,kind } = place;
   if(place.id==='vdo3:0:1'&&kind==='showroom')return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction>0?Math.PI:0)}>
@@ -1259,13 +1298,14 @@ function ServiceStop({ place, route, session, reducedMotion }) {
         <Shutters position={[0,1.55,2.8]} evening={false}/>
         {[-1.45,1.45].map(z=><Box key={z} position={[1.86,1.45,z]} size={[.08,1.6,1.65]} color="#335d75"/>)}
       </group>)}
-    </group>:place.design==='modern'?<Box position={[-2,3.42,0]} size={[4,.22,5.95]} color="#324f56"/>:<group position-x={-2}>
+    </group>:place.design==='modern'&&place.roof!==1?<Box position={[-2,3.42,0]} size={[4,.22,5.95]} color="#324f56"/>:<group position-x={-2}>
       {place.design==='duplex'&&<>
-        <Box position={[0,4.78,0]} size={[3.7,2.9,5.5]} color="#fbebca"/>
+        {!place.residence?.stair&&<Box position={[0,4.78,0]} size={[3.7,2.9,5.5]} color="#fbebca"/>}
         <Shutters position={[0,4.85,2.8]} evening={false}/>
         <Box position={[0,3.43,2.92]} size={[3.85,.18,.86]} color="#684837"/>
       </>}
-      <TileRoof width={3.7} depth={5.5} height={place.design==='duplex'?6.23:3.35} color="#b9422e"/>
+       {place.roof===0?<Box position={[0,6.3,0]} size={[4,.22,5.95]} color="#324f56"/>:
+      <TileRoof width={3.7} depth={5.5} height={place.design==='duplex'?6.23:3.35} color="#b9422e"/>}
     </group> }
     {offset>0 && <Box position={[2,-.08,-offset]} size={[4,.24,depth+.2]} color="#b9afa0"/>}
     {[.15,3.85].map(dx=><Box key={dx} position={[dx,.075,-offset]} size={[.09,.025,depth-.24]} color="#fff7de"/>)}
@@ -1304,6 +1344,7 @@ function ServiceStop({ place, route, session, reducedMotion }) {
 }
 
 function ExplorationScenery({ route, session, reduced, reducedMotion }) {
+  const [housing,refreshHousing]=useState(route.housingVersion);
   const [level,setLevel]=useState(()=>Math.round(streetLightLevel(datHour(session.current))*4));
   const evening=level>=2;
   const [chunk, setChunk] = useState(() => {
@@ -1313,6 +1354,7 @@ function ExplorationScenery({ route, session, reduced, reducedMotion }) {
   const currentChunk = useRef(chunk);
   useFrame(() => {
     const hour = datHour(session.current);
+    if(housing!==route.housingVersion)refreshHousing(route.housingVersion);
     const next=Math.round(streetLightLevel(hour)*4);
     if(next!==level)setLevel(next);
     const focus = session.current.onFoot ?? session.current;
@@ -1326,14 +1368,32 @@ function ExplorationScenery({ route, session, reduced, reducedMotion }) {
   ],[route]);
   const area=useMemo(()=>sceneWindow(chunk.x,chunk.z),[chunk]);
   const {left,right}=area;
-  const [neighborhood,showCells]=useState(()=>[...area.ids]);
+  // Mount nearby props first. The existing distance queue fills the outer cells.
+  const [neighborhood,showCells]=useState(()=>[...area.ids].filter(id=>{
+    const [x,z]=id.split(',').map(Number);
+    return Math.max(Math.abs(x-chunk.x),Math.abs(z-chunk.z))<=1;
+  }));
   useFrame(()=>{
     if(neighborhood.length===area.ids.size&&neighborhood.every(id=>area.ids.has(id)))return;
     showCells(batchCells(neighborhood,area,session.current.onFoot??session.current));
   });
   return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
+    {route.seed==='vdo3'&&area.contains(bankBranch)&&<group position={[bankBranch.x,route.heightAt(bankBranch.x,-110),-110.25]}>
+      <Box position={[0,1.65,0]} size={[6.96,3.3,.24]} color="#175569"/>
+      <Sign text="NGÂN HÀNG AN BÌNH" position={[0,3,.25]} width={6.9} height={.72} post={false} color="#12546b" ink="#fff4be"/>
+      <Box position={[-.8,1.5,.18]} size={[3.4,1.9,.18]} color="#9dd5e0"/>
+      <Box position={[-.8,.92,.37]} size={[3.5,.15,.66]} color="#dbaf64"/>
+      <Sign text="QUẦY 01" position={[-.8,2.12,.32]} width={2} height={.4} post={false}/>
+      <Box position={[2,1,.4]} size={[1.22,2,.76]} color="#b6c3c6"/>
+      <Sign text="ATM" position={[2,1.82,.81]} width={1.18} height={.35} post={false}/>
+      <Box position={[2,1.3,.8]} size={[.84,.52,.1]} color="#163948"/>
+      <Box position={[2,.86,.8]} size={[.62,.065,.1]} color="#24363b"/>
+    </group>}
+    {route.mill&&area.contains(route.mill.shop)&&<RiceShelf route={route}/>}
+    {route.mill&&area.intersects(parkBounds)&&<MillScene route={route} session={session} night={evening} reducedMotion={reducedMotion}/>}
+    {route.village&&area.contains(route.village)&&<VillageScene route={route}/>}
     <DatSidewalks route={route} area={area}/>
-    {route.district && area.intersects({minX:-550,maxX:-180,minZ:200,maxZ:410}) && <LakeDistrict evening={evening} session={session}/>}
+    {route.district && area.intersects({minX:-550,maxX:-180,minZ:200,maxZ:410}) && <LakeDistrict reducedMotion={reducedMotion} evening={evening} session={session} low={reduced}/>}
     {route.district&&area.intersects({minX:-440,maxX:-230,minZ:225,maxZ:275})&&
       <group position={[-415,0,250]}><Christmas site={route.district[0]} display={plaza} session={session} reducedMotion={reducedMotion}/></group>}
     {route.district&&area.intersects({minX:-531,maxX:-442,minZ:594,maxZ:687})&&<Resort session={session}/>}
@@ -1346,6 +1406,7 @@ function ExplorationScenery({ route, session, reduced, reducedMotion }) {
       .map(p=><CityLot key={p.id} session={session} lot={p} route={route} evening={evening}/>)}
     {route.parks?.filter(area.contains)
       .map(p=><Park key={p.id} park={p} route={route} evening={evening}/>)}
+    {route.containerYard&&area.contains(route.containerYard)&&<ContainerYard yard={route.containerYard}/>}
     {route.places?.filter(area.contains)
       .map(p => <ServiceStop reducedMotion={reducedMotion} key={p.id} place={p} route={route} session={session} />)}
     {neighborhood.map(id => railsByChunk.has(id) &&
@@ -1407,7 +1468,7 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
     const {kept, added} = pending;
     if (batch.source === source && kept.length === visible.length && !added.length) return;
     // After a teleport there is no distance buffer, so show all roads immediately.
-    const next = !kept.length || batch.source !== source ? local.sideRoads : kept.concat(added.slice(0, 1));
+    const next = !kept.length || batch.source !== source ? local.sideRoads : added.length?kept.concat(incomingRoad(added,session.current.onFoot??session.current)):kept;
     setBatch({source, visible:next});
   });
   return visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKeys.get(branch)}>
@@ -1421,7 +1482,7 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
 export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
   const outside=useRef();
   useFrame(({camera})=>{outside.current.visible=!enclosedNave(session.current,camera.position)});
-  const detailed=!reducedDetail&&quality!=='low'&&weather!=='snow';
+  const detailed=!reducedDetail&&quality!=='low';
   const finish=useMemo(()=>detailed?roadFinish(roadReflection):null,[detailed,roadReflection]);
   const route = source;
   const streamed=route.exploration||route.continuous?session:null;
@@ -1437,7 +1498,7 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
     const level=Math.round((session.current.roadWet??(weather==='rain'?1:0))*5);
     if(level!==damp)setDamp(level);
   });
-  const asphalt=weather==='snow'?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
+  const asphalt=weather==='snow'&&!detailed?'#b7c2ce':['#b2bbbe','#a7b1b5','#9ba6ab','#8f9ca2','#849199','#78878f'][damp];
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
     {route.churches&&<Churches weather={weather} reducedMotion={reducedMotion} sites={route.churches} session={session}/>}
@@ -1458,8 +1519,8 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
     {(source.continuous || source.exploration) && <DatFlora reduced={reducedDetail||quality==='low'} route={source} session={session} />}
     {route.inBay && <Harbor route={route} />}
     {source.exploration || source.continuous
-      ? <StreamingTerrain route={source} texture={grass} snow={weather === 'snow'} session={session}/>
-      : <Terrain route={route} texture={grass} snow={weather === 'snow'} />}
+      ? <StreamingTerrain route={source} texture={grass} snow={weather === 'snow'&&!session.current.climate} session={session}/>
+      : <Terrain route={route} texture={grass} snow={weather === 'snow'&&!session.current.climate} />}
     <MountainRidges route={route} />
     {!route.exploration&&!route.continuous&&<DatSidewalks route={route} />}
     {!route.exploration && !route.continuous && <BranchGuardrails route={route} rails={route.branchRails} />}
@@ -1475,7 +1536,7 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
       </group>) : <Scenery route={route} />}
       <RoadsideObjects route={route} />
     </>}
-    {route.exploration && <><OutdoorLife route={route} session={session}/><Neighbors session={session} low={quality==='low'}/></>}
+    {route.exploration && <><OutdoorLife route={route} session={session}/><Contacts session={session} route={route} low={quality==='low'}/><Neighbors session={session} low={quality==='low'}/></>}
     {!route.exploration&&!route.continuous&&<DatCityLife route={route} session={session} />}
     {session.current.blockCars?.map(bot => bot.passCar&&(quality==='low'||reducedDetail)?<PassTraffic key={bot.id} route={route} bot={bot} session={session}/>:<DatTrafficVehicle key={bot.id} route={route} bot={bot} session={session} />)}
     {session.current.datTraffic.map((bot, index) => <DatTrafficVehicle key={index} route={route} bot={bot} session={session} />)}

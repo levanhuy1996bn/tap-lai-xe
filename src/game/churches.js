@@ -38,7 +38,8 @@ function parish({id,name,x,roadZ,style,lot,connector}){
     const px=x+dx,pz=z+dz;
     obstacles.push({name:site.label,x:px,z:pz,low,footprint:rectangleFootprint(px,pz,-angle,w,d)});
   },null,site.garden);
-  for(const [dx,dz,size] of architecture[id].towers)add(dx,dz,size,size);
+  // The central Nam Định tower spans the entrance, supported on its jambs.
+  if(id!=='nam-dinh')for(const [dx,dz,size] of architecture[id].towers)add(dx,dz,size,size);
   for(const [dx,dz,w,d,low] of shrineBlocks){
     add(dx,shrineZ+dz,w,d);
     obstacles.at(-1).low=!!low;

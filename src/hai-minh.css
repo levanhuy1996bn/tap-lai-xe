@@ -1,0 +1,39 @@
+.hm-city{position:fixed;inset:0;background:#16495a;color:white}
+.hm-city>header,.hm-city>section{position:absolute;left:50%;transform:translateX(-50%);background:#083e48ef;width:min(680px,94vw);padding:12px 16px;border-radius:18px;box-shadow:0 6px 24px #00292a33}
+.hm-city>header{top:12px;display:flex;justify-content:space-between;align-items:center}
+.hm-city>header strong{font-size:21px}
+.hm-city>section{bottom:12px;max-height:80dvh;overflow:auto}
+.hm-city>section .trip-form{position:static;transform:none;padding:0;width:auto;box-shadow:none;background:none;max-height:none}
+.hm-city>section>p{font-size:13px;margin:6px 0;color:#cceae6}
+.hm-city>section button{padding:8px 11px;border:0;border-radius:10px;background:#ffce78;color:#11393c;font-weight:700;cursor:pointer;margin:3px}
+.hm-city>section nav{display:flex;flex-wrap:wrap}
+.hm-city>section nav button{background:#e6f4ee;flex:auto}
+.hm-city>section nav button[aria-pressed=true]{background:#81dfc6}
+.hm-city>section button:disabled{opacity:.55}
+.hm-port>header button{cursor:pointer;background:#e6f4ee;color:#093e4c;font-weight:bold;padding:6px 14px;border:0;border-radius:10px}
+.hm-port progress{display:block;width:100%;margin-top:8px;accent-color:#ffce78}
+.hm-port>section{max-height:43dvh}
+@media(max-height:520px){.hm-port>section{left:auto;right:8px;transform:none;width:40%;max-height:70dvh}.hm-port>section button{padding:5px;font-size:12px}}
+.hm-port .helm-panel{width:min(510px,94vw);font-size:14px}
+.hm-port .helm-panel nav{display:grid;grid-template-columns:repeat(3,1fr);margin:5px 0}
+.hm-port .helm-panel button{padding:9px 6px;font-size:13px;margin:2px}
+.hm-port .helm-panel [role=status]{color:#ffdd96}
+@media(max-height:520px){.hm-port .helm-panel{width:42%;max-height:74dvh;padding:8px}.hm-port .helm-panel button{padding:6px 3px}}
+.hm-port>section.captain-desk{max-height:70dvh;display:grid;gap:5px}
+.captain-desk label{display:flex;justify-content:space-between;align-items:center}
+.captain-desk select{padding:6px 18px;border-radius:8px}
+.hm-port .helm-panel .voyage-status{color:#ffe49e;font-size:13px}
+.bay-trip .bay-water{position:absolute;inset:0;touch-action:none}
+.bay-trip>section{max-height:51dvh}
+.bay-trip nav button{min-height:39px}
+.bay-trip>header{gap:10px;font-size:14px}
+.bay-trip>header span{white-space:nowrap}
+@media(max-height:520px){.bay-trip>section{max-height:73dvh}}
+.freight>svg{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:min(94vw,940px);height:44%;background:#186780;border-radius:16px}
+.freight>header{flex-wrap:wrap;gap:4px}
+@media(max-height:520px){.freight>svg{top:24%;left:2%;transform:none;width:53%;height:70%}.freight>header strong{font-size:16px}}
+.deck-lab>aside{position:absolute;top:80px;left:3%;padding:8px 12px;background:#093444e8;border-radius:12px;font:13px/1.45 system-ui}
+.deck-lab summary{cursor:pointer;margin-top:6px;color:#ffe1a5}
+.deck-lab nav button{touch-action:none;user-select:none}
+.deck-lab nav button:active{background:#63c8bf}
+@media(max-width:600px){.deck-lab>aside{font-size:11px;top:70px}.deck-lab>header strong{font-size:15px}.deck-lab>section{padding:9px;font-size:13px}.deck-lab>section button{font-size:12px;padding:7px}}

@@ -10,7 +10,8 @@ export const schools={
   'la-vang':['Búp Sen','lotus','#ac4935','#f289a5','#4b9680'],
   'man-coi':['Vườn Hoa','flower','#805da0','#ee8aa7','#efbc68'],
   'thanh-phero':['Cánh Buồm','sail','#287597','#ef855b','#70bbb0'],
-  'kito-vua':['Lâu Đài Nhỏ','castle','#59669a','#e4ad41','#d87069']
+  'kito-vua':['Lâu Đài Nhỏ','castle','#59669a','#e4ad41','#d87069'],
+  'nam-dinh':['Hoa Gạo','flower','#b85436','#efc773','#357179']
 };
 export const classrooms=['Mầm','Chồi','Lá'];
 export const schoolX=64,schoolZ=-42;

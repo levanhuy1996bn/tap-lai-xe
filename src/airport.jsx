@@ -4,11 +4,13 @@ import {useFrame} from '@react-three/fiber';
 import {Box,Sign} from './yard.jsx';
 import {WalkerModel} from './dat-people.jsx';
 import {staticModel} from './static-model.js';
+import {bacThanh} from './game/airfields.js';
+import {pavement} from './airfield-model.js';
 import {flight} from './game/airport.js';
 
 const white='#f2f2e8',glass='#245469',blue='#126684',amber='#ffb12f';
 let jet,field;
-function aircraft(){
+export function aircraft(){
   const {add,box,finish}=staticModel();
   const tube=(color,x,y,z,a,b,length)=>add(new T.CylinderGeometry(a,b,1,20),color,x,y,z,1,length,1,0,-Math.PI/2);
   tube(white,0,1.92,0,1.28,1.28,15);
@@ -38,18 +40,17 @@ function aircraft(){
   }
   return finish();
 }
-function facilities(){
+export function facilities(){
   const {box,disk,finish}=staticModel();
-  box('#444f57',1120,.045,-867,230,.08,28);
-  for(let i=-10;i<=10;i++){
-    box(white,1120+i*10,.099,-867,5,.025,.32);
-    for(const d of [-1,1])box(amber,1120+i*10,.18,-867+d*13,.42,.22,.42);
+  pavement({box},bacThanh);
+  box('#9caaae',1176,.024,-822,80,.045,21);
+  box('#9caaae',1205,.024,-844,16,.045,46);
+  box(amber,1205,.1,-844,.34,.025,46);
+  box(amber,1185,.08,-821,40,.025,.34);
+  for(const [x,length] of [[1075,140],[1255,32]]){
+    for(let i=0;i<=length;i+=8)box('#758586',x-length/2+i,1,-830,.14,2,.14);
+    for(const y of [.5,1.55])box('#77888b',x,y,-830,length,.13,.1);
   }
-  for(const d of [-1,1])for(let i=-5;i<=5;i++)box(white,1120+d*102,.102,-867+i*1.95,9,.022,1);
-  box('#9caaae',1165,.024,-821,54,.045,18);
-  box(amber,1165,.067,-814,42,.035,.2);
-  for(let i=0;i<24;i++)box('#758586',1005+10*i,1,-830,.14,2,.14);
-  for(const y of [.5,1.55])box('#77888b',1120,y,-830,230,.13,.1);
   box(glass,1081,4.4,-727,76,8.8,22);
   box(white,1081,9.2,-727,80,.9,26);
   box(blue,1081,5.2,-739,78,.64,6);
@@ -94,7 +95,7 @@ export default function Airport({session}){
   const [near,setNear]=useState(false);
   useFrame(()=>{
     const p=session.current.onFoot??session.current;
-    const visible=Math.abs(p.x-1120)<(near?330:300)&&Math.abs(p.z+800)<(near?310:280);
+    const visible=Math.abs(p.x-bacThanh.x)<(near?560:520)&&Math.abs(p.z+800)<(near?310:280);
     if(near!==visible)setNear(visible);
   });
   return near?<Airfield/>:null;

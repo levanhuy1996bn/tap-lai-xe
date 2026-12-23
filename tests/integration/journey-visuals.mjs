@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -28,14 +29,14 @@ try{
         return {width,height,overflow:b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight||x<0||right>innerWidth};
       }));
       assert.ok(boxes.every(b=>!b.overflow&&Math.abs(b.width-boxes[0].width)<1&&b.height===boxes[0].height),JSON.stringify(boxes));
-      if(process.env.SNAPSHOTS&&path==='/nghe-nghiep')await nav.screenshot({path:'/tmp/links-'+width+'.png'});
+      if(process.env.SNAPSHOTS&&path==='/nghe-nghiep')await testShot(nav,{path:'/tmp/links-'+width+'.png'});
     }
   }
   await p.getByRole('button',{name:'Hành trình của tôi',exact:true}).click();
   await p.locator('.compact-drive').waitFor();
   await p.locator('.drive-loading').waitFor({state:'hidden'});
   await p.waitForTimeout(1700);
-  if(process.env.SNAPSHOTS)await p.screenshot({path:'/tmp/drive-aa.png'});
+  if(process.env.SNAPSHOTS)await testShot(p,{path:'/tmp/drive-aa.png'});
   for(const [width,height] of [[390,844],[844,390],[320,640]]){
     await p.setViewportSize({width,height});
     await p.waitForTimeout(650);
@@ -43,7 +44,7 @@ try{
     await prompt.waitFor();
     const box=await prompt.boundingBox();
     assert.ok(box.x>=0&&box.x+box.width<=width&&box.y>0&&box.y+box.height<=height);
-    if(process.env.SNAPSHOTS)await p.screenshot({path:'/tmp/parking-'+width+'.png'});
+    if(process.env.SNAPSHOTS)await testShot(p,{path:'/tmp/parking-'+width+'.png'});
   }
   await p.locator('.dat-weather-select').evaluate(el=>{
     el.value='rain';

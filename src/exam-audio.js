@@ -197,7 +197,7 @@ export function createExamAudio(folder = 'sa-hinh') {
     setLevel(ambientBus.gain,attenuation*s.ambientVolume/100,context.currentTime,.06);
     setLevel(ownBus.gain,s.engineSound?s.engineVolume/100:0,context.currentTime,.04);
     peers=scene.net;
-    if(car.parish&&!parish)parish=parishAudio(context,ambientBus);
+    if((car.parish||car.rehearsal)&&!parish)parish=parishAudio(context,ambientBus);
     parish?.update(scene,car);
     if(!garden&&car.parish?.garden)garden=gardenAudio(context,ambientBus);
     garden?.update(scene,car);
@@ -377,15 +377,16 @@ export function createExamAudio(folder = 'sa-hinh') {
     }
     if(environment.applause)setLevel(environment.applause.gain,applause*.57*Math.max(0,1-distance/32),now,.09);
     // Reuse the filtered noise source, keeping headroom when thunder overlaps.
-    const thunder=rain?.78*stormAt(time).thunder:0;
+    const front=scene.climate;
+    const thunder=rain&&front?.storm!==false?.78*stormAt(time).thunder:0;
     const wet=listener?.water&&scene.settings?.ambientVolume!==0;
     const under=wet?listener.dive?.depth??0:0;
     const splash=wet?Math.max(0,1-(time-(listener.splash??-10))/.68):0;
     setLevel(environment.rumble.gain,Math.max(.34*under,thunder+shell*(1-thunder)),now,.035);
-    setLevel(environment.drops.gain,Math.max(.64*splash,rain ? rainStrength(time)*(scene.cabin ? .21 : .11) : 0),now,splash?.03:.12);
+    setLevel(environment.drops.gain,Math.max(.64*splash,rain ? (front?.auto?front.strength:rainStrength(time))*(scene.cabin ? .21 : .11) : 0),now,splash?.03:.12);
     const level = rain ? .026+.007*windAt(time).speed : sea ? .061 + .036*Math.sin(time*.88) : city ? .055 : .024;
     setLevel(filter.frequency,under>.5?190:rain ? 3800 : sea ? 1150 : city ? 235 : 550,now,.3);
-    setLevel(gain.gain,level,now,.18);
+    setLevel(gain.gain,level+.022*(front?.gust??0),now,.45);
     if (now>=environment.next && !rain && !city && biome!=='desert' && hour>=6 && hour<18) {
       environment.next=now+4+Math.random()*7;
       for (const delay of [0,.19]) {

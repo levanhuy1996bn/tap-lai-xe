@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
@@ -46,7 +47,7 @@ try{
         await p.keyboard.up('w');
       }
       assert.deepEqual(errors,[]);
-      if(label!=='Sau xe')await p.screenshot({path:'/tmp/'+id+(label==='Ghế lái'?'-driver':'-cabin')+'.png',clip:await canvas.boundingBox()});
+      if(label!=='Sau xe')await testShot(p,{path:'/tmp/'+id+(label==='Ghế lái'?'-driver':'-cabin')+'.png',clip:await canvas.boundingBox()});
     }
     console.log(id,'passed');
     await p.close();

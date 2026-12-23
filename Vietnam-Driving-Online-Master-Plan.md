@@ -951,18 +951,20 @@ Bản 53 đã có cấu hình thiết bị và Facebook trong mã nguồn. Còn 
 
 Đã thử chuyển nguồn, mô phỏng suy giảm âm thanh và mất kết nối, kiểm tra bố cục dọc và ngang trên Chrome. Còn thử trên điện thoại thật với cuộc gọi, chỉ dẫn GPS và đài trực tiếp được phép phát.
 
+<a id="ban-43"></a>
+
 ### 18/12/2026 · Bản 43 · Phase 36.1–36.5
 
 - Trong Khám phá và Nghề nghiệp chơi đơn, chọn Mưa rồi tìm dấu cảnh báo trên bản đồ. Đường nhánh có lối vòng ở Đô thị, Nông thôn và Ven biển có thể ngập. Vùng cao và Sa mạc đá đỏ có sạt lở. Khu công nghiệp và Thảo nguyên có cây đổ. Giữ sự kiện cũ khi xe hoặc người chơi còn ở gần để tránh xuất hiện chướng ngại ngay trước mặt.
 - Mực nước mô phỏng tại điểm ngập từ 6 đến 32 cm theo lượng mưa tích lũy. Xe gầm thấp chịu lực cản lớn hơn. Nước bắn theo tốc độ và độ sâu. Gió ngang ảnh hưởng rõ hơn với xe tải và xe hai bánh đang chạy.
-- GPS tìm lối vòng hai chiều. Khi không có đường vòng qua đoạn bị đóng, ẩn tuyến và báo cho người chơi. Chưa đồng bộ sự kiện chặn đường ở Đoàn xe.
+- GPS tìm lối vòng hai chiều. Khi không có đường vòng qua đoạn bị đóng, ẩn tuyến và báo cho người chơi. Đoàn xe chọn vùng chặn theo vị trí trưởng đoàn trong bản cập nhật chung, hoãn tạo khi thành viên ở sát điểm chặn.
 
 ### 18/12/2026 · Bản 44 · Phase 36.6–36.10
 
 - **36.6** Trên trục chính, xe giảm tốc dần khi có ít nhất hai xe chạy chậm phía trước trong cùng làn và tăng tốc dần khi hàng xe tan, kể cả ngoài giờ cao điểm.
 - **36.7** Xét thời gian bám sau xe chậm, báo rẽ trước khi vượt trên đường hai chiều và kiểm tra lại khoảng trống. Tránh đổi sang làn cũng đang tắc.
 - **36.8** NPC phía sau nhắc còi một lần sau 3,5 giây bị người chơi chắn đường. Các xe dùng chung khoảng nghỉ 12 giây. Hạn chế còi lúc đêm, gần giao lộ và khi nhường đường.
-- **36.9** Xe trên trục chính có thể lách qua hiện trường xe hai bánh ngã sau khi chờ và kiểm tra làn bên cạnh. Nếu không đủ chỗ thì dừng. Phạm vi là tránh tại chỗ, chưa tính tuyến qua phố khác.
+- **36.9** Xe trên trục chính có thể lách qua hiện trường xe hai bánh ngã sau khi chờ và kiểm tra làn bên cạnh. Nếu không đủ chỗ thì dừng. Xe con còn có thể đi vòng theo một nhánh đủ rộng nối lại trục chính ở cả hai chiều. Chưa tìm đường qua nhiều phố.
 - **36.10** Nhường xe cấp cứu tại nút giao đường nhánh, dịch về lề khi đủ chỗ. Còi ưu tiên chọn xe gần nhất trong 85 m và đổi nhịp khi cách dưới 26 m. Cả hai loại còi dùng âm lượng xe lưu thông.
 
 ### 18/12/2026 · Bản 45 · Phase 37.1–37.5
@@ -973,8 +975,8 @@ Mở bản đồ bằng M và chọn **Công trình giao thông** để dẫn đ
 - **37.2** Hầm có vách, dải phản quang và đèn trần. Ánh sáng thay đổi dần ở cửa hầm, ẩn hiệu ứng mưa tuyết khi ở bên trong.
 - **37.3** Đoạn thi công cấp lượt 16 giây mỗi chiều, giữa hai lượt có 8 giây đỏ cả hai chiều. Xe người chơi và NPC trên trục chính cùng chịu tín hiệu.
 - **37.4** Biển điện tử hai đầu cập nhật theo trạng thái công trình. Cảnh báo dừng dùng chung vùng hiển thị với chỉ dẫn GPS trên màn hình nhỏ.
-- **37.5** Một số đường nhánh có tuyến vòng cấm xe trên 3,5 t từ 6h đến trước 9h và từ 16h đến trước 19h theo giờ game. GPS chọn đường vòng theo khối lượng mô phỏng của mẫu xe. Chưa cộng riêng khối lượng từng kiện hàng.
-- Chu kỳ cầu và công trường chạy cục bộ, chưa đồng bộ trạng thái giữa nhiều máy trong Đoàn xe. Giữ Phase 15 ở backlog.
+- **37.5** Một số đường nhánh có tuyến vòng cấm xe trên 3,5 t từ 6h đến trước 9h và từ 16h đến trước 19h theo giờ game. GPS và biển cấm xét tổng khối lượng mô phỏng của xe và hàng đang chở có dữ liệu kg.
+- Đoàn xe dùng mốc thời gian phòng cho cầu và công trường. Cầu hoãn nâng khi phát hiện người hoặc xe trên cầu. Đồng hồ máy, độ trễ và NPC cục bộ có thể gây sai khác. Giữ Phase 15 ở backlog.
 
 ## Lộ trình sau Bản 55 · Phase 44–50 · 18/12/2026
 
@@ -997,7 +999,7 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 
 ### Phase 45 · Hoàn thiện ngoại thành · Đã triển khai cục bộ 18/12/2026
 
-[Ảnh trong game, hướng dẫn và số đo](docs/ngoai-thanh/README.md#phase-45--đèo-mây-và-vận-tải-vùng-cao). Có 13 điểm GPS. Ba hợp đồng trong Khám phá lưu tiến trình và chấm sao riêng. Đá sạt cố định, chưa có sạt lở động. Chưa phát hành hoặc đo FPS trên điện thoại thật.
+[Ảnh trong game, hướng dẫn và số đo](docs/ngoai-thanh/README.md#phase-45--đèo-mây-và-vận-tải-vùng-cao). Có 13 điểm GPS. Ba hợp đồng trong Khám phá lưu tiến trình và chấm sao riêng. Đợt 6 bổ sung đá rơi khi mưa ở biển cảnh báo trên Đèo Mây. Vùng va chạm cố định trong thời gian sự kiện, còn một lối qua. Chưa phát hành hoặc đo FPS trên điện thoại thật.
 
 45.1 Ruộng lúa, ruộng bậc thang và vườn cây. 45.2 Làng, chợ và quán ven đường. 45.3 Thác, suối và cầu treo. 45.4 Đèo, vực và sạt lở. 45.5 Sương theo độ cao. 45.6 Xe ngược chiều và chỗ tránh. 45.7 Trạm nghỉ, bãi quay đầu và điểm ngắm cảnh. 45.8 Hợp đồng vận tải vùng cao.
 
@@ -1009,7 +1011,7 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 
 ### Phase 47 · Cứu hộ và dịch vụ công cộng · Đã triển khai cục bộ 18/12/2026
 
-[Hướng dẫn và tám ảnh trong game](docs/phase-47/README.md). Cứu hộ tại chỗ thay đổi theo loại xe. Xe thang bổ sung cứu người sau khi dập lửa. Hai ca vệ sinh chia từng điểm GPS thành hai bước. Máy chạy hoạt ảnh khi người chơi bấm thao tác, chỉ lưu khi xong điểm hoặc chuyến. Xe được tời tại chỗ, chưa có chặng kéo về gara.
+[Hướng dẫn và tám ảnh trong game](docs/phase-47/README.md). Sau khi tời xe, xe kéo và xe sàn có thể nhận chặng về gara trong cùng phiên. Chặng này không cộng thưởng lần hai. Xe thang bổ sung cứu người sau khi dập lửa. Hai ca vệ sinh chia từng điểm GPS thành hai bước. Máy chạy hoạt ảnh khi người chơi bấm thao tác, chỉ lưu khi xong điểm hoặc chuyến. Xe được tời tại chỗ, chưa có chặng kéo về gara.
 
 47.1 Kéo xe bằng cáp. 47.2 Đưa xe hỏng lên sàn. 47.3 Vận chuyển bệnh nhân. 47.4 Phun nước dập lửa. 47.5 Giải cứu bằng xe thang. 47.6 Ép rác, quét và tưới đường.
 
@@ -1076,7 +1078,7 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 - **61.6 · Lịch phụng vụ · Đã triển khai bản rút gọn.** Chúa nhật, Mùa Vọng, Giáng sinh, Mùa Chay, Phục sinh và các ngày lễ lớn. [Giờ lễ và phạm vi](docs/phase-61.6/README.md).
 - **61.7 · Đưa đón trẻ · Đã triển khai cục bộ.** Phụ huynh đi ô tô và xe máy, dắt con vào lớp buổi sáng và đón về buổi chiều ở 10 trường. [Lịch và ảnh](docs/phase-61.7/README.md).
 - **61.8 · Sân vườn · Đã triển khai cục bộ.** 240 ghế đá, 20 đài phun nước, chim bồ câu, cây lá và âm thanh môi trường. [Ảnh và hướng dẫn](docs/phase-61.8/README.md).
-- **61.9 · Kỷ vật và lịch sử · Đã triển khai cục bộ.** Kệ 40 món, nhật ký thắp nến và dự lễ trên máy theo giáo xứ, hang đá Đức Mẹ và 8 giáo dân mỗi nơi. [Ảnh](docs/phase-61.9/).
+- **61.9 · Kỷ vật và lịch sử · Đã triển khai cục bộ.** Kệ 40 món, nhật ký thắp nến và dự lễ trên máy theo giáo xứ, hang đá Đức Mẹ và 8 giáo dân mỗi nơi. [Kịch bản kiểm tra hang đá](tests/integration/grotto.mjs).
 - **61.10 · Đã tối ưu cục bộ, chờ đo trên điện thoại thật.** Giảm tải NPC, hình học và ánh sáng đêm. Hang đá hai tầng tại 10 giáo xứ. [Kết quả Chrome](docs/phase-61.10/README.md). Còn đo RAM, nhiệt độ, FPS và tải tài nguyên trên thiết bị.
 
 ## Phase 62 · Nghệ thuật và đời sống giáo xứ
@@ -1084,11 +1086,15 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 - **62.1 · Đã triển khai cục bộ.** Tượng Chúa Giêsu, Đức Mẹ Lộ Đức, Thánh Giuse và Thánh Phêrô tại 10 giáo xứ. [Ảnh và nguồn](docs/phase-62.1/README.md).
 - **62.2 · Đã triển khai cục bộ.** Núi đá, rêu, dây leo, thác nước, đèn đêm và máng cỏ với bò, lừa, chiên tại 10 hang đá Đức Mẹ. [Ảnh ngày và đêm](docs/phase-62.2/README.md).
 - **62.3 · Đã triển khai cục bộ.** Đá, gỗ, mái ngói, kính màu và nắng qua cửa tại 10 giáo xứ. Ảnh kiểm tra.
-- **62.4 · Đã duyệt.** Ngoại hình và sinh hoạt NPC.
-- **62.5–62.7 · Đã duyệt.** Nghi thức, âm thanh không gian và hoạt động giáo xứ.
-- **62.8–62.10 · Đã duyệt.** Sự kiện, tương tác và tối ưu theo khoảng cách, đo trên thiết bị thật.
+- **62.4 · Đã triển khai cục bộ 22/12/2026.** [Ngoại hình và sinh hoạt giáo dân](docs/phase-62.4/README.md) tại 10 giáo xứ. Chào ở sân, cầm sách và hát theo ca đoàn.
+- **62.5 · Đã triển khai cục bộ 22/12/2026.** [Nghi thức cộng đoàn](docs/phase-62.5/README.md) tại 10 giáo xứ, gồm làm dấu Thánh Giá, chúc bình an và phép lành cuối lễ.
+- **62.6 · Đã triển khai cục bộ 22/12/2026.** [Âm thanh không gian](docs/phase-62.6/README.md) theo hướng nhìn, khoảng cách, cửa thánh đường và tầng nhà mục vụ. Tiếng đàn theo lịch ca đoàn.
+- **62.7 · Đã triển khai cục bộ 22/12/2026.** [Sinh hoạt giáo xứ](docs/phase-62.7/README.md) tại 10 giáo xứ, gồm tập đàn, hai lớp giáo lý và các hoạt động theo giờ tại nhà mục vụ, nhà xứ.
+- **62.8 · Đã triển khai cục bộ 22/12/2026.** [Sự kiện sân giáo xứ](docs/phase-62.8/README.md) theo ca trực tại 10 giáo xứ. Gói quà, chăm hoa, gom lá và lưu nhật ký theo ngày.
+- **62.9 · Đã triển khai cục bộ 22/12/2026.** [Trò chuyện với nhân vật](docs/phase-62.8/README.md#trò-chuyện), chào hỏi, hỏi lịch lễ, chỉ đường theo vai trò, nhận và báo hoàn thành công việc.
+- **62.10 · Đã tối ưu cục bộ 22/12/2026, chờ đo điện thoại thật.** [Hiệu năng giáo xứ](docs/phase-62.10/README.md) theo khoảng cách, góc nhìn và tường che khuất. Đã đo trên Mac mini M4, có kịch bản Android qua USB.
 
-## Phase 63 · Công viên Hồ Sen và du lịch · Hoàn thành 21/12/2026
+## Phase 63 · Công viên Hồ Sen và du lịch · Đã triển khai cục bộ đến 63.18
 
 - **63.1 · Hoàn thành 21/12/2026** Mở rộng về phía nam với [Đại lộ Hồ Sen](docs/winter/README.md#đại-lộ-hồ-sen), 5 phân khu và 10 lô cho 63.2.
 - **63.2 · Hoàn thành 21/12/2026** Thêm 10 trò trên đại lộ, mỗi khu hai trò. Tổng cộng 20 trò dùng vé công viên và cáp treo bán vé riêng.
@@ -1104,4 +1110,447 @@ Phạm vi đã chốt theo thứ tự dưới đây. Phase 15 về tên miền v
 - **63.11 · Hoàn thành 21/12/2026** [Bản đồ công viên](docs/winter/README.md#bản-đồ-công-viên) gồm 7 khu, biển chỉ dẫn và GPS tới 26 quầy. Đổi tên hiển thị thành Việt Nam Life.
 - **63.12 · 21/12/2026** [Vườn thú và thủy cung](docs/winter/README.md#vườn-thú-và-thủy-cung) tại khu thứ tám, quầy 27, có NPC mua vé và năm suất cá heo mỗi ngày. Mở rộng 63.12 gồm máng ăn, máy thả thức ăn cho cá, ghế khán đài, nhảy vòng, đẩy bóng và vỗ tay. [Safari](docs/winter/README.md#safari-phía-sau-hồ-cá-heo) nối sau khán đài, thêm 10 loài trong 10 sinh cảnh.
 
+- **63.13 · Hoàn thành cục bộ 22/12/2026** [Đoàn linh vật Hồ Sen](docs/winter/README.md#đoàn-linh-vật-hồ-sen) có ba linh vật, hai nghệ sĩ tung hứng, diễu hành qua năm khu và chỉ dẫn trên bản đồ.
+- **63.14 · Hoàn thành cục bộ 22/12/2026** [Album du lịch cá nhân](docs/winter/README.md#album-du-lịch-cá-nhân) có ảnh nhóm, lưu ảnh theo hồ sơ trên trình duyệt, tải JPG và xóa có xác nhận.
+- **63.15 · Hoàn thành cục bộ 22/12/2026** [Chợ đêm Hồ Sen](docs/winter/README.md#chợ-đêm-hồ-sen) mở 18h–5h với 6 món và 3 quà lưu trong hồ sơ. Online cần migration 079.
+- **63.16 · Hoàn thành cục bộ 22/12/2026** [Lịch vận hành công viên](docs/winter/README.md#lịch-vận-hành-công-viên) cho 24 trò, tạm dừng theo mưa, sương mù và tuyết, hiển thị tình trạng tại quầy và bản đồ.
+- **63.17 · Đã triển khai cục bộ 22/12/2026** [Đi đôi ở Hồ Sen](docs/winter/README.md#đi-đôi-ở-hồ-sen) trong phòng Đoàn xe, mời và nhận lời, đi chung cabin hoặc du thuyền. Đã thử kênh giả lập, còn thử hai thiết bị online thật.
+- **63.18 · Đã triển khai cục bộ 22/12/2026** [Đo hiệu năng công viên](docs/winter/README.md#đo-hiệu-năng-công-viên), kiểm tra va chạm và chỗ ngồi, giảm cập nhật màu và cấp phát khi tra lịch. Còn đo phiên dài trên điện thoại thật.
+
 Phần bổ sung trước 63.1 nâng cấp trải nghiệm của 10 trò hiện có. Tham khảo [cách chơi](docs/winter/README.md).
+
+## Lộ trình 64–72 · Nghề nghiệp, thương mại và du lịch · Đề xuất 22/12/2026
+
+[Kiểm kê 36 loại công việc, 8 mô hình kinh doanh, nguồn tham khảo, bài thử và tiêu chí nghiệm thu](docs/phase-64-72/README.md). Đã khảo sát 64.1 và dựng mô hình thử 64.2. Đã triển khai 64.3–64.4 cho xe khách nội đô. Đã mở [trung tâm Hải Minh 64.5](docs/phase-64-72/hai-minh.md) cho hành khách đi bộ. Đã triển khai 65.1–65.6 cục bộ. Đã triển khai 66.1–66.9 cục bộ. Đã triển khai 67.1–67.6 cục bộ. Đã triển khai 68.1–68.5 và 69.1–69.6 cục bộ. Đã triển khai [70.1 · Hai sân bay](docs/phase-64-72/hai-minh.md#701--hai-sân-bay) cục bộ. Đã mở [70.2 · Nhà ga đi và đến](docs/phase-64-72/hai-minh.md#702--nhà-ga-đi-và-đến) cục bộ. Đã mở [70.3 · Trường bay](docs/phase-64-72/hai-minh.md#703--trường-bay) cục bộ. Đã triển khai [70.4 · Phi công chở khách](docs/phase-64-72/hai-minh.md#704--phi-công-chở-khách) cục bộ. Đã triển khai [70.5 · Hành khách bay liên thành phố](docs/phase-64-72/hai-minh.md#705--hành-khách-bay-liên-thành-phố) cục bộ. Đã triển khai [70.6 · Việc làm hàng không](docs/phase-64-72/hai-minh.md#706--việc-làm-hàng-không) cục bộ. Đã triển khai [70.7 · Thời tiết và khôi phục chuyến](docs/phase-64-72/hai-minh.md#707--thời-tiết-và-khôi-phục-chuyến) cục bộ. Đã triển khai [71.1 · Thử boong tàu sân bay](docs/phase-64-72/hai-minh.md#711--thử-boong-tàu-sân-bay) cục bộ. Đã triển khai [71.2 · Tham quan Hải Âu 71](docs/phase-64-72/hai-minh.md#712--tham-quan-hải-âu-71) cục bộ. Đã triển khai [71.3 · Ca làm việc trên Hải Âu 71](docs/phase-64-72/hai-minh.md#713--ca-làm-việc-trên-hải-âu-71) cục bộ. Đã triển khai [71.4 · Huấn luyện bay Hải Âu 71](docs/phase-64-72/hai-minh.md#714--huấn-luyện-bay-hải-âu-71) cục bộ. Đã triển khai [72.1 · Du lịch liên tuyến](docs/phase-64-72/hai-minh.md#721--du-lịch-liên-tuyến) cục bộ. Đã triển khai [72.2 · Du lịch cùng bạn](docs/phase-64-72/hai-minh.md#722--du-lịch-cùng-bạn) cục bộ. Đã triển khai [72.3 · Kiểm tra vé, ví và khôi phục](docs/phase-64-72/hai-minh.md#723--kiểm-tra-vé-ví-và-khôi-phục) cục bộ. [72.4 · Kiểm thử hành trình](docs/phase-64-72/kiem-thu-72-4.md) đã chốt ngày 22/12/2026 trên Chrome máy Mac. 62.10 vẫn chờ đo điện thoại thật. Tên thành phố và trung tâm mới là tên tạm.
+
+Mốc chơi được đầu tiên gồm 64.1–64.4, 65.1–65.3, 66.1–66.2 và 67.1–67.2. Người chưa sở hữu ô tô có thể làm ca pha chế, gọi xe đến trung tâm thương mại và mua đồ bằng tiền vừa kiếm. Kế tiếp mở chuyến xe đò đi và về giữa hai thành phố, rồi dùng lại hai đầu tuyến cho đường thủy và hàng không.
+
+## Phase 64 · Nghiên cứu bản đồ và nền tảng hành trình
+
+[Khảo sát 64.1 và thử nghiệm 64.2](docs/phase-64.1-2/README.md) · [Sơ đồ tương tác](docs/phase-64.1-2/map.html). Đề xuất tải trước vùng đích. Chờ thử 3D trước khi chốt đường băng và cảng.
+
+- **64.1** Kiểm kê đường bộ, luồng sông, phà, bến cảng, sân bay, khu thương mại và lịch NPC. Đánh dấu công trình giữ nguyên, điểm cần nới và vị trí đề xuất trên bản đồ.
+- **64.2** Dựng thử hai đầu tuyến Đô thị hiện tại ↔ Hải Minh ven biển. So sánh bản đồ liền mạch và tải từng vùng. Thử bằng xe, tàu và máy bay đơn giản trước khi chốt tỷ lệ, đường băng, vùng tiếp cận và luồng vào cảng.
+[Hành khách và quầy vé 64.3–64.4](docs/phase-64-72/chuyen-di.md) · Ba điểm đón nội đô, vé cá nhân và màn hình chờ tới bến. Tài khoản cần migration 080.
+
+- **64.3** Quản lý riêng nhân vật, xe đang gửi, hành lý, ghế và điểm quay về. Chuyển giữa đi bộ, lái phương tiện và ngồi làm khách. Hỗ trợ người chưa có xe.
+- **64.4** Thêm mục Chuyến đi trên điện thoại và quầy vé trực tiếp. Tìm điểm đi, điểm đến, hiển thị thời gian, giá, đặt chỗ, hủy, hoàn tiền và khôi phục vé. Tách khỏi chức năng dịch chuyển nhanh cũ.
+- **64.5** Xây khu trung tâm Hải Minh có bến xe, khách sạn, phố biển, khu thương mại và các lô dành cho sân bay, cảng. Thử đi và về hai chiều, mất kết nối giữa chặng và tải lại ở thành phố khác.
+
+## Phase 65 · Gọi xe, xe đò và hành khách đường bộ
+
+[65.1–65.3 · Taxi và xe ôm](docs/phase-64-72/taxi.md) · [65.4–65.6 · Bến xe, lái xe đò và hành khách](docs/phase-64-72/chuyen-di.md). Bản tài khoản cần migration 083 sau 082. Tại Bến Gió có thể xuống nghỉ và lên lại bằng vé cũ.
+
+- **65.1** Đứng bên đường vẫy taxi hoặc chọn điểm đón trên điện thoại. NPC báo giá, biển số và thời gian chờ, tìm chỗ dừng phù hợp. Có thể hủy trước khi lên xe.
+- **65.2** Mở cửa, lên ghế khách, chọn góc nhìn trong xe, xoay ngắm cảnh, yêu cầu dừng và xuống đúng phía. Dùng chung tuyến cho taxi và xe ôm với tư thế phù hợp.
+- **65.3** Thanh toán, hóa đơn, đánh giá và xử lý tài xế không đến, kẹt đường, đổi đích. Thử đặt xe từ nhà tới trung tâm thương mại và quay lại.
+- **65.4** Xây bến xe hai thành phố, quầy vé, bảng giờ, sân đón trả, khoang hành lý, trạm nghỉ. Thêm xe ghế ngồi và xe giường nằm.
+- **65.5** Nâng cấp nghề chở khách liên tỉnh thành lái xe đò theo tuyến. Nhận lệnh xuất bến, đón khách, kiểm vé, xếp hành lý, dừng đúng trạm, bàn giao cuối tuyến. Giữ ca cũ cho bản lưu hiện tại.
+- **65.6** Làm hành khách xe buýt, xe đò và xe trung chuyển. Chọn ghế hoặc giường, nghe báo trạm, xuống giữa đường hoặc đi hết tuyến. Nghiệm thu chuyến liên thành phố khứ hồi.
+
+## Phase 66 · Nghề đời thường không cần phương tiện
+
+[66.1–66.9 · Bảng việc, chuỗi cung ứng và kinh doanh](docs/phase-64-72/viec-lam.md) liên kết 24 nơi nhận ca với 8 cơ sở. Tài khoản cần migration 088 sau 087.
+
+- **66.1** Bảng việc lọc theo ngành, địa điểm, ca, tay nghề, lương và yêu cầu phương tiện. Thêm ca học việc miễn phí, chấm công, xin nghỉ, đánh giá và thăng bậc. Tách tay nghề khỏi XP lái xe.
+- **66.2** Pha chế và phục vụ tại Vòm Lá, nhà trà. Nhận đơn, chọn nguyên liệu, pha, giao đúng bàn và tính tiền. Mở cho người mới không có xe.
+- **66.3** Thu ngân, bán hàng, nhân viên kho. Quét hàng, tính tiền thừa, kiểm đếm, bổ sung kệ và xử lý đổi trả.
+- **66.4** Đầu bếp, thợ bánh và chủ quán. Chuẩn bị theo công thức, quản lý nguyên liệu, phục vụ giờ cao điểm và đặt đơn giao hàng.
+- **66.5** Lễ tân khách sạn, buồng phòng, hướng dẫn viên và nhiếp ảnh gia du lịch. Xếp phòng, dẫn đoàn, chụp ảnh theo yêu cầu và giao album.
+- **66.6** Thợ sửa xe tại gara, kỹ thuật viên điện nước, nhân viên vệ sinh và chăm sóc cảnh quan. Mô phỏng chọn dụng cụ, kiểm tra và nghiệm thu theo từng ca.
+- **66.7** Làm vườn, chăm vật nuôi, đánh cá và bán nông sản. Tận dụng Đồng Nam, mở chuỗi cung ứng từ nông trại hoặc bến cá tới nhà hàng và siêu thị.
+- **66.8** Nhân viên thư viện, trợ giảng, lễ tân bệnh viện và nhân viên văn phòng. Xếp lịch, phân loại hồ sơ hư cấu, đón và hướng dẫn NPC.
+- **66.9** Liên kết ca làm với tám mô hình kinh doanh. Từ học việc lên trưởng ca rồi mở cơ sở, thuê NPC và theo dõi doanh thu, chi phí. Kiểm tra không cộng trùng lương và lãi.
+
+## Phase 67 · Trung tâm thương mại trong thành phố
+
+[67.1–67.2 · Khảo sát lô đất và tầng trệt Bắc Thành Center](docs/phase-64-72/trung-tam-thuong-mai.md). Tài khoản trực tuyến cần migration 089 sau 088 cho hóa đơn taxi Bắc Thành.
+
+- **67.1** Khảo sát lô đất và đường tiếp cận. Nâng cấp Vịnh Sao và Hồ Sen Plaza, giữ giờ mở cửa, GPS và quầy nhận ca cũ.
+- **67.2** Thêm **Bắc Thành Center** trong đô thị hiện tại. Mở tầng trệt trước với siêu thị, quán nước, quầy thu ngân, bãi xe và điểm đón taxi. Hoàn tất vòng làm việc – mua sắm – về nhà.
+[67.3 · Bến Ngọc Mall tại Hải Minh](docs/phase-64-72/hai-minh.md#673--bến-ngọc-mall) đã mở cục bộ. Tài khoản trực tuyến cần migration 090 sau 089.
+
+- **67.3** Thêm **Bến Ngọc Mall** tại Hải Minh, nối bến xe và cảng. Ưu tiên đặc sản, quà du lịch, hành lý và nhà hàng nhìn ra biển.
+
+[67.4 · Di chuyển giữa các tầng](docs/phase-64-72/trung-tam-thuong-mai.md#674--di-chuyển-giữa-các-tầng) đã mở tại bốn trung tâm. Vé xe và kiện hàng có hiệu lực trong lượt tham quan.
+
+- **67.4** Mở tầng hầm, thang máy, thang cuốn, cầu thang, sơ đồ từng tầng, chỗ gửi xe và lối giao hàng. Chỉ dựng chi tiết tầng đang dùng và các tầng nhìn thấy.
+
+[67.5 · Mua sắm và giải trí](docs/phase-64-72/trung-tam-thuong-mai.md#675--mua-sắm-và-giải-trí) đã mở cục bộ tại sảnh và L1. Tài khoản trực tuyến cần migration 091 sau 090.
+
+- **67.5** Thời trang, điện máy, nội thất, nhà sách, khu ăn uống, rạp phim và trò chơi. Thử đồ, mua, dùng, giao về nhà hoặc đổi trả theo loại sản phẩm.
+- **67.6** Ca bảo vệ, quản lý quầy, thuê mặt bằng và sự kiện cuối tuần. Kiểm tra NPC xếp hàng, đóng cửa khi khách còn bên trong và hiệu năng giờ đông.
+
+[67.6 · Điều hành trung tâm](docs/phase-64-72/trung-tam-thuong-mai.md#676--điều-hành-trung-tâm) đã triển khai cục bộ. Thuê quầy theo ba đơn. Tài khoản trực tuyến cần migration 092 sau 091.
+
+## Phase 68 · Đò ngang và tàu sông
+
+[68.1 · Khảo sát bến đò Hồ Sen](docs/phase-64-72/do-ngang-ho-sen.md) đã có hai lối xuống và bảng giờ. [Đợt 3](docs/kiem-thu-dot-3/README.md) đã nối mặt nước dưới cầu thấp với sông chính, giữ nguyên tuyến phà.
+
+- **68.1** Khảo sát hai bờ, độ sâu mô phỏng, cầu thấp, dòng chảy và giao cắt với phà chở ô tô. Dựng bến đò đi bộ ở hai bờ, có lối lên xuống và bảng giờ.
+- **68.2** Vé đò, hàng chờ, áo phao, ghế ngồi, rời bến và lên bờ. Phân biệt đò ngang với phà có xe và xe đò đường bộ.
+
+[68.2 · Hành khách đi đò](docs/phase-64-72/do-ngang-ho-sen.md#682--hành-khách-đi-đò) đã mở cục bộ. Tài khoản trực tuyến cần migration 093 sau 092.
+
+- **68.3** Nghề lái đò. Tập ga, lái, trôi theo dòng và cập bến. Nhận khách theo sức chứa, thu vé, điều khiển hai chiều, neo đò và chốt ca.
+  [Hướng dẫn lái đò và chốt ca](docs/phase-64-72/do-ngang-ho-sen.md#683--nghề-lái-đò)
+- **68.4** Buýt sông nhiều bến và chuyến ngắm cảnh. Mua vé theo chặng, thông báo bến kế, lên xuống giữa tuyến và nối xe buýt, taxi.
+  [Hướng dẫn tuyến S01 và chuyến ngắm cảnh](docs/phase-64-72/do-ngang-ho-sen.md#684--buýt-sông-s01)
+- **68.5** Nâng cấp nghề lái phà và tàu chở hàng sông. Thử cầu nâng, tải xe, sóng, mưa, chuyến cuối ngày và bàn giao khi người lái bỏ ca.
+  [Hướng dẫn nhận tải và bàn giao ca trên sông](docs/phase-64-72/do-ngang-ho-sen.md#685--ca-lái-phà-và-tàu-hàng-sông)
+
+## Phase 69 · Cảng biển và nghề thuyền trưởng
+
+- **69.1** Phân khu bến khách, bến du thuyền, cảng hàng, kho bãi, bến cá và khu bảo dưỡng. Nối đường xe tải hiện có với bãi container. Thử luồng tàu lớn trước khi dựng cảng chi tiết.
+  [Sơ đồ phân khu, luồng thử và đường xe tải](docs/phase-64-72/hai-minh.md#691--cảng-hải-minh-và-bãi-container)
+- **69.2** Điều khiển tàu máy nhỏ rồi tàu khách. Mô phỏng quán tính, lực đẩy, bánh lái, dòng nước, sóng, góc nhìn buồng lái và camera cập bến.
+  [Tập lái hai loại tàu và cách cập cầu](docs/phase-64-72/hai-minh.md#692--tập-lái-tàu-ở-hải-minh)
+- **69.3** Nghề thuyền trưởng tàu khách, tàu cao tốc, du thuyền. Nhận tuyến, hành khách và thủy thủ, rời cảng, đi qua các điểm dẫn, cập bến. Đánh giá độ êm, an toàn và đúng giờ.
+  [Nhận tuyến, dẫn tàu và đánh giá](docs/phase-64-72/hai-minh.md#693--nghề-thuyền-trưởng)
+- **69.4** Làm khách tuyến Hải Minh ↔ Vịnh Ngọc. Đặt vé, gửi hành lý, qua cầu dẫn, chọn ghế hoặc cabin, ra boong ngắm cảnh, xuống đảo, nghỉ và mua vé về. Giữ tour ngắn tại Hồ Sen.
+  [Vé, hành lý và cách trở về từ Đảo Ngọc Trai](docs/phase-64-72/hai-minh.md#694--hành-khách-hải-minh--vịnh-ngọc)
+- **69.5** Nghề thuyền trưởng tàu hàng, thủy thủ, điều độ cảng và vận hành cẩu. Chuyển container từ xe lên tàu và nhận ở cảng đích, theo dõi một mã hàng xuyên suốt. [Ca HM03 → VN01](docs/phase-64-72/hai-minh.md#695--ca-vận-tải-biển) đã có bản cục bộ.
+- **69.6** Kiểm tra thủy triều mô phỏng, tàu khác, mắc cạn, chuyển bến và hủy chuyến do thời tiết. Thử đi bộ trên boong khi tàu quay, lưu giữa biển và trở về bờ. [Ca mô phỏng và hàng nguy hiểm](docs/phase-64-72/hai-minh.md#696--thủy-triều-và-lưu-giữa-biển) đã có bản cục bộ.
+
+## Phase 70 · Hàng không và nghề phi công
+
+- **70.1** Đo vùng đất và khoảng trống hai đầu đường băng tại sân bay cũ. Chọn phương án mở rộng sau thử nghiệm 64.2. Dựng sân bay thứ hai ở Hải Minh, có đường lăn, sân đỗ, nhà ga, tháp và kho hàng.
+- **70.2** Nhà ga đi và đến, bảng chuyến, quầy thủ tục, ký gửi, kiểm tra vé, phòng chờ, cửa ra máy bay, xe buýt sân đỗ và băng chuyền hành lý. Đồng bộ bốn ca mặt đất và TX246.
+- **70.3** Trường bay trong game trên máy bay nhỏ. Thử ga, nghiêng, hướng, độ cao, lực nâng, lực cản, gió, cất và hạ cánh. Có chế độ trợ lái, bàn phím, tay cầm và cảm ứng.
+- **70.4** Nghề phi công chở khách. Nhận chuyến, kiểm tra buồng lái, lăn ra đường băng, cất cánh, bay hành trình, tiếp cận, hạ cánh và về sân đỗ. Thử bay lại và chuyển sân khi cần.
+- **70.5** Làm hành khách bay sang thành phố khác. Gọi taxi ra sân bay, chọn ghế, làm thủ tục, lên máy bay, nhìn qua cửa sổ, nhận hành lý và đi tiếp tới khách sạn. Có lựa chọn xem trọn chuyến hoặc tua chặng hành trình.
+- **70.6** Nghề tiếp viên, nhân viên làm thủ tục, điều phối sân đỗ và phi công hàng hóa. Dùng chung danh sách khách, ghế, kiện hàng và trạng thái chuyến.
+- **70.7** Kiểm tra mây, thời tiết, chuyển vùng ở độ cao lớn, va chạm đường băng, trễ chuyến, hành lý đến muộn và khôi phục chuyến bay khi tải lại.
+
+## Phase 71 · Tàu sân bay và du lịch ngoài khơi
+
+- **71.1** Thử boong chuyển động, gió, thang nâng, tải mô hình và đồng bộ hệ tọa độ tàu – người – máy bay. Chỉ mở cất hạ cánh trên tàu sau khi thử nghiệm ổn định.
+- **71.2** Tàu sân bay hư cấu neo ngoài khơi. Khách đi tàu trung chuyển, tham quan khoang chứa, boong bay, đài quan sát và chụp ảnh. Có tuyến trở lại cảng.
+- **71.3** Ca điều khiển tàu sân bay trên tuyến mô phỏng, nghề hướng dẫn tham quan và nhân viên boong. Phân tách giờ tham quan và giờ hoạt động bay.
+- **71.4** Thử thách phi công hạ cánh trên boong và cất cánh trở về đất liền trong chế độ huấn luyện. Kiểm tra chuyển động tương đối và camera khi tàu đổi hướng.
+
+## Phase 72 · Du lịch liên tuyến và kiểm thử phát hành
+
+- **72.1** Ghép chuyến nhiều chặng, thời gian nối chuyến, khách sạn, điểm tham quan và album theo thành phố. Đề xuất hành trình theo ngân sách và giờ về.
+- **72.2** Đi cùng bạn bè online, giữ ghế liền nhau, phân vai người lái và hành khách, đồng bộ khi đổi vùng hoặc người lái thoát.
+- **72.3** Kiểm tra vé, ví, tiền công, hoàn tiền, giữ chỗ trùng, đổi giờ, lưu giữa chuyến và tương thích với hồ sơ cũ.
+- **72.4 · Đã chốt 22/12/2026.** Đã chạy hành trình từ lúc chưa có xe đến khi về nhà, kiểm tra nghề, phương tiện và cửa hàng cũ, công bố kết quả đo Chrome trên máy tính. Chủ dự án miễn phần đo điện thoại thật cho phase này.
+
+## Lộ trình 73–82 · Giao thông, đời sống và kinh tế online · 22/12/2026
+
+**Trạng thái chung · Đã lập kế hoạch, chưa triển khai.** Mỗi mục đánh số là một lượt có thể giao riêng. Bắt đầu từ 73.1, cập nhật tiến độ sau từng lượt và dùng mục .10 để nghiệm thu toàn phase. Tuyến, địa điểm và loại hình thí điểm là đề xuất để khảo sát.
+
+Dùng chung GPS, điện thoại, ví, hồ sơ nghề và hành trình từ các phase trước. Khi mở rộng dữ liệu, thử cả hồ sơ mới và cũ. Với giao dịch có thưởng hoặc thu tiền, thử thao tác lặp và tải lại giữa chừng để kiểm tra số dư. Ghi kết quả thực tế vào TIEN-DO.md.
+
+## Phase 73 · Đường sắt, nhà ga, tàu hỏa và metro
+
+**23/12/2026 · Đã triển khai và kiểm tra 73.1–73.2 trên Chrome.** [Khảo sát, lý trình và ảnh tuyến thử Bắc Thành – Đồng An – Hải Minh](docs/phase-73/README.md). Hai đoàn chạy theo lịch DAT, tín hiệu báo chiếm đoạn. Đã triển khai 73.3–73.4, thử nhà ga, chỉ đường, thanh toán, đổi và hoàn vé trên Chrome. Migration 0110 đã qua PGlite, chưa áp dụng trên Supabase thật. Đã kiểm tra [73.5–73.6](docs/phase-73/README.md) trên Chrome, gồm đổi toa, báo xuống, quá ga hai chiều và hai chặng lái. Migration 0111 đã thử cục bộ. Đã triển khai [73.7–73.10](docs/phase-73/README.md) và kiểm tra khứ hồi trên Chrome. Đã chốt Phase 73 cục bộ. Điều độ theo hồ sơ, metro M1 mô phỏng bằng sơ đồ, giữ ghế nhóm bằng một vé. Migration 0112 đã qua PGlite, chưa áp dụng trên máy chủ thật.
+
+- **73.1** Đối chiếu ray, ga, lịch tàu và đường ngang Phase 31 với bản đồ Bắc Thành – Hải Minh. Lập sơ đồ tuyến thử có ga giữa, đánh dấu đoạn tận dụng được, chỗ cần cầu, hầm và ranh giới tải vùng.
+- **73.2** Nối ray liên tỉnh, bố trí ghi chuyển hướng, đoạn tránh tàu và tín hiệu theo từng đoạn ray. Thử hai đoàn ngược chiều và xe chờ barie.
+- **73.3** Mở sảnh ga, bảng giờ, quầy vé, lối qua sân ga, điểm gửi xe và khu đón taxi. Dẫn đường từ trạm buýt tới đúng cửa toa.
+- **73.4** Bán vé theo ga lên và xuống, giờ đi, toa ghế hoặc giường nằm. Hiển thị chỗ trống, giá, hạn giữ chỗ, điều kiện đổi và hoàn vé.
+- **73.5** Cho khách soát vé, cất hành lý, tìm chỗ, đi giữa các toa, ngắm cảnh và xuống ga giữa. Phát thông báo trước khi đến ga và hướng dẫn khi đi quá bến.
+- **73.6** Mở nghề lái tàu với kiểm tra đầu máy, nhận tín hiệu, chỉnh lực kéo, phanh, dừng đúng mốc và mở cửa đúng phía. Chấm độ êm và đúng giờ.
+- **73.7** Mở ca trưởng tàu và điều độ ga. Đối chiếu khách lên xuống, xác nhận đóng cửa, đổi sân ga và thông báo trễ trên cùng lịch chạy.
+- **73.8** Thử metro nội đô Bắc Thành qua ga liên tỉnh, khu dân cư và trung tâm thương mại. Bố trí cổng vé, thẻ lượt, sơ đồ tuyến, cửa chuyển tuyến và chuyến cuối.
+- **73.9** Ghép tàu và metro vào hành trình Phase 72. Xử lý lỡ chuyến nối, giữ ghế nhóm và khôi phục đúng toa khi tải lại qua ranh giới vùng.
+- **73.10** Đi từ nhà bằng metro rồi chuyển tàu tới Hải Minh và trở về. Chạy lại ở vai lái tàu, kiểm tra tín hiệu, va chạm, camera qua hầm, vé và thời gian tải ga đông.
+
+## Phase 74 · Bệnh viện, sức khỏe và nghề y tế
+
+**23/12/2026 · Đã triển khai 74.1–74.10 và kiểm tra cục bộ trên Chrome.** [Luồng Hòa An, ảnh và kiểm tra](docs/phase-74/README.md). Hai cửa ngoài bản đồ, sáu phòng xem 3D, sức khỏe, đặt lịch, xe mô phỏng, bàn giao hợp đồng Phase 47, bốn ca y tế và hóa đơn riêng. Hàng chờ, giường, kho theo hồ sơ. Migration 0113 đã qua PGlite, chưa chạy trên Supabase thật.
+
+- **74.1** Khảo sát bệnh viện, xe cứu thương và sự kiện cứu hộ Phase 47. Vẽ luồng từ hiện trường đến tiếp nhận, lưu viện và ra viện.
+- **74.2** Thêm trạng thái sức khỏe trong game, mức mệt, nhu cầu nghỉ và hồi phục. Hiển thị nguyên nhân, thời gian còn lại và cách tiếp tục chơi khi đang làm nhiệm vụ.
+- **74.3** Mở khu tiếp nhận, phòng chờ, phòng khám, khu cấp cứu, phòng lưu bệnh và quầy thuốc. Tách đường xe cấp cứu khỏi lối khách.
+- **74.4** Cho người chơi đặt lịch trên điện thoại, lấy số tại quầy, theo dõi lượt, đổi giờ hoặc hủy. Giải phóng lượt khi khách rời hàng.
+- **74.5** Nối cuộc gọi cứu hộ với điều phối xe, tìm người cần giúp, vận chuyển và bàn giao theo cùng mã lượt khám.
+- **74.6** Mở ca lễ tân và điều dưỡng. Xác nhận lịch, phân phòng theo tình huống mô phỏng, quản lý giường và bàn giao khách cuối ca.
+- **74.7** Mở nghề bác sĩ theo kịch bản game. Đọc thông tin tình huống, chọn hoạt động chăm sóc, theo dõi tiến độ và xác nhận hoàn tất.
+- **74.8** Mở nghề dược sĩ, nhận hàng từ kho, soạn đơn mô phỏng và đối chiếu người nhận. Xử lý hết hàng và trả hàng về kho.
+- **74.9** Lập hóa đơn từng dịch vụ, lưu lịch sử riêng tư, hẹn tái khám và nối lại ca làm bị gián đoạn. Chuẩn bị mã hóa đơn cho Phase 80.
+- **74.10** Thử khám theo lịch và cứu hộ đột xuất khi hết giường, đổi ca hoặc mất kết nối. Kiểm tra trả giường, hóa đơn và khả năng trở lại hành trình.
+
+## Phase 75 · Trường học, đại học và đào tạo nghề
+
+**23/12/2026 · Đã triển khai 75.1–75.10 và kiểm tra cục bộ trên Chrome.** [Bảng kỹ năng, ảnh và cách thử](docs/phase-75/README.md). Ban Mai, cơ sở đại học dùng chung Thư viện Ánh Dương, ba khóa nghề, hai vai dạy, thực tập mô phỏng theo mô hình 66.9, thi và nhận ca. Migration 0114 đã qua PGlite, chưa áp dụng trên Supabase thật.
+
+- **75.1** Kiểm kê trường hiện có, trường lái, trường bay và yêu cầu nghề Phase 66. Lập bảng kỹ năng, nơi học và chứng chỉ đã được công nhận.
+- **75.2** Chọn trường phổ thông, cơ sở đại học và xưởng nghề thí điểm. Mở lớp học, thư viện, sân trường, phòng thực hành và điểm đón xe.
+- **75.3** Tạo hồ sơ học viên, đăng ký khóa, học phí, học bổng và thời khóa biểu. Báo trùng với ca làm, cho đổi lớp hoặc bảo lưu.
+- **75.4** Tổ chức ngày học phổ thông với xe đưa đón, điểm danh, bài tập nhóm, giờ ra chơi và câu lạc bộ sau giờ học.
+- **75.5** Mở học phần đại học về du lịch và vận tải. Chọn tín chỉ, làm đồ án theo nhóm, nộp bài và xem phản hồi.
+- **75.6** Thử khóa nghề sửa xe, bếp và vận hành kho tại cơ sở sẵn có. Chia bài thực hành thành thao tác có hướng dẫn và lượt tự làm.
+- **75.7** Mở ca giáo viên và giảng viên thực hành. Chuẩn bị lớp, giao bài, theo dõi học viên NPC và chấm theo tiêu chí công khai.
+- **75.8** Ghép học viên với doanh nghiệp Phase 66.9 để thực tập, nhận phụ cấp và đánh giá. Cho đổi nơi nếu cơ sở đóng cửa.
+- **75.9** Tổ chức thi, thi lại và cấp chứng chỉ trên điện thoại. Mở nhiệm vụ nâng cao và giữ quyền làm nghề đã có của hồ sơ cũ.
+- **75.10** Theo một học viên từ đăng ký đến nhận ca đầu tiên. Thử vắng học, rớt thi, tải lại giữa bài và công nhận chứng chỉ cũ.
+
+## Phase 76 · Gia đình, bạn bè và đời sống NPC
+
+**23/12/2026 · Đã triển khai 76.1–76.10 và kiểm tra cục bộ trên Chrome.** [Bản đồ cư dân An Bình, cách chơi và kiểm thử](docs/phase-76/README.md). Tám cư dân, lịch tuần, quan hệ, hẹn gặp, hộ NPC, quyền tài sản, quỹ, sự kiện và album theo hồ sơ. Đã thử đổi vùng, nhà và ca trong bảy ngày mô phỏng. Migration 0115 qua PGlite, chưa áp dụng trên Supabase thật.
+
+- **76.1** Rà soát NPC ở nhà, trường, nơi làm và điểm du lịch. Chọn một khu phố thử nghiệm, phân biệt cư dân có hồ sơ lâu dài với khách vãng lai.
+- **76.2** Gắn cư dân với nơi ở, nghề, lịch tuần và phương tiện. Theo dõi một ngày đi làm, mua sắm và về nhà qua nhiều vùng.
+- **76.3** Bổ sung danh bạ, làm quen, sở thích, mức thân thiết và ký ức về các cuộc gặp. Giới hạn thưởng khi lặp cùng tương tác.
+- **76.4** Cho mời bạn ăn uống, xem phim, đi chơi và hẹn lại khi bận. Đồng bộ lịch, địa điểm gặp và trạng thái đến muộn.
+- **76.5** Tạo hộ gia đình, quan hệ họ hàng và lời mời ở chung. Tách quyền vào nhà, dùng xe, sửa nội thất và chi tiêu chung.
+- **76.6** Chia việc nhà, mua nhu yếu phẩm, đưa đón đi học và lập quỹ sinh hoạt tự nguyện. Hiển thị phần đóng góp từng người.
+- **76.7** Tổ chức sinh nhật, họp mặt và chuyến đi gia đình. Quản lý danh sách khách, chỗ ngồi, ảnh chung và quyền xem album.
+- **76.8** Mở tương tác hàng xóm, nhờ giúp việc, thăm hỏi và giải quyết lịch hẹn xung đột. Cho từ chối hoặc kết thúc quan hệ.
+- **76.9** Mô phỏng giản lược cư dân ở xa, khôi phục vị trí theo lịch khi quay lại. Thu hồi quyền dùng tài sản chung khi thành viên rời hộ.
+- **76.10** Chạy thử một tuần trong game với nhiều hộ, đổi nhà và đổi ca. Kiểm tra NPC không xuất hiện hai nơi, lịch hẹn, quyền riêng tư và tải khu đông cư dân.
+
+## Phase 77 · Bất động sản, xây nhà và kinh doanh cho thuê
+
+**23/12/2026 · Đã triển khai 77.1–77.10 và kiểm tra cục bộ trên Chrome.** [Bốn lô, hướng dẫn xây và cho thuê, kết quả kiểm tra](docs/phase-77/README.md). Giao dịch NPC theo hồ sơ. Đã thử bán kèm hợp đồng, đổi nhà và thu hồi chìa khóa. Đợt 4 đã thử lên xuống tầng hai theo ô thang của nhà tự xây tại Bến Suối và Vườn Trúc.
+
+- **77.1** Đối chiếu nhà, đất, gara, đấu giá và hợp đồng thuê hiện có. Lập bản đồ lô thử nghiệm và danh sách quyền sở hữu cần giữ nguyên.
+- **77.2** Mở bản đồ tìm nhà theo giá, diện tích, thời gian tới nơi làm và phương tiện công cộng. Cho đặt lịch xem nhà và so sánh chi phí tháng.
+- **77.3** Mở nghề môi giới, nhận ký gửi, dẫn khách xem, thương lượng, giữ cọc và sang tên. Xử lý hai khách cùng đặt một lô.
+- **77.4** Cho vẽ mặt bằng trên lưới, đặt tường, cửa, cầu thang, mái và gara. Xem trước chi phí, hoàn tác và lưu bản thiết kế.
+- **77.5** Đặt vật liệu, thuê đội thi công Phase 46 và nghiệm thu từng phần. Cho tạm dừng, bổ sung hàng thiếu và tiếp tục sau khi tải lại.
+- **77.6** Lắp điện nước, nội thất và thiết lập lối vào. Kiểm tra đường đi của NPC, khoảng mở cửa và khả năng đưa xe ra khỏi gara trước khi bàn giao.
+- **77.7** Chia phòng hoặc căn cho thuê, niêm yết giá, kỳ hạn, cọc và dịch vụ đi kèm. Cho người thuê xem, ký, nhận chìa khóa và gia hạn.
+- **77.8** Mở ca quản lý tòa nhà, tiếp nhận báo hỏng, gọi thợ, đối chiếu công tơ và xử lý trả phòng, hoàn cọc.
+- **77.9** Tổng hợp tỷ lệ lấp đầy, tiền thuê, sửa chữa và lợi nhuận từng căn. Tách tiền cọc giữ hộ khỏi doanh thu và dự trù khoản vay Phase 80.
+- **77.10** Thử mua đất, xây, cho thuê, bán khi còn hợp đồng và chuyển nhà. Kiểm tra tài sản người thuê, quyền vào nhà, số dư và nhà cũ.
+
+## Phase 78 · Nông thôn, làng quê và trang trại
+
+**23/12/2026 · Đã triển khai 78.1–78.10 và kiểm tra cục bộ trên Chrome.** [Làng Đồng Nam, quy trình một vụ và ảnh kiểm thử](docs/phase-78/README.md). Sân đình, chợ, kho, cầu đi bộ, ruộng, chăn nuôi, giao việc cho máy theo luống, hợp tác xã và lịch khách. Điều phối giao hàng và dịch vụ du lịch bằng điện thoại. Migration 0117 cần chạy sau 0116 khi dùng tài khoản.
+
+- **78.1** Khảo sát vùng ven, đường làng, sông, bến đò và ruộng có thể nối với Phase 66.7–66.8. Chọn làng thử có đường ra chợ và kho.
+- **78.2** Dựng cụm nhà, sân đình, chợ sớm, cầu nhỏ, kênh tưới và đường nội đồng. Đánh dấu lối đi bộ, giới hạn xe tải và điểm quay đầu.
+- **78.3** Cho nhận hoặc thuê ruộng, chia thửa, chọn giống theo mùa, dự toán vốn và lập lịch gieo, chăm, thu hoạch.
+- **78.4** Mô phỏng độ ẩm, mưa, tưới tiêu và sâu bệnh trong game. Hiển thị ảnh hưởng đến sản lượng và giới hạn thiệt hại khi vắng mặt.
+- **78.5** Mở chuồng trại, đồng cỏ và ao nuôi. Quản lý thức ăn, vệ sinh, thu trứng, sữa và cá theo lịch của người làm.
+- **78.6** Cho thuê máy cày, máy gặt và xe kéo. Thực hiện công việc theo luống, kiểm tra độ phủ, mức nhiên liệu và chi phí trả máy.
+- **78.7** Phân loại nông sản, cân, đóng gói, lưu kho lạnh và ghi hạn dùng theo lô. So sánh bán ngay với giữ hàng chờ đơn.
+- **78.8** Mở hợp tác xã gom hàng nhiều hộ, nhận đơn từ chợ, quán ăn và siêu thị. Chia tiền theo khối lượng và chất lượng giao thực tế.
+- **78.9** Mở dịch vụ ở nhà dân, tham quan vườn, đi đò và phiên chợ quê. Ghép lịch khách với mùa thu hoạch và số chỗ còn trống.
+- **78.10** Chạy một vụ từ thuê đất đến giao hàng, thử mưa kéo dài, phà ngừng và hàng quá hạn. Đối chiếu tồn kho, thu nhập và tiến độ sau khi quay lại.
+
+## Phase 79 · Nhà máy, sản xuất và chuỗi logistics
+
+**23/12/2026 · Đã triển khai 79.1–79.10 cục bộ.** [Nhà máy gạo Đồng Nam, định mức và kiểm thử](docs/phase-79/README.md). Chrome đã kiểm tra luồng từ lúa tới kệ, bàn giao, lỗi máy, thiếu pallet và đổi xe tải sang tàu hàng. Node và PGlite đã kiểm tra xuất biển qua Phase 69.5. Đợt 4 đã thử thu hồi và hoàn tiền sau ký nhận. Cần áp dụng [0124](supabase/migrations/202612230124_factory_refunds.sql) cho tài khoản online.
+
+- **79.1** Lập sơ đồ từ trang trại Phase 78 qua nhà máy đến kho, cửa hàng và cảng Phase 69.5. Chọn một sản phẩm thử và thống nhất đơn vị, mã lô, mã container.
+- **79.2** Bố trí cổng, trạm cân, bãi chờ, kho nguyên liệu, dây chuyền và cửa xuất hàng. Thử luồng xe tải, xe nâng và người đi bộ.
+- **79.3** Tạo định mức nguyên liệu, bao bì, điện, thời gian máy và hao hụt cho mỗi mẻ. Xem trước sản lượng và giá thành.
+- **79.4** Mở nghề thu mua và kiểm nhập. Đặt hàng, đối chiếu phiếu cân, nhận từng phần và trả lô sai chất lượng.
+- **79.5** Mở ca vận hành dây chuyền, nạp liệu, chọn mẻ, theo dõi công suất và dừng máy khi có sự cố. Bàn giao mẻ dở cho ca sau.
+- **79.6** Mở nghề bảo trì và kiểm phẩm. Lên lịch sửa, lấy mẫu, cách ly hàng lỗi và truy ngược các lô nguyên liệu khi thu hồi.
+- **79.7** Điều khiển xe nâng, xếp pallet, quét vị trí kho và đóng container. Khi tách hoặc gộp lô vẫn tra được nguồn gốc từng kiện.
+- **79.8** Điều phối xe tải, tàu hàng đường sắt và tàu biển. Đặt khung giờ bốc dỡ, chuyển phương tiện, theo dõi giao trễ và ký nhận tại đích.
+- **79.9** Cho chủ nhà máy thuê NPC, lập ca, chọn đơn theo công suất và xem lợi nhuận sau lương, vận chuyển, hao hụt và phạt trễ.
+- **79.10** Theo một lô từ ruộng đến kệ hàng, thử hỏng máy, thiếu kiện và đổi phương tiện giữa chuyến. Đối chiếu nguyên liệu, thành phẩm, phế phẩm và tiền công.
+
+## Phase 80 · Ngân hàng, tiết kiệm, vay vốn và bảo hiểm
+
+**23/12/2026 · Đã triển khai 80.1–80.10 cục bộ.** [Ngân hàng An Bình, quy tắc và kiểm thử](docs/phase-80/README.md). Quầy và ATM, ba tài khoản trong một hồ sơ, tiết kiệm, vay tài sản, bảo hiểm và ca nghiệp vụ. Chrome đã thử đổi giờ, tải lại, bổ sung hóa đơn và mất phản hồi với RPC mô phỏng. Migration 0119 qua PGlite, chưa áp dụng trên Supabase thật.
+
+- **80.1** Đối chiếu ví, ứng dụng ngân hàng, tiền lương, cọc và hóa đơn. Quy định cách ghi từng giao dịch bằng tiền trong game và chuyển hồ sơ cũ mà vẫn giữ số dư.
+- **80.2** Mở quầy, ATM và tài khoản cá nhân, hộ gia đình, doanh nghiệp. Cho nộp, rút, chuyển tiền, xác nhận người nhận và tra biên lai.
+- **80.3** Tạo mục tiêu tiết kiệm, chọn kỳ hạn, gửi định kỳ và tất toán sớm. Hiển thị trước số tiền nhận theo đồng hồ game.
+- **80.4** Mô phỏng vay mua xe, nhà và máy móc. So sánh trả trước, tiền mỗi kỳ và tổng chi phí trước khi xác nhận hợp đồng.
+- **80.5** Lập lịch trả nợ, nhắc hạn, trả trước và xin giãn kỳ khi thiếu tiền. Hiển thị rõ cách tính thời gian vắng mặt trước khi ký.
+- **80.6** Mở gói bảo hiểm xe, nhà, sức khỏe và hàng vận chuyển. Cho so sánh phí, mức tự trả, giới hạn chi trả và trường hợp loại trừ.
+- **80.7** Nối sự kiện trong game với hồ sơ yêu cầu bồi thường. Đính kèm hóa đơn, theo dõi xét duyệt, giải thích từ chối và cho bổ sung chứng từ.
+- **80.8** Mở ca giao dịch viên, tư vấn khoản vay và giám định viên. Phân quyền xem hồ sơ, lưu quyết định và ngăn tự duyệt hồ sơ của mình.
+- **80.9** Thêm báo cáo dòng tiền, lịch nghĩa vụ sắp tới và cảnh báo thiếu số dư. Đối chiếu giao dịch đang chờ sau khi mất mạng.
+- **80.10** Thử gửi tiết kiệm, vay mua xe, sửa xe và nhận bồi thường. Đổi giờ máy, gửi yêu cầu lặp và tải lại đúng hạn để kiểm tra tiền lãi, nợ và khoản chi chỉ ghi một lần.
+
+## Phase 81 · Du lịch xuyên Việt và mở rộng tỉnh thành
+
+Đã triển khai 81.1–81.10 cục bộ ngày 23/12/2026 theo mô hình tuyến thu gọn. [Bản đồ chặng, hướng dẫn và kết quả Chrome](docs/phase-81/README.md). Hai lượt về nhà đạt, RSS đỉnh cao hơn mốc 72.4. Hồ sơ online cần migration 0120 sau 0119.
+
+- **81.1** Lập bản đồ hành lang Bắc – Trung – Nam, chọn điểm nối với Bắc Thành và Hải Minh. So sánh quãng đường, thời gian chơi và chi phí tải từng vùng.
+- **81.2** Quy định tỷ lệ thu gọn, cửa ngõ chuyển vùng, trạm nghỉ và điểm lưu. Thử đi qua ranh giới bằng xe cá nhân và tàu mà vẫn giữ hướng, giờ và hành lý.
+- **81.3** Thử cụm miền Bắc lấy cảm hứng từ Hà Nội và Ninh Bình với phố cổ, tuyến ven núi, bến thuyền và điểm đón đoàn.
+- **81.4** Mở cụm miền Trung lấy cảm hứng từ Huế, Đà Nẵng và Hội An. Nối đường đèo, ga ven biển, phố đi bộ và tour đêm.
+- **81.5** Mở cụm miền Nam lấy cảm hứng từ TP.HCM và Cần Thơ. Nối metro, bến xe, chợ nổi và chuyến tham quan miệt vườn.
+- **81.6** Mở rộng bộ ghép chuyến Phase 72 cho hành trình nhiều ngày. So sánh tự lái, đường sắt, máy bay và tàu thủy theo ngân sách, giờ về và chặng nghỉ.
+- **81.7** Cho đặt phòng nhiều đêm, thuê xe một chiều, gửi hành lý và đổi lịch khi lỡ chặng. Hiển thị phí phát sinh trước khi đổi cả hành trình.
+- **81.8** Mở ca hướng dẫn viên xuyên vùng, đón đoàn, điểm danh, thuyết minh và hỗ trợ khách lạc. Chấm chuyến theo lịch trình và phản hồi khách.
+- **81.9** Thêm hộ chiếu du lịch trong game, dấu từng vùng, món địa phương, quà lưu niệm và bản đồ ảnh. Giữ ảnh cũ khi chuyển sang album theo tỉnh.
+- **81.10** Đi xuyên ba miền rồi về nhà, thử một lượt không có xe và một lượt tự lái. Đo FPS, P95 thời gian khung hình, RAM và thời gian chuyển vùng so với mốc 72.4.
+
+## Phase 82 · Thế giới online liên tục và kinh tế nhiều người chơi
+
+Đã triển khai 82.1–82.10 cục bộ ngày 23/12/2026. [Chợ thử Đồng Nam và kết quả kiểm tra](docs/phase-82/README.md). Ba vùng giao nhận dùng điểm và kho riêng. Đã kiểm tra Chrome và PGlite tới 12 nhóm. Chưa chạy migration 0121 trên Supabase thật. Giữ phạm vi thử nghiệm đến khi đối soát trên nhiều kết nối thật.
+
+- **82.1** Rà soát nhóm Phase 72.2, doanh nghiệp và hồ sơ cá nhân. Phân định dữ liệu riêng, dữ liệu chung và thao tác cần máy chủ xác nhận. Chọn một khu chợ thử nghiệm.
+- **82.2** Duy trì đồng hồ thế giới, lịch phương tiện, cửa hàng và ca NPC khi khu vực vắng người. Giới hạn phần tính bù và kiểm tra sau khi máy chủ khởi động lại.
+- **82.3** Chia vùng đồng bộ theo khoảng cách, ưu tiên người và xe gần nhau. Bàn giao nhóm, ghế, hành lý và quyền lái khi qua ranh giới.
+- **82.4** Xử lý mất mạng, vào lại từ thiết bị khác và người lái thoát. Khôi phục chuyến từ trạng thái máy chủ xác nhận, giải phóng ghế và xe hết hạn giữ.
+- **82.5** Mở doanh nghiệp hợp tác với vai chủ, quản lý và nhân viên. Phân quyền kho, quỹ, hợp đồng và bàn giao khi thành viên rời nhóm.
+- **82.6** Mở chợ liên vùng, đăng bán theo lô, tìm theo giá và khoảng cách, giữ hàng khi thanh toán. Xử lý hai người mua cùng kiện cuối.
+- **82.7** Cho nhiều người cùng thực hiện hợp đồng sản xuất và giao hàng. Giữ tiền, xác nhận từng lần bàn giao, chia công và hoàn phần chưa thực hiện khi hủy.
+- **82.8** Theo dõi lượng tiền tạo ra và thu về, tồn kho, giá và mức tập trung hàng hóa. Thử điều chỉnh nguồn cung NPC trong khu thử trước khi mở rộng.
+- **82.9** Thêm chặn, báo cáo, lịch sử giao dịch và công cụ xử lý tranh chấp. Thử sao lưu, phục hồi và tạm ngừng riêng giao dịch lỗi mà vẫn cho người chơi rời chuyến.
+- **82.10** Tăng dần số nhóm cùng mua bán và chuyển vùng, thử ngắt mạng và khởi động lại giữa giao dịch. Ghi độ trễ P95, tải máy chủ, số dư và tồn kho. Chỉ mở rộng vùng sau khi đối soát không mất hoặc nhân đôi tài sản.
+
+## Lộ trình 83–88 · Đồ họa, chuyển động và bốn mùa · 22/12/2026
+
+**Ưu tiên trước Phase 73–82 từ 22/12/2026.** Đã chốt [83.10](docs/phase-83/review/README.md) trên Chrome M4 và triển khai [84.1–84.6](docs/phase-84/README.md) cho nhân vật. [84.7–87.10 · kết quả Chrome và phạm vi kiểm tra ngày 23/12/2026](docs/phase-87/README.md). Đã đo Chrome ở 83.4–83.6. Còn kiểm chứng xuất lại qua Blender ở 83.3. [Ảnh, số đo và kiểm tra Phase 83](docs/phase-83/README.md). Đề xuất giữ Three.js 0.182.0 và React Three Fiber 9.8.2 để thử trên cảnh hiện có. Chọn phong cách gần đời thực, ưu tiên hình dáng, ánh sáng và chuyển động nhìn thấy khi chơi. Các mốc dưới đây có thể bắt đầu trên bản đồ hiện tại, độc lập với việc mở rộng Phase 73–82.
+
+### Kết quả khảo sát và hướng thử
+
+- [Người đi đường](src/dat-people.jsx) dùng các bộ phận ghép và điều khiển tay chân theo điểm. Thử một nhân vật có xương, nét mặt và nhiều động tác nối tiếp bằng [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) và [AnimationAction](https://threejs.org/docs/pages/AnimationAction.html). So sánh khi đứng gần và khi có cả đám đông.
+- [Xe chuyên dụng](src/special-vehicle.jsx) đã có vật liệu điều chỉnh độ nhám và ánh kim. Dùng [MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) làm chuẩn so sánh sơn, kính, lốp và vật liệu công trình dưới cùng ánh sáng.
+- [Cảng](src/harbor.jsx) dùng một mặt phẳng màu. Thành phần Bay trong [cảnh đường bộ](src/dat-world.jsx) tạo vệt sáng bằng cách đổi màu điểm ảnh, còn [khu hồ](src/lake-district.jsx) có đoạn nước dựng bằng khối hộp. Thử tách sóng nâng mặt lưới và gợn nhỏ làm biến đổi phản sáng theo [GPU Gems về mặt nước](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models).
+- [Gió trên cây](src/tree-wind.js) đã có độ rung thay đổi theo vị trí và độ cao. Mở rộng sang cành, cỏ, hoa và lá rụng theo [GPU Gems về gió](https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-6-gpu-generated-procedural-wind-animations-trees), thử [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) cho cụm cây lặp lại.
+- [Cảnh lái xe](src/dat.jsx) có chế độ tự động và mùa đông. [Hiệu ứng thời tiết](src/dat-weather.jsx) đã có mưa, tuyết và chớp. Cần nối lịch bốn mùa với các hiệu ứng này và kiểm tra sự liên tục khi đổi vùng.
+
+## Phase 83 · Cảnh quan, ánh sáng và vật liệu
+
+- **83.1 · Đã đo trên Chrome.** Chụp cùng góc tại phố Bắc Thành, Hồ Sen và cảng Hải Minh ở sáng, trưa, chiều và đêm. Ghi cấu hình, độ phân giải, FPS, P95 thời gian khung hình, RAM và thời gian tải làm mốc.
+- **83.2 · Đã chọn góc Hồ Sen.** Chọn một góc phố có người, xe, cây và bờ nước. Lập bảng tỷ lệ theo mét, màu vật liệu và ảnh tham chiếu có quyền sử dụng.
+- **83.3 · Đã thử GLB · Chờ xuất lại bằng Blender.** Thử xuất mô hình từ Blender sang GLB. Kiểm tra trục, kích thước, điểm xoay, bản quyền, dung lượng và mẫu thay thế khi tải lỗi.
+- **83.4 · Đã kiểm tra phơi sáng cửa đông trên Chrome.** Chuẩn hóa màu ảnh, ánh sáng môi trường, phơi sáng và chuyển sáng khi ra khỏi hầm. Giữ rõ biển báo và đèn tín hiệu.
+- **83.5 · Đã kiểm tra góc khô và ướt trên Chrome.** Làm lại mặt đường, vỉa hè, mép bó vỉa, vạch sơn và nắp cống. Thử độ nhám và vệt mòn khi khô, ướt và nhìn xiên.
+- **83.6 · Đã triển khai khu phố mẫu.** Tạo chiều sâu cho nhà phố bằng cửa thụt vào, ban công, mái hiên, khung kính và nội thất nhìn từ đường. Thay đổi mặt tiền từng căn.
+- **83.7 · Đã triển khai tại cảnh mẫu, bổ sung độ cao theo lưới bờ hồ.** Nối địa hình với chân nhà, taluy, cầu và bờ nước. Làm mềm ranh giới đất, cát, đá và cỏ khi nhìn sát mặt đất.
+- **83.8 · Đã triển khai tại cảnh mẫu.** Thử bóng tiếp xúc ở chân người, gầm xe và gốc cây. Chỉnh bóng nắng, đèn cửa hàng và phản sáng ban đêm để tránh vật thể trông như đang lơ lửng.
+- **83.9 · Đã triển khai tại cảnh mẫu.** Tạo mức chi tiết gần, vừa, xa và tải cảnh theo hướng di chuyển. Ưu tiên biển báo, người và xe đang tới gần khi giảm chất lượng.
+- **83.10 · Đã đo trên Chrome.** So ảnh và video cùng đường chạy với 83.1. Chốt mẫu cảnh và ngân sách khung hình từng cấu hình trước khi nhân rộng sang các khu khác.
+
+## Phase 84 · Nhân vật, khuôn mặt và cử chỉ đời thường
+
+- **84.1 · Đã khảo sát** Quay cận cảnh người chơi, tài xế và khách bộ hành hiện tại. Đánh dấu lỗi tỷ lệ, khớp cứng, bước trượt và ánh mắt vô định.
+- **84.2 · Đã dựng mẫu** Dựng một nhân vật mẫu có khung xương, bàn tay, ngón tay và bàn chân. Thử gập vai, khuỷu, đầu gối và tư thế ngồi.
+- **84.3 · Đã triển khai và kiểm tra đổi cảnh trên Chrome.** Tạo biến thể vóc dáng, khuôn mặt, màu da, kiểu tóc và trang phục. Giữ diện mạo nhân vật đã lưu khi đổi vùng.
+- **84.4 · Đã triển khai và quay hội thoại.** Thêm chớp mắt, đổi hướng nhìn, biểu cảm nhẹ và quay đầu theo người đối diện. Giới hạn góc cổ và tránh mọi NPC cùng nhìn camera.
+- **84.5 · Đã triển khai cử động chờ.** Thử nhịp thở, chuyển trọng tâm, nhìn đồng hồ, chỉnh túi và chờ xe. Phân bố thời điểm khác nhau cho từng người.
+- **84.6 · Đã thử tuyến ven hồ trên Chrome.** Nối đứng, đi, chạy, rẽ và dừng theo tốc độ. Đặt chân theo dốc, bậc thềm và kiểm tra trượt chân khi đổi hướng.
+- **84.7 · Đã thử taxi và xe máy.** Đồng bộ mở cửa, cúi đầu, vào ghế, nắm vô lăng và đạp phanh với kích thước xe. Kiểm tra cả ghế khách và xe máy.
+- **84.8 · Đã thêm cử chỉ và né người.** Làm động tác trao hàng, xếp hàng, vẫy xe, che mưa và né vũng nước theo tình huống. Giữ khoảng trống giữa người và đồ vật.
+- **84.9 · Đã giảm chi tiết theo khoảng cách.** Chuyển mức chi tiết khuôn mặt và tần suất cập nhật xương theo khoảng cách. Giữ liên tục bước chân khi nhân vật đi tới gần.
+- **84.10 · Đã đo ghế taxi, khớp chân và 32 tổ hợp nhân vật.** Theo một NPC từ phố lên taxi tới cửa hàng, quay cận mặt và toàn cảnh giờ đông. Kiểm tra xuyên ghế, khớp gãy, cử chỉ lặp đồng loạt và hiệu năng.
+
+## Phase 85 · Xe cộ, nội thất và chuyển động phương tiện
+
+- **85.1 · Đã chọn Xforce.** So hình dáng, tỷ lệ bánh, vệt bánh, ghế và tầm nhìn của ô tô, xe máy, xe buýt và xe tải. Chọn một taxi làm mẫu đầu tiên.
+- **85.2 · Đã nối vùng mở cửa với thân Xforce.** Dựng lại đường cong thân xe, khe cửa, vòm bánh, gương, tay nắm và cản xe. Đối chiếu kích thước với vùng va chạm cũ.
+- **85.3 · Đã thử phản chiếu sáu hướng trên Xforce.** Tách sơn, kính, cao su, nhựa, kim loại và vải. Thử phản chiếu trời, cây và nhà khi xe đi qua phố.
+- **85.4 · Đã đối chiếu buồng lái qua cửa hầm.** Cải thiện ghế, vô lăng, đồng hồ, cần số và bảng điều khiển. Kiểm tra chữ số khi chuyển từ nắng vào hầm.
+- **85.5 · Đã kiểm tra ba gương trong mưa.** Làm rõ đèn pha, phanh, lùi, xi nhan và vùng sáng trên đường. Kiểm tra độ chói trong gương và khi gặp xe ngược chiều.
+- **85.6 · Đã thử chuyển động taxi.** Đồng bộ vòng quay bánh, góc lái, độ nén giảm xóc, chúi đầu khi phanh và nghiêng thân khi cua với chuyển động xe.
+- **85.7 · Đã thử ghế, cửa, bậc, cốp và hành lý taxi.** Nối cửa, bậc lên xuống, cốp, hành lý và tư thế người lái với 84.7. Kiểm tra điểm nhìn từ từng ghế.
+- **85.8 · Đã thử sau xe tải và khi xe van đi ngược chiều.** Thêm giọt mưa, vùng gạt kính, bụi, bùn và nước bắn từ lốp. Kiểm tra tầm nhìn khi lái sát xe tải trong mưa.
+- **85.9 · Đã kiểm tra mô hình xe và mức chi tiết theo khoảng cách.** Áp dụng mẫu cho xe máy, xe khách, xe hàng và xe NPC. Dùng phiên bản nhẹ cho giao thông ở xa, giữ đèn tín hiệu hoạt động.
+- **85.10 · Đã đối chiếu video, phanh, va chạm và ba đề đường trường.** Chạy qua gờ, cua, hầm, bãi đỗ và đoạn thi sát hạch. So video trong và ngoài xe, đường phanh, va chạm và điểm thi với bản cũ.
+
+## Phase 86 · Sóng biển, dòng sông và gợn hồ
+
+- **86.1 · Đã ghi mốc cảnh mẫu.** Lập bản đồ các mặt nước từ cảng, vịnh, bãi biển tới sông, hồ và sông lười. Ghi cao độ, thủy triều, điểm lên bờ, cách tàu nổi và ngưỡng camera chuyển sang dưới nước.
+- **86.2 · Đã thử lưới biển.** Thử tại Hải Minh một lưới dày gần mắt và thưa dần ngoài xa. Chồng các đợt sóng dài khác hướng và chu kỳ để thấy đỉnh và hõm sóng ngay ở góc sát mặt biển.
+- **86.3 · Đã thử gợn và màu nước.** Thêm lớp gợn ngắn bắt nắng, phản chiếu trời theo góc nhìn và màu theo độ sâu. Neo sóng vào tọa độ thế giới để xoay camera không kéo theo vân nước.
+- **86.4 · Đã giảm sóng vùng cảng.** Phân biệt ngoài khơi, sau đê chắn sóng và trong cảng. Điều chỉnh biên độ theo gió, giảm dần sát cầu dẫn và hòa mượt khi tàu qua cửa vịnh.
+- **86.5 · Đã thử bọt và cát ướt.** Làm sóng vỡ thành bọt ở bãi thoải, nước rút để lại cát ướt và bọt tan quanh đá, chân cầu, mạn tàu.
+- **86.6 · Đã thử Hồ Sen.** Tạo gợn lăn tăn liên tục trên hồ ngay cả khi gió nhẹ. Thêm vòng lan từ giọt mưa, cá và người bơi, giữ vùng khuất gió êm hơn.
+- **86.7 · Đã tăng độ chính xác lưới gần bến phà.** Cho vân nước sông đi theo dòng qua khúc cua, xoáy nhẹ sau trụ cầu. Sông lười có gợn nhỏ và vệt nước sau người bơi.
+- **86.8 · Đã nối phao và kiểm tra độ nhô tàu.** Nối độ cao sóng lớn với chuyển động tàu, phao và người nổi. Tạo sóng mũi, vệt chữ V và bọt chân vịt theo tốc độ. Tách gợn nhỏ khỏi chuyển động camera.
+- **86.9 · Đã thử ngưỡng lặn.** Đồng bộ đường mặt nước khi lặn và ngoi lên. Chống nhấp nháy ở ranh giới, kiểm tra khúc xạ, ánh sáng dưới nước và mép bờ khi xoay nhanh.
+- **86.10 · Đã kiểm tra cập bến, vòng bơi và bảy mặt nước trên GPU.** Quay cùng góc biển, sông, hồ lúc lặng gió, gió mạnh và mưa. Lái tàu cập bến rồi bơi một vòng sông lười sát hai bờ, lặn, ngoi và xoay ngang dọc ở hai cua. Kiểm tra giật hình, xuyên bờ và tàu nổi sai mực nước.
+
+## Phase 87 · Gió, cây cỏ, hoa và lá rụng
+
+- **87.1 · Đã chọn tuyến mẫu.** Kiểm kê cây đã dùng hiệu ứng gió, cây tĩnh, cỏ, bồn hoa và cờ. Chọn tuyến thử từ phố có hàng cây qua Hồ Sen tới bờ biển.
+- **87.2 · Đã nối gió cho cây phố, công viên và khu nghỉ dưỡng.** Dùng chung hướng gió, tốc độ và cơn giật theo vị trí, thời gian cho lá, cờ, mưa và mặt nước. Giảm gió sau nhà và dưới mái.
+- **87.3 · Đã thử chuyển động theo loại cây.** Giữ gốc đứng yên, để thân nghiêng nhẹ, cành trễ nhịp và lá rung nhanh hơn. Phân biệt cây thân gỗ, tre và tàu lá dừa.
+- **87.4 · Đã dựng cỏ ven hồ.** Tạo cụm cỏ khác chiều cao, mật độ và sắc độ. Cho gió lướt thành từng dải, ngọn cỏ rạp xuống rồi bật lại.
+- **87.5 · Đã thêm hoa theo mùa.** Cho cuống hoa uốn, cánh rung, nụ nở theo mùa và cánh hoa rơi khi có gió. Giữ chuyển động nhẹ ở bồn hoa ven đường.
+- **87.6 · Đã mở rộng tán theo mùa trên bản đồ.** Phân nhóm cây thường xanh và cây rụng lá. Chuyển màu từng cụm từ xanh sang vàng, cam, nâu ở thời điểm lệch nhau theo loài.
+- **87.7 · Đã kiểm tra đường lá rơi với mái công trình và 10 giáo xứ.** Phát lá từ đúng vị trí trên tán, cho xoay, chao và cuốn theo gió. Giảm mật độ tán khi lá rụng, để lộ cành và chồi mới.
+- **87.8 · Đã thêm lá phủ và trôi.** Gom lá ở gốc cây, lề đường và hốc khuất. Lá khô bị xe cuốn, lá ướt bám đất, lá rơi xuống hồ trôi theo gợn.
+- **87.9 · Đã giới hạn lá động.** Giới hạn số lá chuyển động gần người chơi, dùng lớp lá phủ ở xa. Giữ trạng thái tán khi quay lại và hỗ trợ tùy chọn giảm chuyển động.
+- **87.10 · Đã ghi hình và đo RAM sáu vòng đổi vùng.** Quay cùng hàng cây lúc gió lặng, gió giật và đổi hướng. Kiểm tra gốc không trượt, lá không rơi trong nhà, cờ và gợn nước cùng hướng gió, bộ nhớ ổn định sau nhiều vòng.
+
+## Phase 88 · Thời tiết tự động và vòng đời bốn mùa
+
+**23/12/2026 · Đã triển khai 88.1–88.10 và kiểm tra Chrome cục bộ.** [Lịch, ảnh, hai video, số đo và phạm vi kiểm tra](docs/phase-88/README.md). Đã thử quyền chủ phòng trên PGlite, đồng hồ phòng mô phỏng trên hai phiên Chrome và 22 tình huống mưa tuyết. Trung vị tải Bắc Thành 2.606 ms. Còn xác minh migration 0109 và phòng thật.
+
+- **88.1** Đối chiếu đồng hồ game, lịch sự kiện, chế độ tự động, mùa đông và thời tiết chọn tay. Thiết kế lịch xuân, hạ, thu, đông có thanh tua nhanh để thử.
+- **88.2** Lập bảng khả năng nắng, nhiều mây, mưa, sương và tuyết theo mùa, vùng và giờ. Tạo chuỗi nhiều ngày có ngày nắng trọn vẹn, ngày mưa từng đợt và khoảng tạnh.
+- **88.3** Chuyển dần mây, ánh sáng, bóng, gió, sương và âm thanh trước khi mưa. Sau mưa, cho mây tan, vũng nước cạn và mặt đường khô từng vùng.
+- **88.4** Mùa xuân cho cây trụi lá đâm chồi, lá non mở dần, hoa nở và có mưa phùn xen nắng nhẹ.
+- **88.5** Mùa hạ có nắng đậm, tán lá dày, mây dông và mưa rào. Nối gió trước mưa với sóng biển, áo mưa NPC và nước bắn từ bánh xe.
+- **88.6** Mùa thu chuyển ánh sáng, giảm dần mật độ lá theo loài và kích hoạt các đợt rụng ở 87.6–87.8. Giữ cây thường xanh ven biển.
+- **88.7** Mùa đông cho tuyết rơi theo gió, đọng trên mái, cành và đất, có vệt bánh rồi tan khi ấm lên. Đề xuất mặc định có tuyết ở vùng lạnh và cho chọn tuyết toàn bản đồ, độc lập với trang trí Giáng sinh.
+- **88.8** Đồng bộ lịch và thời tiết khi lưu, tải lại, đi qua vùng và chơi cùng bạn. Giữ chế độ chọn tay khi chơi riêng và điều kiện cố định của bài thi.
+- **88.9** Thêm dự báo trên điện thoại, tùy chọn giảm chớp, mật độ hạt và phản chiếu. Kiểm tra mưa tuyết dưới mái, trong xe, trong hầm và khi bay lên cao.
+- **88.10** Chạy nhanh trọn năm từ xuân đến xuân, tải lại giữa đợt mưa và giữa lúc tuyết tan. Quay lại các góc 83.1, so FPS, P95, RAM và thời gian tải. Ghi hình lá đổi màu, rụng, mọc lại cùng biến đổi mặt nước và hành vi NPC.
+
+## Lộ trình 89–93 · Dọn dự án, xe đạp, khu công nghiệp, di động và đồ họa
+
+Ngày 23/12/2026. Đợt 5–9 đã triển khai cục bộ. Xem [tổng kiểm thử đợt 10 và các mục còn chờ](docs/ra-soat-master-plan-2026-12-23.md#dot-10). Thứ tự thực hiện theo [bảng đợt 5–10](docs/ra-soat-master-plan-2026-12-23.md#lich-dot-5-10). Mỗi đợt có báo cáo riêng trong Markdown, nêu phiên bản, thiết bị, ca thử, kết quả, lỗi đã sửa và phần còn chờ. Xong một đợt thì báo cáo và dừng để chủ dự án chọn đợt tiếp.
+
+### Mốc hiện trạng
+
+- Cảnh lái dùng Canvas của React Three Fiber và Three.js 0.182.0. WebGLRenderer trong phiên bản cài đặt tạo ngữ cảnh WebGL2. [Simulator](src/simulator.jsx) dùng [hậu kỳ riêng](src/drive-film.js) có bloom với nhiều mức chất lượng. Mức thấp hoặc thiếu EXT_color_buffer_float sẽ bỏ qua chuỗi này. [Mặt nước](src/living-water.jsx) đã có shader. Đây là kết quả đọc mã nguồn, chưa đo GPU từng máy.
+- [Camera](src/simulator.jsx) đi qua footCamera khi có car.onFoot, gồm cả xe đạp. [Điều khiển](src/dat.jsx) ẩn một số nút đổi góc ở trạng thái walking. Đây là mốc trước đợt 6. Xe hai bánh nay có bộ góc riêng.
+- [Nhà máy Đồng Nam](src/game/factory.js) đã có dây chuyền và dữ liệu lô. Mở rộng quy mô từ cơ sở này, dùng lại nghiệp vụ 78–79 và các tuyến hiện có.
+
+<a id="phase-89"></a>
+
+## Phase 89 · Thu gọn dự án và quản lý bằng chứng kiểm thử
+
+**Đã dọn ngày 23/12/2026.** Xem [kết quả đợt 5](docs/ra-soat-master-plan-2026-12-23.md#dot-5). Bài thử mặc định không xuất ảnh minh họa hay video. Chỉ bật `TEST_MEDIA=1` khi cần xem lại. Tệp `qa-*` trong `test-results/media` quá 7 ngày được dọn ở lần xuất kế tiếp. Ảnh chẩn đoán lỗi riêng nằm trong test-results.
+
+- **89.1** Kiểm kê theo thư mục, định dạng, kích thước và trạng thái Git. Mốc 23/12 có 253 tệp ảnh/video trong docs (62,8 MiB, 126 tệp trong chỉ mục Git) và 1.982 tệp trong test-results (158,3 MiB, không có trong chỉ mục). Đây là tổng cần rà, chưa phải dung lượng chắc chắn thu hồi.
+- **89.2** Tìm tham chiếu trong mã, CSS, HTML, manifest, đường dẫn động, mô hình, bộ kiểm thử và tài liệu. Giữ tài nguyên chạy game, biểu tượng, texture, dữ liệu đầu vào cần để chạy lại bài thử và tài sản chưa xác định. Không xóa hàng loạt public, src hay thư mục cá nhân.
+- **89.3** Chuyển thông tin cần giữ từ ảnh và phim thử sang Markdown theo phase. Ghi thao tác tái hiện, thông số, kết quả, giới hạn và lỗi còn mở. Sửa liên kết, kể cả ảnh nhúng và đường dẫn trong nhật ký.
+- **89.4** Chuyển đầu ra ảnh, phim và trace của các bài thử khỏi docs. Mặc định ghi số liệu và kết luận, chỉ lưu ảnh tạm khi lỗi hoặc khi bật tùy chọn. Đặt thời hạn dọn cho tệp do bài thử tạo, giữ nguyên đầu vào so sánh.
+- **89.5** Lập danh sách xóa có đường dẫn và lý do. Dọn các bản xuất, ảnh thử và video đã xác định không cần thiết, sau khi ghi nhận nội dung. Tách dung lượng trên máy, trong Git và bản phát hành. Không viết lại lịch sử Git.
+- **89.6** Kiểm tra liên kết, build, tải tài nguyên trên Chrome, vào game, lái xe và chạy lại các bài thử từng ghi vào docs. Báo số tệp và MiB giảm thực tế. Sau các đợt sau, kiểm tra lại để tránh tích lũy media.
+
+## Phase 90 · Xe đạp và góc nhìn lái xe
+
+Đã triển khai cục bộ trong [đợt 6](docs/ra-soat-master-plan-2026-12-23.md#dot-6). X đổi góc trên xe đạp thường, Shift+X trên xe có động cơ để giữ xi nhan X. Các ca chưa kiểm chứng được ghi riêng trong báo cáo.
+
+- **90.1** Lập bảng góc nhìn thực tế của xe đạp, xe máy và ô tô trong nghề nghiệp, khám phá và chơi nhóm. Thử phím, nút cảm ứng, kéo xoay, nhìn sau, lên xuống và dắt xe. Ghi rõ chức năng đã có trước khi sửa.
+- **90.2** Nâng hình dáng khung, phuộc, vành, nan hoa, lốp, yên, ghi đông, tay phanh, dây, đùi đĩa, xích, líp, đèn phản quang và chân chống. Giữ nhận diện xe đạp cũ của người mới. Dùng mô hình rút gọn khi ở xa.
+- **90.3** Đồng bộ góc quay bánh, bàn đạp, xích, thả trôi, phanh, nghiêng cua và dắt xe. Kiểm tra bàn tay, đầu gối, bàn chân với các vóc dáng, giỏ hàng và người ngồi sau.
+- **90.4** Dùng chung thao tác đổi góc với xe cơ giới. Bổ sung góc còn thiếu phù hợp xe đạp gồm bám sau, mắt người lái thấy ghi đông, nhìn trước, nhìn sau và xoay tự do. Ghi nhớ lựa chọn riêng theo phương tiện, khôi phục khi lên xe.
+- **90.5** Xử lý camera sát tường, đường dốc, hầm, gầm cầu, lúc phanh gấp và chuyển giữa chạy, dắt, dựng xe. Thêm tùy chọn giảm rung và tự đưa camera về hướng đi.
+- **90.6** Kiểm tra Chrome máy tính và màn hình cảm ứng mô phỏng, gồm xe khởi đầu, giao hàng, đổi xe, đi taxi rồi quay lại xe đạp. So thời gian khung hình, kiểm tra hồi quy camera xe máy và ô tô.
+
+## Phase 91 · Tổ hợp công nghiệp Đồng Nam
+
+[Đợt 7 · 23/12/2026](docs/ra-soat-master-plan-2026-12-23.md#dot-7) đã triển khai 91.1–91.7 và rà Phase 81 trên Chrome cục bộ. Vận hành tại trạm là tùy chọn trong phiên chơi. Đường một chiều hướng dẫn bằng vạch và biển.
+
+- **91.1** Khảo sát quỹ đất quanh xưởng, địa hình, khu dân cư, ruộng, ga và cảng. So phương án mở rộng tại chỗ với khu vệ tinh. Chốt bản đồ, bán kính quay xe đầu kéo và khoảng cách tải cảnh trước khi dựng.
+- **91.2** Dựng trụ sở tập đoàn, biển nhận diện, quảng trường, khu khách, cổng nhân viên, bãi gửi xe, nhà ăn và điểm đón xe ca. Phân luồng người đi bộ, xe máy và xe tải.
+- **91.3** Xây các phân xưởng có chức năng riêng cho tiếp nhận, sấy, xay xát, kiểm phẩm, đóng gói, bảo trì. Thêm silo, băng chuyền, đường ống, điện, xử lý nước và cây xanh cách ly. Máy chạy theo trạng thái ca.
+- **91.4** Mở kho nguyên liệu, kho thành phẩm, kho cách ly, bãi container, cầu cân, cửa xuất nhập và trạm điều độ. Thử đường một chiều, quay đầu, lùi vào cửa kho, hàng chờ và lối cứu hộ.
+- **91.5** Nối xe tải, đường sắt và cảng bằng điểm giao nhận thực tế. Giữ mã lô từ nông trại đến ký nhận, truy xuất và hoàn tiền. Không cộng tồn kho hoặc trả công lần hai khi đổi phương tiện.
+- **91.6** Thêm NPC theo ca, xe đưa đón, đổi ca, phân quyền vận hành và bảng quản lý nhiều phân xưởng. Dùng lại sổ lô, doanh thu, chi phí và tiền công. Kiểm tra hồ sơ cũ trước khi thay đổi dữ liệu.
+- **91.7** Chia cảnh theo khoảng cách, dùng chung hình học lặp, giảm chi tiết nội thất khuất. Chạy trọn ca ngày và đêm, giờ cao điểm, mưa và thu hồi hàng. Đo FPS, P95, RAM, số lệnh vẽ và thời gian vào khu.
+
+## Phase 92 · Gameplay trên điện thoại
+
+[Đợt 6](docs/ra-soat-master-plan-2026-12-23.md#dot-6) đã triển khai 92.1–92.4 và đo Chrome mô phỏng. [Đợt 9](docs/ra-soat-master-plan-2026-12-23.md#dot-9) đã triển khai 92.5–92.8 trên Chrome mô phỏng. Còn đo trên máy thật.
+
+- **92.1** Chơi thử từ hồ sơ mới trên màn hình dọc, ngang và máy tính bảng. Đo số lần chạm, nút bị che, chạm nhầm, thời gian tới thao tác đầu tiên, FPS, P95 và RAM. Ghi riêng kết quả mô phỏng và phần chờ máy thật.
+- **92.2** Bố trí lại HUD theo vùng ngón cái, tai thỏ và thanh hệ thống. Cho chỉnh cỡ, vị trí, độ trong suốt, tay thuận và khôi phục mặc định. Nút chính có vùng chạm tối thiểu 44 × 44 px CSS.
+- **92.3** Tách thao tác di chuyển, nhìn quanh, ga, phanh, đánh lái và tương tác. Hỗ trợ nhiều ngón cùng lúc, hủy đúng khi mất chạm, mở menu, đổi hướng màn hình hoặc chuyển ứng dụng.
+- **92.4** Thiết kế cụm nút theo đi bộ, đạp xe, xe máy, ô tô, bơi, tàu và máy bay. Cho đổi góc, nhìn sau, căn lại camera, lên xuống xe và leo thang mà không cần bàn phím.
+- **92.5** Rút gọn đường đi tới bản đồ, GPS, việc làm, điện thoại trong game, mua vé, hóa đơn và kho. Kiểm tra bàn phím ảo, cuộn, xác nhận chi tiền và tránh bấm lặp khi mạng chậm.
+- **92.6** Thêm hướng dẫn theo ngữ cảnh, hỗ trợ lái tùy chọn khi chơi tự do, giảm chuyển động và phản hồi chạm nếu máy hỗ trợ. Không tự thay luật sát hạch.
+- **92.7** Tối ưu tải đầu, mật độ điểm ảnh, bóng, NPC, hiệu ứng, pin và nhiệt. Xử lý mất ngữ cảnh đồ họa, chuyển nền, gián đoạn mạng và tiếp tục chuyến mà không mất giao dịch.
+- **92.8** Chạy hành trình chỉ dùng cảm ứng từ lúc chưa có xe, đạp xe, làm ca, bắt xe, mua hàng, về nhà và lên tầng. Kiểm tra riêng trường hợp xoay máy giữa chuyến. Chốt mô phỏng độc lập với đo thiết bị thật khi có máy.
+
+## Phase 93 · Shader, vật liệu và hậu kỳ theo thiết bị
+
+[Đợt 8 · 23/12/2026](docs/ra-soat-master-plan-2026-12-23.md#dot-8) đã triển khai cục bộ và thử tải Phase 82 trên PGlite. Chrome máy tính và mô phỏng cảm ứng đã đo. Chưa xác nhận trên điện thoại thật hay máy chủ sản xuất.
+
+- **93.1** Ghi renderer, WebGL2, giới hạn GPU, extension, mức chất lượng và các bước hậu kỳ thực sự đang chạy. Chọn cảnh đối chiếu cố định từ 83–88, xe đạp và khu công nghiệp, cùng giờ, thời tiết và góc máy.
+- **93.2** Đánh giá shader hiện có cho mặt đường, nước, cây, mưa và đèn. So chi phí từng hiệu ứng khi bật và tắt, kiểm tra không áp dụng hai lần bloom, chuyển màu hoặc khử răng cưa.
+- **93.3** Thử vật liệu có độ nhám, pháp tuyến, bề mặt sơn, kim loại, kính, cao su, nền ướt và vệt sử dụng. Ưu tiên chi tiết nhìn thấy gần camera. Kiểm tra màu da và quần áo dưới nhiều nguồn sáng.
+- **93.4** Thử bóng tiếp xúc, ánh sáng gián tiếp giả lập và phản chiếu có giới hạn. So sánh cách làm nhẹ với hiệu ứng không gian màn hình trên máy mạnh. Loại phương án gây nhấp nháy hoặc bóng xuyên vật.
+- **93.5** Cân sáng, màu, bloom, sương theo chiều sâu và khử răng cưa. Chỉ thử xóa phông ở chế độ chụp ảnh. Giữ biển báo, đèn tín hiệu, gương, chữ và HUD dễ đọc cả ban đêm.
+- **93.6** Lập cấu hình tiết kiệm, thường và cao theo khả năng máy, có đường lui khi thiếu extension. Tái sử dụng bộ đệm, giải phóng khi đổi vùng và tránh biên dịch shader giữa lúc lái.
+- **93.7** So trước và sau bằng thời gian khung hình P95, FPS, RAM, thời gian tải và chất lượng quan sát. Mục tiêu ban đầu là 30 FPS trên cấu hình di động tiết kiệm và 60 FPS trên máy tính tham chiếu. Chỉ giữ hiệu ứng đạt ngân sách trên từng cấu hình. Ghi kết quả trong Markdown.

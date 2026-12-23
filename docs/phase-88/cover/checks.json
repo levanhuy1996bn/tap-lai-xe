@@ -1,0 +1,176 @@
+[
+  {
+    "weather": "rain",
+    "place": "roof",
+    "visible": true,
+    "shade": 0,
+    "blocked": 22,
+    "outside": 1146,
+    "leaks": 0
+  },
+  {
+    "weather": "rain",
+    "place": "cabin",
+    "visible": true,
+    "shade": 0,
+    "blocked": 0,
+    "outside": 1183,
+    "leaks": 0
+  },
+  {
+    "weather": "rain",
+    "place": "tunnel",
+    "visible": false,
+    "shade": 1,
+    "blocked": 420,
+    "outside": 791,
+    "leaks": 0
+  },
+  {
+    "weather": "rain",
+    "place": "portal",
+    "visible": true,
+    "shade": 0.1314800901577761,
+    "blocked": 256,
+    "outside": 985,
+    "leaks": 0
+  },
+  {
+    "weather": "rain",
+    "place": "outside",
+    "visible": true,
+    "shade": 0,
+    "blocked": 0,
+    "outside": 1238,
+    "leaks": 0
+  },
+  {
+    "weather": "snow",
+    "place": "roof",
+    "visible": true,
+    "shade": 0,
+    "blocked": 32,
+    "outside": 1568,
+    "leaks": 0
+  },
+  {
+    "weather": "snow",
+    "place": "cabin",
+    "visible": true,
+    "shade": 0,
+    "blocked": 2,
+    "outside": 1598,
+    "leaks": 0
+  },
+  {
+    "weather": "snow",
+    "place": "tunnel",
+    "visible": false,
+    "shade": 1,
+    "blocked": 537,
+    "outside": 1063,
+    "leaks": 0
+  },
+  {
+    "weather": "snow",
+    "place": "portal",
+    "visible": true,
+    "shade": 0.1314800901577761,
+    "blocked": 296,
+    "outside": 1304,
+    "leaks": 0
+  },
+  {
+    "weather": "snow",
+    "place": "outside",
+    "visible": true,
+    "shade": 0,
+    "blocked": 0,
+    "outside": 1600,
+    "leaks": 0
+  },
+  {
+    "weather": "rain",
+    "role": "passenger",
+    "f": 0,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "rain",
+    "role": "passenger",
+    "f": 0.5,
+    "visible": false,
+    "opacity": 0
+  },
+  {
+    "weather": "rain",
+    "role": "passenger",
+    "f": 1,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "rain",
+    "role": "pilot",
+    "f": 0,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "rain",
+    "role": "pilot",
+    "f": 0.5,
+    "visible": false,
+    "opacity": 0
+  },
+  {
+    "weather": "rain",
+    "role": "pilot",
+    "f": 1,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "snow",
+    "role": "passenger",
+    "f": 0,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "snow",
+    "role": "passenger",
+    "f": 0.5,
+    "visible": false,
+    "opacity": 0
+  },
+  {
+    "weather": "snow",
+    "role": "passenger",
+    "f": 1,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "snow",
+    "role": "pilot",
+    "f": 0,
+    "visible": true,
+    "opacity": 0.55
+  },
+  {
+    "weather": "snow",
+    "role": "pilot",
+    "f": 0.5,
+    "visible": false,
+    "opacity": 0
+  },
+  {
+    "weather": "snow",
+    "role": "pilot",
+    "f": 1,
+    "visible": true,
+    "opacity": 0.55
+  }
+]

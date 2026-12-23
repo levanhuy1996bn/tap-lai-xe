@@ -1,0 +1,9 @@
+.climate-panel{display:grid;gap:9px;min-width:0;grid-column:1/-1;padding:12px;border-radius:14px;background:#146e8014;font-size:14px;line-height:1.45;text-align:left}
+.climate-panel small{font-size:12px;opacity:.85}
+.climate-panel label{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}
+.climate-panel input[type=range]{width:100%;accent-color:#10948b}
+.climate-panel input[type=checkbox]{width:17px;height:17px;accent-color:#10948b}
+.climate-panel>div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.climate-panel button{min-width:0!important;padding:8px 2px!important;border:none;border-radius:8px;background:#15655f;color:white;cursor:pointer;font-size:13px}
+.climate-panel summary{cursor:pointer;font-weight:600}
+.climate-panel p{font-size:12px}

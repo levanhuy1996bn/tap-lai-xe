@@ -15,6 +15,8 @@ function edge(seed, i, j, east) {
   const key = [i, j, east ? 'x' : 'z'].join('/');
   const random = datRandom(seed + '/edge/' + key);
   const [x, z] = node(i, j);
+  // Keep the grid endpoints and take the north road around the east threshold.
+  if(key==='4/-3/z')return street([[x,z],[1530,-934],[1530,-778],[x,-702],[x,z+STEP]],key);
   const bend = (random() - .5) * 94;
   const wave = (random() - .5) * 36;
   const vertices = Array.from({ length: 9 }, (_, k) => {

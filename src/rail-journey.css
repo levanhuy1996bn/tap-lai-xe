@@ -1,0 +1,14 @@
+.rail-journey{position:fixed;inset:0;overflow:auto;background:#102d37;color:#f2faff;font:15px/1.45 system-ui;padding:12px}
+.rail-journey>section{max-width:980px;margin:auto;display:grid;gap:10px}
+.rail-journey header,.rj-buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.rail-journey h2,.rail-journey p{margin:0}
+.rail-journey header{color:#b5e4d6;font-size:13px}
+.rail-journey button{background:#e5f5ec;color:#143934;border:0;border-radius:8px;cursor:pointer;padding:10px;font:600 14px system-ui}
+.rail-journey button:disabled{opacity:.48}
+.rail-journey .rj-buttons button{flex:1 1 110px}
+.rail-journey button[aria-pressed=true]{background:#ffce71}
+.rj-screen{height:clamp(190px,44dvh,490px);border-radius:14px;overflow:hidden}
+.rail-journey label{display:grid;grid-template-columns:120px 1fr;align-items:center}
+.rail-journey input{width:100%;accent-color:#ffc056}
+.rj-info{background:#15534e;border-left:5px solid #ffce71;padding:10px;font-weight:bold}
+.rail-journey [role=alert]{color:#ffcc92}

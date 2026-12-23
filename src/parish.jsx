@@ -1,7 +1,10 @@
+import {parishView} from './game/parish-view.js';
+import {enclosedNave,behindClosedDoors} from './game/church-view.js';
+import {visitorLook,visitorGesture} from './game/parish-visitors.js';
 import {LightBudget} from './season.js';
 import React,{useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
-import {Color,Euler,Matrix4,Quaternion,Vector3} from 'three';
+import {Color,DynamicDrawUsage,Euler,Matrix4,Quaternion,Vector3} from 'three';
 import {choirBreath,preacherPose,serviceAt} from './game/parish.js';
 
 // Batch the entire congregation by primitive, including moving limbs and faces.
@@ -10,7 +13,7 @@ const hair=['#34221c','#231d21','#523328','#65514a','#201b1b'];
 const coats=['#9f3d47','#1f536c','#408377','#875279','#bb7440','#4a527e','#57765c'];
 const ivory='#fff3d9',gold='#e0ab47',black='#241b1b',navy='#283348';
 const up=new Vector3(0,1,0);
-function animator(){
+function animator(visible){
   const root=new Matrix4(),joint=new Matrix4(),transform=new Matrix4(),q=new Quaternion();
   const center=new Vector3(),scale=new Vector3(),direction=new Vector3(),color=new Color(),angles=new Euler();
   let meshes,eyeX,eyeZ,simple;
@@ -29,14 +32,26 @@ function animator(){
     transform.compose(center.set((x+u)/2,(y+v)/2,(z+w)/2),q.setFromUnitVectors(up,direction.normalize()),scale.set(r,length,r));
     put(2,c);
   }
-  function face(i,y,turn,bend,mouth,t,priest=false){
-    const tone=skin[i%4],cut=priest?['#b2a795','#47413a','#ded9c7','#332621'][i%4]:hair[i%5];
+  function face(i,y,turn,bend,mouth,t,priest=false,look){
+    const tone=skin[i%4],cut=look?.gray?'#b4aaa0':priest?['#b2a795','#47413a','#ded9c7','#332621'][i%4]:hair[i%5];
     joint.makeRotationFromEuler(angles.set(bend,turn,0,'YXZ')).setPosition(0,y,-.015).premultiply(root);
     part(0,tone,0,0,0,.121,.151,.127);
     part(0,cut,0,.078,.034,.127,.102,.122);
     part(0,cut,0,.01,.084,.112,.126,.067);
     if(!priest&&i%3===1)part(0,cut,0,-.052,.096,.139,.207,.082);
+    if(look?.bun)part(0,cut,0,.082,.13,.078,.084,.074);
     if(simple&&!priest){joint.copy(root);return}
+    if(look?.glasses){
+      const frame='#473537';
+      part(1,frame,0,.018,-.136,.035,.006,.009);
+      for(const s of sides){
+        for(const h of sides){
+          part(1,frame,s*.053,.012+h*.026,-.133,.08,.006,.008);
+          part(1,frame,s*.053+h*.038,.012,-.133,.006,.052,.008);
+        }
+        part(1,frame,s*.098,.027,-.067,.006,.007,.134,0,s*.125);
+      }
+    }
     part(0,tone,0,-.017,-.122,.023,.028,.021);
     part(0,'#572c29',0,-.063,-.117,.031,.005+.031*mouth,.009);
     for(const s of sides){
@@ -57,6 +72,7 @@ function animator(){
     const v=a.transport;
     if(!v?.visible)return;
     const {x,z,yaw,reverse}=v.pose,i=a.i;
+    if(!visible(x,z,0,3.3))return;
     const paint=['#357080','#91384a','#d7ae60','#548889'][i-8],trim='#192430',metal='#bac6cb';
     const light=a.hidden?'#fff5c0':'#a7bac4';
     actor(x,.06,z,yaw);
@@ -119,7 +135,12 @@ function animator(){
       }
     }
   }
-  function visitor(a,t,variant){
+  function visitor(a,site,reduced){
+    if(!visible(a.x,a.z))return;
+    const t=reduced?0:site.time??0,variant=site.life?.i??0;
+    const look=visitorLook(a.i,variant);
+    const gesture=a.stage==='seated'&&!a.receive&&!a.gait?site.mass?.gesture:null;
+    const {book,mouth,wave,turn}=visitorGesture(a,site,look,reduced);
     const {i,sit}=a,shade=coats[(i+variant)%7],tone=skin[i%4];
     const swing=Math.sin(a.stride)*a.gait;
     const k=a.kneel??0,hands=Math.max(k,a.receive??0);
@@ -137,10 +158,32 @@ function animator(){
       limb(navy,x,hip,0,x,knee,kz,.084);
       limb(navy,x,knee,kz,x,.091+lift,foot,.063);
       part(0,black,x,.058+lift,foot-.042,.075,.06,.134);
-      const fore=.89+hip-.8+.14*sit+.34*hands;
-      limb(shade,s*.179,hip+.48,0,s*.235,hip+.231,.02-step*.103,.075);
-      limb(shade,s*.235,hip+.231,.02-step*.103,s*(.214-.107*sit-.175*hands),fore,-.089-step*.19-.18*sit-.29*hands,.052);
-      part(0,tone,s*(.214-.107*sit-.175*hands),fore,-.089-step*.19-.18*sit-.29*hands,.049,.063,.046);
+      const raised=Math.max(0,s*wave);
+      const handX=s*(.214-.107*sit-.175*hands+.14*raised);
+      let hx=handX*(1-book)+s*.14*book;
+      let hy=hip+(.09+.14*sit+.34*hands)*(1-book)+.401*book+raised*(.52+.042*Math.sin(7*t));
+      let hz=(-.089-step*.19-.18*sit-.29*hands)*(1-book)-.32*book-.1*raised;
+      if(gesture?.cross&&s>0){
+        const {amount,across,high}=gesture.cross;
+        hx+=(.177*across-hx)*amount;
+        hy+=(hip+.365+.435*high-hy)*amount;
+        hz+=(-.208-hz)*amount;
+      }
+      const elbowY=hip+.231+.21*(s>0?gesture?.cross?.high??0:0)+.18*raised,elbowZ=.02-step*.103-.13*book;
+      limb(shade,s*.179,hip+.48,0,s*.235,elbowY,elbowZ,.075);
+      limb(shade,s*.235,elbowY,elbowZ,hx,hy,hz,.052);
+      part(0,tone,hx,hy,hz,.049,.063,.046);
+    }
+    if(book>.01){
+      const y=hip+.396;
+      for(const s of sides){
+        part(1,look.accent,s*.078,y,-.33,.158*book,.018,.206*book,.58,0,-s*.14);
+        part(1,ivory,s*.077,y+.014,-.322,.147*book,.012,.192*book,.58,0,-s*.14);
+      }
+    }
+    if(look.scarf){
+      part(0,look.accent,0,hip+.551,0,.159,.057,.155);
+      part(1,look.accent,-.092,hip+.406,-.149,.078,.267,.028,0,0,-.16);
     }
     if((i+variant)%3===0){
       part(0,ivory,0,hip+.515,0,.189,.069,.171);
@@ -150,7 +193,7 @@ function animator(){
       for(const s of sides)part(0,gold,s*.053,hip+.421,-.142,.011,.011,.009);
     }
     const gaze=(1-a.gait)*(1-k)*(.12*Math.sin(.55*t+i)+.045*Math.sin(t*1.24+i));
-    face(i,hip+.745,gaze,-.058-.26*k+.033*breath-.31*(a.bow??0),0,t);
+    face(i,hip+.745,gaze+turn+.58*Math.sign(a.x)*(gesture?.turn??0),-.32*(gesture?.bow??0)-.058-.26*k+.033*breath-.31*(a.bow??0)-.27*book,mouth,t,false,look);
   }
   function robe(c,band,breathe,stride=0){
     part(3,c,0,.47,0,.274,.88,.226);
@@ -163,7 +206,7 @@ function animator(){
     }
   }
   function neighbor(a,life,reduced){
-    if(!a.job)return;
+    if(!a.job||!visible(a.x,a.z))return;
     const t=reduced?0:life.last;
     const priest=a.role==='priest',nun=a.role==='sister';
     const i=priest?life.i:nun?life.i+2:life.i+3;
@@ -173,7 +216,8 @@ function animator(){
     const work=!a.attentive&&!a.gait;
     const sweeping=a.job==='sweep',prayer=a.job==='prayer';
     const sweep=work&&sweeping?.22*Math.sin(t*3.2):0;
-    const wave=talking&&!reduced?.5-.5*Math.cos(Math.min(1,(t-life.speech.start)/1.8)*Math.PI*2):0;
+    const since=t-Math.max(a.waveAt??-Infinity,talking?life.speech.start:-Infinity);
+    const wave=!reduced&&since>=0&&since<1.8?.5-.5*Math.cos(since/1.8*Math.PI*2):0;
     actor(a.x,.07+.021*Math.abs(step),a.z,a.yaw);
     if(nun||priest){
       robe(fabric,fabric,breathe,step);
@@ -198,7 +242,7 @@ function animator(){
         limb(navy,.105*s,.92,0,.108*s,.074,s*step*.24,.095);
         part(0,black,.106*s,.065,s*step*.24-.04,.092,.061,.145);
       }
-      const raised=s===1&&!sweeping?wave:0;
+      const raised=s===(sweeping?-1:1)?wave:0;
       const x=s*(prayer?.039:sweeping?.053:.213)+sweep+.17*s*raised;
       const y=(prayer?1.25:sweeping?1.08+s*.135:1.01)+raised*.48;
       const z=prayer?-.31:sweeping?-.36:.09*step*s-.231;
@@ -222,6 +266,7 @@ function animator(){
   function ministers(site,reduced){
     const {ritual:r,reading}=site.mass,t=site.time;
     for(const [i,a] of [...r.servers,r.reader].entries()){
+      if(!visible(a.x,a.z,a.y,2.2))continue;
       const reader=i===2,side=i===0?-1:1;
       const stride=reduced?0:a.stride;
       const readingNow=reader&&reading!==null&&reading!==2;
@@ -320,11 +365,18 @@ function animator(){
     part(1,'#8c2532',0,1.231,-.193,.096,.025,.012);
     face(site.life?.i??0,1.579+b,reduced?0:p.gaze*(1-m),p.nod-.12*give-.45*(r?.bow??0)+.39*elevation,site.mass?.cue&&site.mass.reading!==2?0:mouth??p.mouth,site.time,true);
     for(const s of sides){
-      const lift=(reduced?0:p.hand)*(s===p.side?1:.33)+(s<0?r?.blessing??0:0),page=s===1?Math.sin(Math.PI*p.page):0;
+      const lift=(reduced?0:p.hand)*(s===p.side?1:.33)+(s>0?r?.blessing??0:0),page=s===1?Math.sin(Math.PI*p.page):0;
       const elbow=s*(.258+.151*lift+.032*give);
-      const x=s*(.194+.265*lift-.124*elevation-.15*fold)-page*.31+(s<0?.129*give:0);
-      const y=1.219+.91*liftHost+.80*liftCup+.331*lift+.065*page+.019*Math.sin(3*t+s);
-      const z=-.453+.135*fold-.095*elevation+.097*lift-.109*page-(s<0?.215*give:0);
+      let x=s*(.194+.265*lift-.124*elevation-.15*fold)-page*.31+(s<0?.129*give:0);
+      let y=1.219+.91*liftHost+.80*liftCup+.331*lift+.065*page+.019*Math.sin(3*t+s);
+      let z=-.453+.135*fold-.095*elevation+.097*lift-.109*page-(s<0?.215*give:0);
+      const gesture=site.mass?.gesture;
+      if(s>0&&gesture?.cross){
+        const {amount,across,high}=gesture.cross;
+        x+=((gesture.blessing?.31:.18)*across-x)*amount;
+        y+=(1.18+.46*high-y)*amount;
+        z+=((gesture.blessing?-.52:-.23)-z)*amount;
+      }
       limb(fabric,s*.17,1.328+b,0,elbow,1.09+.61*elevation+.194*lift,-.16-.088*give,.105);
       limb(fabric,elbow,1.09+.61*elevation+.194*lift,-.16-.088*give,x,y,z,.081);
       part(0,skin[(site.life?.i??0)%4],x,y,z,.06,.044+.039*lift,.08,-lift*.65,0,-s*lift*.55);
@@ -371,12 +423,13 @@ function animator(){
   }
   const scaleVector=new Vector3();
   function roomPerson(a,t,variant){
+    if(!visible(a.x,a.z,a.room.level*4))return;
     const {job,i}=a;
     const child=job==='student',teach=job==='teacher'||job==='speaker';
     const reading=job==='read'||job==='singer'||child;
     const moving=Math.sin(t*2.3+i),phase=(t+i*1.73)%9;
     const raise=a.answer&&t%14>4&&t%14<7?Math.sin((t%14-4)*Math.PI/3):0;
-    const speaking=job==='teacher'&&t%14<5||a.answer&&t%14>6&&t%14<11||job==='speaker'||job==='singer'||(job==='guest'||job==='clerk')&&phase<3.2;
+    const speaking=job==='teacher'&&t%14<5||a.answer&&t%14>6&&t%14<11||job==='speaker'||(job==='singer'&&a.room.note!=null)||(job==='guest'||job==='clerk')&&phase<3.2;
     const sit=a.sit,scale=a.size??1;
     const shade=child?'#faf3de':job==='clerk'?'#346079':coats[(i+variant)%7];
     actor(a.x,a.room.level*4+.045+(1-scale)*.49* sit,a.z,a.yaw);
@@ -401,7 +454,10 @@ function animator(){
       part(0,black,x,.056,foot-.033,.076,.056,.126);
       let hx=s*.18,hy=hip+.39,hz=-.341;
       if(job==='pray'){hx=s*.04;hy=hip+.48}
-      if(job==='clerk'||job==='piano'){
+      if(job==='piano'){
+        hx+=((a.room.note??1)-1)*.128;
+        hy=.96-(a.room.note==null?0:.047);hz=-.506;
+      }else if(job==='clerk'){
         hx+=.053*moving;hy=(sit?.855:.934)+.024*Math.sin(t*12+s);hz=-.506;
       }
       if(job==='cook'||job==='tidy'){hy=job==='cook'?1.09:.85;hz=-.548;hx+=moving*.102}
@@ -431,9 +487,10 @@ function animator(){
       part(2,'#7aaca2',.31,y+.075,-.734,.063,.177,.063);
     }
   }
-  return (batches,site,reduced,house,eye)=>{
-    eyeX=eye&&!house?eye.x-site.x:null;
-    eyeZ=eye&&!house?eye.z-site.z:null;
+  return (batches,site,reduced,house,eye,enclosed,hiddenNave)=>{
+    const origin=house??site;
+    eyeX=eye?eye.x-origin.x:null;
+    eyeZ=eye?eye.z-origin.z:null;
     if(house){
       meshes=batches;
       for(const mesh of meshes)mesh.count=0;
@@ -445,11 +502,12 @@ function animator(){
     for(const mesh of meshes)mesh.count=0;
     const t=site.time??0;
     for(const group of [site.people,site.departing])for(const a of group??[]){
-      transport(a,t,site.life?.i??0);
-      if(!a.hidden&&a.stage!=='gone')visitor(a,reduced?0:t,site.life?.i??0);
+      if(!enclosed)transport(a,t,site.life?.i??0);
+      if(!a.hidden&&a.stage!=='gone'&&(!enclosed||a.z<1)&&(!hiddenNave||a.z>-1))visitor(a,site,reduced);
     }
-    if(site.life){
+    if(site.life&&!enclosed){
       for(const z of [4,8]){
+        if(!visible(-5.71,z))continue;
         actor(-5.71,0,z,0);
         for(let i=-3;i<=3;i++){
           const h=.52+.09*Math.cos(i*4);
@@ -459,38 +517,75 @@ function animator(){
           part(0,gold,.076,h+.025,i*.17,.037,.037,.037);
         }
       }
+      const event=site.life.outreach;
+      if(event){
+        const {host,points,progress,done,id}=event;
+        const pulse=reduced?0:.05*Math.sin(site.life.last*4);
+        if(!done&&host.job){
+          actor(host.x,2.14+pulse,host.z,0);
+          part(1,gold,0,0,0,.18,.18,.18,.78,.78,.78);
+        }
+        points.forEach(([x,z],i)=>{
+          actor(x,.065,z,0);
+          const finished=done||(progress!=null&&i<progress);
+          if(i===progress&&!done){
+            for(let j=0;j<12;j++){
+              const angle=j*Math.PI/6;
+              part(0,gold,.52*Math.cos(angle),.035,.52*Math.sin(angle),.05,.027,.05);
+            }
+          }
+          if(id==='sweep'&&!finished){
+            for(let j=0;j<7;j++)part(0,j%2?'#b75d25':'#dc9f35',.31*Math.cos(j*2),.022,.29*Math.sin(j*2),.1,.015,.046,0,j);
+          }else if(id==='gifts'){
+            part(1,finished?'#bf3941':'#b17c48',0,.18,0,.55,.36,.45);
+            if(finished){
+              part(1,gold,0,.19,0,.07,.39,.47);
+              part(1,gold,0,.37,0,.57,.04,.065);
+            }
+          }else if(id==='flowers'&&finished){
+            for(let j=-2;j<=2;j++)part(0,'#69cded',0,.29+.05*Math.cos(j),j*.13,.04,.067,.04);
+          }
+        });
+      }
       for(const a of site.life.actors)neighbor(a,site.life,reduced);
     }
-    candles(site.displayDay,reduced?0:t);
+    if(hiddenNave)return upload();
+    if(visible(-1.52,-18.45,.48,2.5))candles(site.displayDay,reduced?0:t);
     if(site.mass)ministers(site,reduced);
     if(!site.silent)priest(site.mass?.audio??t,site.id,site.mouth,site,reduced);
     const accent=(site.style??site.id)==='anh-sao'?'#ac243d':(site.style??site.id)==='an-binh'?'#315e9b':'#126456';
-    if(!site.silent)for(let i=0;i<5;i++)singer(i,site.phase,accent);
-    if(!site.silent&&!site.mass?.passion)organist(t,site.phase<24);
+    if(!site.silent)for(let i=0;i<5;i++)if(visible(-4.69+i*.648,-18.13,.49))singer(i,site.phase,accent);
+    if(!site.silent&&!site.mass?.passion&&visible(4.58,-18.24,.49,2.1))organist(t,site.phase<24);
     upload();
   };
   function upload(){
     for(const mesh of meshes){
-      mesh.instanceMatrix.needsUpdate=true;
-      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      mesh.visible=mesh.count>0;
+      if(!mesh.visible)continue;
+      for(const attribute of [mesh.instanceMatrix,mesh.instanceColor]){
+        attribute.setUsage(DynamicDrawUsage);
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0,mesh.count*attribute.itemSize);
+        attribute.needsUpdate=true;
+      }
     }
   };
 }
 
-export default function Parish({site,reducedMotion,house}){
-  const batches=useRef([]),animate=useMemo(animator,[]);
+export default function Parish({site,reducedMotion,house,session}){
+  const batches=useRef([]),view=useMemo(parishView,[]);
+  const animate=useMemo(()=>animator(view.visible),[view]);
   const budget=React.useContext(LightBudget);
-  const last=useRef(-Infinity);
   useFrame(({clock,camera})=>{
-    const distance=Math.hypot(camera.position.x-(house??site).x,camera.position.z-(house??site).z+11);
-    const interval=distance>32?1/16:budget==='normal'?0:1/30;
-    if(clock.elapsedTime-last.current<interval-.001)return;
-    last.current=clock.elapsedTime;
-    animate(batches.current,site,reducedMotion,house,budget==='normal'?null:camera.position);
+    const car=session.current;
+    const enclosed=enclosedNave(car,camera.position);
+    if(house&&enclosed)return;
+    if(!view.update(camera,house??site,clock.elapsedTime,budget!=='normal',!!house))return;
+    animate(batches.current,site,reducedMotion,house,budget==='normal'||car.photo?null:camera.position,enclosed,!house&&behindClosedDoors(site,car,camera.position));
   });
   return <group>{[<sphereGeometry args={budget==='normal'?[1,10,8]:[1,7,5]}/>,<boxGeometry/>,<cylinderGeometry args={[1,1,1,budget==='normal'?8:6]}/>,
     <cylinderGeometry args={[.72,1,1,12]}/>].map((geometry,i)=>
-    <instancedMesh key={i} ref={node=>{batches.current[i]=node}} args={[null,null,[1450,860,820,18][i]]} frustumCulled={false}>
+    <instancedMesh key={i} ref={node=>{batches.current[i]=node}} args={[null,null,[1550,1250,820,18][i]]} frustumCulled={false}>
       {geometry}<meshStandardMaterial roughness={.73}/>
     </instancedMesh>)}</group>;
 }

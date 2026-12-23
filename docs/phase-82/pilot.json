@@ -1,0 +1,38 @@
+[
+  {
+    "groups": 1,
+    "rpcs": 16,
+    "p95ms": 2.47,
+    "elapsedMs": 14,
+    "cpuMs": 45,
+    "rssMiB": 812,
+    "difference": {
+      "coins": "0",
+      "goods": "0"
+    }
+  },
+  {
+    "groups": 4,
+    "rpcs": 62,
+    "p95ms": 3.46,
+    "elapsedMs": 29,
+    "cpuMs": 72,
+    "rssMiB": 811,
+    "difference": {
+      "coins": "0",
+      "goods": "0"
+    }
+  },
+  {
+    "groups": 12,
+    "rpcs": 184,
+    "p95ms": 9.39,
+    "elapsedMs": 75,
+    "cpuMs": 148,
+    "rssMiB": 819,
+    "difference": {
+      "coins": "0",
+      "goods": "0"
+    }
+  }
+]

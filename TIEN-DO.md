@@ -1,6 +1,623 @@
 # Tiến độ Việt Nam Life
 
-Cập nhật ngày 21/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+
+## 23/12/2026 · Đợt 10 · Tổng kiểm thử Phase 1–93
+
+- Đã hoàn tất [đối chiếu 10 đợt](docs/ra-soat-master-plan-2026-12-23.md#dot-10) theo phạm vi cục bộ. Đã sửa đường dẫn #sanh, liên kết tài liệu và mở lại mục Thiết bị để tải ngoại tuyến trong cài đặt bản phát hành.
+- Build đạt, 1.451 kiểm thử Node đạt, test:db và test:browser đạt. Đã thử Chrome tải lại ngoại tuyến, giữ số dư, điều khiển cảm ứng, đoàn xe, công ty và công trường. PGlite đạt bài nhóm du lịch, phục hồi và thử tải kinh tế với 24 nhóm.
+- Còn theo dõi gói career và khung chậm lúc tải đầu, thử máy thật, dịch vụ online, 0124–0125 trên Supabase và các mục vận hành trong báo cáo. Chưa triển khai lên máy chủ.
+
+## 23/12/2026 · Đợt 9 · Phase 92.5–92.8 và rà soát 1–5
+
+- Đã triển khai cục bộ lối tắt điện thoại, hóa đơn, chống bấm lặp, hỗ trợ lái tự do, rung tùy chọn, giới hạn điểm ảnh tự động và camera theo tỉ lệ màn hình. Sửa GPS chồng đồng hồ và nút taxi bị khuất khi xoay máy.
+- Đến cạnh giường, chạm Nằm lên giường hoặc nhấn F. Có thể đứng dậy hoặc ngủ tới 6h tại nhà sở hữu. Đã thử đổi hướng màn hình trong khi nằm. Nhà tự xây không có giường chưa hỗ trợ thao tác này.
+- Build đạt, 1.451/1.451 kiểm thử đạt. Chrome tại localhost:5173 đã thử hành trình cảm ứng từ xe đạp qua ca pha chế, taxi, mua sách đến về nhà nghỉ, thử cầu thang ở hai nhà riêng và khôi phục WebGL. Một số chặng đặt sẵn vị trí xuất phát.
+- [Báo cáo đợt 9](docs/ra-soat-master-plan-2026-12-23.md#dot-9) ghi phần còn chờ thiết bị thật, dịch vụ online và xác minh vận hành. Đợt 10 tiếp theo là tổng kiểm thử 1–93.
+
+## 23/12/2026 · Đợt 8 · Phase 82 và 93.1–93.7
+
+- Thử tải PGlite riêng tới 24 nhóm, sao lưu và phục hồi, xác nhận phát lại giao dịch không nhân đôi tiền hoặc hàng.
+- Chỉnh vật liệu, nước, mưa, bóng, phản chiếu, khử răng cưa và bloom. Sửa lỗi dọn HDR khi thiếu extension. Chrome localhost:5173 đã thử tiết kiệm, thường, cao, Ultra và giả lập thiếu HDR.
+- Build đạt, 1.450 kiểm thử đạt, cả hai chế độ world82-pg đạt. [Số đo và giới hạn đợt 8](docs/ra-soat-master-plan-2026-12-23.md#dot-8). Dọn log và nguyên mẫu thử. Không thêm migration.
+- Đợt 9 tiếp tục tối ưu cảm ứng, tải đầu và các khung chậm. Chưa đo điện thoại thật hoặc tải máy chủ sản xuất.
+
+## 23/12/2026 · Đợt 7 · Phase 91.1–91.7 và rà 81
+
+- Mở rộng Đồng Nam thành KCN 6,76 ha. Thêm trụ sở, sáu phân xưởng, kho, silo, hạ tầng kỹ thuật, đường xe tải và khu nhân viên. Chọn Điện thoại → Nhà máy → Điều hành hoặc bật Làm tại hiện trường trong Ca làm.
+- Build và 1.447 kiểm thử đạt. Chrome localhost:5173 đạt ca ngày, mưa đêm, hoàn tiền sau ký và hai hành trình Xuyên Việt. KCN 58,6–60 FPS, P95 16,7–16,8 ms. [Điều kiện đo và giới hạn](docs/ra-soat-master-plan-2026-12-23.md#dot-7).
+- Chưa đo điện thoại thật. Điều hành qua điện thoại, hướng đi theo biển, xe ca mô phỏng. Không có migration mới. Tiếp theo là đợt 8.
+
+## 23/12/2026 · Bổ sung Phase 62 trước đợt 7 · Nhà thờ Lớn Nam Định
+
+- Thêm giáo xứ thứ 11, GPS Nam Định, tháp đồng hồ bốn mặt, cửa vòm, kính màu, nội thất, ánh sáng đêm và trang trí Noel theo mùa. Xuống xe để vào cửa chính.
+- Đặt tượng Đức Mẹ Fatima giữa bồn hoa sân trước theo [kỷ yếu giáo xứ](https://www.tonggiaophanhanoi.org/ky-yeu-giao-xu-nam-dinh-chuong-ii-ho-vi-xuyen-thanh-xu-nam-dinh/). Tách hai làn xe giáo dân vòng qua bồn hoa. Tỷ lệ ước lượng theo ảnh công khai vì Maps giới hạn album.
+- Chrome localhost:5173 đã kiểm tra GPS, đi bộ vào cửa, nội thất, mặt tiền ngày và đêm Noel. Build thành công, 1.446/1.446 kiểm thử đạt. Đạt kiểm thử kiến trúc Chrome và 23 bài giao thông giáo xứ. Ảnh xem trước lưu ngoài repo.
+- Migration 0125 đã thử hai lần trên PGlite, kiểm tra mua nến đúng và sai vị trí. Còn áp dụng trên Supabase thật cho cửa hàng lưu niệm online.
+
+## 23/12/2026 · Đợt 6, Phase 90.1–90.6, 92.1–92.4, 45.4 và 47
+
+- [Chi tiết và số đo Chrome](docs/ra-soat-master-plan-2026-12-23.md#dot-6). Nâng xe đạp, năm góc camera, nhớ theo mẫu xe, chỉnh HUD và điều khiển đa chạm. Bổ sung đá rơi khi mưa và chặng tự chọn đưa xe gặp nạn về gara.
+- Sửa camera bị ép bởi xe ẩn lúc xuất phát và lỗi mô hình khi dựng xe đạp để đi taxi. Đã kiểm tra lại trên localhost:5173. Chrome qua giao hàng, taxi, xe máy, xe điện, ô tô, tàu, thao tác trường bay, sạt lở và bàn giao xe kéo, xe sàn. npm test đạt 1.418/1.418, build thành công, còn cảnh báo gói lớn. Không ghi ảnh hoặc phim thử mới vào dự án.
+- Màn hình cảm ứng mô phỏng đạt khoảng 60 FPS, P95 từ 16,9 đến 17,4 ms. Chưa đo máy thật, chưa chạy toàn bộ góc trong Đoàn xe. Chặng cứu hộ về gara chỉ lưu trong phiên. Tiếp theo là đợt 7 gồm Phase 91 và rà lại Phase 81.
+
+## 23/12/2026 · Đợt 5, Phase 89.1–89.6 và 36–37
+
+- [Báo cáo đợt 5](docs/ra-soat-master-plan-2026-12-23.md#dot-5). Dọn 235 ảnh/video trong docs cùng đầu ra thử tạm, tổng giảm 391,1 MiB trên máy. Các bài thử dùng chung bộ xuất media tùy chọn. Sau mỗi lượt dọn mã tạm và đầu ra không cần giữ.
+- Đồng bộ theo mốc phòng và vị trí trưởng đoàn, bảo vệ thành viên ở gần cầu và điểm chặn. NPC đi vòng một nhánh khi có tai nạn. GPS và biển cấm cộng tải hàng.
+- npm test đạt 1.415 bài, sau khi bổ sung kiểm tra biên tải trọng và thành viên gần điểm chặn đã chạy lại 40 bài liên quan, đều đạt. Build thành công, còn cảnh báo kích thước gói. Chrome đạt infrastructure, storm, duplex77, weather-phone, beta-convoy. Hai phiên cục bộ cùng thời điểm khớp 5 tín hiệu, chưa kiểm thử hai máy thật có độ trễ mạng.
+- Tiếp theo là đợt 6 theo bảng rà soát.
+
+## 23/12/2026 · Lập kế hoạch Phase 89–93
+
+Đã thêm [34 mục mới](Vietnam-Driving-Online-Master-Plan.md#phase-89) và [lịch đợt 5–10](docs/ra-soat-master-plan-2026-12-23.md#lich-dot-5-10). Đã đối chiếu mã camera, WebGL2, shader, hậu kỳ và kiểm kê dung lượng media. Chưa sửa game, xóa tệp hoặc chạy thử thiết bị. Đợt 5 bắt đầu bằng phân loại media và chuyển bằng chứng sang Markdown.
+
+## 23/12/2026 · Đợt 4, Phase 77 và 79
+
+- [Nhà tự xây](docs/phase-77/README.md) mở tầng hai theo ô thang, cửa sàn, di chuyển, camera và giới hạn tường. Chrome localhost:5173 dùng hồ sơ khách, đi từ sân lên tầng và trở ra ở Bến Suối và Vườn Trúc.
+- [Nhà máy](docs/phase-79/README.md) thêm hoàn theo mã lô sau ký nhận hoặc chốt ca, giữ tiền công, đối soát tồn kho, lãi lỗ và biên nhận. Chrome mill79 xác minh lô 5 kg, hoàn 5.600 ₫ một lần qua tải lại. Lệnh cách ly từ bản cũ không tự trừ tiền.
+- npm test đạt 1.412/1.412. Chạy lại 12 bài nhà và nhà máy, career-pg và build sau chỉnh sửa. Build cảnh báo gói lớn. [Migration 0124](supabase/migrations/202612230124_factory_refunds.sql) đã thử bằng PGlite, chưa triển khai hay kiểm tra trên Supabase thật.
+
+## 23/12/2026 · Đợt 3, Phase 65–68
+
+- [Báo cáo, ảnh và mẫu âm thanh](docs/kiem-thu-dot-3/README.md). Khôi phục taxi, xe ôm và vị trí xe đã dựng khi tải lại cùng tab. Sửa lỗi thiếu xe đạp gây lỗi đọc tốc độ. Nối mặt nước 13,5 m dưới cầu Hồ Sen, đồng bộ đáy, trụ, kè và va chạm, giữ nguyên tuyến phà.
+- Chrome tại localhost:5173 đạt taxi-ride cả hai chế độ, trip-schedule, river-bus và river-piers. Đã kiểm tra thanh toán một lần, đánh giá, chữ và nghe lại chuông hai tuyến. npm test đạt 1.410/1.410, 17 bài liên quan đạt sau tinh chỉnh, build thành công với cảnh báo gói lớn.
+- Dùng hồ sơ khách, chưa kiểm tra thanh toán taxi tài khoản thật. Khôi phục cùng tab phụ thuộc sessionStorage và pagehide. Không thay đổi SQL.
+
+## 23/12/2026 · Đợt 2 kiểm tra máy chủ và tài khoản thật
+
+- [Kết quả và giới hạn](docs/kiem-thu-may-chu-67-88.md) đối chiếu hành vi API của 27 bản 0095–0121. Chủ dự án đã áp dụng 0122 sửa kiểm tra mã hành lý và 0123 sửa điều kiện cập nhật đồng hồ chợ. Cả hai lỗi đã qua kiểm tra lại trên Supabase.
+- career-pg và world82-pg đạt. server-live đạt cả ba chế độ. Đã thử đồng bộ mùa, chuyển lái sau mất tín hiệu, đăng nhập lại, giao dịch đồng thời, chống ghi trùng và đối soát. Đã xóa các tài khoản tạm, giữ hai tài khoản thử chợ theo yêu cầu.
+- Chưa xác minh lịch sử migration qua SQL trực tiếp, tải nhiều kết nối PostgreSQL hoặc phục hồi cơ sở dữ liệu thật từ bản sao.
+
+## 23/12/2026 · Đợt 1 hoàn tất kiểm thử Chrome Phase 67–72
+
+- [Báo cáo và ảnh](docs/kiem-thu-67-72/README.md) ghi nhận 21/21 kịch bản đạt qua các lượt chạy trên Chrome 159 tại localhost:5173, gồm 18 bài cần kiểm tra bù và 3 bài bổ sung cho Bến Ngọc, sân bay và trường bay.
+- Sửa điểm xuất phát vé về khi GPS Hải Minh chưa sẵn sàng và màu chữ bảng quyết toán. Bài hành khách máy bay chờ lưu đúng trạng thái trước khi tải lại. Thêm bộ chạy dùng chung máy chủ và kiểm tra ca bảo vệ Bến Ngọc qua hai lần đổi vùng.
+- npm test đạt 1.409/1.409, npm run build thành công, còn cảnh báo kích thước gói. Dùng hồ sơ thử cục bộ và giả lập một số điều kiện, chưa kiểm tra tài khoản thật hoặc điện thoại thật. Không đổi cơ sở dữ liệu. Đoạn đất 13,5 m ở 68.1 vẫn cần xử lý riêng.
+
+## 23/12/2026 · Phase 82.1–82.10 đã triển khai và kiểm tra cục bộ
+
+- [Chợ liên vùng](docs/phase-82/README.md) trong điện thoại. Thử tại Đồng Nam với ba khu giao nhận, đồng hồ máy chủ, giờ mở cửa, lịch xe và tàu, ca NPC, bù nguồn cung giới hạn. Dùng điểm và gạo thử riêng, không đổi sang ví nghề.
+- Đồng bộ đoàn xe theo khoảng cách, ưu tiên tín hiệu và người cùng xe. Nhóm 72.2 lưu vali, ghế, chặng, bàn giao quyền lái và thu hồi chỗ hết hạn. HTX có ba vai trò, chuyển chủ, kho, quỹ, bán theo lô, giữ 30 giây, chia công, hoàn phần chưa thực hiện, chặn, báo cáo, khóa lô và sổ đối chiếu.
+- Chrome 159 tại localhost:5173 với ba phiên và RPC nối PGlite cục bộ. Đã thử đi xe khách, máy bay và tàu, mất người lái, khôi phục hành lý, đóng gói, giao hàng, ngắt phản hồi sau thanh toán và gửi lại. Sửa tín hiệu phanh khi đi cáp treo, giao diện chợ và tên nhóm sau tải lại.
+- npm test đạt 1.409/1.409, npm run test:db và npm run build đạt, còn cảnh báo gói lớn. Bài riêng world82-pg.mjs thử hai lần khôi phục, tranh lô, chống ghi trùng, NPC và tranh chấp. Tải 1, 4 và 12 nhóm không lệch tiền hoặc gạo, P95 cục bộ 7,95 ms ở 12 nhóm.
+- Chưa áp dụng [0121](supabase/migrations/202612230121_world.sql) lên Supabase thật. Chạy sau 0120. Chỉ thử chợ ở quy mô hiện tại, cần đo nhiều kết nối thật và đối soát trước khi mở rộng.
+
+## 23/12/2026 · Chốt Phase 81.1–81.10 cục bộ
+
+- [Xuyên Việt](docs/phase-81/README.md) trên điện thoại. Tuyến thu gọn từ Bắc Thành qua ba miền, sáu chuyến tham quan ngắn, phố biển và phòng 302 Hải Minh. Năm lựa chọn di chuyển, phòng 2–5 đêm, gửi vali, thuê xe một chiều, lưu giữa chặng và đổi lịch có báo phí.
+- Ca hướng dẫn đoàn bốn người, tìm khách lạc, điểm danh, thuyết minh, trả công một lần. Hộ chiếu, món ăn, quà và bản đồ ảnh dùng lại album của từng hồ sơ.
+- Chrome 159 tại localhost:5173 qua tour81.mjs. Đường sắt không có xe và Xforce tự lái đều nhận ba dấu rồi về phòng trọ. Đo 60 FPS, P95 16,7–16,8 ms, vào tuyến 382–409 ms, đổi vùng sau đó 46–63 ms. Tổng RSS 890–1.518 MiB, đỉnh cao hơn mốc 72.4. Sau khi đo đã chỉnh nhân vật và thuyền tại điểm dừng, thử lại cả sáu cảnh và phí trễ bằng tour81-stops.mjs. tour81-extra.mjs kiểm tra ảnh cũ và mở thêm bốn loại chuyến.
+- npm test đạt 1.406/1.406. npm run test:db đạt trên PGlite, bao gồm chạy lặp migration và yêu cầu trùng. npm run build đạt, còn cảnh báo gói lớn. Chưa áp dụng [0120](supabase/migrations/202612230120_tour.sql) lên Supabase thật. Cần chạy sau 0119 cho hồ sơ online.
+
+## 23/12/2026 · Chốt Phase 80.1–80.10 cục bộ
+
+- [Ngân hàng An Bình](docs/phase-80/README.md) trên điện thoại, quầy và ATM gần Nhà mái ngói. Ba tài khoản trong một hồ sơ. Giữ ví, cọc và quỹ cũ. Tiết kiệm định kỳ khi mở ngân hàng, vay VF 3, nhà hoặc máy cày, trả trước và giãn kỳ. Hồ sơ khách tính thời gian mở game, online dùng giờ máy chủ.
+- Bảo hiểm xe, nhà, sức khỏe, vận chuyển gắn với hóa đơn. Ba ca nghiệp vụ chỉ xử lý hồ sơ NPC. Sổ dòng tiền, nhắc hạn và đối chiếu yêu cầu khi kết nối lại.
+- Chrome localhost:5173 qua bank80.mjs và bank-reconnect80.mjs. Thử cả hai điểm giao dịch, đổi giờ, tải lại, vay xe, sửa xe, bổ sung chứng từ, nhận 3.500 ₫ bồi thường. Ví cuối 3.370.666 ₫ đúng dự tính. Tắt mạng sau khi RPC mô phỏng ghi tiền, xác nhận chỉ ghi một lần.
+- npm test đạt 1.404/1.404. npm run test:db đạt trên PGlite. npm run build đạt, còn cảnh báo gói lớn. Tài khoản cần [0119](supabase/migrations/202612230119_bank.sql) sau 0118. Chưa áp dụng trên Supabase thật.
+
+## 23/12/2026 · Chốt Phase 79.1–79.10 cục bộ
+
+- [Nhà máy gạo Đồng Nam](docs/phase-79/README.md) có đường nhánh, trạm cân, kho, dây chuyền, xe nâng, bãi chờ, cửa xuất và quầy tại chợ. Chủ xưởng hoặc người làm thuê nhận ca, kiểm nhập từng phần từ Phase 78 hay HTX, vận hành, bàn giao, sửa máy, kiểm phẩm và truy nguồn từng pallet.
+- Xe nâng theo vị trí, xe tải và tàu đường sắt điều phối qua điện thoại. Tàu biển dùng hàng đợi và xác nhận Phase 69.5. Thu hồi sau ký nhận chuyển tồn kệ sang cách ly trước chốt ca, chưa xử lý hoàn tiền khách.
+- Chrome localhost:5173 qua tests/integration/mill79.mjs với hồ sơ thử, camera và tua giờ. Tải lại giữa ca, quá nhiệt, cách ly, thiếu pallet, đổi sang tàu hàng và trễ giờ. Từ 6 kg lúa thu 5 kg gạo, 1 kg cám. Quầy hiện 10 túi. Lãi xưởng 1.200 ₫, ví tăng 2.400 ₫ gồm 1.200 ₫ giá trị lúa nhà.
+- npm test đạt 1.397/1.397. Sau bổ sung quầy, 13 bài nhà máy và nông nghiệp đạt. npm run test:db qua PGlite gồm ca cảng, tiền công, chống ký trùng. npm run build đạt, còn cảnh báo gói lớn. Tài khoản cần [0118](supabase/migrations/202612230118_factory.sql) sau 0117. Chưa chạy trên Supabase thật.
+
+## 23/12/2026 · Chốt Phase 78.1–78.10 cục bộ
+
+- [Đồng Nam](docs/phase-78/README.md) trên điện thoại và bản đồ vdo3. Thêm nhánh dẫn tới sân đình, chợ sớm, kho, cầu kênh, ruộng, đồng cỏ, chuồng và ao. Kiểm tra khoảng quay đầu và cầu đi bộ. Giữ nguyên cự ly hợp đồng lúa, cam.
+- Nhận hoặc thuê đất, chia thửa, chọn giống theo mùa, tưới tiêu và phòng sâu. Máy cày, máy gặt và xe kéo được điều phối theo luống qua điện thoại. Kho theo mã lô và hạn dùng, chuyển hàng sang Phase 66, chia tiền hợp tác xã, ghép đoàn theo ca và sức chứa. Các dịch vụ khách và giao hàng mô phỏng theo lệnh. Đò thực tế dùng bến Hồ Sen.
+- Google Chrome localhost:5173 qua tests/integration/village78.mjs bằng hồ sơ riêng, tua giờ và camera toàn cảnh. Mưa kéo dài, tải lại giữa vụ, thu 12 kg, phà tạm ngừng, đi đường bộ, lãi 800 ₫. Hủy trứng hết hạn, ghép hai khách nhà dân, tồn kho cuối 0 và ví 20.600 ₫ từ 20.000 ₫.
+- npm test đạt 1.392/1.392, npm run test:db qua PGlite, npm run build đạt với cảnh báo gói lớn. Tài khoản cần [0117](supabase/migrations/202612230117_village.sql) sau 0116. Chưa áp dụng lên Supabase thật.
+
+## 23/12/2026 · Chốt Phase 77.1–77.10 cục bộ
+
+- [Điện thoại → Nhà đất](docs/phase-77/README.md) có bản đồ bốn lô, hẹn xem, môi giới và cọc NPC theo hồ sơ. Bến Suối và Vườn Trúc hỗ trợ bản vẽ 5×5, mái, vật cản 3D, đội thi công theo kinh nghiệm Phase 46, kho và bốn đợt nghiệm thu. Thang chọn mẫu hai tầng, chưa mở đi bộ tầng trên.
+- Mở thuê cả căn hoặc hai phòng, ca quản lý, sửa chữa, công tơ, trả đồ, hoàn cọc và báo cáo lãi. Bán nhà đang cho thuê giữ hợp đồng, chìa khóa và cọc trong hồ sơ bàn giao. Khoản vay Phase 80 mới có dự trù.
+- Chrome localhost:5173 qua tests/integration/property77.mjs với hồ sơ khách riêng và tua giờ. Kiểm tra mua, tải lại giữa công trình, cửa và tường, hai phòng, gia hạn, bán, chuyển nhà, thuê lại Nhà sân vườn, khóa hết hạn và hoàn tiền. Số dư cuối 136.276.000 ₫ đúng dự tính.
+- npm test đạt 1.386/1.386, npm run test:db qua PGlite, npm run build đạt và còn cảnh báo gói lớn. Tài khoản cần [0116](supabase/migrations/202612230116_property.sql) sau 0115. Chưa chạy Supabase thật.
+
+## 23/12/2026 · Chốt Phase 76.1–76.10 cục bộ
+
+- [Gia đình và cư dân An Bình](docs/phase-76/README.md) trong điện thoại, danh bạ và tương tác F. Tám cư dân, bốn hộ ban đầu, lịch riêng 90 lần, chuyển vùng theo lịch, ghi nhớ, việc hàng xóm, lời mời, bốn quyền, việc nhà, quỹ và album chân dung 3D. Phạm vi NPC theo hồ sơ.
+- Chrome localhost:5173 qua household76 và residents76. Thử quỹ và giao dịch, hẹn lại, ảnh, thu hồi quyền sau rời hộ. Quét 1.344 mẫu trong một tuần, đổi nhà và ca, không phát hiện trùng mã hay sai lịch. Cảnh 13 nhân vật lân cận đo một lượt 60,03 FPS, P95 22 ms.
+- Bộ chung 1.379 bài đạt. Sau khi chỉnh vị trí và bổ sung kiểm tra quyền, 22 bài liên quan đạt. Build đạt, còn cảnh báo gói lớn. npm run test:db qua PGlite.
+- Cần [0115](supabase/migrations/202612230115_household.sql) sau 0114 nếu dùng tài khoản. Chưa chạy Supabase thật.
+
+## 23/12/2026 · Chốt Phase 75.1–75.10 cục bộ
+
+- [Học tập](docs/phase-75/README.md) trên điện thoại và tại cơ sở. Ngày học Ban Mai, xe BM01, hai học phần đại học tại Thư viện Ánh Dương, ba khóa nghề, hai vai dạy. Mở năm cảnh 3D theo khu. Thực tập A/B mô phỏng theo mô hình 66.9, nhận phụ cấp, thi lại và cấp chứng chỉ gắn điểm nghề Phase 66.
+- Chrome localhost:5173 qua academy-access75, academy-legacy75 và academy75. Kiểm tra phím F tại ba điểm, ngày học, hồ sơ hạng B cũ mô phỏng, bảo lưu bếp, giữ ca thợ sửa xe. Du lịch hai tín chỉ có một lần vắng, tải lại giữa bài, đổi cơ sở và thi lần hai trước khi nhận ca hướng dẫn viên.
+- Bộ chung 1.375 bài đạt. Sau chỉnh giao diện và điểm đón chạy lại 24 bài liên quan đều đạt. Build thành công, còn cảnh báo gói lớn. npm run test:db qua PGlite gồm chạy lại migration, trả phụ cấp đúng một lần, chứng chỉ và ca sáng.
+- Cần chạy [0114](supabase/migrations/202612230114_academy.sql) sau 0113 trên Supabase. Chưa kiểm tra tài khoản thật. Chưa bắt đầu Phase 76.
+
+## 23/12/2026 · Chốt Phase 74.1–74.10 cục bộ
+
+- [Bệnh viện Hòa An](docs/phase-74/README.md) có hai lối A/B, sáu phòng xem 3D, mức mệt, nghỉ, đặt và đổi lịch, xếp hàng, cấp cứu, lưu bệnh, quầy thuốc, hóa đơn HA- và tái khám. Hợp đồng cứu thương Phase 47 giữ mã khi bàn giao. Xe gọi cá nhân chạy trên sơ đồ mô phỏng. Giường, kho và hàng chờ theo hồ sơ.
+- Chrome localhost:5173 qua hospital74 và hospital-access74, gồm hai cửa bằng F, khám hẹn, hết và trả giường, tạm dừng khi ngắt mạng ở chế độ khách, kết nối lại và tải lại, chuyển cùng mã qua bốn nghề, trở về hành trình. Ví 20.000 → 15.400 → 25.400 ₫.
+- Bộ chung 1.366 bài đạt. Sau khi thêm kiểm tra lối A/B, chạy lại 18 bài bệnh viện và thao tác đô thị đều đạt. Build đạt, còn cảnh báo kích thước gói. npm run test:db qua PGlite, gồm thử lại thanh toán và lương.
+- Cần chạy [0113](supabase/migrations/202612230113_hospital.sql) sau 0112 trên Supabase. Chưa kiểm tra tài khoản thật. Chưa bắt đầu Phase 75.
+
+## 23/12/2026 · Chốt Phase 73.7–73.10 cục bộ
+
+- Ca trưởng tàu, điều độ theo hồ sơ, M1 ba ga bằng sơ đồ động, thẻ lượt và cửa chuyển tuyến. Ghép lịch Phase 72, tính lại khi lỡ nối chuyến, giữ 1–4 ghế chung vé, lưu toa và góc nhìn. [Cách thử và ảnh](docs/phase-73/README.md).
+- Chrome localhost:5173 với hồ sơ khách, tua giờ và trợ lái tăng tốc. Qua rail73, rail734, rail736 và rail7310. Khứ hồi từ nhà qua M1 tới Hải Minh, tải lại trong hầm, đổi và hoàn vé, hai ca trực, lái tàu 97/100, bốn hàng xe chờ barie. Sảnh 48 khách đo một lượt 418 ms.
+- Build đạt, còn cảnh báo kích thước gói. Bộ cũ 1.356 bài đạt, sau khi thêm bài và chỉnh lịch chạy lại 22 bài đường sắt và hành trình đều đạt. npm run test:db đạt trên PGlite, gồm chạy migration hai lần và tranh ghế.
+- Chưa chạy Supabase thật. Kiểm tra 0110 và 0111 rồi chạy [0112](supabase/migrations/202612230112_rail_network.sql) nếu thiếu. Chưa bắt đầu Phase 74.
+
+## 23/12/2026 · Phase 73.5–73.6 · Hành khách và nghề lái tàu
+
+- Soát vé từ điện thoại, cất hành lý, đổi toa, tìm chỗ, ngắm cảnh, thông báo chữ trước ga 12 giây, báo xuống Đồng An, hướng dẫn khi quá ga. Giữ xe đạp khi khôi phục hồ sơ thiếu vị trí gửi xe. Chọn trung chuyển miễn phí từ Đồng An về Bắc Thành hoặc mua vé đi tiếp.
+- Ca lái riêng Bắc Thành → Đồng An → Hải Minh, kiểm tra đầu máy, nhận tín hiệu, kéo, phanh, trợ lái, chấm dừng đúng mốc, khóa cửa sai phía, chấm độ êm và giờ đến, trả lương. [Hướng dẫn và ảnh](docs/phase-73/README.md).
+- Chrome localhost:5173 thử khách với giờ tua, tải lại, xuống giữa tuyến và quá ga cả hai chiều. Ca trợ lái tăng tốc đạt 97/100, trả 7.880 ₫. Lượt thủ công kiểm tra kéo, phanh và khóa cửa. npm test đạt 1.356/1.356, npm run test:db đạt cục bộ, build đạt với cảnh báo kích thước gói, git diff --check sạch.
+- Cần migration 0110 rồi 0111 trên Supabase nếu chưa chạy, chưa thử tài khoản thật. Tiếp theo 73.7 trưởng tàu và điều độ ga.
+
+## 23/12/2026 · Phase 73.3–73.4 · Nhà ga và bán vé
+
+- Mở sảnh, quầy, bảng giờ và hướng dẫn từ trạm buýt tới cửa toa bằng sơ đồ và 3D ở ba ga. Thêm lối F, bãi xe lưu vị trí trong phiên và điểm gọi taxi tại Bắc Thành. [Ảnh và hướng dẫn](docs/phase-73/README.md).
+- Chọn ga, giờ, ghế hoặc giường. Giữ tối đa 60 giây, trừ ví khi trả tiền, đổi cùng chặng theo chênh lệch, hoàn 100% trước hạn 15 giây. Lịch bán theo giờ thực, sơ đồ thử và đường ngang theo DAT.
+- Chrome localhost:5173 thử F, taxi, mua giường 7, đi tới cửa 2B, tải lại, đổi vé, hoàn tiền, giữ và hủy chỗ từ Hải Minh. npm test đạt 1.351/1.351, PGlite đạt. Sau chỉnh biển ga đã chạy lại 12 bài đường sắt và taxi, build đạt với cảnh báo kích thước gói, git diff --check sạch.
+- Còn áp dụng migration 202612230110_rail_tickets.sql và xác minh tài khoản thật. Tiếp theo 73.5 soát vé, lên tàu, ngắm cảnh và xuống ga.
+
+## 23/12/2026 · Phase 73.1–73.2 · Tuyến đường sắt thử nghiệm
+
+- Đối chiếu ray Phase 31 trên bản đồ vdo3, dùng đường ngang rail-0 ở Bắc Thành và đặt ga Hải Minh phía sau bến xe. Thêm ga giữa Đồng An, cầu, hầm, hai ghi, đường tránh, sáu đoạn tín hiệu và camera theo tàu. Mở Điện thoại → Đường sắt hoặc đến bến xe Hải Minh.
+- Chrome localhost:5173 kiểm tra sơ đồ, camera, GPS, bến xe Hải Minh qua cảnh thử và bốn tổ hợp xe chờ rồi qua barie. Kiểm tra 9.600 mốc thời gian, hai đoàn không chiếm cùng đoạn. npm test đạt 1.348/1.348, npm run build đạt với cảnh báo kích thước gói, git diff --check sạch. [Sơ đồ và ảnh](docs/phase-73/README.md).
+- Tuyến dùng hành lang 3D riêng, lịch cố định. Làm tiếp 73.3 sảnh ga và kết nối giao thông, 73.4 bán vé.
+
+## 23/12/2026 · Phase 88.8–88.10 · Kiểm tra bổ sung
+
+- Nạp song song màn hành trình và chia đợt dựng cảnh. Trung vị Bắc Thành qua ba lượt giảm từ 2.685 xuống 2.606 ms. Lần đầu tăng 4 ms.
+- Chặn hạt dưới mái trạm xăng và sát cửa hầm Hải Vân. Sửa ngưỡng cao độ cho hai cảnh bay, thêm tuyết khi chọn tay. Chrome localhost:5173 đạt 22 mẫu gồm cả cabin Xforce, hầm, cửa hầm và khi hạ xuống. [Ảnh và số đo](docs/phase-88/README.md).
+- Hai phiên Chrome mô phỏng chung giờ phòng đạt. npm test đạt 1.347/1.347, build đạt với cảnh báo kích thước gói, git diff --check sạch. Còn xác nhận migration 0109 và hai tài khoản thật trên Supabase.
+
+## 23/12/2026 · Phase 88.1–88.10 · Đã triển khai và kiểm tra cục bộ
+
+- Lịch theo mùa và vùng, dự báo 7 ngày trên điện thoại, tua riêng thời tiết, lưu theo hồ sơ, chế độ chọn tay và đồng hồ phòng chung. Nối mây, gió, ánh sáng, âm thanh, mặt nước, đường ướt, áo mưa, tán cây, tuyết phủ và vệt bánh. Tuyết mặc định ở vùng lạnh, có tùy chọn toàn bản đồ khi chơi riêng.
+- Chrome tại localhost:5173 đã thử điện thoại và tải lại giữa mưa và tuyết tan. Hai lượt tua đủ 366 mốc xuân → xuân. Bốn góc 83.1 đạt khoảng 60 FPS, P95 17,4–18,9 ms. Bắc Thành tải chậm hơn 788 ms trong lần đo này. [Video, số liệu và giới hạn kiểm tra](docs/phase-88/README.md).
+- npm test đạt 1.347/1.347, npm run test:db đạt trên PGlite kể cả quyền đổi thời tiết, npm run build đạt với cảnh báo kích thước gói. Đã kiểm tra git diff --check.
+- Còn áp dụng 202612230109_convoy_seasons.sql trên Supabase và thử hai tài khoản thật. Che hạt trong nhà, xe, hầm và khi bay đã kiểm tra logic, chưa rà trực quan toàn bộ cảnh.
+
+## 23/12/2026 · Phase 84.7–87.10 · Đã chốt trên phạm vi kiểm thử Chrome
+
+- **84.10** chỉnh độ hạ hông theo chiều cao, giới hạn phần đầu và tóc theo trần taxi, ẩn mũ Giáng sinh cao khi ngồi, tách trạng thái xe ôm. Trong 276 mẫu, đỉnh hộp bao giảm từ 1,652 xuống 1,591 m dưới trần 1,620 m. Đáy hông ở 0,580 m. Cả 32 tổ hợp dáng, tóc và phụ kiện đều đạt. Cảnh taxi đạt 59,9 FPS, P95 16,8 ms.
+- **85** kiểm tra hình học điều khiển 34 mẫu, dựng 42 mẫu gồm xe hai bánh, đo ba gương trong mưa. Đã quay và xem lại video trước và sau, sửa đường chạy thử tại P1-01. Phanh, va chạm và ba đề đường trường trùng bản đối chiếu, điểm thi 100/100.
+- **86** tăng mật độ lưới sông gần mắt. Đo bảy mặt nước trên GPU, mỗi khu 4.356 mẫu. Sai lệch lớn nhất ở bến phà giảm từ 40,86 còn 7,29 mm. Vòng bơi 24 giây có 1.450 mẫu, 6 lần ngoi, không phát hiện mắt camera vượt biên khi dưới nước.
+- **87** thêm tán theo mùa tại vườn thú, gió cho cây và dừa tại khu nghỉ dưỡng, công viên nước, khu bảo tồn và khu thương mại. Bổ sung vùng loại trừ lá rơi cho nhà, gara, đèo và giáo xứ. Đã kiểm tra mái chính và hai dãy nhà ở cả 10 giáo xứ. Tổng RSS Chrome dao động 1.828–2.100 MiB qua sáu vòng đổi vùng.
+- **Xác minh** build thành công, npm test đạt 1.344/1.344. Chrome 159 tại localhost:5173 và các cảnh thử riêng đã qua taxi, xe ôm, đỗ xe, tàu, bơi, gương, ghế, kiểm tra mô hình và mặt nước. [Video, ảnh và phương pháp đo](docs/phase-87/README.md). Phạm vi chưa bao gồm kiểm tra từng tam giác mái trang trí, mọi góc nhìn trên mỗi xe hay RAM trong phiên nhiều giờ. Chưa triển khai Phase 88 trong lượt này.
+
+## 22/12/2026 · 22:15 · Tạm dừng theo yêu cầu · 84.7–87.10 chưa chốt
+
+- **Tiếp tục từ 84.10.** Bài Chrome mới trong tests/integration/taxi-study.mjs không đạt với nhân vật cao. Trong 276 mẫu, đỉnh hộp bao nhân vật cao nhất 1,652 m, vượt ngưỡng thử 1,63 m và mặt dưới trần 1,62 m. Đáy hông 0,596 m, chiều dài đoạn chân 0,390–0,495 m. Xem test-results/seat87.log. Chưa áp dụng sửa tư thế. Cần kiểm tra cả tóc, đầu, đệm ghế và tách xe ôm khỏi taxi khi chỉnh. Video journey.webm và metrics.json là lần đạt trước khi thêm phép đo này.
+- **85** đã thêm vùng cắt cửa và cốp Xforce, chuyển động hành lý, phản chiếu cảnh theo sáu hướng. Đã ghi video trước và sau trong docs/phase-85, chưa duyệt lại cặp video cuối. Cảnh quay dùng đường đặt sẵn và xung giảm xóc. Đối chiếu riêng với bản nguồn từ Git staging trong test-results/v85-base cho cùng quãng phanh 80 km/h khô, mưa, tuyết lần lượt 26,59 / 34,98 / 61,81 m, cùng phản ứng va chạm C1 và 100 điểm cả ba đề đường trường. Xem [physics.json](docs/phase-85/physics.json). Chưa rà từng ghế, từng mẫu xe và độ chói gương.
+- **86** đã nối phao luồng, tàu hàng và độ nhô sau bước di chuyển với sóng. Kiểm thử hai tàu khi tiếp cận, neo và đợi 90 giây đạt. Chưa đo sai lệch hiển thị trên từng mặt nước.
+- **87** đã mở rộng mùa sang phố, rừng DAT, vùng cao, công viên, sân thi, khu thương mại, khu bảo tồn, công viên nước và giáo xứ. Giữ cây thường xanh. Có kiểm tra khoảng trống cho lá rơi gần công trình. Chưa xác nhận mọi cây trang trí và mọi mái nhà. [Sáu vòng đổi vùng Chrome](docs/phase-87/route.json) có tổng RSS 1.867–2.133 MiB, chưa đủ kết luận dài hạn.
+- Build và npm test đạt 1.342/1.342. Chrome localhost:5173 mở game được, đã thử xe tải trong mưa và xe ngược chiều. Các bài riêng parking, taxi-ride và harbor-helm đạt. Bài đo ghế bổ sung nêu trên chạy riêng sau đó. Chưa cập nhật master plan và báo cáo docs/phase-87/README.md cho lượt này. Chưa commit. Khi tiếp tục, chạy source "$HOME/.bash_profile" trước npm trong cùng shell.
+
+## 22/12/2026 · Phase 84.7–87.10 · Nhân vật, xe, nước và gió
+
+- 84.7–85.10 đã thêm tư thế theo xe, cử chỉ, né người đứng yên, giảm chi tiết NPC xa, nâng cấp taxi Xforce, đèn, nội thất và chuyển động bánh xe.
+- 86.1–87.10 đã nối sóng và tàu mẫu, gợn nước, ngưỡng camera, gió và cây theo mùa ở Hồ Sen. [Video, bản đồ mặt nước và giới hạn kiểm tra](docs/phase-87/README.md).
+- Build thành công, npm test đạt 1.337/1.337. Chrome localhost:5173 mở game sau sửa NPC, kiểm tra taxi, xe máy, tàu, 16 tổ hợp cảnh và thời tiết. Cảnh taxi đạt 60 FPS, P95 16,7 ms. Vòng bơi 24 giây có 6 lượt ngoi, không phát hiện mắt camera vượt biên dưới nước. Năm vòng đổi cảnh giữ 8 geometry ở góc tán cây.
+- Chưa chốt toàn bộ. Còn cửa và cốp, phản chiếu, kiểm tra từng ghế, đối chiếu lái và thi với bản cũ, rà mực nước khi cập bến, đường rơi của lá ngoài khu mẫu và đo RAM dài hạn.
+
+## 22/12/2026 · Phase 84.5, 84.6 và 83.7 · Cử động chờ và bước chân
+
+- **84.5** Thêm nhịp thở, đổi trọng tâm, xem đồng hồ, chỉnh quai ba lô và nhìn đường khi chờ xe. Lệch nhịp theo từng người và tránh chồng lên hoạt động khác.
+- **84.6** Nối đi, chạy, rẽ và dừng theo vận tốc. Giữ chân trụ trong tầm với, lấy độ cao ở mũi và gót trên dốc, vỉa hè và bậc thềm.
+- **83.7** Bổ sung lấy độ cao trực tiếp trên lưới bờ cát Hồ Sen. Kiểm tra tâm 5.120 tam giác, kè cầu và quy tắc độ cao nền. Không đổi tuyến xe hay phạm vi mặt nước.
+- Build thành công và 185 bài kiểm tra đạt. Chrome mở localhost:5173 và ghi hình tuyến thử ven hồ. Trong [202 mẫu khi rẽ](docs/phase-84/stride.json), điểm đặt chân trụ không dịch ngang, chênh cao lớn nhất 1,67 cm. Bài thử dùng đường cong đặt trước, chưa kiểm tra mọi địa hình bằng tay. Dốc, bậc và đổi hướng ở 30, 60, 120 FPS có bài kiểm tra tự động.
+- Tiếp theo 84.7 về tương tác với xe. Không thêm migration trong lượt này.
+
+## 22/12/2026 · Phase 84.3–84.4 · Diện mạo và ánh mắt
+
+- **84.3 đã triển khai.** Thêm bốn vóc dáng và bốn mẫu phối trong tủ đồ. Giữ diện mạo khi tải Hải Minh, cảng, chuyến đi Vịnh Ngọc và boong tàu. Sửa áo người đi xe đạp lúc vào game và góc máy bị biển bến che.
+- **84.4 đã triển khai.** Chớp mắt lệch nhịp, liếc mắt, biểu cảm nhẹ. Khi tương tác, NPC quay đầu theo người chơi trong giới hạn khoảng 47° mỗi bên. Thân và chân giữ hướng cũ.
+- [Ảnh và video Chrome](docs/phase-84/README.md) từ localhost:5173. Lưu mẫu áo cam, kiểm tra ở cảng rồi tải lại trang chủ. Build đạt. Toàn bộ 1.325 bài kiểm tra đạt trước lần chỉnh xe và camera. Sau chỉnh sửa, chạy lại 80 bài liên quan và kiểm tra Chrome đều đạt. Kiểm tra SQL bằng PGlite đạt.
+- Còn áp dụng [migration 108](supabase/migrations/202612220108_avatar_build.sql) trên Supabase để đồng bộ vóc dáng. Chưa thay toàn bộ nhân vật bằng bộ xương thử. Tiếp theo 84.5 về cử động khi đứng chờ.
+
+## 22/12/2026 · Phase 83.10 và 84.1–84.2
+
+- **83.10 đã chốt cảnh mẫu** trên Chrome 159, Apple M4. [Ảnh, video và số đo](docs/phase-83/review/README.md) gồm 16 mẫu tĩnh và hai lượt di chuyển 56 m. P95 bốn cấu hình ở phố lúc 12h từ 17,6 đến 19,7 ms. Mốc tĩnh 83.1, mốc video 83.6.
+- **84.1–84.2 đã thử trên Chrome** tại localhost:5173. Trang chủ vào Hành trình của tôi. [Sáu video và nhận xét](docs/phase-84/README.md) gồm ba nhân vật hiện tại và ba động tác mẫu 25 xương. Đã chỉnh hông để cổ chân đứng yên khi ngồi. Mẫu chỉ có trong phòng thử.
+- Build đạt, 125 bài kiểm tra đạt. Chrome mở trang chủ và quay lại đủ sáu mẫu sau chỉnh sửa, không ghi nhận lỗi JavaScript hay shader. Tiếp theo 84.3 về biến thể ngoại hình. Việc xuất lại GLB bằng Blender ở 83.3 vẫn riêng biệt.
+
+## 22/12/2026 · Phase 83.7–83.10 · Địa hình, bóng và độ chi tiết
+
+- **83.7–83.9 đã triển khai tại cảnh mẫu.** Nối bờ đá, cát và cỏ Hồ Sen, bổ sung kè cầu và chân nhà, thu taluy cửa hầm Hải Vân. Thêm bóng tiếp xúc, chỉnh ánh sáng tối và phản chiếu đường ướt. Chia mặt tiền thành ba mức chi tiết, ưu tiên hướng đi, người, xe tới gần và biển báo.
+- **83.10 đang kiểm chứng.** [So sánh chuyển động, ảnh và số đo CPU](docs/phase-83/review/README.md). 83.1 chỉ có ảnh tĩnh nên dùng hình học 83.6 làm mốc chuyển động. Mức thường giảm từ 47.004 xuống 45.812 tam giác. Bộ đệm tăng 7%, trung vị thời gian dựng hình học tăng từ 9 lên 10,62 ms.
+- 123 bài kiểm tra đạt, build thành công, đo CPU 30 lượt mỗi mức và xác nhận ảnh động có 120 khung. Duyệt chạy Chrome hết thời gian. Còn kiểm tra hai cửa hầm, bóng và chuyển mức khi chạy xe, so ảnh với 83.1, quay video WebGL và đo FPS, P95 ở bốn cấu hình trước khi chốt ngân sách.
+
+## 22/12/2026 · Phase 83.3–83.6 · Mặt đường, hè và nhà phố
+
+- 83.3 đã bổ sung kiểm tra điểm xoay, hệ trục, kích thước, lưng ghế và dung lượng trước và sau xuất lại trong công cụ Blender. Đã kiểm tra GLB gốc và phép đổi trục bằng Three.js. Máy không có Blender. Các yêu cầu tải ứng dụng vẫn hết hạn duyệt tự động dù người dùng đã cho phép, chưa chạy được bước xuất GLB từ Blender.
+- 83.4 đã đo 210 khung khi ra hầm Hải Vân trên Chrome ngoại tuyến. Sửa mốc đo trong hầm từ x = 835 về x = 818 vì dải chuyển sáng bắt đầu trước cửa 22 m. Kiểm tra lại dữ liệu đạt, phơi sáng giảm về 0,960. Đã kiểm tra tắt âm thanh khi rời phố.
+- 83.5–83.6 đã thêm mạch vá, độ nhám khi ướt, sơn mòn, ba dải gạch, bó vỉa, rãnh và sáu nắp cống. Cập nhật 16 mặt tiền khu Hồ Sen với cửa lùi, quầy, kính, ban công và mái hiên. Đã chừa lối cửa trượt. [Ảnh và số đo Chrome](docs/phase-83/README.md#chrome-ngoại-tuyến--kiểm-tra-sau-thay-đổi) dùng cùng góc cũ lúc 12h và có mẫu đường ướt.
+- 87 bài kiểm tra đạt, npm run build thành công, còn cảnh báo dung lượng gói. Đã đo riêng thời gian dựng hình học và lưu dữ liệu CPU. Đã xác nhận ảnh trong và ngoài hầm sau khi dời camera thử khỏi nhân vật. Còn xuất lại GLB trên Blender. Ghi nhận mảng xanh ở chân tường hầm cho 83.7.
+
+## 22/12/2026 · Phase 83.1–83.4 · Ưu tiên đồ họa trước 73–82
+
+- 83.1–83.2 đã lưu [báo cáo, ảnh gốc và số đo](docs/phase-83/README.md) cho 3 cảnh × 4 giờ cùng góc mẫu ở phía tây vòng xuyến Hồ Sen. Chrome trên Apple M4, 16 GiB, 1280 × 720. Các góc cố định đạt 57,58–60,02 FPS, P95 17,5–19 ms. Đo riêng chi phí tạo hình học bằng Node.
+- 83.3 đã đưa ghế GLB tự dựng bằng Three.js vào game, có vùng va chạm và mẫu thay thế. Đã kiểm tra kích thước, trục, vật liệu, điểm xoay và dung lượng. Chưa kiểm chứng xuất lại qua Blender vì duyệt tự động tải ứng dụng hết thời gian dù người dùng đã đồng ý.
+- 83.4 đã chuẩn hóa sRGB, ánh xạ tông màu, giảm ánh sáng môi trường lúc nắng, điều chỉnh phơi sáng khi vào và ra hầm. Bài kiểm tra mô phỏng hai chiều hầm Hải Vân đã qua. Bộ ảnh đo được chụp sau thay đổi ánh sáng.
+- Chrome phát hiện lỗi biến phrase khi dọn âm thanh lúc đóng cảnh. Đã bỏ hai dòng còn sót và kiểm tra gọi tắt âm thanh liên tiếp. 71 bài kiểm tra qua, npm run build thành công, còn cảnh báo kích thước gói. Chờ xác nhận lại thao tác rời cảnh và chuyển sáng trong hầm trên Chrome.
+
+## 22/12/2026 · Phase 83–88 · Nghiên cứu đồ họa và lập kế hoạch
+
+- Đối chiếu mã cảnh, nhân vật, xe, mặt nước, gió và thời tiết với tài liệu Three.js và GPU Gems. Bổ sung 60 mốc cùng kịch bản nghiệm thu trong master plan.
+- Kiểm tra thứ tự 83.1–88.10 và đường dẫn mã nguồn. Chỉ cập nhật tài liệu, chưa thay đổi hình ảnh hoặc đo hiệu năng trong game.
+- Khi bắt đầu nhóm đồ họa, 83.1 sẽ ghi hình và đo cảnh gốc để so sánh.
+
+## 22/12/2026 · Âm thanh đường phố và báo trạm Phase 65–68
+
+- Gỡ giọng tổng hợp trình duyệt khỏi hội thoại, tiếng rao và báo trạm. Bỏ tùy chọn hội thoại. Xe khách và buýt sông giữ thông báo chữ kèm chuông có thể tắt.
+- Qua 36 bài kiểm tra liên quan và npm run build. Kiểm tra mô phỏng Web Audio qua các trường hợp đổi trạm, lặp thông báo, tắt chuông và thiếu API. Rà mã nguồn và bản build không còn speechSynthesis.
+- Chưa nghe thử trực tiếp. Chrome bị chặn trong sandbox và duyệt quyền chạy lại hết thời gian.
+
+## 22/12/2026 · Phase 73–82 · Đã lập kế hoạch
+
+- Bổ sung 10 phase với 100 mốc trong master plan, từ đường sắt đến kinh tế online. Mỗi phase có kịch bản nghiệm thu riêng.
+- Đã kiểm tra thứ tự 73–82 và dãy .1–.10 của từng phase. Chỉ cập nhật tài liệu, chưa triển khai tính năng hoặc chạy thử game.
+- Tiếp theo là 73.1, khảo sát đường sắt Phase 31 và lập sơ đồ tuyến thử Bắc Thành – Hải Minh.
+
+## 22/12/2026 · Phase 72.4 · Đã chốt kiểm thử trên máy tính
+
+- [Báo cáo kiểm thử](docs/phase-64-72/kiem-thu-72-4.md) và [nhật ký Chrome](docs/phase-64-72/72-4-chrome-mac.json). Chrome 159 trên Mac M4 16 GiB chạy trọn hành trình từ hồ sơ chưa có xe, tải lại khi đi xe khách và nghỉ ở Bến Gió, nhận phòng, mua và trả sách, đi bộ về đúng phòng trọ. Số dư từ 20.000 đ còn 4.000 đ, không ghi nhận lỗi JavaScript.
+- Đo năm cảnh ở 1366 × 880. FPS trung bình từng cảnh 57,4–60, P95 khung hình 16,7–16,8 ms, tổng RSS các tiến trình Chrome tại các lần lấy mẫu 807,4–1.125,3 MiB. Chuyển sang Hải Minh 254 ms và về Bắc Thành 382 ms, mỗi chiều một lần. Đã kiểm tra nhật ký, cú pháp hai kịch bản đo và git diff --check.
+- Kiểm thử trước đó đạt build, 1.305 bài tự động, hai bộ PGlite, trong đó chạy riêng 61 bài nghề và kinh tế, 36 bài phương tiện và gara, 22 bài cửa hàng. Không có migration mới.
+- Theo quyết định của chủ dự án ngày 22/12/2026, phép đo điện thoại thật nằm ngoài phạm vi nghiệm thu 72.4. Chưa có số liệu di động. Giữ lại kịch bản Android để dùng khi có thiết bị.
+
+## 22/12/2026 · Phase 72.3 · Vé, ví, tiền công và lưu giữa chuyến
+
+- Đã triển khai cục bộ chọn giờ và đổi giờ miễn phí trước khi lên xe khách liên tỉnh, giữ ghế theo tuyến và giờ cho tài khoản online, nối lịch 72.1 và giữ tương thích với vé linh hoạt cũ. Sửa khởi tạo hành trình khi tải lại giữa chuyến bay.
+- Build, 1.304 bài kiểm thử, git diff --check và hai bộ PGlite career-pg, travel-party-pg đạt. Đã thử nâng cấp vé cũ, chạy migration hai lần, tranh ghế, đổi giờ thất bại giữ vé và ví, hoàn tiền và trả công đúng một lần, lưu giữa chuyến và khi nghỉ ở Bến Gió.
+- Còn chạy migration 202612220107_trip_schedule.sql trên Supabase. Hai lượt duyệt tự động mở Chrome đều hết thời gian trước khi chạy tests/integration/trip-schedule.mjs. Chưa kiểm tra trên máy chủ thật hoặc điện thoại thật. Tiếp theo là 72.4 chạy hành trình mẫu và đo hiệu năng.
+
+## 22/12/2026 · Phase 72.2 · Du lịch cùng bạn online
+
+- Triển khai cục bộ ở Chuyến đi cho tài khoản đăng nhập. Tạo phòng bằng mã mời, một người lái, giữ hai ghế cạnh nhau theo hàng trên xe, máy bay và tàu biển. Lấy tuyến từ lịch 72.1. Người lái điều khiển tốc độ, dừng và nối chặng trên tuyến định sẵn. Máy chủ chuyển tay lái khi bàn giao, rời nhóm hoặc mất liên lạc quá 20 giây. Chuyến nhóm không đổi vị trí, vé và ví cá nhân.
+- Build, 1.298 bài kiểm thử và git diff --check đạt. PGlite kiểm tra chạy migration hai lần, tranh ghế, lệnh cũ, quyền lái, đổi tốc độ, khôi phục, hết kết nối và khứ hồi bốn chặng. Chrome 159 với ba phiên và PGlite đã thử máy bay, tàu biển, đổi vùng, tải lại và bàn giao khi mất người lái. Đã bổ sung ánh sáng cho cảnh máy bay sau khi xem ảnh. Hai lượt duyệt Chrome sau đó hết thời gian, còn xác nhận lại ánh sáng và luồng xe khách trên Chrome.
+- Chưa chạy migration 202612220106_travel_party.sql trên Supabase. Chưa kiểm tra với tài khoản thật qua mạng hoặc điện thoại thật. Tiếp theo là 72.3 kiểm tra vé, ví và khôi phục chuyến.
+
+## 22/12/2026 · Phase 72.1 · Du lịch liên tuyến
+
+- Triển khai cục bộ trong Chuyến đi và quầy vé. Gợi ý lịch khứ hồi Bắc Thành – Hải Minh bằng xe khách hoặc máy bay, nối tàu đi Vịnh Ngọc. Tính giá vé, phòng Hải Đăng, giờ chạy xe, thời gian nối chuyến và tham quan theo ví, ngân sách và hạn về. Chọn tuyến tại quầy, đi bộ theo lịch ở Hải Minh, xem giờ tàu khi ở đảo. Lưu lịch và lọc album theo thành phố trên trình duyệt, bổ sung chụp ảnh tại Hải Minh và đảo Ngọc Trai.
+- Build, git diff --check và 1.295 bài kiểm thử đạt, gồm thực hiện hành trình 20.000 đ bằng hệ thống vé, phòng và ví trong game. Lịch dùng giờ thiết bị và thời lượng ước tính. Người chơi mua vé từng chặng và nhận phòng riêng. Không cần migration.
+- Chrome đã kiểm tra ngân sách thấp rồi dừng khi tìm ô chọn tuyến. Đã thêm nhãn và sửa bộ chọn kiểm thử. Hai lượt duyệt mở Chrome sau đó hết thời gian, còn xác nhận lưu lịch, lọc album và dẫn đường trên Chrome. Chưa đo trên điện thoại thật. Tiếp theo là 72.2 về chuyến đi cùng bạn bè online.
+
+## 22/12/2026 · Phase 71.4 · Huấn luyện bay Hải Âu 71
+
+- Đã triển khai cục bộ tại HM01 trong giờ bay 13:00–17:00 khi chưa nhận ca. Tiếp cận boong đang chuyển động, kiểm tra vùng đáp và tốc độ tương đối, phanh, chạy đà, nâng mũi và trở về đường băng Hải Minh. Trợ lái tùy chọn, ga tự động, không trả thưởng hoặc lưu giữa bài.
+- Build, 1.291 bài kiểm thử và git diff --check đạt. Sau chỉnh góc máy bay trên boong và vận tốc khi dừng, build và 5 bài riêng đạt. Mô phỏng 20/60/120 FPS có đảo hướng, vị trí đỗ không trượt, tốc độ xoay camera tối đa khoảng 9,2 độ/giây. Tâm máy bay nằm trong khung chiếu 390 × 844. Có kiểm tra lỗi đáp, phanh và nâng mũi.
+- Còn xác nhận hình ảnh và thao tác trên Chrome bằng tests/integration/carrier-flight.mjs vì hai lượt duyệt tự động hết thời gian trước khi chạy. Chưa thử điện thoại thật. Không thêm migration, lịch online dùng 105. Tiếp theo là 72.1.
+
+## 22/12/2026 · Phase 71.3 · Lịch và ca Hải Âu 71
+
+- Đã triển khai tại HM01. Lịch mô phỏng theo hồ sơ tách giờ khách, phục vụ bay và lái tàu. Hướng dẫn đoàn hai khách qua ba điểm và về bến, vận hành thang nâng và kéo máy bay, điều khiển ga và bánh lái qua hai điểm dẫn rồi neo. Lưu theo chặng, hủy không thưởng, bàn giao chuyển lịch.
+- Build, 1.286 bài kiểm thử, git diff --check và PGlite với migration 105 chạy hai lần đều đạt. Chrome 159 đã hoàn tất ca boong và hướng dẫn, kiểm tra khóa tuyến, thử ga, bánh lái và hủy ca lái. Lượt Chrome mở rộng đã hoàn thành cả ba ca, gồm lái đủ ba chặng, neo và xác nhận tổng tiền công 305.000 đ.
+- Chưa áp dụng migration 202612220105_carrier_duty.sql lên Supabase. Chưa đo trên điện thoại thật. Tiếp theo là 71.4 huấn luyện cất hạ cánh.
+
+## 22/12/2026 · Phase 71.2 · Tham quan Hải Âu 71
+
+- Triển khai cục bộ tuyến trung chuyển miễn phí từ HM01, qua cửa đê đến tàu sân bay neo ngoài khơi và trở về bến. Chọn khoang chứa, boong bay hoặc đài quan sát, đi dọc lối tham quan, đổi góc nhìn và chụp ảnh vào album cá nhân. Chuyến đi tính theo phiên, ảnh lưu trên trình duyệt. Không cần migration.
+- Đã nắn tuyến tránh cầu cảng và đuôi tàu. Build, 1.283 bài kiểm thử và git diff --check đạt. Chrome 159 hoàn thành khứ hồi, đi bộ và lưu ba JPEG tại ba điểm. Sau khi đổi phía ban công và chỉnh sàn khoang đã chạy lại build, 7 bài riêng 71.1–71.2 và kiểm tra 82 tia nhìn từ đài quan sát. Còn xác nhận lại hình ảnh ban công mới trên Chrome do hai lượt duyệt tự động sau chỉnh sửa đều hết thời gian.
+- Chưa đo trên điện thoại thật. Cất hạ cánh vẫn khóa. Tiếp theo là 71.3 về ca điều khiển tàu, hướng dẫn tham quan và nhân viên boong.
+
+## 22/12/2026 · Phase 71.1 · Thử boong tàu sân bay
+
+- Đã triển khai cục bộ tại cảng Hải Minh. Tàu Hải Âu 71 chuyển động, đổi hướng, lắc theo gió, có ống gió và thang nâng 8 m. Đi bộ, kéo máy bay, chuyển góc nhìn và thử tải 1, 5 hoặc 10 máy bay. Bảng đo hiển thị FPS, lệnh vẽ, tam giác và độ lệch tọa độ.
+- Build và 1.280 bài kiểm thử đạt. 20 lượt thang trong 7.200 bước mô phỏng cho sai số dưới 0,001 mm. Sau khi chỉnh camera khoang và hình học hố thang đã chạy lại build, 4 bài riêng và git diff --check đều đạt.
+- Còn kiểm tra giao diện và FPS trên Chrome bằng tests/integration/deck-lab.mjs. Hai lần duyệt tự động mở Chrome đều hết thời gian trước khi chạy. Giữ khóa cất hạ cánh. Tiếp theo là 71.2 về tuyến trung chuyển và tham quan tàu.
+
+## 22/12/2026 · Phase 70.7 · Thời tiết và khôi phục chuyến
+
+- Đã triển khai cục bộ [mây, mưa và chuyển vùng](docs/phase-64-72/hai-minh.md#707--thời-tiết-và-khôi-phục-chuyến). Thêm tùy chọn gió giật, phanh trên mặt đường ướt, xe phục vụ cắt ngang và kiểm tra va chạm thân/cánh. Chế độ mưa hành khách hoãn cửa 12 giây, kiện cuối trễ 15 giây. Lưu vị trí và vận tốc phi công trong cùng tab, dự phòng bằng mốc chặng trên hồ sơ.
+- Build đạt với cảnh báo chunk, npm test 1.276/1.276, git diff --check và kết xuất React 7 trạng thái đạt. PGlite career-pg chạy 104 hai lần, chặn qua cửa và nhận hành lý sớm, giữ hạn sau khi nhận kiện đầu. Mô phỏng kiểm tra va chạm, trợ lái, chuyển vùng hai hướng và khôi phục cả bay lại, chuyển sân.
+- Hai lần duyệt tự động mở Chrome cho pilot.mjs và air-passenger.mjs tại localhost 5626/5627 hết hạn trước khi chạy. Chưa xác minh trực tiếp trên trình duyệt hoặc điện thoại thật. [Migration 104](supabase/migrations/202612220104_air_weather.sql) cần chạy sau 103 trên Supabase. Tiếp theo là 71.1.
+
+## 22/12/2026 · Phase 70.6 · Việc làm hàng không
+
+- Đã triển khai cục bộ [bốn nghề TX246C](docs/phase-64-72/hai-minh.md#706--việc-làm-hàng-không) ở Hải Minh. Một hồ sơ chuyến hỗn hợp cho từng người chơi. Quầy cấp ghế và thẻ hành lý, tiếp viên đối chiếu khách và phục vụ theo ghế, điều phối quét thẻ và xếp pallet, phi công kiểm tải và bay theo 70.4. Có bàn giao từ NPC, lưu theo bước, giữ tiền công đã nhận và biên nhận cuối chuyến.
+- Build đạt với cảnh báo kích thước chunk, npm test 1.271/1.271, git diff --check và kết xuất React 20 trạng thái đạt. PGlite career-pg đạt, chạy migration 103 hai lần, kiểm tra ghế trùng, sai thẻ và khoang, hủy bay, nhận lại phiếu tải, chốt công một lần. Thử vật lý hạ tại B2 và chuyển sân H2.
+- Hai lần duyệt tự động mở Chrome cho tests/integration/air-ops.mjs cổng 5628 hết thời gian trước khi chạy. Chưa xác minh trực tiếp Chrome hoặc điện thoại thật. [Migration 103](supabase/migrations/202612220103_air_ops.sql) cần chạy sau 102 trên Supabase. Tiếp theo là 70.7.
+
+## 22/12/2026 · Phase 70.5 · Hành khách bay liên thành phố
+
+- Đã triển khai cục bộ [TX247 và TX246](docs/phase-64-72/hai-minh.md#705--hành-khách-bay-liên-thành-phố). Gọi taxi tại bến, vé khứ hồi 16.000 ₫, chọn ghế, ký gửi 0–2 kiện, kiểm tra vé, phòng chờ, xe sân đỗ, cài dây an toàn, ngắm cảnh qua cửa sổ, xem đủ 48 giây hoặc tua. Nhận đúng thẻ, đi tiếp tới Hải Đăng hoặc bến gốc, bảo toàn xe gửi. Phòng 302 tính riêng.
+- Build đạt với cảnh báo kích thước chunk, npm test 1.267/1.267, git diff --check và kết xuất React 26 trạng thái đạt. PGlite career-pg chạy migration 102 hai lần, thử hủy và hoàn vé, sai điểm đón, hai chiều, chặn nhận trùng kiện và nhận lại xe.
+- Hai lần duyệt tự động mở Chrome cho tests/integration/air-passenger.mjs trên localhost 5627 hết thời gian trước khi chạy. Chưa kiểm tra trực tiếp Chrome hoặc điện thoại thật. [Migration 102](supabase/migrations/202612220102_air_passenger.sql) cần chạy sau 101 trên Supabase. Tiếp theo là 70.6.
+
+## 22/12/2026 · Phase 70.4 · Phi công chở khách
+
+- Đã triển khai cục bộ [ca TX246](docs/phase-64-72/hai-minh.md#704--phi-công-chở-khách) tại Hải Minh. Kiểm tra buồng lái theo danh sách, xác nhận 18 khách, lăn theo tuyến dẫn có phanh, cất cánh, bay hành trình, tiếp cận, bay lại, hạ cánh và về sân đỗ. Trả 480.000 ₫ tại Bắc Thành B2 hoặc 240.000 ₫ khi chuyển sân về Hải Minh H2. Lưu theo chặng và giữ xe gửi.
+- Build đạt với cảnh báo chunk, npm test 1.264/1.264, git diff --check, kết xuất React 9 trạng thái, career-pg trên PGlite đạt. Thử vật lý ba kịch bản tới sân đỗ. Chạy 101 hai lần trên PGlite, kiểm tra sai vị trí, bỏ bước, chốt sớm, hủy ca và chặn trả trùng.
+- Chưa xác minh giao diện Chrome. Hai lần duyệt tự động chạy tests/integration/pilot.mjs tại localhost 5626 hết thời gian trước khi mở trình duyệt. [Migration 101](supabase/migrations/202612220101_pilot.sql) cần chạy sau 100 trên Supabase. Tiếp theo là 70.5.
+
+## 22/12/2026 · Phase 70.3 · Trường bay Hải Minh
+
+- Đã mở [ba bài tập máy bay nhỏ](docs/phase-64-72/hai-minh.md#703--trường-bay) tại sân bay Hải Minh. Cất cánh, hạ cánh và bay một vòng qua 19 điểm dẫn, hai hướng đường băng, gió ngang, ga, lái hướng, nghiêng cánh, góc mũi, lực nâng, lực cản và phanh. Trợ lái tùy chọn, bàn phím, nút cảm ứng và tay cầm chuẩn. Mô phỏng thu nhỏ, không lưu điểm, không có migration.
+- Build đạt với cảnh báo kích thước chunk, npm test 1.259/1.259, git diff --check, kết xuất menu hai hướng đạt. Sáu lượt trợ lái hai hướng × ba mức gió hoàn tất và dừng trong đường băng. Kiểm thử thêm điều khiển tay, gió dạt, tốc độ thấp, hạ mạnh và ra ngoài đường băng. Chrome 159 đạt tăng ga bằng W, tạm dừng, bay trọn vòng trợ lái gió +3 m/s, chuyển từ 1366 × 880 sang 390 × 844, hạ cánh dừng hẳn và về sân bay. Chưa thử tay cầm vật lý hoặc điện thoại thật. Tiếp theo là 70.4.
+
+## 22/12/2026 · Phase 70.2 · Nhà ga đi và đến
+
+- Đã triển khai cục bộ [nhà ga Bắc Thành và Hải Minh](docs/phase-64-72/hai-minh.md#702--nhà-ga-đi-và-đến). Bảng chuyến theo chu kỳ TX246, mã mô phỏng TX247 cho chiều ngược lại, hiển thị chuyến và điểm phục vụ của bốn nghề mặt đất. Giữ nguyên giờ hạ cánh theo hợp đồng đón khách và tiền công.
+- Vé thử tại ga, quầy 01, ký gửi 0–2 kiện, đối chiếu vé, phòng chờ, cửa A1/H1, xe buýt hai chiều, băng chuyền 01/02 và nhận theo thẻ. Hai bài ga đi và đến độc lập, không chuyển thành phố hoặc lưu vé. Không cần migration mới. Chuyến hành khách liên thành phố thuộc 70.5.
+- Build đạt với cảnh báo kích thước chunk, npm test 1.249/1.249, git diff --check đạt. Chrome 159 dùng hồ sơ thử đi từ cảng sang sân bay Hải Minh, thử các góc nhìn 70.1, cất cánh một phần và hạ cánh trọn lượt, làm thủ tục, lên xe và nhận hai kiện trên khung 390 × 844 có tua thời gian. Chrome Bắc Thành đặt nhân vật thử gần Ga đến A, vào ga từ hành trình tự do, mở bảng bốn ca, nhận hai kiện TX246 và trở lại đúng cổng. Chưa đo trên điện thoại thật. Tiếp theo là 70.3.
+
+## 22/12/2026 · Phase 70.1 · Sân bay Bắc Thành và Hải Minh
+
+- [Khảo sát và triển khai cục bộ](docs/phase-64-72/hai-minh.md#701--hai-sân-bay). Bắc Thành giữ đầu tây, mở về đông từ 230 × 28 lên 480 × 36 m, chỉnh nền giáp Hải Vân, chuyển đường 4/-3/z, nối đường lăn với sân đỗ. Nâng đường tiếp cận mô phỏng TX246, giữ chu kỳ và bốn ca mặt đất.
+- Cổng phía tây Hải Minh mở cảnh 3D riêng có nhà ga, tháp, kho, đường lăn, sân đỗ và đường băng. Tám góc nhìn, cất hạ cánh thử tự động hai hướng. Chưa bán vé hoặc cho lái tự do. Không có migration mới.
+- Build đạt với cảnh báo kích thước chunk, npm test 1.241/1.241 và git diff --check đạt. Quét địa hình, đường tự sinh, vật cản, TX246 và GPS bốn nghề. Chrome chưa xác minh được cảnh mới. Lần chạy đầu không tới cổng, đã đổi kịch bản sang đi bộ từ cảng. Hai lần xét duyệt chạy lại hết thời gian. Chưa đo điện thoại thật. Tiếp theo là 70.2.
+
+## 22/12/2026 · Phase 69.6 · Thủy triều và lưu giữa biển
+
+- Đã triển khai cục bộ [ba ca mô phỏng HM03](docs/phase-64-72/hai-minh.md#696--thủy-triều-và-lưu-giữa-biển). Nhường tàu, chờ triều, đổi bến VN02, mắc cạn và cứu hộ, kiểm tra nhãn hàng nguy hiểm, hủy vì bão, hoàn hợp đồng xe tải về đầu hàng chờ. Lưu và tiếp tục giữa biển. Hành khách HM01 có thể bước trên boong theo chuyển động tàu.
+- Build, npm test 1.239/1.239, git diff --check, kết xuất React 7 trạng thái, mô phỏng camera 1.921 khung và career-pg trên PGlite đạt. Chạy 100 hai lần. Chrome 159 với hồ sơ thử và tua thời gian đạt khứ hồi HM01, đi trên boong, cẩu hàng nguy hiểm, tải lại khi tạm dừng và ký nhận VN02 ở khung 390 × 844. Bão và cứu hộ kiểm tra bằng logic và SQL.
+- Sau Chrome đã bỏ màu tô đen thừa trên khung cẩu SVG, build và 6 bài thử liên quan đạt. Chưa chụp lại sau sửa màu hoặc đo điện thoại thật. [Migration 100](supabase/migrations/202612220100_marine.sql) cần chạy sau 099 trên Supabase. Tiếp theo là 70.1.
+
+## 22/12/2026 · Phase 69.5 · Vận tải container đường biển
+
+- Đã triển khai cục bộ [ca HM03 → VN01](docs/phase-64-72/hai-minh.md#695--ca-vận-tải-biển). Giữ UUID hợp đồng xe tải chiều kho → cảng, nhận lần lượt hoặc dùng xe NPC. Luân phiên điều độ, thủy thủ, cẩu và thuyền trưởng trên sơ đồ 2D. Lưu từng bước, ba chặng chạy theo lệnh hướng và tốc độ, dỡ lên xe đích và ký nhận 320.000 ₫ một lần.
+- Build đạt, npm test 1.235/1.235, kiểm tra kết xuất React 22 trạng thái, git diff --check và career-pg trên PGlite đạt. Chạy 099 hai lần, giao từ hợp đồng xe thật trong bộ thử, kiểm tra sai mã, sai thứ tự, thời gian đi tàu và ký lặp.
+- Hai lần duyệt tự động mở Chrome cổng 5622 hết thời gian trước khi chạy. Chưa xác minh giao diện trên trình duyệt hoặc máy thật. [Migration 099](supabase/migrations/202612220099_sea_freight.sql) cần chạy sau 098 trên Supabase. Tiếp theo là 69.6.
+
+## 22/12/2026 · Phase 69.4 · Hải Minh ↔ Vịnh Ngọc
+
+- Đã triển khai cục bộ [tuyến HM01 – Đảo Ngọc Trai](docs/phase-64-72/hai-minh.md#694--hành-khách-hải-minh--vịnh-ngọc). Vé ghế 2.000 ₫, cabin 4.000 ₫ mỗi chiều, kiểm tra đủ tiền về, hoàn trước khi gửi kiện, cầu dẫn, khoang, boong, góc nhìn biển, bãi tắm và hiên bungalow. Giữ 0–2 kiện, vé và giờ qua tải lại. Mua vé về riêng, giữ điểm gửi xe và lượt về đô thị. Tour Hồ Sen giữ nguyên.
+- Build, npm test 1.233/1.233, git diff --check, kết xuất React 12 bước và career-pg trên PGlite đạt. Chạy 098 hai lần. Chrome 159 với hồ sơ thử ở cổng cảng và tua thời gian đã qua cabin C2, tải lại, boong, bãi biển, nghỉ, về ghế A1, nhận 2 kiện và trừ tổng 6.000 ₫.
+- Sau lần chạy Chrome đã chỉnh khung cabin, chuyển động đảo, phao và hải đăng, bổ sung bộ đếm ở HM01. Hai lần duyệt chạy lại Chrome hết thời gian. Chưa xác minh hình ảnh cuối hoặc điện thoại thật. [Migration 098](supabase/migrations/202612220098_bay_trip.sql) chưa áp dụng từ xa, cần 097 trước. Tiếp theo 69.5 tàu hàng, thủy thủ, điều độ và cẩu container.
+
+## 22/12/2026 · Phase 69.3 · Nghề thuyền trưởng Hải Minh
+
+- Đã triển khai cục bộ [ba tuyến HM01 → HM02](docs/phase-64-72/hai-minh.md#693--nghề-thuyền-trưởng) cho tàu khách, cao tốc và du thuyền. Phân công ba thủy thủ, đón khách hai nhóm, xác nhận điểm dẫn, hỗ trợ bù dòng, neo, trả khách, chấm độ êm, an toàn, đúng giờ và trả tiền một lần. Khôi phục từ điểm gần nhất đã xác nhận. Bàn giao không nhận tiền.
+- Build, 1.225/1.225 bài npm test, git diff --check và kết xuất React bằng Vite đạt. Kiểm thử ga và lái liên tục đến hết điểm dẫn từng tuyến, khôi phục điểm cuối rồi thử áp bến có bù dòng. PGlite chạy 097 hai lần, thử cả ba tuyến, kiểm tra sai thứ tự, sai bến, trả trùng và khớp điểm với JS.
+- Hai lần duyệt mở Chrome cục bộ cho tests/integration/captain.mjs hết thời gian. Chưa xác minh trực quan trên Chrome và điện thoại thật. [Migration 097](supabase/migrations/202612220097_captain.sql) chưa áp dụng từ xa, cần 096 trước. Tiếp theo 69.4 hành khách Hải Minh ↔ Vịnh Ngọc.
+
+## 22/12/2026 · Phase 69.2 · Tập lái tàu máy nhỏ và tàu khách
+
+- Đã triển khai cục bộ [tập lái tại Cảng Hải Minh](docs/phase-64-72/hai-minh.md#692--tập-lái-tàu-ở-hải-minh). Hai thân tàu và đặc tính động lực khác nhau, ga tiến/lùi, bánh lái, quán tính, lực cản, dòng ngang, sóng, giới hạn vùng tập, va chạm và neo tại HM01/HM02. Có phím, nút cảm ứng, góc bám đuôi, buồng lái và cập bến. Lượt tập không lưu khi rời cảng. Không cần SQL.
+- Đạt build, npm test 1.215/1.215, git diff --check và kiểm tra nạp mới Vite, kết xuất bảng điều khiển bằng React phía máy chủ. Mười bài riêng gồm rời và neo lại hai tàu, đảo ga, dòng ép sát đê, sóng, giới hạn va chạm, chuyển trạng thái camera và tạm dừng.
+- Hai lần xét duyệt chạy tests/integration/harbor-helm.mjs hết thời gian. Chưa xác minh trực quan camera trên Chrome hoặc điện thoại thật. Tiếp theo 69.3 nghề thuyền trưởng, tuyến khách và đánh giá chuyến.
+
+## 22/12/2026 · Phase 69.1 · Cảng Hải Minh và đường vào bãi container
+
+- Đã triển khai cục bộ [sáu phân khu](docs/phase-64-72/hai-minh.md#691--cảng-hải-minh-và-bãi-container), đi bộ ven cảng, đổi góc nhìn, toàn cảnh và thử luồng tự động. Tàu 72 × 14 m đi qua cửa đê, quay và áp mạn. Đã thu hẹp cầu nổi để giữ khoảng đệm. Ở bản đồ lái xe chính đã nối thêm đường khoảng 72 m vào bãi container, có GPS và va chạm, giữ nguyên điểm giao nhận của hợp đồng. Hai bản đồ còn tách biệt. Không cần SQL mới.
+- Đạt build, npm test 1.205/1.205, git diff --check, nạp lại qua Vite mới. Kiểm tra 3.001 vị trí tàu, sáu khu, năm khung hình và đường xe kéo có moóc hai chiều.
+- Chrome 159 đã qua hành trình Hải Minh, từ mall tới cổng, vào cảng, quan sát tàu quay rồi ra phố và trở về đô thị. Sau khi chỉnh camera toàn cảnh, lần chạy trong lúc chỉnh sửa bị lệch phiên bản module harborOverview. Nạp mới bằng Vite thành công. Xét duyệt chạy lại Chrome và bài semi.mjs hết thời gian nên chưa xác minh trực quan bản camera cuối và bãi xe. Chưa đo điện thoại thật. Tiếp theo 69.2 điều khiển tàu máy nhỏ và tàu khách.
+
+## 22/12/2026 · Phase 68.5 · Nghề lái phà và tàu hàng sông
+
+- Đã triển khai cục bộ [điều độ tại hai bến phà Hồ Sen](docs/phase-64-72/do-ngang-ho-sen.md#685--ca-lái-phà-và-tàu-hàng-sông). Phà 10 tấn và tàu hàng 18 tấn có cầu nâng, tải 3D, điều khiển ga và chỉnh hướng trong luồng, sóng, mưa, hãm theo tải, neo và dỡ hàng. Từ 19h30 tính chuyến cuối theo đồng hồ game. Tải lại giữ tải và bắt đầu lại lượt dở. Bàn giao chỉ trả tiền lượt đã dỡ.
+- Đạt build, 1.200/1.200 bài npm test, git diff --check, career-pg trên PGlite chạy 096 hai lần. Đã thử hai bờ, tải nặng trong mưa, quá tải, va bến, khóa lượt cuối, bàn giao giữa lượt về và chống thanh toán trùng.
+- Hai lần xét duyệt chạy tests/integration/deck-duty.mjs hết thời gian, chưa xác minh giao diện và hoạt ảnh trên Chrome hay điện thoại thật. Chưa áp dụng [096](supabase/migrations/202612220096_deck_duty.sql) lên Supabase thật, cần có 095 trước. Tiếp theo 69.1 phân khu cảng biển.
+
+## 22/12/2026 · Phase 68.4 · Buýt sông S01 và ngắm cảnh
+
+- Người dùng xác nhận 15 dòng kiểm tra 080–094 đều true trên Supabase. Đã triển khai cục bộ [tuyến S01](docs/phase-64-72/do-ngang-ho-sen.md#684--buýt-sông-s01) hai chiều, bốn bến có mái vàng, GPS, bản đồ nhỏ, tàu 3D và ba góc nhìn. Vé 2.000 ₫ mỗi chặng hoặc 8.000 ₫ đi vòng. Báo bến bằng chữ và giọng đọc nếu có. Đi tiếp, xuống sớm, khôi phục chặng, nối buýt đến Showroom hoặc gọi taxi tại quầy.
+- Build, npm test 1.193/1.193, git diff --check và career-pg trên PGlite đạt. Kiểm tra 12 cặp bến, cả bốn điểm đón taxi, vé vòng và xuống giữa tuyến. Chạy migration 095 hai lần trên PGlite.
+- [Migration 095](supabase/migrations/202612220095_river_bus.sql) chưa chạy trên Supabase thật. Hai lần duyệt chạy tests/integration/river-bus.mjs hết thời gian, chưa xác minh giao diện và giọng đọc trên Chrome hoặc điện thoại thật. Tiếp theo là 68.5 nghề lái phà và tàu chở hàng sông.
+
+## 22/12/2026 · Trước Phase 68.4 · Gói SQL 080–094
+
+- Ảnh đối chiếu cho thấy 076–079 có dấu hiệu, 080–094 chưa có. Đã gộp [15 migration theo thứ tự](docs/phase-64-72/supabase-080-094.sql) trong một giao dịch, kiểm tra trước và sau.
+- PGlite từ mốc 079 đạt 15/15 sau khi chạy. Thử bỏ 094 đã báo lỗi và hoàn tác về 0/15. Chờ người dùng chạy trên Supabase thật. Phase 68.4 vẫn tạm dừng.
+
+## 22/12/2026 · Trước Phase 68.4 · Đối chiếu SQL
+
+- Tạm dừng 68.4 theo yêu cầu. Thêm [truy vấn chỉ đọc](docs/phase-64-72/kiem-tra-069-094.sql) kiểm tra dấu hiệu của 069–094 trong các hàm. Đã nhận đủ 26 dấu hiệu trên PGlite sau khi chạy bộ career-pg. Chưa xác minh hoặc thay đổi Supabase thật.
+
+## 22/12/2026 · Phase 68.3 · Nghề lái đò Hồ Sen
+
+- Đã triển khai cục bộ chế độ tập lái và ca chở khách hai chiều. Có ga tiến/lùi, chỉnh hướng, hãm, trôi và bù dòng, ba góc nhìn, nút cảm ứng và điều kiện neo theo vị trí, hướng, tốc độ.
+- Nhận tối đa 6 khách theo hàng chờ, thu 2.000 ₫ mỗi vé. Neo đúng bến mới ghi quỹ. Chốt ca hoặc bàn giao thanh toán các lượt hoàn tất, lưu thống kê và phục hồi lượt dở ở bến xuất phát. Đã cập nhật [hướng dẫn](docs/phase-64-72/do-ngang-ho-sen.md).
+- Đạt build, 1.186/1.186 bài npm test, git diff --check và career-pg trên PGlite với migration 094 chạy hai lần. Hai lượt 6 khách cộng 24.000 ₫ khi chốt ca.
+- Chưa xác minh giao diện trên Chrome và điện thoại thật. Sandbox chặn localhost:5615, hai lần duyệt chạy Chrome hết thời gian. Đã thêm tests/integration/skipper.mjs cho lượt đi 6 khách, lượt về 4 khách. Chưa áp dụng migration 094 lên Supabase từ xa, cần chạy sau 093. Tiếp theo là 68.4 buýt sông nhiều bến và chuyến ngắm cảnh.
+
+## 22/12/2026 · Phase 68.2 · Hành khách đi đò Hồ Sen
+
+- Đã triển khai cục bộ [đò ngang đi bộ hai chiều](docs/phase-64-72/do-ngang-ho-sen.md). Vé 2.000 ₫, hoàn trước khi lên tại bờ mua. Hàng chờ hai khách, áo phao, sáu ghế gồm hai ghế NPC, tự rời bến theo giờ, ba góc nhìn, trôi theo dòng và nút lên bờ. Xe cá nhân không lên đò.
+- Tải lại giữa chuyến giữ vé, hướng đi và ghế, chạy lại chặng sang sông từ đầu. Giá vé và thời gian 9 giây là thông số thử. Chưa triển khai nghề lái đò.
+- Build đạt, 1.183/1.183 kiểm thử đạt. PGlite áp dụng 093 hai lần, kiểm tra vé, hàng chờ, áo phao, ghế và bờ đến. Chrome 159 thử hai chiều, hoàn vé, đi bộ xuống sàn, đổi góc nhìn, tải lại lượt về ở ghế 4, kiểm tra khung 390 × 844. Đặt trước vị trí gần bến Tây và chỉnh giờ xuất phát. Ví 20.000 ₫ còn 16.000 ₫, đủ hai lượt, xe đạp giữ vị trí trong bài thử.
+- Chưa áp dụng migration 093 sau 092 lên máy chủ hoặc thử điện thoại thật. Tiếp theo 68.3 về nghề lái đò.
+
+## 22/12/2026 · Phase 68.1 · Khảo sát và dựng hai bến đò Hồ Sen
+
+- Đã triển khai cục bộ [bến đò ngang bờ Tây và bờ Đông](docs/phase-64-72/do-ngang-ho-sen.md) tại z = 499,5, cách tim phà ô tô 19,5 m. Thêm điểm GPS trên đường vòng, lối đi bộ, ghế có mái, dốc, sàn gỗ, lan can và bảng giờ dự kiến hai chiều.
+- Khảo sát độ sâu 1,38 m, mô hình dòng 0,61–1,4 m/s giữa hai đầu sàn, xét phạm vi quét của hai tàu cảnh và phà ô tô. Cầu thấp có tĩnh không 3,21 m nhưng đoạn nước dưới cầu còn cách sông 13,5 m đất. Chưa cho tàu chạy qua cầu.
+- Chạy tools/survey-68.mjs, kiểm tra 297 điểm đi bộ mỗi bờ, GPS đến hai đầu đường vòng, build đạt, 1.179/1.179 kiểm thử đạt và git diff --check sạch. Chrome đặt giờ và nhân vật ở đầu lối đi mỗi bờ, dùng bàn phím xuống sàn chờ, mở bảng giờ và đi lên, cả hai chiều đi bộ đạt.
+- Tiếp theo 68.2 bán vé, xếp hàng, mặc áo phao, lên đò và sang bờ. Chưa áp dụng lực trôi vào đò. Cần xét kích thước thân và độ trôi trước khi vận hành.
+
+## 22/12/2026 · Phase 67.6 · Điều hành trung tâm
+
+- Đã triển khai cục bộ [ca bảo vệ, quản lý, thuê quầy L1 theo ba đơn và hội cuối tuần](docs/phase-64-72/trung-tam-thuong-mai.md#676--điều-hành-trung-tâm) ở bốn trung tâm. Giữ tiến độ theo sảnh, đóng lúc 22h, cho phép lấy xe, hành lý và quyết toán ca hoàn tất. Giờ mở cửa theo đồng hồ game trên trình duyệt.
+- Giới hạn sáu khách đầu hàng ở bảng điều hành và tầng G, dùng ba nhóm hình 3D. Chrome 159 trên máy tính thử ở Bắc Thành, đặt vị trí và giờ thứ Bảy, đo 45 khoảng khung hình mỗi lần trước và sau chỉnh giao diện. Bảng điều hành ở 18h mô phỏng 48 khách, đo 60 và 62 FPS, p95 18 ms. Lúc 10h có 18 khách, đo 61 và 47 FPS, p95 18 ms. Cùng 54 phần tử con của hàng chờ. Mẫu ngắn, không đại diện hiệu năng cảnh ngoài phố hoặc điện thoại.
+- Build đạt, 1.175/1.175 kiểm thử đạt, PGlite chạy 092 hai lần. Chrome đã thử hội, đóng cửa giữa ca, tiếp tục và nhận lương, thuê quầy, đóng khi đang mua sắm. Ví từ 20.000 ₫ lên 61.000 ₫. Kiểm tra ảnh dọc và rút gọn nhãn tên khách.
+- Hệ thống duyệt quyền Chrome hết thời gian hai lần với bài Hải Minh. Đã kiểm tra logic nhận hành lý, về đô thị rồi quay lại làm tiếp tại Bến Ngọc bằng Node. Chưa đo điện thoại thật hoặc áp dụng migration 092 sau 091 lên máy chủ. Tiếp theo 68.1 khảo sát hai bờ sông.
+
+## 22/12/2026 · Phase 67.5 · Mua sắm và giải trí
+
+- Đã mở cục bộ [7 khu với 12 sản phẩm và dịch vụ](docs/phase-64-72/trung-tam-thuong-mai.md#675--mua-sắm-và-giải-trí) qua sảnh và L1 của bốn trung tâm. Có gương thử áo 3D, radio, đồng hồ, sách, bữa ăn thưởng XP, phim ngắn và trò bắt sao.
+- Hồ sơ lưu đơn, áo đang mặc và địa chỉ khi mua. Nội thất giao tức thì, lắp vào ô trống ở nhà. Đổi hàng còn nguyên theo chênh lệch hoặc trả để nhận đủ tiền. Đồ ăn và vé không đổi trả.
+- Build đạt, 1.171/1.171 kiểm thử đạt. PGlite áp dụng 091 hai lần, kiểm tra giá, địa điểm, trùng đơn, hoàn tiền, đồ đã dùng và lắp nội thất. Chrome 159 thử mua và trả sách ở Vịnh Sao, Hồ Sen Plaza, thử cả bảy khu tại Bắc Thành qua L1, từ 45.000 ₫ sau ca còn 15.000 ₫. Đặt sẵn giờ và vị trí nhân vật trong bài thử. Kiểm tra lại ảnh gương 390 × 844, sửa bố cục tại Hải Minh, chạy lại build và bốn kiểm thử riêng. Chrome đã mua và trả sách ở Bến Ngọc, hoàn tất chuyến khứ hồi có tua giờ chờ xe, nhận xe và kiểm tra số dư.
+- Chưa áp dụng migration 091 sau 090 lên máy chủ và chưa đo trên điện thoại thật. Tiếp theo 67.6 về ca bảo vệ, quản lý quầy, thuê mặt bằng và sự kiện cuối tuần.
+
+## 22/12/2026 · Phase 67.4 · Di chuyển trong trung tâm thương mại
+
+- Đã triển khai cục bộ [sơ đồ B1, G và L1](docs/phase-64-72/trung-tam-thuong-mai.md#674--di-chuyển-giữa-các-tầng) cho Vịnh Sao, Hồ Sen Plaza, Bắc Thành Center và Bến Ngọc Mall. Cảnh 3D chỉ dựng chi tiết một tầng tại một thời điểm, dùng nút điều hướng nhân vật tới thang máy, thang cuốn hoặc cầu thang.
+- B1 có ô A1–A3, nhận xe bằng vé và nhận kiện để mang lên kho L1 bằng thang máy. Gửi xe mô phỏng trong lượt mở sơ đồ, xe ngoài phố giữ vị trí cũ. Kiện hàng dùng thử tuyến nội bộ, chưa gắn với lương hay kho nghề nghiệp.
+- Build đạt, 1.167/1.167 kiểm thử đạt. Chrome 159 thử G–L1 tại Vịnh Sao và Hồ Sen, gửi xe đạp A2, giao kiện, nhận xe, làm ca và đi taxi tại Bắc Thành. Bài nội đô đặt sẵn giờ, vị trí nhân vật và xe đạp. Bài khứ hồi Hải Minh tua giờ chờ xe, thử B1 và về quầy ở Bến Ngọc. Đã chỉnh góc hiển thị xe đạp và chạy lại build, ba kiểm thử riêng.
+- Chưa đo trên điện thoại thật. Tiếp theo 67.5 mở rộng cửa hàng và dịch vụ giải trí.
+
+## 22/12/2026 · Phase 67.3 · Bến Ngọc Mall tại Hải Minh
+
+- Đã triển khai cục bộ [Bến Ngọc Mall](docs/phase-64-72/hai-minh.md) trên mặt bằng cũ. Thêm quầy đặc sản, bộ sưu tập quà biển, tủ hành lý mô phỏng, bàn ăn nhìn ra vịnh và chỉ đường đi bộ tới bến xe, khu cảng.
+- Build đạt, 1.164/1.164 kiểm thử đạt. PGlite chạy migration 090 hai lần và kiểm tra giá, vị trí, giao dịch trùng, tủ và quà. Chrome 159 hồ sơ khách thử khứ hồi có tua giờ chờ xe, mua bánh và bưu thiếp, gửi và nhận hành lý, gọi bún cá, đi tới khu cảng rồi về nhận xe. Kiểm tra lại ảnh 390 × 844 sau khi chỉnh góc nhìn bàn ăn.
+- Chưa áp dụng 090 sau 089 trên máy chủ hay đo trên điện thoại thật. Cảng còn quy hoạch. Tủ không thay đổi số kiện ghi trên vé. Tiếp theo là 67.4 về các tầng và lối di chuyển.
+
+## 22/12/2026 · Phase 67.1–67.2 · Trung tâm thương mại
+
+- Đã triển khai cục bộ. Nâng cấp mặt tiền Vịnh Sao và Hồ Sen Plaza, giữ GPS, quầy cũ và giờ 9–22h. Thêm ca thu ngân dùng chung tiến độ nghề.
+- [Khảo sát và cách chơi](docs/phase-64-72/trung-tam-thuong-mai.md). Bắc Thành Center thay một nhà trang trí phía đông khu trọ, có siêu thị, quán nước, thu ngân, bốn ô đỗ miễn phí, điểm taxi và GPS về nhà.
+- Đã chạy khảo sát, build, 1.162 kiểm thử, SQL PGlite với migration 089 chạy hai lần và Chrome ở khung 390 × 844. Bài Chrome đặt giờ và vị trí tại các quầy, nhận lương, mua hai món, đi taxi về khu trọ và thanh toán. Ví còn đúng 7.000 ₫.
+- Chưa áp dụng 089 sau 088 lên máy chủ. Chưa đi bộ toàn tuyến trên thiết bị thật. Tiếp theo là 67.3 Bến Ngọc Mall tại Hải Minh.
+
+## 22/12/2026 · Phase 66.9 · Từ nghề đến chủ cơ sở
+
+Đã triển khai cục bộ [lộ trình kinh doanh](docs/phase-64-72/viec-lam.md) cho 24 nơi nhận ca và 8 mô hình. Trưởng ca ở một nghề liên quan có thể mở cơ sở khi đủ vốn. Giữ điều kiện XP lái xe cũ như một cách mở khác. Bảng việc dẫn tới từng cơ sở, dùng cơ chế thuê NPC và phân công xe hiện có. Sổ tổng hợp tách lương cá nhân từ 66.9, doanh thu, chi phí, lãi đã nhận và kết quả sau đầu tư.
+
+- `npm test` đạt 1.159/1.159, gồm thử nhận lương và lãi theo hai thứ tự và chặn nhận trùng. `npm run build` thành công, còn cảnh báo gói lớn. `git diff --check` sạch.
+- PGlite qua `tests/integration/career-pg.mjs`, chạy migration 088 hai lần, thử mở tám mô hình với 0 XP bằng tay nghề và đối soát ca thuê NPC.
+- Chrome qua `enterprise.mjs` và `carrier.mjs`. Dùng hồ sơ mẫu có vốn, tua đồng hồ ca nhà trà, thử thăng bậc, thuê Khánh Linh, nhận lãi, mở chi nhánh và giao tuyến cho Thảo Vy. Kiểm tra giao diện hẹp bằng mô phỏng.
+- Chưa triển khai migration 088 lên máy chủ. Lương cũ không được truy tính. Tiếp theo là 67.1.
+
+## 22/12/2026 · Phase 66.7–66.8 · Chuỗi cung ứng và tiếp đón
+
+Đã triển khai cục bộ [tám nghề mới](docs/phase-64-72/viec-lam.md). Làm vườn Đồng Nam, chăn nuôi và đánh cá tạo lô cam, trứng và cá. Người bán chọn hàng và nơi nhận. Ca bếp và thu ngân tiêu thụ hàng địa phương, cộng 5.000 ₫ khi kết ca. Vườn cam liên kết giá thu mua Đồng Nam. Thư viện, trợ giảng, lễ tân bệnh viện và văn phòng có phiếu hư cấu, phân loại, xếp lịch và hướng dẫn khách.
+
+- `npm test` đạt 1.156/1.156. `npm run build` thành công, còn cảnh báo gói lớn. `git diff --check` sạch.
+- PGlite qua `tests/integration/career-pg.mjs`, thử migration 087 hai lần, tiếp tục ca cũ, chặn bán thiếu hàng, kiểm tra xin nghỉ, kết ca và phụ cấp.
+- Chrome qua `tests/integration/trades.mjs` ở 390 × 844 mô phỏng, giao cam cho Bếp Phố và cá cho siêu thị, dùng hàng trong ca đầu bếp và thu ngân, tải lại giữa ca bán hàng và lễ tân bệnh viện.
+- Các ca và giao nhận mô phỏng trên điện thoại. Chưa áp dụng migration 087 lên máy chủ. Tiếp theo là 66.9.
+
+## 22/12/2026 · Phase 66.5–66.6 · Khách sạn, du lịch, kỹ thuật và môi trường
+
+Đã triển khai cục bộ [tám nghề mới](docs/phase-64-72/viec-lam.md), mỗi nghề có hai tình huống, ba ca và tay nghề riêng. Lễ tân xếp phòng, nhân viên buồng phòng chuẩn bị phòng, hướng dẫn viên điểm danh và dẫn tour. Nhiếp ảnh gia chụp hai ảnh theo tỷ lệ khách yêu cầu, duyệt và giao album trong game. Bốn nghề sửa xe, điện nước, vệ sinh và cảnh quan có bước chọn dụng cụ, kiểm tra và nghiệm thu.
+
+- `npm test` đạt 1.153/1.153. `npm run build` thành công, còn cảnh báo gói lớn. `git diff --check` sạch.
+- PGlite qua `tests/integration/career-pg.mjs`, thử migration 086 hai lần, tiếp tục ca bếp từ 085, xác nhận tiền lương và bậc nghề cho tám nghề.
+- Chrome qua `tests/integration/trades.mjs` trên màn hình mô phỏng 390 × 844. Thử tải lại giữa hai lần chụp, kiểm tra sáu ảnh JPEG trong album, đủ khung 16:9, 1:1 và 4:5. Đã chỉnh góc chụp trên xe đạp và xem lại ảnh đường phố.
+- Nhiệm vụ mô phỏng bằng phiếu trên điện thoại, ảnh gốc lưu tại trình duyệt. Chưa áp dụng migration 086 trên máy chủ. Tiếp theo là 66.7.
+
+## 22/12/2026 · Phase 66.3–66.4 · Bán lẻ, kho và bếp
+
+Đã triển khai cục bộ [sáu nghề trên điện thoại](docs/phase-64-72/viec-lam.md). Thu ngân quét mã, tính tiền và trả lại tiền thừa. Bán hàng xử lý đổi trả. Nhân viên kho kiểm đếm, bổ sung kệ và ghi phiếu. Đầu bếp và thợ bánh làm theo công thức, lấy nguyên liệu từ kho và phục vụ cao điểm. Chủ quán đặt giao, xem năm đơn gần nhất và được cộng 5.000 ₫ nếu sở hữu Quán ăn. Mỗi nghề có ba ca và tay nghề riêng.
+
+- `npm test` đạt 1.151/1.151. `npm run build` thành công, còn cảnh báo gói lớn. `git diff --check` sạch.
+- PGlite qua `tests/integration/career-pg.mjs`, thử migration 085 hai lần, kiểm tra quy trình, trả lương, chống nhận trùng và giữ điểm pha chế.
+- Chrome qua `trades.mjs` và `service-shift.mjs`, gồm màn hình 390 × 844 mô phỏng, tải lại giữa ca kho, ca cao điểm, danh sách giao hàng và các ca pha chế cũ.
+- Giao hàng mô phỏng 30 giây trên điện thoại, chưa có tài xế chạy trên bản đồ. Chưa áp dụng migration 085 lên máy chủ. Tiếp theo là 66.5.
+
+## 22/12/2026 · Phase 66.1–66.2 · Bảng việc và pha chế
+
+Đã triển khai cục bộ [bảng việc đa ngành và ca phục vụ](docs/phase-64-72/viec-lam.md). Điện thoại có sáu bộ lọc, học việc miễn phí có lương, chấm công, xin nghỉ, đánh giá và ba bậc tay nghề riêng với XP lái xe. Vòm Lá và Nhà trà có bốn công thức, chọn nguyên liệu, pha, giao bàn, trả tiền thừa và lưu từng bước. Ca làm tại quầy trên điện thoại, chọn ca sáng hoặc chiều tự do.
+
+- `npm test` qua 1.147/1.147. `npm run build` thành công với cảnh báo gói lớn. `git diff --check` sạch.
+- PGlite qua `tests/integration/career-pg.mjs`, thử migration 084 hai lần, cấm nhận chuyến khi đang làm, trả lương một lần và đối chiếu công thức Nhà trà với giao diện.
+- Chrome qua `tests/integration/service-shift.mjs` với lọc việc, chọn sai, tải lại, nhận lương, thăng bậc và xin nghỉ tại quán thứ hai. Màn hình hẹp 390 × 844 mô phỏng trên Chrome máy tính. Hồ sơ không xe và không tiền đã thử bằng kiểm thử logic.
+- Chưa áp dụng migration 084 lên máy chủ. Tiếp theo là 66.3 về thu ngân, bán hàng và kho.
+
+## 22/12/2026 · Phase 65.5–65.6 · Xe đò theo tuyến và hành khách
+
+Đã triển khai và kiểm tra cục bộ. Ca liên tỉnh mới lưu chín bước trên tám tuyến, gồm nhận lệnh, kiểm ba nhóm vé, xếp hành lý, đón khách, dừng trạm theo GPS, trả hành lý và bàn giao. Giữ quy trình của ca đã lưu. Hành khách có xe buýt 01 và trung chuyển, góc nhìn theo ghế hoặc giường, báo trạm bằng chữ và giọng trình duyệt, xuống trạm giữa nội đô hoặc nghỉ ở Bến Gió rồi lên lại.
+
+- `npm test` đạt 1.145/1.145. `npm run build` thành công, còn cảnh báo gói lớn. PGlite `tests/integration/career-pg.mjs` qua migration 083, kiểm tra sai trạm, chặng lái có checkpoint, trả thưởng và vé khứ hồi.
+- Chrome `coach-duty.mjs` qua đổi xe buýt sang trung chuyển và bàn giao ca. `hai-minh-city.mjs` qua khứ hồi, mất mạng, tải lại ở trạm nghỉ. Bài thử tua thời gian hành khách và đặt xe tài xế tại các điểm dừng, chưa lái thủ công trọn tuyến hoặc nghe thử giọng Việt trên thiết bị thật.
+- Cần áp dụng migration 083 sau 082 cho tài khoản trên máy chủ. Hành lý xử lý theo lô, trạm nghỉ dùng cảnh riêng. Tiếp theo là 66.1.
+
+## 22/12/2026 · Phase 65.2–65.4 · Hành khách đường bộ
+
+- **65.2** Đã nối [taxi và xe ôm](docs/phase-64-72/taxi.md) với đường GPS. Có bước đi đến xe, hoạt ảnh cửa taxi, góc nhìn ghế sau, kéo ngang dọc, yêu cầu dừng và kiểm tra lối xuống bên phải. Riêng Vịnh Sao tìm lề trong 180 m do rào chắn.
+- **65.3** Đổi đích và tính lại giá, cảnh báo khi kẹt xe, xử lý xe không đến, thanh toán, lưu hóa đơn cuối và đánh giá 1–5 sao. Đã thử khứ hồi khu nhà trọ ↔ Hồ Sen Plaza bằng kiểm thử logic.
+- **65.4** Đã thêm [bến xe hai thành phố](docs/phase-64-72/chuyen-di.md), quầy và bảng giờ, sân A, ghế và giường hai tầng, khoang hành lý theo số kiện, trạm Bến Gió tự động. Chrome 159 đã thử đặt giường, tải lại, nghỉ giữa chặng, về đô thị bằng xe ghế ngồi và lấy lại phương tiện. Bài thử xe khách điều chỉnh đồng hồ để kiểm tra các giai đoạn.
+- npm test đạt 1.143/1.143. Chrome 159 đạt cả taxi và xe ôm, gồm kéo camera, đổi điểm đến, yêu cầu dừng, xuống bên phải, thanh toán và đánh giá 4 sao. Đã kiểm tra lại taxi khi mở rộng đoạn tìm lề dừng sớm đến 300 m. git diff --check đạt.
+- Kiểm tra SQL bằng PGlite đến migration 082 đạt, gồm thanh toán, chống thu lại cuốc vừa trả, đánh giá, giới hạn loại ghế và lịch xuất bến. npm run build đạt với cảnh báo chunk lớn. Chưa áp dụng migration 082 lên máy chủ, chưa thử tài khoản và điện thoại thật.
+- Chưa lưu cuốc taxi dở dang qua tải lại. Lộ trình NPC và cảnh nghỉ là mô phỏng, chưa có thao tác tự xếp hành lý hay đi bộ tại trạm. Tiếp theo 65.5 nâng cấp nghề lái xe đò.
+
+## 22/12/2026 · Phase 65.1 · Vẫy taxi và gọi xe qua điện thoại
+
+- [Hướng dẫn gọi taxi](docs/phase-64-72/taxi.md). Đã thêm vẫy tay, chọn điểm đón và đích, giá dự kiến, tài xế, biển số, thời gian chờ, GPS và hủy miễn phí. Xe 3D giảm tốc khi vào lề và có góc nhìn Xem taxi.
+- npm test đạt 1.139/1.139. Chrome 159 thử vẫy ở khu nhà trọ, chờ xe tới, xem xe, hủy rồi chọn đón tại showroom đi Hồ Sen Plaza qua điện thoại và hủy trước khi đến. Kiểm thử logic kiểm tra năm điểm đón, đường bị chắn và va chạm. npm run build đạt với cảnh báo chunk lớn. git diff --check đạt.
+- Mô phỏng 22 m cuối đường đón, báo giá theo khoảng cách thẳng, chưa lưu cuốc qua tải lại. Chưa thử điện thoại thật. Lên xe và góc nhìn hành khách thuộc 65.2, thanh toán thuộc 65.3.
+
+## 22/12/2026 · Phase 64.5 · Mở trung tâm ven biển Hải Minh
+
+- [Hướng dẫn Hải Minh](docs/phase-64-72/hai-minh.md). Đã nối ba quầy nội đô với bến xe Hải Minh bằng vé khứ hồi. Cảnh đi bộ 3D có khách sạn Hải Đăng và phòng 302, điểm bán bánh dừa Bến Ngọc, phố biển và hai lô quy hoạch cảng, sân bay.
+- Chrome 159 dùng hồ sơ khách để đi và về, ngắt mạng tạm thời rồi nối lại giữa chặng, tải lại khi đang đi và sau thuê phòng, vào phòng, mua quà, tham quan hai lô, đặt chiều về và nhận xe. Dùng đồng hồ thử để rút ngắn chờ xe. Kiểm tra cả khung nhìn 390 × 844.
+- npm test đạt 1.136/1.136. PGlite đến migration 081 đạt, gồm chặn đặt sai thành phố, sai nơi về, thu phí trùng và kiểm tra số dư sau khứ hồi. npm run build đạt với cảnh báo chunk lớn. git diff --check đạt.
+- Chưa áp dụng migration 081 lên máy chủ, chưa thử tài khoản thật hoặc điện thoại thật. Hải Minh dùng cảnh đi bộ riêng. Cảng và sân bay chưa khai thác. Tiếp theo 65.1 gọi taxi.
+
+## 22/12/2026 · Phase 64.3–64.4 · Hành khách và quầy vé nội đô
+
+- [Hướng dẫn Chuyến đi](docs/phase-64-72/chuyen-di.md). Đã tách vị trí người, xe gửi, điểm quay về, ghế và số kiện hành lý. Có thể đi bộ, đi xe khách rồi nhận lại phương tiện. Hỗ trợ hồ sơ khách không có xe.
+- Điện thoại và ba quầy 3D ở khu nhà trọ, showroom và kho công nghiệp dùng chung vé. Có GPS đến điểm đón, mua, hủy, hoàn tiền, tải lại giữa chuyến và đi về. Giữ riêng Đặt xe nhanh.
+- npm test đạt 1.135/1.135, npm run build đạt với cảnh báo chunk lớn, git diff --check đạt. PGlite chạy chuỗi migration đến 080, kiểm tra thanh toán lặp, hoàn vé, sai điểm đón, thời gian đến và nhận xe. Chrome 159 đạt cả khứ hồi, tải lại giữa chuyến, nhận xe đạp và đi một chiều bằng hồ sơ khách không sở hữu xe.
+- Chưa áp dụng migration 080 lên máy chủ. Chặng đi dùng màn hình hành khách đếm giờ, chưa có mô phỏng xe khách NPC chạy tuyến. Chưa đo điện thoại thật. Tiếp theo 64.5 dựng trung tâm Hải Minh.
+
+## 22/12/2026 · Phase 64.1–64.2 · Khảo sát và mô hình thử Hải Minh
+
+- [Báo cáo](docs/phase-64.1-2/README.md) và [sơ đồ](docs/phase-64.1-2/map.html) đánh dấu 22 mốc. Giữ TX246 và cảng hàng cũ, thử bến phía nam San Hô và dải bay Z = −800.
+- 24/24 lượt mô phỏng đến đúng vùng. Đã thử Chrome 159 hai chiều với ba phương tiện và hai chế độ tải. npm test đạt 1.131/1.131, npm run build đạt với cảnh báo kích thước chunk.
+- Chưa tích hợp vào game 3D. Còn xử lý hai đường tự sinh, kiểm tra cập bến, tiếp cận sân bay và đo hiệu năng thật. 64.3 tiếp theo quản lý nhân vật, xe gửi, hành lý, ghế và điểm về.
+
+## 22/12/2026 · Phase 64–72 · Đề xuất lộ trình, chưa triển khai gameplay
+
+- [Kiểm kê và nghiên cứu](docs/phase-64-72/README.md) ghi nhận 36 mã việc và 8 mô hình kinh doanh. Đối chiếu tính năng gọi xe, xe liên tỉnh, phà, du thuyền, sân bay và hai địa điểm thương mại đã có.
+- [Master plan](Vietnam-Driving-Online-Master-Plan.md) bổ sung 9 phase lớn, 52 mục nhỏ cho hành khách, nghề ngoài lái xe, hai trung tâm thương mại mới, đò ngang, cảng, hàng không, tàu sân bay và du lịch liên tuyến.
+- Đã đọc danh mục bằng Node, kiểm tra thứ tự các mục, liên kết nội bộ và git diff --check. Chỉ sửa tài liệu, không thay đổi game, SQL hoặc bản phát hành.
+- Bước đề xuất đầu tiên là 64.1–64.2 khảo sát bản đồ và thử hai đầu tuyến. Tên địa điểm, phạm vi và thứ tự còn chờ duyệt. Phase 62.10 vẫn chờ đo trên điện thoại thật.
+
+## 22/12/2026 · Phase 62.10 · Đã tối ưu cục bộ, chờ đo điện thoại thật
+
+- [Kết quả và cách đo](docs/phase-62.10/README.md). Điều chỉnh tần suất dựng hình theo khoảng cách, cập nhật ngay khi đổi góc nhanh, loại nhân vật ngoài khung hình và hang đá bị tường che kín. Giảm dữ liệu gửi tới GPU.
+- Chrome trên Mac mini M4 ở 844 × 390, chất lượng thấp. Số tam giác trung bình mỗi khung hình giảm 16,05% qua 7 mẫu sân Ánh Sao và 2,40% trong 10 nhà thờ. FPS sau tối ưu 59,6–60. P95 cao nhất 22 ms tại La Vang trong lúc chạy cả bộ kiểm thử Node.
+- Node 1.126/1.126 đạt. Chrome kiểm tra sân, phòng học, ca đoàn, nhà bếp và hang đá ngày đêm. Build đạt có cảnh báo gói lớn, git diff --check sạch.
+- Hai lần kiểm tra thiết bị không thấy Android và Xcode chỉ thấy điện thoại ngoại tuyến. Đã thêm đường đo qua USB trong tests/integration/night-performance.mjs, chưa kiểm chứng trên Android thật. Còn đo FPS, pin, nhiệt độ và bộ nhớ trên điện thoại trước khi đóng phase.
+
+## 22/12/2026 · Phase 62.8–62.9 · Đã triển khai cục bộ
+
+- 62.8 · [Sự kiện sân giáo xứ](docs/phase-62.8/README.md) có ba ca gói quà, chăm hoa và dọn sân tại 10 giáo xứ. Theo lịch trực địa phương, có chỉ hướng và phản hồi trong cảnh. Hoàn tất được ghi một lần mỗi ngày trong game vào nhật ký giáo xứ trên máy theo hồ sơ.
+- 62.9 · Chào và vẫy tay, hỏi lịch, hỏi đường theo vai trò linh mục, sơ và người phụ trách sân. Khi NPC trả lời bằng chữ, lời chào tự động dừng. Nhận việc, hủy, kiểm tra khoảng cách và quay lại báo hoàn thành.
+- Node 1.122/1.122 đạt, gồm lịch, điểm đứng, đổi ngày, đổi hồ sơ và chống ghi trùng. Chrome COURTYARD tại Ánh Sao đạt cả ba sự kiện, hội thoại và nhật ký. Kịch bản đặt nhân vật lần lượt ở các điểm, chưa thử đi bộ liên tục trọn tuyến. Ảnh trong test-results/phase-62.8/. Build đạt với cảnh báo gói lớn của Vite, git diff --check sạch.
+- Chưa phát hành và chưa thử điện thoại thật. Tiếp theo là 62.10 tối ưu theo khoảng cách và đo trên thiết bị thật.
+
+## 22/12/2026 · Phase 62.6–62.7 · Đã triển khai cục bộ
+
+- 62.6 · [Âm thanh không gian](docs/phase-62.6/README.md) theo hướng camera, vị trí bục đọc, ca đoàn và độ mở cửa. Đàn tổng hợp Web Audio tại nhà mục vụ giảm âm qua tường và sàn, theo giờ tập.
+- 62.7 · [Sinh hoạt giáo xứ](docs/phase-62.7/README.md) tại 160 phòng của 10 giáo xứ. Tập lại năm nốt cùng ca đoàn, hai câu hỏi giáo lý có gợi ý và các bước phụ việc theo phòng. Tiến độ trong lượt tự dừng khi rời phòng hoặc hết giờ, không lưu hồ sơ.
+- Node 1.110/1.110 đạt. Chrome PARISH_ACTIVITIES đã thử tại Ánh Sao, kiểm tra nốt đàn, hướng stereo, trả lời sai và đúng, phụ bếp và hết giờ. Ảnh trong test-results/phase-62.7/. Chrome holiday-audio và homilies đạt, gồm kiểm tra thời lượng 24 đoạn và độ vang ba kiểu nhà thờ. Build đạt, Vite cảnh báo gói trên 500 kB. git diff --check sạch.
+- Chưa phát hành hoặc thử loa và cảm ứng trên điện thoại thật. Tiếp theo là 62.8 về sự kiện giáo xứ.
+
+## 22/12/2026 · Phase 63.17–63.18 · Đã triển khai cục bộ
+
+- 63.17 · [Đi đôi ở Hồ Sen](docs/winter/README.md#đi-đôi-ở-hồ-sen) từ ga cáp treo trong phòng Đoàn xe. Mời và nhận lời, hai ghế trên cùng cabin hoặc du thuyền, hủy và về ga sau chuyến hoặc khi mất tín hiệu. Chọn tour miễn phí, không ghi thưởng hay thay đổi SQL.
+- 63.18 · Kiểm tra khoảng cách hai ghế suốt chuyến, điểm đứng tại ga và va chạm quầy vé, bồn hoa, trụ cổng. Bỏ cập nhật màu không đổi của nhóm vật thể động, tra ca bảo trì theo mã trò. [Hướng dẫn đo](docs/winter/README.md#đo-hiệu-năng-công-viên).
+- Node 1.099/1.099 đạt gồm hai máy khách qua kênh giả lập. Build đạt, Vite cảnh báo gói trên 500 kB. git diff --check sạch. Chrome PARK_PAIR đạt kiểm tra camera và vị trí ghế với bạn mô phỏng. PARK_BENCH 10 vòng qua 4 cảnh ở chất lượng thấp, trung vị 16,7 ms, p95 cao nhất 50,1 ms ở quảng trường khi chạy cùng bộ test Node. JS heap sau thu gom 159 → 160 MB, texture 43 → 43, geometry 845 → 878.
+- Chưa phát hành, chưa thử hai tài khoản thật qua Supabase. Cần kiểm tra độ lệch đồng hồ hai máy, theo dõi số geometry và giật ở quảng trường khi chơi nhiều giờ trên điện thoại thật. Chưa đo tổng RAM hay VRAM.
+
+## 22/12/2026 · Phase 63.15–63.16 · Chợ đêm và lịch vận hành · Hoàn thành cục bộ
+
+- [Chợ đêm Hồ Sen](docs/winter/README.md#chợ-đêm-hồ-sen) cạnh Phố ẩm thực, mở từ 18h đến trước 5h. Bốn quầy, đèn lồng, người bán, khách, sáu món hồi thể lực và ba quà sưu tập ở Điện thoại → Hồ sơ.
+- [Lịch vận hành](docs/winter/README.md#lịch-vận-hành-công-viên) có bốn ca bảo trì cho 24 trò, quy tắc mưa, sương mù, tuyết. Bản đồ và quầy báo tạm đóng. Không thu tiền người còn chờ, giữ lượt đã mua.
+- Node 1.093/1.093 đạt, npm run test:db đạt trên PGlite gồm chạy lại SQL 079, giá, vị trí, chống trùng. Chrome NIGHT_MARKET đạt kiểm tra đóng/mở, mua món, nhận quà, bảo trì và mưa lúc xếp hàng. Build đạt với cảnh báo gói lớn, git diff --check sạch. Ảnh cục bộ trong test-results/phase-63.15/.
+- Chưa thử điện thoại thật, chưa phát hành hoặc áp dụng [SQL 079](supabase/migrations/202612220079_night_market.sql) lên máy chủ. Giờ và thời tiết theo mô phỏng phía client. Tiếp theo 63.17 đi chơi cùng bạn bè online.
+
+## 22/12/2026 · Phase 63.13–63.14 · Đoàn linh vật và album du lịch · Hoàn thành cục bộ
+
+- [Đại lộ Hồ Sen](docs/winter/README.md#đoàn-linh-vật-hồ-sen) có Thỏ Sen, Gấu Mật, Chim Bông và hai nghệ sĩ tung hứng đi qua năm khu. Bản đồ chỉ quầy gần điểm dừng. Đi bộ tới gần đoàn để chụp ảnh nhóm.
+- [Album du lịch](docs/winter/README.md#album-du-lịch-cá-nhân) lưu tối đa 60 ảnh mỗi hồ sơ trên trình duyệt, mở từ máy ảnh điện thoại và chế độ điện ảnh. Khi đi bộ, máy ảnh theo người chơi. Có tải JPG và xác nhận xóa. Không đổi SQL, chưa đồng bộ ảnh giữa các thiết bị.
+- Node 1.084/1.084 đạt, build đạt có cảnh báo kích thước gói, git diff --check sạch. Chrome PARADE đạt kiểm tra hai đường lưu ảnh, mở lại album, tách hồ sơ, xóa ảnh thử và tải JPG. Đã xem ảnh đoàn di chuyển, ảnh nhóm, album ở 390 px và màn hình lớn. Chưa kiểm tra điện thoại thật hay triển khai máy chủ.
+- Đã ghi lộ trình 63.13–63.18 vào master plan. Tiếp theo 63.15 chợ đêm, đồ ăn đường phố và cửa hàng lưu niệm.
+
+## 22/12/2026 · Phase 62.5 · Nghi thức cộng đoàn · Hoàn thành cục bộ
+
+- [Hướng dẫn và tệp thay đổi](docs/phase-62.5/README.md). Làm dấu đầu lễ, cúi chào bình an và phép lành cuối lễ theo đồng hồ buổi lễ. Cập nhật bảng hướng dẫn, tạm dừng sách hát khi làm dấu, giữ riêng Thứ Sáu Tuần Thánh.
+- Node 1.082/1.082 đạt, gồm kiểm tra tại 10 giáo xứ. Chrome thử từ ghế người chơi tại Ánh Sao, kiểm tra ba nhãn và ảnh sau khi sửa tay làm dấu. Build đạt với cảnh báo gói lớn, git diff --check sạch. Chưa thử trên điện thoại thật hoặc triển khai máy chủ. Không đổi SQL.
+- Tiếp theo là 62.6 về âm thanh không gian.
+
+## 22/12/2026 · Phase 62.4 · Ngoại hình và sinh hoạt giáo dân · Hoàn thành cục bộ
+
+- Sau 63.12, tiếp tục mục đã duyệt còn mở của Phase 62. [Hướng dẫn và tệp thay đổi](docs/phase-62.4/README.md). Mười giáo xứ có giáo dân tóc bạc, tóc búi, kính, khăn và sách hát. Chào người đón khách, hát theo ca đoàn và dừng khi thực hiện nghi thức.
+- Chrome kiểm tra ảnh cận cảnh lúc hát tại Ánh Sao, An Bình, Thiên An. Node 1.081/1.081 đạt, kiểm thử riêng 3/3 đạt với vị trí thực tế của người đón khách. Build đạt với cảnh báo gói lớn, git diff --check sạch. Chưa xem trực tiếp cảnh chào nhau ngoài sân hoặc kiểm tra trên điện thoại thật. Không đổi SQL.
+- Mục đã duyệt tiếp theo là 62.5 về nghi thức.
+
+## 22/12/2026 · Phase 63.3 · Hoàn tất tối ưu camera sông lười cục bộ
+
+- Giới hạn tốc độ kéo chéo theo cả hai trục, làm mượt độ cao và góc nhìn khi lặn. Giữ điều khiển trực tiếp ngoài sông lười và khi bật giảm chuyển động.
+- Chrome RIVER_LAP=1 RIVER_DRAG=both chạy hai vòng. Vòng cuối 2.437 khung hình, bơi và lặn rồi ngoi sát cả hai bờ. Không phát hiện tâm camera dưới nước vượt thành. Bước dịch lớn nhất khi lặn ở cua ngoài giảm từ 27,6 xuống 19,4 cm. Cua trong khi lặn tăng từ 18,4 lên 20,6 cm, khi ngoi có khung xoay 4,26° gồm thao tác kéo. Khi kết thúc ngoi, camera dịch 10,3 cm ở cua ngoài và 4,5 cm ở cua trong.
+- Node aqua, dive-view, camera-views và season-settings đạt 26/26 gồm kéo chéo ở 30/60/120 FPS mô phỏng. Build đạt với cảnh báo gói lớn. git diff --check sạch. Chưa thử trên điện thoại thật.
 
 ## 21/12/2026 · Phase 63.3 · Làm mượt camera khi bắt đầu lặn · Hoàn thành cục bộ
 
@@ -219,7 +836,7 @@ Cập nhật ngày 21/12/2026. Mở game vào thẳng Hành trình của tôi. N
 ## 21/12/2026 · Phase 61.9 · Kỷ vật, nhật ký và hang đá Đức Mẹ
 
 - Đã triển khai cục bộ cho 10 giáo xứ. Kệ trong nhà đi bộ và phòng khách 3D tự bày tối đa 40 món đã mua. Điện thoại → Túi đồ → Nhật ký giáo xứ lưu 200 sự kiện gần nhất mỗi nơi theo tài khoản trên trình duyệt, ghi khi nến sáng và một lần mỗi buổi tham dự. Nghi thức Thương Khó ghi riêng.
-- Hang đá tại sân sau, biển chỉ đường, 8 giáo dân theo lượt thắp nến, đi bộ và quỳ. [Ảnh kiểm tra](docs/phase-61.9/).
+- Hang đá tại sân sau, biển chỉ đường, 8 giáo dân theo lượt thắp nến, đi bộ và quỳ. [Kịch bản kiểm tra hang đá](tests/integration/grotto.mjs).
 - 260 kiểm thử đạt, Chrome kiểm tra 10 hang đá và kệ đủ quà với camera cố định, build đạt có cảnh báo kích thước gói, git diff --check đạt. Chưa đo trên điện thoại thật. Nhật ký chưa đồng bộ giữa thiết bị. Không cần SQL mới.
 
 ## 21/12/2026 · Phase 61.8 · Sân vườn 10 giáo xứ

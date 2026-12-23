@@ -1,3 +1,4 @@
+import {kiosks} from './trip-stops.js';
 import {rectangleFootprint} from '../driving.js';
 import {capacity} from './homes.js';
 import {tuned} from './garage.js';
@@ -31,6 +32,7 @@ export function prepareGarage(route,p,fleet,departing=0){
     else other.push(model);
   }
   const obstacles=[...garageWalls,...garagePosts.map(x=>[x,6.06,.24,.22]),[0,-5.6,3.95,.84],[-7.25,14,.25,.25],[7.25,14,.25,.25]].map(w=>obstacle(w,'Gara'));
+  if(route.seed==='vdo3')obstacles.push(...kiosks,{name:'Bến xe đô thị',x:397,z:-124,footprint:rectangleFootprint(397,-124,0,10.7,3.4)});
   const cars=bays.map((preferred,i)=>{
     if(i+1===departing)return null;
     const model=preferred??other.shift();

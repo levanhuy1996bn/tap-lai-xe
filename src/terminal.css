@@ -1,0 +1,5 @@
+.terminal-tour>section{max-height:42dvh}
+.terminal-tour summary{cursor:pointer;color:#ffdf9d}
+.terminal-tour section [role=alert]{color:#ffcf91}
+.terminal-tour canvas{pointer-events:none}
+.gate-enter{position:fixed;bottom:24%;left:50%;transform:translateX(-50%);z-index:30;border:0;border-radius:14px;padding:12px 20px;background:#ffce78;color:#11393c;font-weight:bold;cursor:pointer}

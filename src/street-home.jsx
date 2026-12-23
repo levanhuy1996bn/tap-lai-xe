@@ -4,7 +4,7 @@ import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {localPoint} from './game/walk-home.js';
+import {localPoint,homeRise} from './game/walk-home.js';
 import {themes} from './game/homes.js';
 
 // Bake static details together. Doors have their own pivots and share one mesh.
@@ -34,15 +34,49 @@ function batch(build){
   return mergeGeometries(parts);
 }
 const teak='#83482f',dark='#392b26',brass='#c49356',ivory='#fff2d8';
-function facade(b,add,pot,wall){
+function facade(b,add,pot,wall,stair){
   b(0,1.67,-2.68,3.7,3.34,.14,wall);
   b(-1.78,1.67,0,.14,3.34,5.5,wall);
   b(1.78,1.67,-1.425,.14,3.34,2.65,wall);
   b(1.78,1.67,1.975,.14,3.34,1.55,wall);
   b(1.78,2.86,.55,.14,.96,1.3,wall);
   b(0,2.86,2.68,3.7,.96,.14,wall);
-  b(0,3.32,0,3.93,.13,5.78,dark);
-  b(0,3.22,0,3.67,.08,5.43,ivory);
+  if(!stair){
+    b(0,3.32,0,3.93,.13,5.78,dark);
+    b(0,3.22,0,3.67,.08,5.43,ivory);
+  }else{
+    const {x,z}=stair;
+    // Split the intermediate slab around the 5×5 plan's stair cell.
+    const floor=(l,r,n,s)=>{
+      if(r-l>.001&&s-n>.001)b((l+r)/2,homeRise-.02,(n+s)/2,r-l,.2,s-n,'#c59668');
+    };
+    floor(-1.85,x-.34,-2.75,2.75);
+    floor(x+.34,1.85,-2.75,2.75);
+    floor(x-.34,x+.34,-2.75,z-.515);
+    floor(x-.34,x+.34,z+.515,2.75);
+    for(const side of [-1,1]){
+      b(side*1.78,4.78,0,.14,2.9,5.5,wall);
+      b(0,4.78,side*2.68,3.7,2.9,.14,wall);
+      b(side*1.68,3.51,0,.07,.18,5.25,teak);
+      b(0,3.51,side*2.58,3.4,.18,.07,teak);
+    }
+    b(0,6.17,0,3.7,.1,5.5,ivory);
+    b(0,4.96,-2.58,2.32,1.51,.06,teak);
+    b(0,4.96,-2.54,2.19,1.38,.04,'#a6d5dd');
+    b(0,4.55,-2.51,2.15,.51,.025,'#598978');
+    b(0,4.81,-2.49,2.17,.035,.04,ivory);
+    b(0,4.18,-2.48,2.54,.085,.24,teak);
+    for(const x of [-.73,0,.73])b(x,4.96,-2.49,.045,1.39,.045,ivory);
+    for(const x of [-1.23,1.23])b(x,4.91,-2.49,.37,1.86,.1,'#417975');
+    for(let i=0;i<3;i++){
+      b(-1.67,4.8,(i-1)*1.22,.06,.96,.8,dark);
+      const d=(i-1)*1.22;
+      b(-1.63,4.8,d,.03,.83,.68,['#739a89','#c98057','#e0b960'][i]);
+      add(new T.CircleGeometry(.115,20),'#ffde96',-1.61,4.95,d-.1,Math.PI/2);
+      b(-1.60,4.65,d,.015,.15,.6,'#325c58');
+      b(-1.59,4.51,d,.015,.16,.6,'#7ea8ae');
+    }
+  }
   for(const side of [-1,1]){
     const x=side*1.25;
     b(x,.47,2.68,1.2,.94,.14,wall);
@@ -76,6 +110,36 @@ function furnish(b,add,pot,h){
     for(const [a,c] of [[-2.63,seam],[seam,2.63]]){
       b(x,.065,(a+c)/2,.143,.026,c-a-.007,new T.Color(wood).multiplyScalar(.71+.24*Math.sin(i*45+c)));
     }
+  }
+  if(h.grid){
+    for(const [i,k] of Array.from(h.grid).entries()){
+      const x=(i%5-2)*.68,z=(Math.floor(i/5)-2)*1.03;
+      if(k==='W'){
+        b(x,1.52,z,.64,2.9,.98,h.theme[2]);
+        b(x,.16,z,.66,.16,1,teak);
+      }else if(k==='F'){
+        b(x,.26,z,.52,.36,.78,teak,.03);
+        b(x,.49,z,.54,.15,.78,accent,.05);
+        b(x,.67,z-.32,.53,.45,.14,accent,.04);
+        if(room.plant!=null)pot(x,.56,z,.55);
+      }else if(k==='P'){
+        b(x,.47,z,.5,.78,.7,wood);
+        b(x,.9,z,.55,.09,.78,ivory,.035);
+        b(x,.95,z,.38,.02,.45,'#78afbb');
+        b(x,1.03,z-.29,.05,.23,.05,brass);
+      }else if(k==='E'){
+        b(x,.82,z,.49,1.48,.52,'#435a62',.035);
+        b(x,1.2,z+.27,.36,.24,.025,'#8acfb7');
+        for(let j=0;j<4;j++)b(x,.5+j*.07,z+.27,.33,.03,.02,dark);
+      }else if(k==='S'){
+        for(let j=1;j<=15;j++){
+          const y=.08+j*homeRise/16,d=z+.36-j*.045;
+          b(x,y,d,.61,.055,.16,teak);
+          for(const side of [-1,1])b(x+side*.294,y,d,.045,.23,.065,brass);
+        }
+      }else if(k==='G')b(x,.09,z,.56,.015,.86,'#677877');
+    }
+    return;
   }
   // Bed, quilt, bolster and a slatted headboard.
   b(-1.05,.235,-1.55,1.22,.31,1.94,teak,.035);
@@ -142,9 +206,9 @@ function slab(b){
 }
 export default function StreetHome({place,session,children}){
   const [home,setHome]=useState(place.residence);
-  const front=useRef(),side=useRef(),light=useRef(),inside=useRef();
+  const hatch=useRef(),front=useRef(),side=useRef(),light=useRef(),inside=useRef();
   const theme=home?.theme??themes.oak;
-  const shell=useMemo(()=>batch((b,a,p)=>facade(b,a,p,theme[2])),[theme]);
+  const shell=useMemo(()=>batch((b,a,p)=>facade(b,a,p,theme[2],home?.stair)),[theme,home?.stair]);
   const room=useMemo(()=>home?batch((b,a,p)=>furnish(b,a,p,home)):null,[home]);
   const door=useMemo(()=>batch(slab),[]);
   useEffect(()=>()=>shell.dispose(),[shell]);
@@ -154,20 +218,35 @@ export default function StreetHome({place,session,children}){
     if(place.residence!==home)setHome(place.residence);
     const p=session.current.onFoot;
     const local=home&&p&&!p.bike?localPoint(home,p):null;
-    const open=local&&Math.hypot(local.x,local.z-2.68)<1.74;
-    const yard=local&&Math.hypot(local.x-1.78,local.z-.55)<1.55;
+    if(hatch.current)hatch.current.visible=!p?.climbHome;
+    const open=!p?.homeFloor&&local&&Math.hypot(local.x,local.z-2.68)<1.74;
+    const yard=!p?.homeFloor&&local&&Math.hypot(local.x-1.78,local.z-.55)<1.55;
     front.current.position.x=T.MathUtils.damp(front.current.position.x,open?-1.34:0,12,dt);
     side.current.position.z=T.MathUtils.damp(side.current.position.z,yard?-.79:.55,12,dt);
     const near=!!home&&Math.hypot(camera.position.x-home.x,camera.position.z-home.z)<18;
     inside.current.visible=near;
     light.current.visible=near;
+    if(home?.stair){
+      const climb=p?.climbHome?.key===home.key?p.climbHome:null;
+      const level=climb?(climb.down?1-climb.t:climb.t):Number(p?.homeFloor===home.key);
+      light.current.position.y=2.74+2.86*level;
+      light.current.position.x=home.stair.x>0?-.91:.91;
+      light.current.intensity=6-3*Math.sin(level*Math.PI);
+    }else{
+      light.current.position.set(0,2.74,.04);
+      light.current.intensity=9;
+    }
   });
   return <group position-x={-2}>
     <mesh geometry={shell} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={.8}/></mesh>
+    {home?.stair&&<group ref={hatch} position={[home.stair.x,homeRise+.045,home.stair.z]}>
+      <mesh><boxGeometry args={[.68,.07,1.03]}/><meshStandardMaterial color="#e7b04a"/></mesh>
+      <mesh position-y={.037}><boxGeometry args={[.57,.015,.91]}/><meshStandardMaterial color="#704431"/></mesh>
+    </group>}
     <group ref={inside}>
       <ParishShelf gifts={home?.gifts} position={[-1.49,1.76,1.02]} rotation-y={Math.PI/2}/>
       {room&&<mesh geometry={room} receiveShadow><meshStandardMaterial vertexColors roughness={.77}/></mesh>}
-      <mesh position={[0,3.13,0]}><cylinderGeometry args={[.32,.32,.07,28]}/><meshBasicMaterial color="#ffdda0"/></mesh>
+      <mesh position={[0,home?.stair?6.07:3.13,0]}><cylinderGeometry args={[.32,.32,.07,28]}/><meshBasicMaterial color="#ffdda0"/></mesh>
     </group>
     <pointLight ref={light} position={[0,2.74,.04]} intensity={9} distance={5.1} color="#ffe1b1"/>
     <mesh ref={front} position={[0,.045,2.846]} geometry={door} castShadow><meshStandardMaterial vertexColors/></mesh>

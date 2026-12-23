@@ -1,0 +1,10 @@
+.itinerary{background:#123d47;color:#fff;padding:10px;border-radius:12px;font-size:14px;line-height:1.45}
+.itinerary summary{cursor:pointer;color:#ffdc87;font-weight:700}
+.itinerary>details{border-top:1px solid #ffffff40;padding:9px 0}
+.itinerary label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:6px 0}
+.itinerary input,.itinerary select{max-width:58%;min-width:0;border:0;border-radius:6px;padding:7px;color:#173943;background:white}
+.itinerary button{padding:8px;border:0;border-radius:8px;margin:4px 0;background:#ffd36c;color:#143e44;cursor:pointer}
+.itinerary ol{padding-left:20px}
+.itinerary li{margin:8px 0}
+.itinerary small{display:block;color:#b7e8df}
+.itinerary [aria-current=step]{color:#ffda76}

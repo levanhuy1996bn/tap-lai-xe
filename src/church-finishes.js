@@ -77,7 +77,7 @@ export function churchFinish(site){
       ShaderChunk.bumpmap_pars_fragment.replaceAll(/texture2D\( bumpMap, ([^)]+)\)\.x/g,'dot(texture2D(bumpMap,$1).rgb,vec3(channel==1.,channel==2.,channel==3.))')
     ).replace('#include <map_fragment>',`
       vec3 relief=texture2D(map,vMapUv).rgb;
-      float tone=channel<.5?1.0:channel<1.5?relief.r:channel<2.5?relief.g:relief.b;
+      float tone=channel>4.5?mix(.99,relief.r,.09):channel<.5?1.0:channel<1.5?relief.r:channel<2.5?relief.g:relief.b;
       diffuseColor.rgb*=tone;
     `);
   }

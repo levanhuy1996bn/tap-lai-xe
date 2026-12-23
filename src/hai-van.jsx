@@ -124,7 +124,8 @@ function Tunnel({route,session}){
       {[-1,1].map(side=><group key={side}>
         <Box position={[side*9,4,0]} size={[7.5,8,2.2]} color="#788889"/>
         <Box position={[side*5.85,3.3,1.22]} size={[1,6.6,.4]} color="#e1ded1"/>
-        <mesh position={[side*18,0,-14]} scale={[13,21,22]}>
+        {/* Local X is across the portal. Keep the embankment behind the wall. */}
+        <mesh position={[side*18,0,-14]} scale={[11.8,21,22]}>
           <dodecahedronGeometry args={[1,1]}/><meshStandardMaterial color="#46654d" flatShading/>
         </mesh>
       </group>)}

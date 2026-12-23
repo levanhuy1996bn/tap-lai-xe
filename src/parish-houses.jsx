@@ -7,7 +7,7 @@ import {flight,layout,steps,storey,stairWidth} from './game/parish-houses.js';
 import {Sign} from './yard.jsx';
 
 const styles={
-  'anh-sao':'spire','an-binh':'mansard','thien-an':'terrace','duc-ba':'arcade',
+  'nam-dinh':'arcade','anh-sao':'spire','an-binh':'mansard','thien-an':'terrace','duc-ba':'arcade',
   'thanh-giuse':'gable',fatima:'bell','la-vang':'tile','man-coi':'onion',
   'thanh-phero':'loggia','kito-vua':'pediment'
 };
@@ -264,7 +264,7 @@ function House({h,site,session,reducedMotion}){
     <Sign text={h.title.toUpperCase()+'  ·  '+site.name.toUpperCase()} position={[0,3.44,9.94]}
       width={6.1} height={.76} post={false} color="#203d39" ink="#ffdfa2"/>
     {near&&<>
-      <Parish site={site} house={h} reducedMotion={reducedMotion}/>
+      <Parish session={session} site={site} house={h} reducedMotion={reducedMotion}/>
       {h.side<0&&[-1,1].map(s=><Sign key={s} text={s<0?'KHAI TÂM  ·  Yêu thương':'THÊM SỨC  ·  Phục vụ'}
         position={[s*(h.half-.31),6.06,4.01]} rotation={-s*Math.PI/2} width={3.02} height={.57} fontSize={83} post={false} color="#496e60" ink="#fff6d6"/>)}
       {h.rooms.map(r=><Sign key={r.name} text={r.name} position={[r.side*3.84,storey*r.level+3.2,r.z]}

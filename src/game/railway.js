@@ -1,14 +1,16 @@
 import {datPoint} from '../dat-geometry.js';
-import {datHour} from '../dat-clock.js';
+import {railTime} from './intercity-rail.js';
 import {rectangleFootprint,overlapsFootprint} from '../driving.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 // The clock advances 90 game seconds per second. A train passes at each even hour.
 export function trainState(car){
-  const phase=((Number.isFinite(car.datStartedAt)?datHour(car)*40:car.datClock)+12)%80;
+  const clock=railTime(car)+12;
+  const phase=((clock%80)+80)%80;
+  const direction=Math.floor(clock/80)%2===0?1:-1;
   const down=Math.min(clamp((phase-2)/3),clamp((21-phase)/3));
   const z=(phase-12)*7;
-  return {phase,down,z,warning:phase<21,flash:Math.floor(phase*3)%2,passing:z>=-12&&z<=39};
+  return {phase,down,z,direction,warning:phase<21,flash:Math.floor(phase*3)%2,passing:z>=-12&&z<=39};
 }
 
 export function railBox(site,x,z,length,width,name){
@@ -46,8 +48,12 @@ export function installRailway(route,widthAt){
     site.station=railBox(site,6,-21,5,12,'nhà ga');
     site.gates=[-1,1].map(side=>railBox(site,-side*4.5,side*site.width/2,.24,site.width+.6,'barie đường sắt'));
     site.id='rail-'+(route.firstSector+i);
-    site.label='Ga Liên Vùng '+(1+(route.firstSector+i)/2);
+    site.label=site.id==='rail-0'?'Ga Bắc Thành':'Ga Liên Vùng '+(1+(route.firstSector+i)/2);
     site.color='#145477';
+    if(site.id==='rail-0'){
+      site.parking=railBox(site,12,-21,5,10,'Bãi xe ga Bắc Thành');
+      site.entrance=railBox(site,6,-13,2,2,'Sảnh ga Bắc Thành');
+    }
     site.icon='Ga';
     site.stop=datPoint(route.main,site.at-18,site.width-1.6);
     sites.push(site);
@@ -74,6 +80,6 @@ export function nearbyRail(route,car){
   const obstacles=[site.station];
   if(state.down>.5)obstacles.push(...site.gates);
   const tail=Math.max(-42,state.z-27),head=Math.min(42,state.z);
-  if(head>tail)obstacles.push(railBox(site,0,(head+tail)/2,2.8,head-tail,'tàu hỏa'));
+  if(head>tail)obstacles.push(railBox(site,0,state.direction*(head+tail)/2,2.8,head-tail,'tàu hỏa'));
   return {...state,distance,obstacles};
 }

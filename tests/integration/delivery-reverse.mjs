@@ -1,12 +1,13 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {createServer} from './chrome-server.mjs';
 const server=await createServer({server:{host:'127.0.0.1',port:5236,open:false}});
 await server.listen();
 let browser;
 try{
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});
-  for(const [vehicle,width,height] of [['dat-ebike',390,844],['dat-scooter',844,390],['vf3',390,844],['vf3',844,390],['vf3',1280,800]]){
+  for(const [vehicle,width,height] of [['dat-city-bike',390,844],['dat-ebike',390,844],['dat-scooter',844,390],['vf3',390,844],['vf3',844,390],['vf3',1280,800]]){
     const p=await browser.newPage({viewport:{width,height},hasTouch:width<900,isMobile:width<900});
     const errors=[];
     p.on('pageerror',e=>{if(!errors.length)console.error(e.stack);errors.push(e.message)});
@@ -22,6 +23,10 @@ try{
     await p.goto(new URL('/nghe-nghiep/tiep-tuc',server.resolvedUrls.local[0]).href);
     await p.locator(".job-hud").waitFor().catch(async e=>{console.log((await p.locator("body").innerText()).slice(0,450));throw e});
     await p.locator('.drive-loading').waitFor({state:'hidden'});
+    if(vehicle==='dat-city-bike'){
+      await p.keyboard.press('x');
+      assert.equal(await p.getByLabel('Đổi góc xe hai bánh').innerText(),'Ghi đông');
+    }
     if(vehicle==='vf3'){
       await p.evaluate(()=>window.testCar.gear='R');
       const assist=p.locator('.reverse-assist');
@@ -42,7 +47,7 @@ try{
     await p.getByText('Đang bàn giao…',{exact:true}).waitFor();
     assert.equal(await p.locator('.job-receipt').count(),0);
     await p.waitForTimeout(1400);
-    if(process.env.CAPTURE)await p.screenshot({path:'/tmp/'+vehicle+'.png'});
+    if(process.env.CAPTURE)await testShot(p,{path:'/tmp/'+vehicle+'.png'});
     await p.locator('.job-receipt').waitFor();
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).history.length),1);
     assert.deepEqual(errors,[]);

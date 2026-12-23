@@ -13,12 +13,30 @@ export function cameraResponse(speed,steer){
   return {zoom:mix*7,pull:mix*.78,roll:THREE.MathUtils.clamp(steer*v*.065,-.026,.026)*mix};
 }
 
+// Probe once per quality change. MAX_SAMPLES alone does not guarantee RGBA16F MSAA.
+export function filmProfile(gl,level){
+  const direct={layers:0,samples:0,edge:false,limit:0};
+  if(!filmLevels[level]?.layers||!gl.extensions.has('EXT_color_buffer_float'))return direct;
+  const ctx=gl.getContext();
+  const limit=Math.min(ctx.getParameter(ctx.MAX_TEXTURE_SIZE),ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE),
+    {normal:1800,high:2400,ultra:3200}[level]);
+  if(limit<512)return direct;
+  let samples=0;
+  if(level==='ultra'){
+    const supported=fmt=>Array.from(ctx.getInternalformatParameter(ctx.RENDERBUFFER,fmt,ctx.SAMPLES)??[]);
+    const depth=supported(ctx.DEPTH_COMPONENT24);
+    samples=Math.max(0,...supported(ctx.RGBA16F).filter(n=>n<=4&&n>1&&depth.includes(n)));
+  }
+  return {layers:Math.min(filmLevels[level].layers,limit<1400?1:3),samples,edge:!samples,limit};
+}
+
 export function createDriveFilm(gl,level){
-  const layers=filmLevels[level].layers;
-  if(!layers || !gl.extensions.has('EXT_color_buffer_float'))return null;
+  const profile=filmProfile(gl,level);
+  const {layers,samples,limit}=profile;
+  if(!layers)return null;
   const target=(depthBuffer=false)=>new THREE.WebGLRenderTarget(1,1,{
     type:THREE.HalfFloatType,depthBuffer,stencilBuffer:false,
-    samples:depthBuffer && level==='ultra'?Math.min(4,gl.capabilities.maxSamples):0
+    samples:depthBuffer?samples:0
   });
   const full=target(true);
   const chain=Array.from({length:layers},()=>[target(),target()]);
@@ -36,7 +54,7 @@ export function createDriveFilm(gl,level){
     vec3 sampleLight(float x){
       vec3 rgb=texture2D(frame,vUvFilm+x*axis).rgb;
       float peak=max(rgb.r,max(rgb.g,rgb.b));
-      return extract?min(rgb,vec3(4.))*smoothstep(.82,1.65,peak):rgb;
+      return extract?min(rgb,vec3(4.))*smoothstep(.96,1.85,peak):rgb;
     }
     void main(){
       vec3 col=.227*sampleLight(0.)+.316*(sampleLight(1.385)+sampleLight(-1.385))
@@ -64,25 +82,26 @@ export function createDriveFilm(gl,level){
       float sw=brightness(uv+vec2(-d.x,d.y)),se=brightness(uv+d);
       float hi=max(max(nw,ne),max(sw,se)),lo=min(min(nw,ne),min(sw,se));
       float blend=smoothstep(.035,.125,hi-lo);
+      if(blend<=.001)return center;
       vec2 axis=vec2(sw+se-nw-ne,nw+sw-ne-se);
       float scale=min(abs(axis.x),abs(axis.y))+.03125*(nw+ne+sw+se)+.008;
       vec2 dir=clamp(axis/scale,vec2(-4.),vec2(4.))*pixel*.25;
       vec3 filtered=.5*(texture2D(sourceImage,uv-dir).rgb+texture2D(sourceImage,uv+dir).rgb);
-      return mix(center,filtered,blend*.72);
+      return mix(center,filtered,blend*.63);
     }
     void main(){
       vec2 uv=vUvFilm;
       vec3 rgb=texture2D(sourceImage,uv).rgb;
-      ${level==='ultra'&&full.samples?'':'rgb=smoothEdge(uv,rgb);'}
-      vec3 bloom=texture2D(soft,uv).rgb*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19;
-      rgb+=bloom*mix(.075,.24,night);
+      ${!profile.edge?'':'rgb=smoothEdge(uv,rgb);'}
+      vec3 bloom=texture2D(soft,uv).rgb${layers===1?'':layers===2?'*.48+texture2D(broad,uv).rgb*.52':'*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19'};
+      rgb+=bloom*mix(.068,.185,night);
       float y=dot(rgb,vec3(.2126,.7152,.0722));
       float band=smoothstep(.12,.145,y);
-      rgb=mix(vec3(y),rgb,1.105);
+      rgb=mix(vec3(y),rgb,1.055);
       rgb*=mix(vec3(.87,.91,1.025),vec3(1.035,1.02,.985),band);
       rgb*=mix(vec3(1.03,1.,.98),vec3(.97,1.015,1.065),night);
       rgb+=vec3(.002,.003,.006)*night;
-      rgb*=1.-.23*dot(uv-.5,uv-.5);
+      rgb*=1.-.16*dot(uv-.5,uv-.5);
       gl_FragColor=vec4(max(rgb,0.),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -93,9 +112,10 @@ export function createDriveFilm(gl,level){
   screen.frustumCulled=false;
   const size=new THREE.Vector2();
   return {
+    profile,
     draw(scene,view,night){
       gl.getDrawingBufferSize(size);
-      const scale=Math.min(1,(level==='ultra'?3200:level==='high'?2400:1800)/Math.max(size.x,size.y));
+      const scale=Math.min(1,limit/Math.max(size.x,size.y));
       const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale));
       full.setSize(w,h);
       finish.uniforms.pixel.value.set(1/w,1/h);
@@ -105,7 +125,7 @@ export function createDriveFilm(gl,level){
       let image=full.texture;
       const u=blur.uniforms;
       for(let i=0;i<layers;i++){
-        const factor=(level==='normal'?4:2)*2**i;
+        const factor=(layers===1?4:2)*2**i;
         const x=Math.max(1,Math.ceil(w/factor)),y=Math.max(1,Math.ceil(h/factor));
         for(let j=0;j<2;j++){
           const out=chain[i][j];
@@ -153,20 +173,24 @@ export function vehicleFinish(root,rural=false){
       if(!mat?.isMeshPhysicalMaterial||materials.has(mat))continue;
       materials.set(mat,{color:mat.color.clone(),roughness:mat.roughness,envMap:mat.envMap,envMapIntensity:mat.envMapIntensity,clearcoat:mat.clearcoat,clearcoatRoughness:mat.clearcoatRoughness});
       mat.envMap=map;
+      mat.needsUpdate=true;
+      // Preserve the diffuse finish of unpainted rubber and brushed metal.
+      const painted=!mat.transparent&&mat.roughness<.65&&mat.metalness<.85;
+      if(!painted)continue;
       mat.clearcoat=Math.max(.72,mat.clearcoat);
       mat.clearcoatRoughness=Math.min(.12,mat.clearcoatRoughness);
-      mat.needsUpdate=true;
     }
   });
   return {
     update(night,dirt=0,wet=0){
-      const dust=dirt/100;
+      const dust=THREE.MathUtils.clamp(dirt/100,0,1);
+      wet=THREE.MathUtils.clamp(wet,0,1);
       for(const [m,old] of materials){
         const glass=m.transparent||old.roughness<=.18;
         m.envMapIntensity=((glass?1.29:1.08)+wet*.21-.54*night)*(1-.55*dust);
         if(m.transparent)continue;
         m.color.copy(old.color).lerp(mud,.46*dust);
-        const base=old.roughness*(1-.24*wet);
+        const base=old.roughness*(1-(old.roughness>.65?.1:.24)*wet);
         m.roughness=base+(.88-base)*dust;
       }
     },

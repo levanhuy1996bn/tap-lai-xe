@@ -1,4 +1,5 @@
 export const riverX=-325,dockZ=480,fare=5000,crossingTime=14;
+export const bank=40,channel={start:410,end:610,bed:-2,current:1.4};
 export const ports=[-1,1].map(side=>{
   const x=riverX+side*51;
   return {id:side<0?'west':'east',side,x,z:dockZ,label:'Bến phà Hồ Sen · Bờ '+(side<0?'Tây':'Đông'),
@@ -20,12 +21,19 @@ export function boardFerry(car,port){
     safe:{x:port.x,z:dockZ,yaw:port.side*Math.PI/2}};
 }
 
+export const lowBridge={z:390,waterTop:-.62,waterLength:13,deckY:3.72,slab:.52,pierSpacing:20,pierWidth:1.5};
+export const inlet={start:lowBridge.z-lowBridge.waterLength/2,end:channel.start,
+ halfWidth:(lowBridge.pierSpacing-lowBridge.pierWidth)/2,deckEnd:lowBridge.z+8};
+export function riverHalfWidth(z){
+  if(z>=inlet.start&&z<=inlet.end)return inlet.halfWidth;
+  return z>channel.start&&z<channel.end?bank:0;
+}
 export function inRiver(route,p){
-  return !!route.ports&&Math.abs(p.x-riverX)<40&&p.z>410&&p.z<610;
+  return !!route.ports&&Math.abs(p.x-riverX)<riverHalfWidth(p.z);
 }
 
 export function offDeck(route,car,p){
-  if(!inRiver(route,p))return false;
+  if(p.z<=inlet.deckEnd||!inRiver(route,p))return false;
   const f=car.ferry;
   return !f||Math.abs(p.x-f.x)>11.99||Math.abs(p.z-dockZ)>3.6;
 }

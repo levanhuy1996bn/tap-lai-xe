@@ -1,3 +1,4 @@
+import LotusParade from './lotus-parade.jsx';
 import {parkPlaces} from './game/park-guide.js';
 import Machines from './lotus-machines.jsx';
 import React,{useEffect,useMemo,useRef} from 'react';
@@ -147,6 +148,7 @@ export default function LotusAvenue({session,reducedMotion}){
     <Sign text="↑  ĐẠI LỘ HỒ SEN  •  5 KHU" position={[-551,1.85,331]} rotation={Math.PI} width={4.4} height={.94} color={dark} ink={cream}/>
     {districts.map(zone=><Quarter key={zone.theme} zone={zone} session={session}/>)}
     {districts.map(zone=><Machines key={zone.theme} zone={zone} session={session} reducedMotion={reducedMotion}/>)}
+    <LotusParade session={session} reducedMotion={reducedMotion}/>
     <Visitors session={session} reducedMotion={reducedMotion}/>
   </>;
 }

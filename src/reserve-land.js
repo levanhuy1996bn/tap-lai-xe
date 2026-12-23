@@ -10,12 +10,12 @@ function landscape(m){
   function tree(kind,x,z,h){
     trunk(x,z,h);
     if(kind==='pine'){
-      for(let j=0;j<3;j++)add(new ConeGeometry(1,1,8),[pine,'#32734b','#429255'][j],x,h*(.5+.24*j),z,2.4-j*.47,h*.64,2.4-j*.47);
+      for(let j=0;j<3;j++)m.foliage(new ConeGeometry(1,1,8),[pine,'#32734b','#429255'][j],x,h*(.5+.24*j),z,2.4-j*.47,h*.64,2.4-j*.47);
     }else if(kind==='palm'){
-      for(let j=0;j<8;j++)add(new DodecahedronGeometry().scale(2.4,.19,.46).rotateZ(-.3).rotateY(j*.785),
+      for(let j=0;j<8;j++)m.foliage(new DodecahedronGeometry().scale(2.4,.19,.46).rotateZ(-.3).rotateY(j*.785),
         j%2?leaf:pine,x+1.61*Math.cos(j*.785),h-.21,z-1.61*Math.sin(j*.785),1,1,1);
     }else{
-      for(let j=0;j<4;j++)mound(j%2?leaf:pine,x+1.35*Math.cos(j*1.7),h+j*.28,z+1.42*Math.sin(j*1.7),2.31,kind==='acacia'?.77:2.41,2.47);
+      for(let j=0;j<4;j++)m.treeCrown(j%2?leaf:pine,x+1.35*Math.cos(j*1.7),h+j*.28,z+1.42*Math.sin(j*1.7),2.31,kind==='acacia'?.77:2.41,2.47);
     }
   }
   return {mound,trunk,tree};
@@ -36,7 +36,7 @@ export function originalHabitat(m,{x,z,i}){
   if(i===7)for(let j=0;j<8;j++)mound(j%2?'#c3f0ff':'#eefcff',x+3.5*s,.64,z-8+j*2,1.55,1.3+Math.sin(j),1.67);
 }
 export function reserveGround(){
-  const m=staticModel(),{box,bush,add}=m,{mound,tree,trunk}=landscape(m);
+  const m=staticModel('tagged'),{box,bush,add}=m,{mound,tree,trunk}=landscape(m);
   box('#549260',0,.037,846,34,.08,19);
   box('#81a25e',25,.036,927,89,.08,144);
   box('#edcb93',15.5,.103,822,1.99,.1,27);

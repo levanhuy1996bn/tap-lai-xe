@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {createServer} from './chrome-server.mjs';
 
 const server=await createServer({server:{host:'127.0.0.1',port:5206,open:false}});
 await server.listen();
@@ -17,10 +17,12 @@ try{
   })));
   page.on('pageerror',e=>console.error(e.message));
   await page.goto(new URL('/#nghe-nghiep',server.resolvedUrls.local[0]).href);
-  await page.getByText(/Hành trình của tôi/).first().click();
+
   const down=page.getByRole('button',{name:/Phanh rồi lùi/});
   await down.waitFor();
-  assert.match(await page.locator('.foot-info').innerText(),/^0 km/);
+  assert.match(await page.locator('.foot-info strong').innerText(),/^0 km/);
+  await page.keyboard.press('Shift+x');
+  assert.equal(await page.getByLabel('Đổi góc xe hai bánh').innerText(),'Ghi đông');
   await page.waitForTimeout(1500);
   await page.keyboard.down('ArrowDown');
   await page.waitForFunction(()=>document.querySelector('.foot-info strong')?.textContent.includes('Lùi'));

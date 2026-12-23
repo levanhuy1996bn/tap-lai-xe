@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {activities} from '../src/game/neighbors.js';
-import {venueMusic} from '../src/game/street-audio.js';
+import {venueMusic,streetAudio} from '../src/game/street-audio.js';
 import {trafficDensity} from '../src/dat-traffic.js';
 import {cityAction} from '../src/game/city-actions.js';
 
@@ -26,4 +26,13 @@ test('vehicle counters require both the parked car and the driver nearby',()=>{
     car.x=100;
     assert.equal(cityAction(route,car),undefined);
   }
+});
+
+test('Rời phố nhiều lần vẫn tắt được âm thanh sau khi bỏ giọng đọc',()=>{
+  const muted=[];
+  const node=()=>({connect:next=>next,pan:{value:1},gain:{setTargetAtTime:v=>muted.push(v)}});
+  const audio=streetAudio({currentTime:1,createStereoPanner:node,createBiquadFilter:node,createGain:node},node(),node());
+  audio.quiet();
+  audio.quiet();
+  assert.deepEqual(muted,[0,0,0,0]);
 });

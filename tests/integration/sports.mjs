@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {createServer,preview} from 'vite';
@@ -38,7 +39,7 @@ try{
       return [window.nodes.length,Math.max(...buf),Math.sqrt(buf.reduce((n,x)=>n+x*x,0)/buf.length)];
     });
     console.log(id,stats);
-    await p.locator('.fleet-stage canvas').screenshot({path:'/tmp/'+id+'.png'});
+    await testShot(p.locator('.fleet-stage canvas'),{path:'/tmp/'+id+'.png'});
     assert.ok(stats&&stats[2]>.001&&stats[1]<1,id);
     await p.getByRole('button',{name:'Dừng nghe'}).click();
   }
@@ -53,7 +54,7 @@ try{
   await p.locator('.dat-sim canvas').first().waitFor();
   await p.locator('.drive-loading').waitFor({state:'hidden'});
   await p.waitForTimeout(1800);
-  await p.screenshot({path:'/tmp/drive51.png',clip:await p.locator('.dat-sim canvas').first().boundingBox()});
+  await testShot(p,{path:'/tmp/drive51.png',clip:await p.locator('.dat-sim canvas').first().boundingBox()});
   await p.keyboard.press('b');
   await p.keyboard.down('s');
   await p.waitForTimeout(250);

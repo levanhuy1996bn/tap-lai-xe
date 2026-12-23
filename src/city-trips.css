@@ -1,0 +1,18 @@
+.trip-form,.trip-slip{display:grid;gap:12px}
+.trip-form label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.trip-form select{padding:8px;border-radius:9px;background:white;color:#163a40;border:1px solid #93b6b2;max-width:66%}
+.trip-slip{padding:16px;background:#e3f4e9;color:#134841;border-radius:14px;border-left:5px solid #20977a}
+.trip-slip strong{font-size:1.1rem}
+.trip-cabin{min-height:100dvh;display:grid;place-items:center;background:#0e353a;color:#fff;padding:16px}
+.trip-cabin section{width:min(420px,100%)}
+.trip-cabin progress{width:100%;margin:24px 0;accent-color:#ffca57}
+.coach-table{display:grid;gap:5px;padding:12px;border-radius:10px;background:#123a46;color:#ffdb86;font-size:13px;font-variant-numeric:tabular-nums}
+.coach-table small{color:white}
+.trip-cabin section{min-width:0}
+.trip-cabin h1{font-size:clamp(20px,4vw,28px)}
+.cab-pan{position:absolute;inset:0;z-index:4;cursor:grab;touch-action:none}
+.dat-viewport:has(.cab-pan) .job-hud{z-index:12}
+.dat-viewport:has(.cab-pan) .foot-pad{display:none}
+.coach-announcement{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;color:#ccece4}
+.coach-announcement button{background:#25585c;color:white;border:1px solid #76b2ad;border-radius:10px;padding:8px;cursor:pointer}
+.trip-cabin{overflow:auto;max-height:100dvh}

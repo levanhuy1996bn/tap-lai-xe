@@ -1,10 +1,13 @@
+import {coat} from './snow-cover.js';
+import {markCrowns,seasonPart} from './map-season.js';
 import React,{useEffect,useMemo} from 'react';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Bake the trunk, shaded foliage and sunlit upper leaves into a single draw call.
 function canopy(variant){
-  const shapes=[];
+  const shapes=[],crowns=[];
+  let offset=0;
   const flower=variant===3;
   const tones=flower?['#993d62','#e96e92','#ffabc0']:variant===2?
     ['#24615d','#399878','#8fca65']:['#246043','#59a557','#b1d95c'];
@@ -26,6 +29,7 @@ function canopy(variant){
     }
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));
     shapes.push(g);
+    offset+=position.count;
   }
   part(new THREE.CylinderGeometry(.095,.19,3.4,7).translate(0,1.7,0),'#765040');
   for(let i=0;i<6;i++){
@@ -39,23 +43,29 @@ function canopy(variant){
       points.setXYZ(k,v.x,v.y,v.z);
     }
     crown.computeVertexNormals();
+    const start=offset;
     part(crown.scale(1.1,.94,1.05).translate(x,y,z),tones[i%2]);
     part(new THREE.IcosahedronGeometry(1,0).scale(.92,.68,.93).translate(x,y+.48,z),tones[i<3?1:2]);
+    crowns.push(seasonPart(start,offset-start,x,y,z,i+variant*10));
   }
-  return mergeGeometries(shapes);
+  const geometry=mergeGeometries(shapes);
+  markCrowns(geometry,crowns);
+  return geometry;
 }
 const groves=new Map();
-import {breeze,gust} from './tree-wind.js';
+import {direction,breeze,gust} from './tree-wind.js';
 export {breeze,gust};
 function sway(shader){
+  coat(shader);
+  shader.uniforms.direction=direction;
   shader.uniforms.breeze=breeze;
   shader.uniforms.gust=gust;
-  shader.vertexShader='uniform float breeze,gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform float breeze,gust; uniform vec2 direction;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     float phase = breeze + dot(modelMatrix[3].xz,vec2(.37,.21));
     float flex=gust*smoothstep(1.5,6.,position.y);
-    transformed.x += flex*(.105*sin(phase)+.038*sin(phase*2.37));
-    transformed.z += flex*.035*cos(phase*.79);
+    vec2 drift=direction*flex*(.11+.063*sin(phase)+.023*sin(phase*2.37));
+    transformed+=vec3(drift.x,0.,drift.y)*mat3(modelMatrix);
   `);
 }
 export function StreetTree({seed=0,scale=1}){
@@ -108,7 +118,7 @@ export function TileRoof({width,depth,height,color}){
     return mergeGeometries(parts.map(g=>g.index?g.toNonIndexed():g));
   },[width,depth]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
-  return <mesh geometry={geometry} position={[0,height,0]} castShadow><meshStandardMaterial color={color} roughness={.84}/></mesh>;
+  return <mesh geometry={geometry} position={[0,height,0]} castShadow><meshStandardMaterial color={color} onBeforeCompile={coat} roughness={.84}/></mesh>;
 }
 
 export function Shutters({position,evening}){

@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -20,7 +21,7 @@ try{
   });
   await p.goto(server.resolvedUrls.local[0]+'nghe-nghiep/tiep-tuc');
   const button=name=>p.getByRole('button',{name,exact:true});
-  const shot=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'/tmp/home-'+name+'.png'})};
+  const shot=async name=>{await p.waitForTimeout(450);await testShot(p,{path:'/tmp/home-'+name+'.png'})};
   try{
 
     await p.waitForFunction(()=>window.personCar);

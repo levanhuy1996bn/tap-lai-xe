@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -65,7 +66,7 @@ try{
         Object.assign(car,{x:x+13,z:z+7.6,yaw:0,gear:'P',speed:0,datStartedAt:Date.UTC(2026,11,vigil?24:21,hour-7)-car.datClock*90000});
       },{id,eye,aim,offset,depth,hour,vigil});
       await page.waitForTimeout(1200);
-      await canvas.screenshot({path:(vigil?'/tmp/vigil-':'/tmp/noel-')+id+'-'+name+'.png'});
+      await testShot(canvas,{path:(vigil?'/tmp/vigil-':'/tmp/noel-')+id+'-'+name+'.png'});
       assert.equal(await page.evaluate(()=>window.lightLevel>0),hour===20);
     }
     const tall=id==='anh-sao';
@@ -80,7 +81,7 @@ try{
       await page.waitForFunction(()=>window.midnight&&inspectRoad.car.liturgy.festive);
       await page.evaluate(()=>{window.parishCamera.eye=[0,2.4,-2.32];window.parishCamera.aim=2.1;window.parishCamera.depth=-18});
       await page.waitForTimeout(950);
-      await canvas.screenshot({path:'/tmp/vigil-'+id+'-midnight.png'});
+      await testShot(canvas,{path:'/tmp/vigil-'+id+'-midnight.png'});
     }
     if(tall){
       await shot('day',[6,9,39],13,0,0,10);

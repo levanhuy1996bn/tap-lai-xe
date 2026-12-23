@@ -17,13 +17,20 @@ import {stallBox,stallX,stallZ,entry,stepGarage,resetWalker} from './game/walk-g
 function Box({at,size,color,light=false}){
   return <mesh position={at}><boxGeometry args={size}/>{light?<meshBasicMaterial color={color}/>:<meshStandardMaterial color={color}/>}</mesh>;
 }
-export function Parked({vehicle,plate}){
+export function Parked({vehicle,plate,motion}){
   const front=useRef([]),wheels=useRef([]),signals=useRef({}),body=useRef(),rider=useRef();
+  useFrame(()=>{
+    if(!motion)return;
+    const m=motion.current;
+    for(const node of front.current)if(node)node.rotation.y=m.steer??0;
+    for(const node of wheels.current)if(node)node.rotation.x=-(m.travel??0)/vehicle.wheelRadius;
+    for(const key of ['brake','left','right'])if(signals.current[key])signals.current[key].visible=!!m[key];
+  });
   if(vehicle.kind==='motorcycle'||vehicle.kind==='bicycle')return <group position-z={vehicle.wheelbase/2}>
     <TwoWheelerBody parked bot={{vehicle,travel:0}} wheelRefs={wheels} bodyRef={body} riderRef={rider}/>
   </group>;
   return <group rotation-y={Math.PI} position-z={(vehicle.body.front+vehicle.body.rear)/2}>
-    <Exterior vehicle={vehicle} plate={plate} decal="" frontWheels={front} spinningWheels={wheels} signals={signals}/>
+    <Exterior motion={motion} glazed={!!motion} vehicle={vehicle} plate={plate} decal="" frontWheels={front} spinningWheels={wheels} signals={signals}/>
   </group>;
 }
 function Hall({wing,bays,p,keys,walker,open,select}){

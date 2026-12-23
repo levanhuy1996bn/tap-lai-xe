@@ -1,3 +1,32 @@
+import {tourAction} from './tour.js';
+import {bankAction,invoice} from './bank.js';
+import {bankNow} from './bank-clock.js';
+import {factoryAction} from './factory.js';
+import {villageAction} from './village.js';
+import {propertyAction} from './property.js';
+import {householdAction} from './household.js';
+import {academyAction} from './academy.js';
+import {hospitalAction} from './hospital.js';
+import {networkAction,metroStops} from './rail-network.js';
+import {railCommands,railMission} from './rail-journey.js';
+import {railAction} from "./rail-tickets.js";
+import {passengerAction} from './air-passenger.js';
+import {carrierAction} from './carrier-duty.js';
+import {airOpsAction} from './air-ops.js';
+import {pilotAction} from './pilot.js';
+import {freightAction} from './sea-freight.js';
+import {bayAction} from './bay-trip.js';
+import {captainAction} from './captain.js';
+import {deckAction,syncDeck} from './deck-duty.js';
+import {riverAction,syncRiver} from './river-bus.js';
+import {skipperAction,syncSkipper} from './skipper.js';
+import {resumeSkiff,skiffAction} from './skiff.js';
+import {mallOperation} from './mall-ops.js';
+import {retailAction} from './mall-retail.js';
+import {serviceAction} from './service-shift.js';
+import {coachStep,reliefStops} from './coach-route.js';
+import {taxiTransaction} from './taxi-bill.js';
+import {tripAction,restorePassenger,placePedestrian} from './city-trips.js';
 import {payResort} from './resort.js';
 import {buyTicket as buyWinterTicket} from './winter-tickets.js';
 import {buyGift} from './gift-shop.js';
@@ -288,13 +317,53 @@ export function challenges(profile,now=Date.now()){
   return {day,week,month,season:c?.month===month?(c.season??0):0,daily:c?.day===day?c.daily:0,weekly:c?.week===week?c.weekly:0};
 }
 export function guestAction(profile,action,key,id,car,goal) {
-  const next=transition(profile,action,key,id,car,goal);
+  const next=invoice(profile,transition(profile,action,key,id,car,goal),action,key);
   const amount=next.balance-profile.balance;
   if(!amount)return next;
   const entry={action,kind:key??profile.active?.kind,amount,revision:next.revision};
   return {...next,transactions:[entry,...(profile.transactions??[])].slice(0,20)};
 }
 function transition(profile,action,key,id,car,goal) {
+  if((profile.driver_life?.railStaff&&action!=='rail_staff'||profile.driver_life?.metroRide&&action!=='rail_metro')&&action!=='report')throw Error('Finish rail journey first');
+  if((profile.driver_life?.railRide||profile.driver_life?.railDuty)&&!railCommands.includes(action)&&action!=='report')throw Error('Finish rail journey first');
+  if(action==='carrier')return carrierAction(profile,key);
+  if(profile.driver_life?.carrierDuty&&action!=='report')throw Error('Finish carrier duty first');
+  if(action==='air_trip')return passengerAction(profile,key,id,car);
+  if(profile.driver_life?.airTrip&&action!=='report')throw Error('Finish flight first');
+  if(action==='air_ops')return airOpsAction(profile,key,id);
+  if(profile.driver_life?.airOps&&action!=='report'&&!(action==='pilot'&&profile.driver_life.pilot?.cargo))throw Error('Finish airport duty first');
+  if(action==='pilot')return pilotAction(profile,key,car?.pilotPlane);
+  if(profile.driver_life?.pilot&&action!=='report')throw Error('Finish pilot duty first');
+  if(action==='sea_freight')return freightAction(profile,key,id);
+  if(profile.driver_life?.seaFreight&&action!=='report')throw Error('Finish freight first');
+  if(action==='bay_trip')return bayAction(profile,key);
+  if(profile.driver_life?.bayTrip&&action!=='report')throw Error('Finish bay passage first');
+  if(action==='captain')return captainAction(profile,key,car);
+  if(profile.driver_life?.captain&&action!=='report')throw Error('Finish captain voyage first');
+  if(action==='deck')return deckAction(profile,key,car);
+  if(profile.driver_life?.deck&&action!=='report')throw Error('Finish deck duty first');
+  if(action==='river')return riverAction(profile,key,car);
+  if(profile.driver_life?.river&&action!=='report')throw Error('Finish river journey first');
+  if(action==='skipper')return skipperAction(profile,key,car);
+  if(profile.driver_life?.skipper&&action!=='report')throw Error('Finish skipper duty first');
+  if(action==='skiff')return skiffAction(profile,key,id,car);
+  if(action==='mall_ops')return mallOperation(profile,key,car);
+  if(action==='mall')return retailAction(profile,key,car);
+  if(action==='work_shift')return serviceAction(profile,key);
+  if(profile.driver_life?.work?.shift&&['accept','regular','trip_book'].includes(action))throw Error('Finish service shift first');
+  if(['taxi_pay','taxi_rate'].includes(action))return taxiTransaction(profile,action,key,id,car);
+  if(action==='vntrip')return tourAction(profile,key,id);
+  if(action==='bank')return bankAction(profile,key,id,bankNow(profile),car);
+  if(action==='insure'&&profile.driver_life?.bank?.cover[0]?.asset===profile.vehicle)throw Error('Already covered');
+  if(action==='factory')return factoryAction(profile,key,id);
+  if(action==='village')return villageAction(profile,key,id,Date.now(),car?.climate?.season);
+  if(action==='household')return householdAction(profile,key,id);
+  if(action==='academy')return academyAction(profile,key,id);
+  if(action==='hospital')return hospitalAction(profile,key,id);
+  if(['rail_staff','rail_metro'].includes(action))return networkAction(profile,action,key,id,car);
+  if(railCommands.includes(action))return railMission(profile,action,key,id,car);
+  if(action.startsWith("rail_"))return railAction(profile,action,key,id);
+  if(action.startsWith('trip_'))return tripAction(profile,action,key,id,car);
   if(action==='resort')return payResort(profile,key,car);
   if(action==='winter_ticket')return buyWinterTicket(profile,key,car?.onFoot);
   if(action==='gift')return buyGift(profile,key,car?.onFoot);
@@ -306,6 +375,7 @@ function transition(profile,action,key,id,car,goal) {
   car=careerPosition(car);
   const p={...profile, revision:profile.revision+1};
   const {prices,unlockXP,homes,base}=market(p);
+  if(action==='coach_step')return coachStep(p,key,car,goal);
   if(action==='work_site')return finishSite(p,key,car);
   if(action==='parking_start'||action==='parking_pay')return parkingAction(p,action,key,car);
   if(action==='toll')return payToll(p,key,car);
@@ -316,7 +386,18 @@ function transition(profile,action,key,id,car,goal) {
   const reservedVehicle=['select','sell'].includes(action)?key:
     ['driveout','yard'].includes(action)?key.split(':')[1]:null;
   if(reservedVehicle&&assigned(p,reservedVehicle))throw Error('Vehicle on shift');
-  if(homeActions.includes(action))return estateAction(p,action,key,homes);
+  if(action==='property')return propertyAction(profile,key,id,homes);
+  if(['plot','house','sellhome','build'].includes(action)){
+    const record=p.estate?.properties?.[key.split(':')[0]];
+    if(p.estate?.transfers?.[key]?.units.some(u=>u?.due>Date.now())||record?.job||record?.deal||record?.stay)throw Error('Property reserved');
+  }
+  if(homeActions.includes(action)){
+    const result=estateAction(p,action,key,homes);
+    if(action==='sellhome'&&result.estate.properties){
+      result.estate.properties={...result.estate.properties};delete result.estate.properties[key];
+    }
+    return result;
+  }
   const own=p.owned.includes(key);
   if(action==='enter' && !p.active && car && Math.abs(car.speed)<.1){
     const [home,value]=key.split(':');
@@ -403,12 +484,17 @@ function transition(profile,action,key,id,car,goal) {
   if (action==='accept' && !p.active && canDrive(p,key)) {
     const {start,end}=offer(p,key);
     const extra=jobs[key].sites?{completed:0,...(jobs[key].crop?{price:purchasePrice(p.supply??0,key)}:{}),...(key==='airpickup'?{flightAt:arrivalAt(acceptedAt)}:{})}:key==='taxi'?{rush:rushFare(acceptedAt),demand:taxiDemand(end,acceptedAt)}:{};
+    if(key==='intercity'&&p.vehicle==='coach')extra.routeStep=0;
     return {...p,active:{kind:key,id,status:'accepted',start,end,...extra}};
   }
   if (p.active && p.active.id===id) {
     const job=jobs[p.active.kind];
     if(action==='deliver'&&workSite(p.active))throw Error('Incomplete municipal route');
     if (action==='cancel') return {...p,active:null};
+    if(p.active.routeStep!=null){
+      if(p.active.routeStep!==(action==='pickup'?5:8))throw Error('Incomplete route sheet');
+      if(action==='pickup')p.active={...p.active,routeStep:6};
+    }
     if(!goal || !readyForJob(car,goal,action==='deliver' && job.handoff && !cycle)) throw Error('Invalid stop');
     if(action==='pickup'&&p.active.pickupAt>Date.now())throw Error('Passenger not ready');
     if (action==='pickup' && p.active.status==='accepted') return {...recordWear(p,car),active:{...p.active,status:'picked_up',since:Date.now(),damage:car.damage??0}};
@@ -429,6 +515,9 @@ function transition(profile,action,key,id,car,goal) {
       }
       if(safe&&timely&&precise&&qualityBonus[p.active.kind])bonuses.quality=qualityBonus[p.active.kind];
       const driver_life={...p.driver_life};
+      if(p.active.kind==='ambulance')driver_life.hospital={...driver_life.hospital,incoming:p.active.id};
+      if(p.active.kind==='container'&&p.active.end===3)
+        driver_life.freightQueue=[...(driver_life.freightQueue??[]),p.active.id];
       if(p.active.kind==='taxi'){
         const result=remember(p,stars);
         driver_life.regulars=result.regulars;
@@ -462,8 +551,13 @@ export function syncBikeLoad(car,active){
 }
 export function careerRun(profile,previous,arrival=false,street=null) {
   const route=street?.route??previous?.route??generateDatExploration('vdo3',['city','industry','plains','coast']);
+  if(route.mill)Object.assign(route.mill,{batch:profile.driver_life?.factory?.batch,shelf:profile.driver_life?.factory?.shelf});
+  if(route.village)route.village.state=profile.driver_life?.village;
   for(const site of route.places.filter(s=>s.plot)){
-    const style=profile.estate?.plots?.[site.home];
+    const sold=profile.estate?.transfers?.[site.home];
+    const occupied=sold?.units.some(u=>u?.due>Date.now());
+    const style=occupied?sold.model:profile.estate?.plots?.[site.home];
+    site.roof=(occupied?sold.plan:profile.estate?.properties?.[site.home]?.plan)?.roof;
     site.design=style==='land'?null:style;
     site.label=(site.design?'Nhà ':style?'Đất của bạn · ':'Đất trống · ')+homes[site.home].label;
     site.obstacles=site.design?site.walls:[];
@@ -487,7 +581,8 @@ export function careerRun(profile,previous,arrival=false,street=null) {
   }
   if(previous)return prepare(Object.assign(previous,{pickup,drop,pickupBay}));
   const cycle=careerBike(profile);
-  const model=cycle?fleet[0]:market(profile).fleet.find(v=>v.id===profile.vehicle);
+  const pedestrian=!profile.vehicle&&!profile.owned.length;
+  const model=cycle||pedestrian?fleet[0]:market(profile).fleet.find(v=>v.id===profile.vehicle);
   const vehicle=tuned(model,profile);
   if(model.id==='tipper'&&profile.active?.status==='picked_up')vehicle.carrying=profile.active.kind;
   const bus=DAT_CARS.find(v=>v.id==='dat-bus');
@@ -511,6 +606,13 @@ export function careerRun(profile,previous,arrival=false,street=null) {
     }
     run.progress=locationOnPath(route.main,run.car).at;
     run.car.datTraffic=run.car.datTraffic.filter(bot=>Math.abs(bot.at-run.progress)>16);
+  }
+  if(profile.active?.routeStep>=7){
+    const mid=reliefStops[profile.active.start];
+    const anchor=profile.active.routeStep===8?drop:mid;
+    Object.assign(run.car,{x:anchor.x,z:anchor.z,yaw:-(anchor.angle??0)-Math.PI/2});
+    run.progress=locationOnPath(route.main,run.car).at;
+    run.car.datTraffic=run.car.datTraffic.filter(bot=>Math.hypot(bot.x-anchor.x,bot.z-anchor.z)>18);
   }
   // The rental is a room at the tiled house, not ownership of the lot.
   const lot=profile.home==='room'?'tile':profile.home;
@@ -542,9 +644,23 @@ export function careerRun(profile,previous,arrival=false,street=null) {
     if(!startBike(run,cycle,0,{x,z,yaw,stamina:100,travel:0,pushing:delivery}))throw Error('No bicycle spawn');
     syncBikeLoad(run.car,profile.active);
   }
+  if(pedestrian){
+    run.car.careerCycle=true;
+    run.car.pedestrian=true;
+    placePedestrian(run);
+  }
+  if(!arrival&&!street){
+    restorePassenger(run,profile);
+    if(profile.driver_life?.parking&&profile.driver_life.arrival===0&&metroStops[profile.driver_life.metroStop])placePedestrian(run,metroStops[profile.driver_life.metroStop]);
+    if(profile.driver_life?.deck)syncDeck(run.car,profile.driver_life.deck);
+    if(profile.driver_life?.river)syncRiver(run.car,profile.driver_life.river);
+    resumeSkiff(run.car,profile.driver_life?.skiff);
+    if(profile.driver_life?.skipper)syncSkipper(run.car,profile.driver_life.skipper);
+  }
   return {...run,id:arrival?'ride-'+profile.revision:run.id,pickup:arrival?null:pickup,drop,pickupBay};
 }
 export function careerPosition(car){
+  if(car?.pedestrian)return {...car.onFoot,speed:0};
   if(!car?.careerCycle)return car;
   const p=car.parkedCycle??car.onFoot;
   return {x:p.x,z:p.z,yaw:p.yaw,speed:p.bike.speed,stations:car.stations,pushing:!!p.bike.side,vehicle:p.bike.vehicle,damage:0,energy:car.energy};

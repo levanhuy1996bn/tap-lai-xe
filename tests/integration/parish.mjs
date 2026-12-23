@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -57,7 +58,15 @@ try{
         window.parishCamera={x,y,z,eye,aim,offset,depth};
       },{eye,offset,aim,depth});
       await page.waitForTimeout(560);
-      await canvas.screenshot({path:'/tmp/parish-'+id+'-'+name+'.png'});
+      await testShot(canvas,{path:(process.env.PARISH_VISITORS?'test-results/phase-62.4/':'/tmp/')+'parish-'+id+'-'+name+'.png'});
+    }
+    if(process.env.PARISH_VISITORS){
+      await page.waitForFunction(()=>church.phase>2&&church.phase<21);
+      const a=await page.evaluate(()=>church.people.find(p=>p.stage==='seated'&&!p.hidden));
+      assert.ok(a);
+      await shot('visitors',[a.x+.54,1.65,a.z-1.9],a.x,1.22,a.z);
+      console.log(id,'visitors',a.i,await page.evaluate(()=>church.phase));
+      continue;
     }
     if(id==='anh-sao')await shot('entrance',[3,2.8,13],0,1.5,0);
     await page.evaluate(()=>{inspectRoad.car.x=church.x+8;inspectRoad.car.z=church.z+7.5});

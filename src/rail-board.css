@@ -1,0 +1,9 @@
+.rail-board{display:grid;gap:6px;padding:10px;background:#102f3b;color:#fff;border-radius:14px;font:13px/1.4 system-ui;min-width:0}
+.rail-board svg{width:100%;fill:white;font-size:11px}
+.rail-board.rail-board small{color:#cae2df;font-size:12px}
+.rail-blocks,.rail-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.rail-blocks span{background:#155446;border-left:4px solid #64eabc;padding:4px;font-size:12px}
+.rail-blocks span[data-busy=true]{background:#642f36;border-color:#ff8079}
+.rail-board.rail-board button{background:#e2f2ed;color:#163636;border:0;border-radius:7px;padding:7px;font:600 12px/1.4 system-ui;cursor:pointer}
+.rail-board.rail-board button[aria-pressed=true]{background:#ffcb70}
+.rail-view{height:157px;overflow:hidden;border-radius:8px}

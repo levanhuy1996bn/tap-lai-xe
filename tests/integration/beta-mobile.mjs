@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 // Local Vite fixture: park the guest car beside the recipient to check the walking HUD.
@@ -7,7 +8,7 @@ const p=await b.newPage({viewport:{width:360,height:800},hasTouch:true,isMobile:
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
 p.setDefaultTimeout(8500);
-await p.addInitScript(()=>localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,road:{due:['red']},owned:['xforce','vf3'],xp:510,station:1,vehicle:'vf3',paints:{},active:{id:'tea',kind:'tea',status:'picked_up',start:1,end:0,since:Date.now()-600000,damage:0},revision:2,history:[],homes:['room'],home:'room'})));
+await p.addInitScript(()=>localStorage.getItem('vdo:career:guest:1')||localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,road:{due:['red']},owned:['xforce','vf3'],xp:510,station:1,vehicle:'vf3',paints:{},active:{id:'tea',kind:'tea',status:'picked_up',start:1,end:0,since:Date.now()-600000,damage:0},revision:2,history:[],homes:['room'],home:'room'})));
 await p.route('**/src/game/career.js*',async r=>{
 const response=await r.fetch();
 await r.fulfill({response,body:(await response.text()).replace('coldStart(run.car);','Object.assign(run.car,{x:drop.x-2,z:drop.z,yaw:drop.yaw});coldStart(run.car);')});
@@ -23,8 +24,8 @@ await p.route('**/src/simulator.jsx*',async r=>{
   window.liveMirrors=(window.liveMirrors??0)+1;
   target.addEventListener('dispose',()=>window.liveMirrors--);`)});
 });
-await p.goto(new URL('/#nghe-nghiep',base).href);
-await p.getByText('Tiếp tục',{exact:true}).first().click();
+await p.goto(new URL('/nghe-nghiep/tiep-tuc',base).href);
+await p.locator('.drive-loading').waitFor({state:'hidden'});
 const hud=p.locator('.job-hud');
 await hud.waitFor();
 await p.waitForTimeout(1600);
@@ -86,7 +87,7 @@ async function checkBrakes(){
    },width===812);
    await p.waitForTimeout(350);
    if(process.env.VDO_SCREENSHOTS&&width>=390)
-     await p.screenshot({path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
+     await testShot(p,{path:process.env.VDO_SCREENSHOTS+'/'+(p.url().includes('lai-tu-do')?'yard':'city')+width+'.png'});
    const pedalBox=await pedal.boundingBox();
    const gas=await p.locator('.compact-drive [data-pedal="throttle"]').boundingBox();
    assert.equal(gas.x<pedalBox.x,process.env.SAVER!=='0','Pedal order '+width);
@@ -198,7 +199,10 @@ for(const [width,height] of [[320,640],[568,260]]){
    if(open==='Điện thoại'){
      const phone=p.locator('.career-phone[open]');
      const tap=name=>phone.getByRole('button',{name,exact:true}).tap();
-     assert.equal(await phone.locator('.mobile-grid button').count(),17);
+     const apps=await phone.locator('.mobile-grid button').evaluateAll(a=>a.map(b=>b.getAttribute('aria-label')));
+     assert.ok(apps.length>=28);
+     assert.equal(new Set(apps).size,apps.length);
+     assert.equal(await phone.locator('.phone-fast button').count(),5);
      for(const name of ['Túi đồ','Nhận khách','Giao thông','Nhạc trên xe']){
        assert.equal(await phone.getByRole('button',{name,exact:true}).count(),1);
      }
@@ -244,11 +248,11 @@ for(const [width,height] of [[320,640],[568,260]]){
        await phone.getByText('Uy tín · 100/100').waitFor();
        await phone.getByText('Mua bảo hiểm',{exact:true}).tap();
        await tap('Xác nhận');
+       await p.locator('.trade-dialog').getByRole('button',{name:'Đồng ý'}).tap();
      }
      await phone.getByText(/Đã bảo hiểm/).waitFor();
      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),4935000);
-     await tap('Về gara cá nhân');
-     await tap('Hủy');
+     assert.ok(await phone.getByRole('button',{name:'GPS đến gara'}).isDisabled());
      await tap('Quay lại');
      await tap('Máy ảnh');
      await phone.locator('img').waitFor();
@@ -278,7 +282,8 @@ for(const [width,height] of [[320,640],[568,260]]){
    await button.waitFor({state:'hidden'});
  }
 }
-await p.locator('.seat-button').tap();
+await p.getByRole('button',{name:'Menu hành trình'}).tap();
+await p.getByRole('button',{name:'Xuống xe',exact:true}).tap();
 await p.locator('.foot-pad').waitFor();
 const lastLeg=hud.getByRole('button',{name:/Đi vòng ·|Người nhận ·|Đã đến người nhận/});
 await lastLeg.waitFor();
@@ -300,7 +305,7 @@ for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]])
  await p.setViewportSize({width,height});
  await p.waitForTimeout(1800);
  const metrics=await p.evaluate(()=>{
-   const rects=['.drive-home','.foot-info','.dat-map','.job-hud','.foot-run','.foot-pad','.seat-button','.frame-stats'].map(name=>{
+   const rects=['.sim-actions .world-open','.foot-info','.dat-map','.job-hud','.foot-run','.foot-pad','.seat-button','.frame-stats'].map(name=>{
      const {left,right,top,bottom}=document.querySelector(name).getBoundingClientRect();
      return {name,left,right,top,bottom};
    });
@@ -323,34 +328,32 @@ for(const [width,height] of [[568,260],[360,800],[800,360],[320,640],[640,320]])
    }
  }
 }
-async function goHome(){
- await p.locator('.drive-home').tap();
- await p.waitForURL(u=>u.pathname==='/'&&!u.hash);
- await p.locator('.compact-sim').waitFor({state:'detached'});
-}
-await goHome();
+const balance=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance);
+const beforeReload=await balance();
+await p.reload();
+await p.locator('.job-hud').waitFor();
+assert.equal(await balance(),beforeReload);
 assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).active.kind),'tea');
 if(process.env.SAVER!=='0'){
- await p.goto(new URL('/#lai-tu-do/manual',base).href);
- await p.locator('.compact-parking').waitFor();
- await checkBrakes();
- await goHome();
+ // Legacy routes normalize to the active career without mounting a second renderer.
  const cdp=await p.context().newCDPSession(p);
- for(const model of ['xforce','manual','xforce']){
-   await p.goto(new URL('/#lai-tu-do/'+model,base).href);
-   await p.locator('.compact-drive').waitFor();
-   await p.locator('.drive-loading').waitFor({state:'hidden'});
-   await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
-   const sceneMs=Number(await p.locator('.frame-stats').getAttribute('data-scene-ms')??NaN);
-   assert.ok(sceneMs>=0&&sceneMs<15000,'Yard scene timeout '+model);
-   console.log('Yard scene',model,sceneMs,'ms');
-   await goHome();
-   await p.goto(new URL('/#truong-lai',base).href);
-   await p.waitForTimeout(650);
-   assert.equal(await p.locator('canvas').count(),0);
-   await cdp.send('HeapProfiler.collectGarbage');
-   console.log('After leaving',model,Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize/1048576),'MiB');
+ const canvas=await p.locator('.dat-viewport canvas').first().elementHandle();
+ const count=await p.locator('canvas').count();
+ for(const slug of ['lai-tu-do/manual','lai-tu-do/xforce','truong-lai']){
+   await p.goto(new URL('/#'+slug,base).href);
+   await p.waitForURL(u=>u.pathname==='/'&&!u.hash);
+   assert.ok(await canvas.evaluate(el=>el.isConnected));
+   assert.equal(await p.locator('canvas').count(),count);
+   assert.equal(await balance(),beforeReload);
  }
+ await p.waitForFunction(()=>document.querySelector('.frame-stats')?.textContent.includes('×'));
+ const ms=Number(await p.locator('.frame-stats').getAttribute('data-scene-ms')??NaN);
+ assert.ok(ms>=0&&ms<15000,'Career scene timeout '+ms);
+ await p.route('**/empty-mobile-test',r=>r.fulfill({contentType:'text/html',body:'<title>Exit</title>'}));
+ await p.goto(new URL('/empty-mobile-test',base).href);
+ assert.equal(await p.locator('canvas').count(),0);
+ await cdp.send('HeapProfiler.collectGarbage');
+ console.log('Career reload',ms,'ms, after leaving',Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize/1048576),'MiB');
  await cdp.detach();
 }
 assert.deepEqual(errors,[]);

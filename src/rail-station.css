@@ -1,0 +1,13 @@
+.rs{display:grid;gap:9px;padding:12px;border-radius:14px;background:#f1f6ef;color:#133d36;font:14px/1.4 system-ui;min-width:0;max-height:72dvh;overflow:auto}
+.rs svg{width:100%;text-anchor:middle;font:600 11px system-ui}
+.rs label{display:grid;gap:4px;font-size:12px}
+.rs select,.rs.rs button{display:block;width:100%;border:1px solid #9cbfb2;border-radius:8px;background:white;color:#17453e;padding:8px 5px;font:600 13px/1.35 system-ui;cursor:pointer}
+.rs.rs button[aria-pressed=true],.rs.rs>button:not(:first-child){background:#146350;color:white}
+.rs.rs button:disabled{opacity:.5;cursor:default}
+.rs-seats,.rs-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rs-actions{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.rs.rs small{font:12px/1.45 system-ui;color:#3a534b}
+.rs-seats button:disabled{text-decoration:line-through}
+.rs-room{height:190px;border-radius:10px;overflow:hidden}
+.career-phone .rs{max-height:none;gap:6px;padding:8px}
+.career-phone .rs.rs button,.career-phone .rs select{padding:6px 4px}

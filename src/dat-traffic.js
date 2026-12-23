@@ -5,7 +5,7 @@ import {railGap,trainState} from './game/railway.js';
 import { queueLimit, blockedHorn, signalPass, mergeSpace, priorityNearby, crossingSpeed, approachingCrosswalk, signalReady, motorcycleOffset, crossesLane, passingDistance, queueSpeed, mergeClear, followingSpeed, exitBlocked } from './game/traffic-decisions.js';
 import { passengerGap, rushLevel, transitKind } from './game/street-life.js';
 import { blockingFootprintContact, carFootprint, moveTowards, overlapsFootprint, rectangleFootprint } from './driving.js';
-import { locationOnPath, pathPoint } from './exam-layout.js';
+import { locationOnPath, pathPoint, path } from './exam-layout.js';
 import { datPoint, DAT_TRUNK_LANES } from './dat-geometry.js';
 import { datSignal, datWalker } from './dat-streets.js';
 import { datHour, quietDatTraffic } from './dat-clock.js';
@@ -235,6 +235,63 @@ export function trafficDensity(biome, hour, quality) {
   return Math.min(1,base*multiplier);
 }
 
+// Only take a through street whose endpoints actually touch the main road.
+// Regional ring roads also have chainages but may run 146 m away from it.
+export function accidentBypass(route,bot,fallen,events){
+  const d=bot.direction;
+  if(!route.exploration||route.trafficRoad||bot.vehicle.kind!=='car'||heavyTraffic(bot)||
+    bot.passing||bot.laneShift||bot.vehicle.emergency||transitKind(bot.vehicle))return;
+  for(const branch of route.sideRoads){
+    if(!(branch.rejoins>branch.at+24&&branch.width>=3.2))continue;
+    const start=d>0?branch.at:branch.rejoins,end=d>0?branch.rejoins:branch.at;
+    const approach=(start-bot.at)*d;
+    if(approach<6||approach>10||end+10*d<0||end+10*d>route.main.length)continue;
+    if(!fallen.some(o=>o.crash.age>1.5&&(o.at-start)*d>9&&(end-o.at)*d>10))continue;
+    if(events?.some(e=>e.roadIndex!=null&&route.sideRoads[e.roadIndex]===branch))continue;
+    if([start,end].some(at=>nearJunction(route.junctions,at,14)||datTrunkAt(route,at)))continue;
+    if(route.infrastructure?.some(s=>s.kind!=='limit'&&Math.min(Math.abs(s.at-end),Math.abs(s.at-start))<28))continue;
+    const close=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)<1;
+    if(!close(branch.points[0],datPoint(route.main,branch.at))||
+       !close(branch.points.at(-1),datPoint(route.main,branch.rejoins)))continue;
+    const exit=end+9*d,target=trafficPose(route,bot,exit,0);
+    const vertices=[[bot.x,bot.z]];
+    for(let at=3;at<branch.length-2;at+=3){
+      const q=datPoint(branch,d>0?at:branch.length-at,d*1.52);
+      vertices.push([q.x,q.z]);
+    }
+    vertices.push([target.x,target.z]);
+    const line=path('detour',null,vertices,{radius:4});
+    const first=datPoint(line,3);
+    const turn=(first.z-bot.z)*Math.sin(bot.yaw)-(first.x-bot.x)*Math.cos(bot.yaw);
+    return {line,exit,from:bot.at,travel:0,turn:Math.sign(turn),wait:.7};
+  }
+}
+
+function followBypass(route,car,bot,dt,playerBody,trailer,walkers){
+  const trip=bot.detour,{line}=trip;
+  bot.indicator=trip.travel<9?trip.turn:trip.travel>line.length-10?-trip.turn:0;
+  trip.wait-=dt;
+  const speed=moveTowards(bot.speed,trip.wait>0?0:Math.min(5,bot.cruising),dt*(trip.wait>0?5:1.6));
+  const at=Math.min(line.length,trip.travel+dt*speed);
+  const p=datPoint(line,at),a=datPoint(line,Math.max(0,at-1)),b=datPoint(line,Math.min(line.length,at+1));
+  p.yaw=-Math.atan2(b.z-a.z,b.x-a.x)-Math.PI/2;
+  if(at===line.length)p.yaw=trafficPose(route,bot,trip.exit,0).yaw;
+  const body=carFootprint({...p,vehicle:bot.vehicle});
+  const hits=f=>f&&blockingFootprintContact(bot.footprint,body,f);
+  const blocked=o=>o!==bot&&Math.abs(o.x-p.x)<12&&Math.abs(o.z-p.z)<12&&(hits(o.footprint)||hits(o.crash?.riderFootprint));
+  if(hits(playerBody)||hits(trailer)||hits(car.onFoot?.footprint)||hits(car.taxiPickup?.pose?.footprint)||
+     car.datTraffic.some(blocked)||car.blockCars?.some(blocked)||route.objects.some(blocked)||
+     car.streetEvents?.some(blocked)||car.roads?.obstacles.some(blocked)||car.rail?.obstacles.some(blocked)||
+     walkers.some(w=>hits(rectangleFootprint(w.pose.x,w.pose.z,0,PED_WIDTH,PED_WIDTH)))){
+    bot.speed=0;bot.braking=true;return;
+  }
+  bot.travel+=at-trip.travel;
+  trip.travel=at;
+  Object.assign(bot,{x:p.x,z:p.z,yaw:p.yaw,speed,braking:speed<bot.speed,footprint:body,
+    at:trip.from+(trip.exit-trip.from)*at/line.length});
+  if(at===line.length){bot.detour=null;bot.indicator=0}
+}
+
 export function advanceDatTraffic(route, car, playerAt, dt) {
   const hour = datHour(car);
   const quiet = quietDatTraffic(hour);
@@ -244,7 +301,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
   if (car.trafficQuality === 'off') {
     for (const bot of cars) {
       bot.visible = false;
-      bot.footprint = bot.crash = bot.recoil = bot.passing = null;
+      bot.detour = bot.footprint = bot.crash = bot.recoil = bot.passing = null;
       bot.passTarget=bot.blockedSince=bot.slowLeader=null;
       bot.queueLoad=bot.slowFor=0;
       bot.waitingForSpace=false;
@@ -292,6 +349,13 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         + (bot.z - center.z) * Math.cos(center.angle)) - trafficLane(route, bot, bot.at);
       bot.passing = null;
       if (!sliding) bot.recoil = null;
+      continue;
+    }
+    if(bot.active&&bot.visible&&fallen.length&&!bot.detour){
+      bot.detour=accidentBypass(route,bot,fallen,car.streetEvents);
+    }
+    if(bot.detour){
+      followBypass(route,car,bot,dt,playerBody,trailer,pedestrianStations);
       continue;
     }
     if (suppressed && Math.abs(bot.at - playerAt) > 185) {
@@ -384,7 +448,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
     let leader = null, slowCount=0;
     for (const other of cars) {
       const separation = (other.at - bot.at) * direction;
-      if(!other.active||other.direction!==direction||separation<=0||separation>65)continue;
+      if(!other.active||other.detour||other.direction!==direction||separation<=0||separation>65)continue;
       const offset=trafficLane(route,other,other.at)+(other.laneShift??0);
       if(Math.abs(offset-desiredLane)>vehicle.body.halfWidth+other.vehicle.body.halfWidth+.5&&!other.crash)continue;
       if(other.speed<4&&!other.crash)slowCount++;
@@ -516,7 +580,7 @@ export function advanceDatTraffic(route, car, playerAt, dt) {
         || car.blockCars?.some(other=>other.footprint && nearby(other) && blocks(other.footprint))
         || pedestrianStations.some(({ pose: person }) => nearby(person)
           && blocks(rectangleFootprint(person.x, person.z, person.angle, PED_WIDTH, PED_WIDTH)));
-      if (blockedAside || blocks(car.onFoot?.footprint) || blocks(playerBody) || blocks(trailer) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
+      if (blockedAside || blocks(car.taxiPickup?.pose?.footprint) || blocks(car.onFoot?.footprint) || blocks(playerBody) || blocks(trailer) || fallen.some(other => blocks(other.footprint) || blocks(other.crash?.riderFootprint))) {
         bot.speed = 0;
         bot.braking = true;
         continue;

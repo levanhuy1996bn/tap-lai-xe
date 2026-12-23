@@ -51,9 +51,8 @@ export function WaitingArea({ place, session }) {
 }
 
 export function OutdoorLife({route, session}) {
-  const wings = useRef(), leaves = useRef();
+  const wings = useRef();
   const dummy = useMemo(()=>new Object3D(),[]);
-  const trees = useMemo(()=>route.objects.filter(o=>o.kind==='tree' && !o.cactus),[route]);
   const reduced = useMemo(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,[]);
   useFrame(()=>{
     if (reduced || !wings.current) return;
@@ -76,31 +75,11 @@ export function OutdoorLife({route, session}) {
       }
       wings.current.instanceMatrix.needsUpdate=true;
     }
-    let count=0;
-    if (day && car.drivingWeather!=='snow' && car.trafficQuality!=='low') {
-      for (const tree of trees) {
-        if (Math.abs(tree.x-car.x)>38 || Math.abs(tree.z-car.z)>38) continue;
-        const ground = route.heightAt(tree.x,tree.z);
-        for(let i=0;i<3;i++) {
-          const phase=(t*.24+i*.33+Math.abs(tree.x*.2))%1;
-          dummy.position.set(tree.x+phase*2+Math.sin(phase*7+i),ground+(1-phase)*3.3,tree.z+Math.cos(t+i));
-          dummy.rotation.set(t*2+i,phase*5,t+i);
-          dummy.updateMatrix();
-          leaves.current.setMatrixAt(count++,dummy.matrix);
-        }
-        if(count>=60) break;
-      }
-    }
-    leaves.current.count=count;
-    leaves.current.instanceMatrix.needsUpdate=true;
   });
   if (reduced) return null;
   return <>
     <instancedMesh ref={wings} args={[null,null,16]} frustumCulled={false}>
       <boxGeometry args={[.62,.045,.14]}/><meshBasicMaterial color="#354450"/>
-    </instancedMesh>
-    <instancedMesh ref={leaves} args={[null,null,60]} frustumCulled={false}>
-      <octahedronGeometry args={[.095]}/><meshStandardMaterial color="#e8ac42" flatShading/>
     </instancedMesh>
   </>;
 }

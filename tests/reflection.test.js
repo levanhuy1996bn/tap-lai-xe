@@ -114,3 +114,15 @@ test('road shader shares the vehicle cube only in the detailed variant',async()=
     assert.equal(shader.fragmentShader.includes('textureCube(roadCube'),finish===detailed);
   }
 });
+
+test('93 · unbinding the last reflective panel removes the previous road image',()=>{
+  const road={roadCube:{value:null},roadBlend:{value:0}};
+  const {probe,step,shell,faces}=rig('high',road);
+  for(let n=0;n<60&&faces.length<6;n++)step();
+  assert.ok(road.roadBlend.value>0);
+  shell.clear();
+  for(let n=0;n<12;n++)step();
+  assert.equal(road.roadCube.value,null);
+  assert.equal(road.roadBlend.value,0);
+  probe.dispose();
+});

@@ -1,3 +1,4 @@
+import {savedCycleView} from './camera-views.js';
 import {drift} from './storm.js';
 import {DAT_BICYCLES,DAT_MOTORCYCLES} from '../dat-vehicle-types.js';
 import {rectangleFootprint, worldPoint, moveTowards} from '../driving.js';
@@ -52,7 +53,7 @@ export function borrowBike(route,car,model) {
     car.notice='Hãy đi ra chỗ rộng hơn để lấy xe đạp.';
     return false;
   }
-  p.bike={vehicle:model,outfit:p.outfit,shirt:outfits[p.outfit][1],speed:0,steer:0,lean:0,travel:0,frontTravel:0,push:0,pushPhase:0,metres:0,crank:0,side:0,
+  p.bike={view:savedCycleView(model),pitch:0,vehicle:model,outfit:p.outfit,shirt:outfits[p.outfit][1],speed:0,steer:0,lean:0,travel:0,frontTravel:0,push:0,pushPhase:0,metres:0,crank:0,side:0,
     energy:car.careerCycle?car.energy:100,gear:1,lights:false,signal:0,load:0,braking:false,
     stamina:car.cyclingStamina??100,cruising:5,grade:0,held:true,look:0};
   p.footprint=box;
@@ -76,7 +77,7 @@ export function changeBikeMode(route,car,release=false) {
   }else{
     const side=(b.side?[0]:[-1,1]).find(s=>fits(route,car,p,bikeBox(p,b.vehicle,s)));
     if(side===undefined){car.notice='Giữ ↓ để lùi bằng chân rồi thử dắt xe.';return false;}
-    Object.assign(b,{side,push:0,speed:0,steer:0,lean:0,held:true,look:0});
+    Object.assign(b,{side,push:0,speed:0,steer:0,lean:0,held:true,look:0,pitch:0,dragging:false});
     p.footprint=bikeBox(p,b.vehicle,side);
   }
   p.facing=p.yaw;
@@ -141,7 +142,9 @@ export function cycle(route,car,input,dt) {
     yaw+=omega*dt;
     b.lean=moveTowards(b.lean,b.speed<0?0:Math.atan(b.speed*omega/9.81),dt*(bicycle?1.25:1.9));
   }
-  b.look=Math.max(-2.5,Math.min(2.5,b.look+dt*2*(Number(!!input.lookLeft)-Number(!!input.lookRight))));
+  b.look+=dt*2*(Number(!!input.lookLeft)-Number(!!input.lookRight));
+  b.look=Math.atan2(Math.sin(b.look),Math.cos(b.look));
+  b.turning=!!(input.lookLeft||input.lookRight);
   let step=b.speed*dt;
   if(!step && yaw===p.yaw){p.moving=false;return;}
   // Roll the rear contact patch along the frame, then recover the centre.

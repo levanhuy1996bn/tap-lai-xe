@@ -1,0 +1,259 @@
+{
+  "date": "2026-12-22T12:48:50.492Z",
+  "cpu": "Apple M4",
+  "os": "24.6.0",
+  "ramGiB": 16,
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "shots": [
+    {
+      "name": "bac-thanh",
+      "at": [
+        -372,
+        244
+      ],
+      "eye": [
+        -389,
+        2.3,
+        246
+      ],
+      "target": [
+        -361,
+        2,
+        249
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "seed": "vdo3",
+      "readyMs": 2811
+    },
+    {
+      "name": "ho-sen",
+      "at": [
+        -480,
+        297
+      ],
+      "eye": [
+        -461,
+        3.2,
+        293
+      ],
+      "target": [
+        -480,
+        1.6,
+        322
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "seed": "vdo3",
+      "readyMs": 2611
+    },
+    {
+      "name": "goc-mau",
+      "at": [
+        -477,
+        244
+      ],
+      "eye": [
+        -462.8,
+        2.15,
+        240.3
+      ],
+      "target": [
+        -478,
+        1.45,
+        252
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "seed": "vdo3",
+      "readyMs": 2512
+    },
+    {
+      "name": "hai-minh",
+      "eye": [
+        -14,
+        5,
+        19
+      ],
+      "target": [
+        20,
+        2,
+        1
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "readyMs": 319
+    }
+  ],
+  "results": [
+    {
+      "name": "bac-thanh",
+      "hour": 7,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 346,
+      "elapsedMs": 5992,
+      "fps": 57.58,
+      "p95Ms": 19,
+      "chromeRssMiB": 987
+    },
+    {
+      "name": "bac-thanh",
+      "hour": 12,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5984,
+      "fps": 60,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 990
+    },
+    {
+      "name": "bac-thanh",
+      "hour": 17,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5982,
+      "fps": 60.02,
+      "p95Ms": 17.5,
+      "chromeRssMiB": 989
+    },
+    {
+      "name": "bac-thanh",
+      "hour": 21,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 361,
+      "elapsedMs": 6000,
+      "fps": 60.01,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 960
+    },
+    {
+      "name": "ho-sen",
+      "hour": 7,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5984,
+      "fps": 59.99,
+      "p95Ms": 17.7,
+      "chromeRssMiB": 1035
+    },
+    {
+      "name": "ho-sen",
+      "hour": 12,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5984,
+      "fps": 60,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 1024
+    },
+    {
+      "name": "ho-sen",
+      "hour": 17,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5983,
+      "fps": 60.01,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 1041
+    },
+    {
+      "name": "ho-sen",
+      "hour": 21,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5983,
+      "fps": 60,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 1058
+    },
+    {
+      "name": "goc-mau",
+      "hour": 12,
+      "pixels": [
+        1280,
+        664
+      ],
+      "frames": 360,
+      "elapsedMs": 5982,
+      "fps": 60.01,
+      "p95Ms": 17.6,
+      "chromeRssMiB": 1273
+    },
+    {
+      "name": "hai-minh",
+      "hour": 7,
+      "pixels": [
+        1280,
+        720
+      ],
+      "frames": 361,
+      "elapsedMs": 5999,
+      "fps": 60.01,
+      "p95Ms": 17.5,
+      "chromeRssMiB": 754
+    },
+    {
+      "name": "hai-minh",
+      "hour": 12,
+      "pixels": [
+        1280,
+        720
+      ],
+      "frames": 360,
+      "elapsedMs": 5983,
+      "fps": 60,
+      "p95Ms": 17.5,
+      "chromeRssMiB": 759
+    },
+    {
+      "name": "hai-minh",
+      "hour": 17,
+      "pixels": [
+        1280,
+        720
+      ],
+      "frames": 360,
+      "elapsedMs": 5982,
+      "fps": 60.01,
+      "p95Ms": 17.5,
+      "chromeRssMiB": 759
+    },
+    {
+      "name": "hai-minh",
+      "hour": 21,
+      "pixels": [
+        1280,
+        720
+      ],
+      "frames": 360,
+      "elapsedMs": 5983,
+      "fps": 60,
+      "p95Ms": 17.5,
+      "chromeRssMiB": 747
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import Offline from './offline.jsx';
 import DeviceSettings from './device-settings.jsx';
 import {stopTilt} from './device-input.js';
 import {stations} from './game/street-audio.js';
@@ -57,9 +58,10 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
     </header>
     <div className="setting-tabs" aria-label="Nhóm cài đặt">
       {Object.entries({ controls: 'Điều khiển', cameras: 'Camera', display: 'Hiển thị và âm thanh',
-        ...(tech&&{tech:'Tiện ích xe'}),...(dataSources && { sources: 'Nguồn dữ liệu' }) }).map(([id, label]) =>
+        ...(!online&&import.meta.env.PROD&&{device:'Thiết bị'}),...(tech&&{tech:'Tiện ích xe'}),...(dataSources && { sources: 'Nguồn dữ liệu' }) }).map(([id, label]) =>
         <button key={id} type="button" className="button button-light" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
     </div>
+    {section==='device'&&!online&&<div className="setting-options"><Offline/></div>}
     {section==='tech'&&<div className="setting-options">
       {check('parkingAssist','Cảm biến đỗ xe và điểm mù')}
       {check('recordDrive','Camera hành trình · 15 giây')}
@@ -72,6 +74,15 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
         <option value="standard">Bên phải</option><option value="left">Bên trái</option>
       </select></label>
       {check('swapPedals','Đổi chỗ ga và phanh trên điện thoại')}
+      {dat&&<>
+        {check('touchPulse','Rung nhẹ khi chạm điều khiển nếu máy hỗ trợ')}
+        {check('freeSpeedAssist','Tự nhả ga ô tô khi đạt giới hạn đường trong lái tự do')}
+        {check('cycleCenter','Tự căn góc khi xe hai bánh chạy')}
+        {range('padSize','Cỡ nút',44,56,2,' px')}
+        {range('padOpacity','Độ rõ nút',55,100,5,'%')}
+        {range('padLift','Nâng cụm nút',0,48,4,' px')}
+        <button type="button" onClick={()=>{for(const [key,v] of Object.entries({padSize:46,padOpacity:100,padLift:0,walkRight:false,swapPedals:false}))update(key,v)}}>Khôi phục nút điều khiển</button>
+      </>}
       {dat&&check('walkRight','Đặt nút di chuyển bên phải khi đi bộ hoặc đi xe hai bánh')}
       <label>Cỡ vô lăng và chiều cao bàn đạp<select value={settings.controlSize} onChange={e=>update('controlSize',Number(e.target.value))}>
         {[90,100,110].map(n=><option key={n} value={n}>{n}%</option>)}
@@ -179,7 +190,6 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
         {range('trafficVolume','Xe lưu thông',0,100,5,'%')}
         {range('ambientVolume','Đường phố và thiên nhiên',0,100,5,'%')}
         <small>Đóng cài đặt để nghe. Nhạc quán cà phê phát khi bạn ở gần quán đang mở và radio trong xe tắt.</small>
-        {check('streetVoices','Tiếng trò chuyện (cần giọng Việt trên máy)')}
         {check('sermonVoice','Giọng linh mục trong nhà thờ')}
         {check('sermonCaptions','Phụ đề bài giảng khi ngồi')}
         <label>Radio trong xe<select value={settings.radioStation} onChange={e=>update('radioStation',e.target.value)}>

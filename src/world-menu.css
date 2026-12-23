@@ -64,8 +64,8 @@
 .world-menu>section.world-social button:nth-child(2)>svg:first-child{color:#ffdc85;background:#ffc4471c}
 .world-social small{display:block;color:#bad1cc;font-size:13px;font-weight:400;line-height:1.45;margin-top:5px}
 .world-social svg:last-child{margin-left:auto}
-.world-controls{display:flex;gap:10px;margin-top:14px;border-top:1px solid #ffffff26;padding-top:10px}
-.world-controls button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:#e4f5f1;background:transparent;border:1px solid #ffffff30;border-radius:12px;cursor:pointer;font:inherit;font-size:14px;font-weight:600}
+.world-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;border-top:1px solid #ffffff26;padding-top:10px}
+.world-controls button{min-width:112px;display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:#e4f5f1;background:transparent;border:1px solid #ffffff30;border-radius:12px;cursor:pointer;font:inherit;font-size:14px;font-weight:600}
 .world-controls button:hover{background:#ffffff17}
 .world-menu>header button{white-space:nowrap;font-size:13px;padding:8px}
 @media(max-width:410px){.world-menu>header{font-size:17px}.world-menu>section.world-social button{padding:14px 10px;gap:10px}}
@@ -90,3 +90,9 @@
 .mass-cue.room-cue{width:max-content;max-width:min(88vw,38rem);box-sizing:border-box;white-space:normal;text-align:center;line-height:1.4;pointer-events:none}
 .sim-actions button.gps-pilot {background:#f0faf7;color:#113831;white-space:nowrap}
 .sim-actions button.gps-pilot[aria-pressed=true]{background:#126347;color:white;border-color:#64dcb3}
+
+.mass-cue.parish-activity{flex-direction:column;gap:6px;max-height:48%;overflow:auto}
+.parish-activity .current-note{color:#ffda81;text-decoration:underline}
+.parish-activity .room-actions{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:auto}
+.room-actions progress{accent-color:#ffda81;width:8rem}
+.room-actions button+button:last-child{background:#39514e;color:white}

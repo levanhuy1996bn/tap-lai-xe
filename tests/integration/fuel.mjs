@@ -1,3 +1,4 @@
+import {testShot} from './media.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -25,7 +26,7 @@ try{
     const move=(x,z,yaw)=>p.evaluate(o=>Object.assign(window.car65,o)&&true,{x,z,yaw,speed:0,gear:'P',handbrake:true});
     await move(127,-18,-2.37);
     await p.waitForTimeout(2000);
-    await p.screenshot({path:'/tmp/tram65.png',clip:await p.locator('canvas').first().boundingBox()});
+    await testShot(p,{path:'/tmp/tram65.png',clip:await p.locator('canvas').first().boundingBox()});
     await move(138.47,-2.28,-1.56);
     await p.keyboard.press('m');
     const svg=p.locator('.dat-map-stage > svg');
@@ -49,7 +50,7 @@ try{
     await button('Đồng ý').click();
     await button('Đã bơm').waitFor();
     assert.ok(Math.abs(await p.evaluate(()=>window.car65.energy)*.42-26)<1e-6);
-    await p.screenshot({path:'/tmp/meter65.png'});
+    await testShot(p,{path:'/tmp/meter65.png'});
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vdo:career:guest:1')).balance),1910000);
   }catch(e){console.log((await p.locator('body').innerText()).slice(-700));throw e}
 }finally{await browser?.close();await server.close()}

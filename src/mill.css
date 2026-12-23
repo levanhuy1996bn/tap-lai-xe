@@ -1,0 +1,10 @@
+.mill79{color:#283748;font:14px/1.45 system-ui}
+.mill79 .head79{padding:14px;background:#19374a;color:#fff;border-radius:14px;border-bottom:4px solid #e4a53a;margin-bottom:8px}
+.mill79 strong{font-size:17px}
+.mill79 article{border-radius:12px;background:#ede9dc;padding:10px;margin:9px 0}
+.mill79.mill79 button,.mill79 input{padding:9px 8px;color:#19374a;background:white;border:1px solid #bdc7c9;border-radius:9px;margin:3px 2px;font:600 12px/1.4 system-ui;max-width:95%}
+.mill79.mill79 button[aria-pressed=true]{background:#19374a;color:white}
+.mill79 progress{width:100%;accent-color:#258471}
+.lane79{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.lane79 div{background:#d8e2e3;padding:7px 4px;border-radius:7px;font:600 12px/1.5 system-ui}
+.lane79 div[data-active=true]{background:#f6bf5a}

@@ -664,6 +664,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
   width: 100%; height: 100vh; height: var(--visible-height,100dvh);
   inset: var(--visible-top,0px) auto auto 0;
 }
+.compact-sim .drive-home[hidden]{display:none}
 .compact-sim .drive-home {
   position:absolute; z-index:5; top:var(--drive-top); left:var(--drive-left);
   display:grid; place-items:center; width:44px; height:44px; margin:0; padding:0;
@@ -1370,7 +1371,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 }
 @media(max-height:500px){
   .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .job-hud {display:flex;flex-wrap:wrap;max-width:calc(100% - 125px);padding:2px;gap:4px}
-  .dat-sim .dat-viewport:has(.foot-pad) .job-hud>:not(button,[role=alert]) {display:none}
+  .dat-sim .dat-viewport:has(.foot-pad) .job-hud>:not(button,[role=alert],.taxi-status) {display:none}
   .dat-sim .dat-viewport:has(.foot-pad) .job-hud button {flex:1;min-width:0}
 }
 
@@ -1393,7 +1394,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
     inset:calc(var(--drive-top) + 50px) auto auto var(--drive-left);
     display:flex;gap:4px;padding:2px;font-size:11px;max-width:min(245px,40%);align-items:center
   }
-  .compact-sim.dat-sim .job-hud>:not(button,[role=alert]) {display:none}
+  .compact-sim.dat-sim .job-hud>:not(button,[role=alert],.taxi-status) {display:none}
   .compact-sim.dat-sim .job-hud button {flex:1;min-width:0;margin:0;padding:3px;min-height:44px;line-height:1.1}
   .compact-sim.dat-sim .job-hud [role=alert] {position:absolute;top:100%;left:0;background:#452422;padding:4px}
   .compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)) .gps-distance {
@@ -1711,3 +1712,68 @@ body:has(#game-menu[open]) {overflow:hidden}
 .driving-settings .season-option input:checked { background:#ffd477; border-color:#ffe2a1 }
 .driving-settings .season-option input:checked::before { transform:translateX(20px); background:#193e36 }
 .driving-settings .season-option input:focus-visible { outline:3px solid white; outline-offset:3px }
+
+/* Touch controls share the viewport safe-area offsets. */
+.sim.dat-sim.compact-sim .dat-viewport :is(.foot-pad,.foot-run),
+.sim.dat-sim.compact-sim .compact-drive {
+  opacity:var(--pad-alpha,1);
+  translate:0 calc(-1 * var(--pad-lift,0px));
+}
+.sim.dat-sim.compact-sim .dat-viewport .foot-pad {
+  grid-template-columns:repeat(3,var(--pad-size,46px));
+}
+.sim.dat-sim.compact-sim :is(.foot-pad,.foot-run,.compact-drive) button {
+  min-width:var(--pad-size,46px);
+  min-height:var(--pad-size,46px);
+  touch-action:none;
+}
+@media(pointer:coarse),(max-width:950px){
+  .sim.dat-sim :is(.foot-info,.sim-actions,.drive-utilities,.job-hud) button,
+  :is(.helm-panel,.river-trip) button {min-width:44px;min-height:44px}
+}
+
+/* Keep the center clear for the rider. Camera tools remain full touch targets. */
+@media(pointer:coarse),(max-width:950px){
+  .sim.dat-sim.compact-sim .dat-viewport .foot-info[data-cycle=true]{
+    border-radius:26px;background:#0b211fba;border:1px solid #fff4;gap:2px;padding:2px 6px 2px 2px;
+    font-size:12px;font-variant-numeric:tabular-nums;scrollbar-width:none
+  }
+  .sim.dat-sim.compact-sim .foot-info[data-cycle=true] button[aria-label]:has(svg){
+    width:44px;min-width:44px;padding:0;display:grid;place-items:center;
+    border-radius:50%;background:#ffffff14;border:1px solid #fff3
+  }
+  .sim.dat-sim.compact-sim .foot-info[data-cycle=true] button[aria-pressed=true]{background:#216c57}
+  .sim.dat-sim.compact-sim .foot-info[data-cycle=true] strong{margin:0 5px}
+  .sim.dat-sim.compact-sim .foot-info[data-cycle=true] progress{width:clamp(34px,10vw,84px);height:9px;accent-color:#ffd575}
+  .sim.dat-sim.compact-sim .dat-viewport :is(.foot-pad,.foot-run) button{
+    border-radius:50px;background:linear-gradient(#183334d9,#0b2428d9);border:1px solid #ffffff7a;
+    box-shadow:0 3px 9px #061c2440,inset 0 1px 2px #fff2
+  }
+  .sim.dat-sim.compact-sim .dat-viewport :is(.foot-pad,.foot-run) button:is(:active,[data-pressed=true]){
+    background:#ffe09c;color:#192e2a
+  }
+  .sim.dat-sim.compact-sim .dat-viewport:has(.bed-actions):not(:has(.foot-pad)) .job-hud{display:none}
+}
+@media(pointer:coarse) and (orientation:portrait){
+  .compact-sim.dat-sim .dat-viewport .world-service[data-home=true]{bottom:27%}
+  .compact-sim.dat-sim .dat-viewport .world-service[data-home=true] button{min-height:44px}
+}
+@media(max-width:435px) and (orientation:portrait){
+  /* Music remains in the phone. Give speed and controls separate rows. */
+  .sim.compact-sim.dat-sim .sim-actions:has(.world-open):has(.regular-phone) button[aria-label="Nhạc trên xe"]{display:none}
+  .sim.compact-sim.dat-sim .sim-actions:has(.world-open)>button{min-width:44px!important;flex-shrink:0}
+  .sim.compact-sim.dat-sim .sim-actions:has(.world-open) .gps-pilot{position:fixed;top:calc(var(--drive-top) + 49px);right:var(--drive-right);padding:0 6px}
+  .sim.compact-sim.dat-sim .dat-viewport:not(:has(.foot-pad)):has(.gps-distance) .dat-map{top:calc(var(--drive-top) + 98px)}
+}
+.pedal-hint{position:absolute;z-index:3;bottom:calc(var(--drive-bottom,10px) + 8px);left:50%;transform:translateX(-50%);pointer-events:none;background:#112c2cd9;border:1px solid #ffffff38;border-radius:18px;color:white;padding:8px 13px;font:600 12px system-ui;white-space:nowrap}
+@media(orientation:portrait){.pedal-hint{bottom:calc(var(--drive-bottom,10px) + 178px + var(--pad-lift,0px))}}
+@media(orientation:landscape) and (max-width:620px),(orientation:portrait) and (max-height:700px){.pedal-hint{display:none}}
+
+@media (pointer:coarse), (max-width:960px) {
+  .sim.dat-sim.compact-sim .dat-viewport .job-hud:has(.taxi-status) {
+    inset:calc(var(--drive-top) + 54px) auto auto var(--drive-left);
+    display:block;max-width:min(238px,60%);max-height:calc(100% - var(--drive-top) - var(--drive-bottom) - 70px);
+    overflow:auto;touch-action:pan-y
+  }
+  .taxi-status button {min-height:44px}
+}

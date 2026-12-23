@@ -25,6 +25,7 @@ function makeStar(){
 }
 const star=makeStar();
 export function christmasModel(site,inside=false,festive=false,display){
+  const namDinh=site.id==='nam-dinh';
   const colors=christmasColors[site.style??site.id]??christmasColors['an-binh'],hill=(site.style??site.id)==='thien-an',city=(site.style??site.id)==='anh-sao';
   const gold='#ffbf43',red=hill?'#2f70a8':'#c51a35',warm='#ffcf68',pine='#145340';
   const points=[],tints=[],sizes=[],tint=new Color();
@@ -97,7 +98,7 @@ export function christmasModel(site,inside=false,festive=false,display){
       bow(x1,y,z+.18,.29);
     }
     if(display)return display({tree,bethlehem,wreath,present,swag,bulb,strand,round,box});
-    if(festive){
+    if(festive&&(!namDinh||inside)){
       // Suspended stars and scalloped garlands above the nave and forecourt.
       const span=inside?(city?5.5:site.width-.35):5;
       const height=inside?(city?6.45:hill?4.55:4.1):5.65;
@@ -166,7 +167,17 @@ export function christmasModel(site,inside=false,festive=false,display){
       return;
     }
 
-    tree(-7,.79,7,city?9.35:hill?8:7.6);
+    if(namDinh){
+      // The illuminated green cone occupies the left bed, opposite the grotto.
+      const height=13.3;
+      round('#097b62',-7,.86+height/2,7,.025,2.32,height,32,true);
+      for(let i=0;i<20;i++){
+        const a=tau*i/20;
+        strand(29,t=>[-7+(2.36-2.31*t)*Math.sin(a),.87+t*height,7+(2.36-2.31*t)*Math.cos(a)],
+          i%4?.26:.45,['#58ffd7','#1dd899','#ceeefb']);
+      }
+      bethlehem(-7,14.57,7,1.03);
+    }else tree(-7,.79,7,city?9.35:hill?8:7.6);
     for(let i=0;i<7;i++)present(-7+1.07*Math.cos(i*2.4),.79,7+2.02*Math.sin(i*2.4),.54+.11*(i%3),[red,'#218375','#93549c'][i%3]);
 
     // Grotto on the right garden bed. The figures are carved, painted miniatures.
@@ -207,6 +218,19 @@ export function christmasModel(site,inside=false,festive=false,display){
     bethlehem(7,4.42,7.61,.71);
     for(let i=0;i<9;i++)bulb(5.74+i*.31,1.06,8.72,colors[i%4],.43);
 
+    if(namDinh){
+      for(const s of sides){
+        strand(48,t=>[s*2.64,.65+t*27.66,.94],.43,[warm]);
+        strand(39,t=>[s*(2.75+2.62*t),16.91-2.03*t,.71],.41,[warm]);
+        strand(41,t=>[s*(5.42+4.11*t),11.65-3.09*t,.67],.38,[warm]);
+        strand(42,t=>[s*2.91*t,9.28-3.88*t,1.24],.42,[warm]);
+        strand(28,t=>[s*(2.47+7*t),8.58,.64],.27,[warm]);
+        for(let i=0;i<4;i++)swag(s*(6+2.5*i),s*(8.5+2.5*i),1.86,60.38,.52);
+      }
+      strand(65,t=>[2.05*Math.cos(t*tau),11.48+2.05*Math.sin(t*tau),.8],.55,[warm]);
+      strand(36,t=>[-2.95+5.9*t,28.39,.92],.4,[warm]);
+      return;
+    }
     const peak=city?18:hill?14:11,edge=city?5.6:site.width+.55,base=city?12:hill?6:7;
     for(const s of sides){
       strand(36,t=>[s*t*edge,peak+(base-peak)*t+.08,1.08],.86,[warm,colors[1]]);

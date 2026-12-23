@@ -1,3 +1,4 @@
+import {fatimaCourt} from './game/church-grounds.js';
 import {churchFinish} from './church-finishes.js';
 import {chapelSun} from './game/church-daylight.js';
 import {sculpture} from './game/devotional-art.js';
@@ -20,6 +21,17 @@ import {datHour} from './dat-clock.js';
 import {churchModel} from './game/church-model.js';
 import {Box,Sign} from './yard.jsx';
 
+function ForecourtStatue({compact}){
+  const figure=useMemo(()=>sculpture('mary',compact),[compact]);
+  useEffect(()=>()=>figure.dispose(),[figure]);
+  return <group position={[0,0,fatimaCourt.z]}>
+    <Sign text="ĐỨC MẸ FATIMA" position={[0,2.41,.73]} width={.86} height={.23} post={false} color="#eee3c8" ink="#603e33"/>
+    <Sign text="NỮ VƯƠNG HÒA BÌNH" position={[0,2.1,.73]} width={.86} height={.2} post={false} color="#eee3c8" ink="#603e33"/>
+    <mesh position={[0,fatimaCourt.base,0]} scale={1.46} geometry={figure}>
+    <meshStandardMaterial color="#654838" metalness={.36} roughness={.57}/>
+    </mesh>
+  </group>;
+}
 function SideStatue({side,compact}){
   const model=useMemo(()=>sculpture(side<0?'joseph':'peter',compact),[side,compact]);
   useEffect(()=>()=>model.dispose(),[model]);
@@ -52,7 +64,7 @@ function Church({site,session,reducedMotion,weather}){
   const finish=useMemo(()=>churchFinish(site),[site]);
   useEffect(()=>()=>finish.dispose(),[finish]);
   const modern=site.id==='thien-an';
-  const door=modern?'#325b6b':site.id==='la-vang'?'#8f301d':'#6b3521';
+  const door=site.id==='nam-dinh'?'#49251d':modern?'#325b6b':site.id==='la-vang'?'#8f301d':'#6b3521';
   const [stone,glass]=useMemo(()=>churchModel(site,false,null,compact),[site,compact]);
   const outside=useRef(),doors=useRef(),lights=useRef(),windows=useRef();
   useEffect(()=>()=>{stone.dispose();glass.dispose()},[stone,glass]);
@@ -74,12 +86,12 @@ function Church({site,session,reducedMotion,weather}){
     const dusk=eveningLight(hour);
     finish.sun.fromArray(chapelSun(hour,weather==='rain'?.12:weather==='fog'||weather==='snow'?.24:1));
     windows.current.color.setScalar(1+dusk*.65);
-    for(const lamp of lights.current.children)lamp.intensity=dusk*(vigil?144:96);
+    for(const lamp of lights.current.children)lamp.intensity=dusk*(lamp.userData.power??(vigil?144:96));
     for(const door of doors.current.children)
       door.rotation.y=-Math.sign(door.position.x)*1.55*site.open*site.open*(3-2*site.open);
   });
   return <group position={[site.x,site.y,site.z]}>
-    {present&&<Parish site={site} reducedMotion={reducedMotion}/>}
+    {present&&<Parish session={session} site={site} reducedMotion={reducedMotion}/>}
     {inside&&<>
       <Interior site={site} compact={compact} finish={finish}/>
       {decorate&&<Christmas festive={festive} inside site={site} session={session} reducedMotion={reducedMotion}/>}
@@ -90,6 +102,7 @@ function Church({site,session,reducedMotion,weather}){
     <Shrine site={site} session={session} reducedMotion={reducedMotion}/>
     <Preschool site={site} session={session} reducedMotion={reducedMotion}/>
     <ParishHouses site={site} session={session} reducedMotion={reducedMotion}/>
+    {site.id==='nam-dinh'&&<ForecourtStatue compact={compact}/>}
     <Grounds site={site} session={session} reducedMotion={reducedMotion}/>
     <Towers site={site} session={session} reducedMotion={reducedMotion}/>
     </group>
@@ -97,7 +110,12 @@ function Church({site,session,reducedMotion,weather}){
       <meshStandardMaterial vertexColors side={DoubleSide} map={finish.map} onBeforeCompile={finish.shade} bumpMap={compact?null:finish.map} bumpScale={.022}/>
     </mesh>
     <mesh geometry={glass}><meshBasicMaterial ref={windows} map={finish.glass} onBeforeCompile={finish.panes} vertexColors toneMapped={false}/></mesh>
-    <group ref={lights}>{(compact?[0]:[-1,1]).map(s=><pointLight key={s} position={[s*5,5,4.5]} color="#ffc47c" distance={21}/>)}</group>
+    <group ref={lights}>{(compact?[0]:[-1,1]).map(s=><pointLight key={s} position={[s*5,5,4.5]} color="#ffc47c" distance={21}/>)}
+      {site.id==='nam-dinh'&&<>
+        <pointLight position={[0,20,6]} color="#ffe0a5" distance={24} userData={{power:124}}/>
+        <pointLight position={[0,4.1,fatimaCourt.z+2.45]} color="#ffe4bc" distance={10} userData={{power:20}}/>
+      </>}
+    </group>
     <group ref={doors}>{[-1,1].map(s=><group key={s} position={[1.6*s,0,.15]}>
       <group position-x={-.8*s}>
         <Box position={[0,2,0]} size={[1.6,4,.15]} color="#50291d"/>

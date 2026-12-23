@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {createServer} from './chrome-server.mjs';
 const server=await createServer({server:{host:'127.0.0.1',port:5232,open:false}});
 await server.listen();
 let browser;
