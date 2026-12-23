@@ -118,8 +118,12 @@ export function advanceCrashedTraffic(route, bot, car, dt) {
   crash.riderFootprint = advanceSlide(rider, dt, 6.1, riderFootprint, route, blockers);
   bot.x = bike.x;
   bot.z = bike.z;
-  if (crash.age > 10 && Math.hypot(bot.x - car.x, bot.z - car.z) > 16
-    && Math.hypot(rider.x - car.x, rider.z - car.z) > 16) {
+  const distant = Math.hypot(bot.x - car.x, bot.z - car.z) > 16
+    && Math.hypot(rider.x - car.x, rider.z - car.z) > 16;
+  // A stopped queue cannot reach the distance required for normal cleanup.
+  const settled = !crash.lift && !bike.vx && !bike.vz && !rider.vx && !rider.vz;
+  const cleared = crash.age > 35 && settled && Math.abs(car.speed) < .1;
+  if ((crash.age > 10 && distant) || cleared) {
     bot.crash = null;
     bot.active = false;
     bot.visible = false;

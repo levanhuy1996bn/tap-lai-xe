@@ -8,26 +8,13 @@ import {lanAsset,lanPose} from './lan.js';
 import {senTrialModels} from '../game/model-catalog.js';
 const {walker,park}=senTrialModels;
 
-function release(root){
-  const materials=new Set();
-  root.traverse(node=>{
-    if(!node.isMesh)return;
-    node.skeleton?.dispose();
-    node.geometry.dispose();
-    for(const mat of [node.material].flat()){
-      if(materials.has(mat))continue;
-      materials.add(mat);
-      for(const value of Object.values(mat))if(value?.isTexture)value.dispose();
-      mat.dispose();
-    }
-  });
-}
+import {release} from './release.js';
 
-function Environment(){
+export function Environment({url=park.url}){
   const scene=useThree(s=>s.scene);
   useEffect(()=>{
     let disposed=false,previous,intensity,hdr;
-    new HDRLoader().load(park.url,map=>{
+    new HDRLoader().load(url,map=>{
       if(disposed)return map.dispose();
       previous=scene.environment;
       intensity=scene.environmentIntensity;
@@ -45,11 +32,11 @@ function Environment(){
       }
       hdr?.dispose();
     };
-  },[scene]);
+  },[scene,url]);
   return null;
 }
 
-function Character({lan,session,reduced,children}){
+export function Character({lan,visual,session,reduced,children,url=lan?lanAsset.url:walker.url,teal=false}){
   const [root,setRoot]=useState(null);
   const jump=useRef(false);
   const rig=useRef();
@@ -57,12 +44,21 @@ function Character({lan,session,reduced,children}){
     let disposed=false;
     const loader=new GLTFLoader();
     if(lan)loader.setMeshoptDecoder(lanAsset.decoder);
-    loader.load(lan?lanAsset.url:walker.url,({scene,animations})=>{
+    loader.load(url,({scene,animations})=>{
       if(disposed)return release(scene);
       scene.name='Sen95';
       if(lan){
         scene.rotation.y=Math.PI;
         scene.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true});
+        if(teal)scene.traverse(node=>{
+          if(!node.isMesh||!/^Tunic|^Sleeve/.test(node.name))return;
+          const color=node.geometry.attributes.color;
+          for(let i=0;i<color.count;i++){
+            const red=color.getX(i);
+            if(red>color.getY(i)*5&&red>color.getZ(i)*3)color.setXYZ(i,.02*red,.58*red,.68*red);
+          }
+          color.needsUpdate=true;
+        });
         try{rig.current={scene,pose:lanPose(scene)}}
         catch(error){release(scene);console.warn(error);return}
         setRoot(scene);
@@ -99,14 +95,14 @@ function Character({lan,session,reduced,children}){
       release(mixer.getRoot());
       rig.current=null;
     };
-  },[lan]);
+  },[lan,url,teal]);
   useFrame(({camera},dt)=>{
     const p=session.current.onFoot;
     if(!p||!rig.current||!root)return;
     if(lan){
       const motion=reduced?'idle':jump.current?'jump':p.moving?(p.running?'run':'walk'):'idle';
       jump.current=false;
-      rig.current.pose(camera,Math.min(dt,.1),motion,reduced);
+      rig.current.pose(camera,Math.min(dt,.1),motion,reduced,p,visual?.current);
       return;
     }
     const {actions,mixer}=rig.current;
@@ -125,7 +121,7 @@ function Character({lan,session,reduced,children}){
   return root?<primitive object={root}/>:children;
 }
 
-export default function SenTrial({mode,session,blocked,reduced,children}){
+export default function SenTrial({mode,visual,session,blocked,reduced,children}){
   const [near,setNear]=useState(false);
   const [show,setShow]=useState(false);
   useFrame(()=>{
@@ -137,6 +133,6 @@ export default function SenTrial({mode,session,blocked,reduced,children}){
   });
   return <>
     {near&&mode!=='model'&&<Environment/>}
-    {show&&mode!=='light'?<Character lan={mode==='lan'} session={session} reduced={reduced}>{children}</Character>:children}
+    {show&&mode!=='light'?<Character visual={visual} lan={mode==='lan'} session={session} reduced={reduced}>{children}</Character>:children}
   </>;
 }

@@ -1,4 +1,4 @@
-import {path,locationOnPath} from '../exam-layout.js';
+import {accessJunction,path,locationOnPath} from '../exam-layout.js';
 import {rectangleFootprint} from '../driving.js';
 import {datPavementIndex} from '../dat-streets.js';
 import {mill} from './factory.js';
@@ -34,13 +34,20 @@ export function installMill(world,width){
  world.mill={...mill,shop:{x:1623,z:670}};
  world.branchRails=world.branchRails.filter(o=>!(o.x>1610&&o.x<1618&&Math.abs(o.z-670)<4));
  const roads=[
-  [[[1612,540],[1706,540]],9],
-  [ring,13],
-  [[[1612,586],[1706,586],[1706,540]],9],
-  [[[1612,502],[1625,502]],7],
-  [[[1706,586],[1706,599],[1914,599],[1914,540]],10],
-  [[[1914,540],[1930,540],[1930,455],[1914,455],[1914,470]],8]
- ].map(([points,width],i)=>({...path('dat-branch',null,points,{radius:i===1?18:8}),width,kind:'connector',district:true}));
+  [[accessJunction(world,1612,540),[1706,540]],9],
+  [ring.slice(0,-1),13],
+  [[accessJunction(world,1612,586),[1706,586],[1706,540]],9],
+  [[accessJunction(world,1612,502),[1625,502],[1625,540]],5],
+  [[[1704,584],[1706,599],[1914,599],[1914,540]],10],
+  [[[1914,540],[1930,540],[1930,455],[1914,455],[1910,475]],8]
+ ].reduce((roads,[points,width],i)=>{
+   if(i===4||i===5){
+     const end=i===4?0:points.length-1;
+     points[end]=accessJunction({main:roads[i===4?2:1],sideRoads:[]},...points[end]);
+   }
+   roads.push({...path('dat-branch',null,points,{radius:i===1?18:8}),width,kind:'connector',district:true});
+   return roads;
+ },[]);
  world.sideRoads.push(...roads);
  world.branchRails=world.branchRails.filter(o=>o.x>1620||o.x<1608||!roads.some(r=>locationOnPath(r,o).distance<6));
  world.pavement=datPavementIndex(world,width);

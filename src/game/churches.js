@@ -95,7 +95,7 @@ export function installChurches(world,widthAt){
     const start=a.x+(z-a.z)*(b.x-a.x)/(b.z-a.z);
     const dir=Math.sign(x-start);
     site.junction={x:start,z,dir};
-    const spur=path('world-road',null,[[start-dir,z],[x+24*dir,z]]);
+    const spur=path('world-road',null,[[start,z],[x+24*dir,z],[x+24*dir,z+21],[x-20*dir,z+21],[x-20*dir,z]]);
     world.sideRoads.push({...spur,width:4.5,parishId:site.id});
   }
   // Open only the mouth of each new junction. No buildings or scenery are removed.

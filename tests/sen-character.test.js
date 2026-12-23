@@ -45,3 +45,42 @@ test('Lan giữ đủ thân, đầu, nón và tay chân ở ba mức chi tiết'
   pose(camera,.016,'idle',false);
   assert.equal(scene.userData.lod,0);
 });
+
+test('Hai người dùng xương độc lập, không cộng quãng đường và trở về sau khi nhảy',async()=>{
+  const bytes=await readFile(new URL('..'+lanAsset.url,import.meta.url));
+  const loader=new GLTFLoader().setMeshoptDecoder(lanAsset.decoder);
+  const camera=new PerspectiveCamera();
+  camera.position.z=3;
+  async function actor(){
+    const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    new Group().add(scene);
+    const pose=lanPose(scene);
+    let count=0;
+    scene.traverse(n=>{
+      if(!n.isSkinnedMesh)return;
+      count++;
+      const {skinIndex:k,skinWeight:w}=n.geometry.attributes;
+      for(let i=0;i<w.count;i++){
+        assert.ok(Math.abs(w.getX(i)+w.getY(i)-1)<1e-5);
+        assert.ok(Math.max(k.getX(i),k.getY(i))<n.skeleton.bones.length);
+      }
+    });
+    assert.equal(count,18);
+    return {scene,pose};
+  }
+  const a=await actor(),b=await actor();
+  const p={x:0,z:0,facing:0};
+  b.pose(camera,.016,'idle',false,p);
+  const still=b.scene.getObjectByName('ForearmR').rotation.clone();
+  for(let i=0;i<90;i++){
+    p.z-=.045;
+    a.pose(camera,1/60,i===15?'jump':'run',false,{...p,waving:true});
+    assert.equal(a.scene.position.z,0);
+    if(i===40)assert.ok(a.scene.getObjectByName('Hips').position.y>1.1);
+  }
+  assert.equal(a.scene.userData.motion,'run');
+  assert.ok(b.scene.getObjectByName('ForearmR').rotation.equals(still));
+  assert.ok(!a.scene.getObjectByName('ForearmR').rotation.equals(still));
+  for(let i=0;i<90;i++)a.pose(camera,1/60,'idle',false,p);
+  assert.ok(Math.abs(a.scene.getObjectByName('Hips').position.y-.902)<.001);
+});

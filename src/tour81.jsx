@@ -14,6 +14,8 @@ import './tour.css';
 
 const span=240;
 const fleet=[...DAT_CARS,...DAT_BICYCLES,...DAT_MOTORCYCLES];
+// The atlas rents a pearl white vehicle. Keep the profile's paint untouched.
+const rental={...fleet.find(v=>v.id==='xforce'),paint:'#ecf0ef',roof:'#dce2e5'};
 const bend=(i,z)=>[3,6,2,1][i]*(1-Math.cos(z*Math.PI/60));
 function Jet(){
  const geometry=useMemo(aircraft,[]);
@@ -91,11 +93,14 @@ function Landscape({i,mode}){
  },[blocks]);
  return <instancedMesh ref={ref} args={[null,null,blocks.length]} frustumCulled={false}><boxGeometry/><meshStandardMaterial/></instancedMesh>
 }
-function Transport({t,mode}){
+export function Transport({t,mode,travel}){
  const signals=useRef({}),wheels=useRef([]),front=useRef([]),body=useRef(),rider=useRef();
+ useFrame(()=>{
+   if(travel)for(const wheel of wheels.current)if(wheel)wheel.rotation.x=-travel.s/.35;
+ });
  if(drives(t)){
-  const v=fleet.find(v=>v.id===(t.m===4?'xforce':t.car))||DAT_CARS.find(v=>v.id==='dat-van');
-  if(v.existing)return <Exterior vehicle={v} frontWheels={front} spinningWheels={wheels} signals={signals} decal=""/>;
+  const v=travel&&t.car==='xforce'?rental:fleet.find(v=>v.id===(t.m===4?'xforce':t.car))||DAT_CARS.find(v=>v.id==='dat-van');
+  if(v.existing)return <Exterior plate={travel?'VNL':undefined} vehicle={v} frontWheels={front} spinningWheels={wheels} signals={signals} decal=""/>;
   if(v.kind==='car')return <RoadTrafficBody vehicle={v} wheelRefs={wheels} signals={signals}/>;
   return <TwoWheelerBody bot={{vehicle:v,travel:0}} bodyRef={body} riderRef={rider} wheelRefs={wheels}/>;
  }

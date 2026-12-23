@@ -1,4 +1,4 @@
-import {path,locationOnPath} from '../exam-layout.js';
+import {accessJunction,path,locationOnPath} from '../exam-layout.js';
 import {rectangleFootprint} from '../driving.js';
 import {datPavementIndex} from '../dat-streets.js';
 import {village} from './village.js';
@@ -9,7 +9,7 @@ export const cottages=[
  [1660,373,8,6,'Đồng cỏ'],[1672,373,8,6,'Chuồng gà']
 ];
 export function installVillage(world,width){
- const road={...path('dat-branch',null,[[1614.7,385],[1631,385],[1638,385]]),width:5.6,kind:'connector',district:true};
+ const road={...path('dat-branch',null,[accessJunction(world,1614.7,385),[1631,385],[1651,385],[1651,397],[1645,397],[1645,385]]),width:5.6,kind:'connector',district:true};
  world.village={...village};
  world.sideRoads.push(road);
  world.branchRails=world.branchRails.filter(o=>locationOnPath(road,o).distance>5);

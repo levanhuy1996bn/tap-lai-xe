@@ -1,3 +1,4 @@
+import {lots,activeLots,atLot,stepLot,upperClear} from './courtyard.js';
 import {stepHome,atHome,nearbyBed} from './walk-home.js';
 import {entryGeometry} from './vehicle-pose.js';
 import {onGangway} from './river-piers.js';
@@ -33,20 +34,31 @@ const scenery = new WeakMap();
 function nearby(route, point) {
   let cache = scenery.get(route);
   if (!cache || distance(cache, point) > 9) {
-    const boxes = [];
+    const boxes = [], homes=[];
+    const layouts=lots(route);
     const add = box => {
       if (box && distance(box, point) < 20 + box.halfLength + box.halfWidth) boxes.push(box);
     };
-    for (const o of route.objects) add(o.footprint);
+    for (const o of route.objects) {
+      const lot=layouts.get(o);
+      if(!lot)add(o.footprint);
+      else if(distance(point,o)<25)homes.push([o.footprint,lot]);
+    }
     for (const o of route.branchRails) add(o.footprint);
     for (const place of route.places ?? []) if(!place.home||!route.homeSites)(place.walkBoxes??place.obstacles)?.forEach(o=>add(o.footprint??o));
-    cache = {x:point.x, z:point.z, boxes};
+    cache = {x:point.x, z:point.z, boxes,homes};
     scenery.set(route, cache);
   }
-  return cache.boxes;
+  return cache;
 }
 
 export function clearForPlayer(route, car, point, door = false, box = bodyAt(point)) {
+  if(car.onFoot?.lotUpper){
+    const room=atLot(route,car.onFoot);
+    if(!room)return false;
+    const {lot}=room,dx=point.x-lot.x,dz=point.z-lot.z;
+    return upperClear((dx*lot.c+dz*lot.s)/lot.scale[0],(-dx*lot.s+dz*lot.c)/lot.scale[2]);
+  }
   if(car.onFoot?.homeFloor){
     const h=atHome(route,car.onFoot);
     if(h?.stair&&h.key===car.onFoot.homeFloor){
@@ -83,7 +95,13 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
   if(car.onFoot?.bike&&route.showroom?.obstacles.some(o=>hits(o.footprint)))return false;
   if(car.semi&&hits(trailerBox(car.semi)))return false;
   if(car.roads?.obstacles.some(o=>hits(o.footprint))||car.rail?.obstacles.some(o=>hits(o.footprint))||car.streetEvents?.some(e=>hits(e.footprint)))return false;
-  if ((!door && !car.careerCycle && hits(carFootprint(car))) || nearby(route, point).some(hits)) return false;
+  const local=nearby(route,point);
+  if ((!door && !car.careerCycle && hits(carFootprint(car))) || local.boxes.some(hits)) return false;
+  for(const [outer,lot] of local.homes){
+    if(!hits(outer))continue;
+    if(!activeLots.has(lot)||car.onFoot?.bike||box.halfLength>.28||lot.walls.some(hits)
+      ||(!lot.gate&&hits(lot.gateBox))||(!lot.door&&hits(lot.doorBox)))return false;
+  }
   const vehicle = bot => hits(bot.footprint) || hits(bot.crash?.riderFootprint);
   if (car.datTraffic.some(vehicle) || car.blockCars?.some(vehicle)) return false;
   if(car.neighbors?.some(n=>hits(bodyAt(n.pose))))return false;
@@ -154,6 +172,8 @@ export function doorPose(step,p,now){
 
 export function walk(route,car,input,dt) {
   const p = car.onFoot;
+  if(p.lotClimb){stepLot(atLot(route,p)?.lot,p,dt);p.footprint=bodyAt(p);return}
+  if(p.lotUpper&&!atLot(route,p)){delete p.lotUpper;delete p.lotLift}
   if(p.resting){
     const bed=nearbyBed(atHome(route,p),p);
     if(bed?.key===p.resting.key){p.moving=p.running=false;return}
@@ -265,7 +285,14 @@ export function footCamera(route,car,rig,dt=0,orbit=0) {
     // Keep the lens in the open stairwell as the walker passes the slab.
     if(stair&&dz>0&&p.z<house.z+1.5)length=Math.min(length,(house.z+flight-p.z-.22)/dz);
   }
-  for(const box of nearby(route,p))clip(box);
+  const local=nearby(route,p);
+  for(const box of local.boxes)clip(box);
+  for(const [outer,lot] of local.homes){
+    if(!activeLots.has(lot)){clip(outer);continue}
+    lot.walls.forEach(clip);
+    if(!lot.door)clip(lot.doorBox);
+    if(!lot.gate)clip(lot.gateBox);
+  }
   for(const o of churchSolids(route,p,true)??[])if(!o.low)clip(o.footprint);
   for(const o of route.personalGarage?.obstacles??[])clip(o.footprint);
   for(const site of route.homeSites??[]){

@@ -1,6 +1,6 @@
 # Kho GLB · Phase 96 · 23/12/2026
 
-[Danh mục dùng trong game](../src/game/model-catalog.js) lưu đường dẫn và thông số. Chỉ ghế Hồ Sen thuộc bản phát hành. Chế độ thử [Lan](http://localhost:5173/?sen95=lan) và [Michelle](http://localhost:5173/?sen95=both) cần người chơi đi bộ gần ghế x = −468, z = 241,15.
+[Danh mục dùng trong game](../src/game/model-catalog.js) lưu đường dẫn và thông số. Bản dựng hiện có ghế Hồ Sen, Lan và HDRI Park Parking. Hai tài nguyên sau được gọi khi mở hành trình Việt Nam. Chế độ thử [Lan](http://localhost:5173/?sen95=lan) và [Michelle](http://localhost:5173/?sen95=both) cần người chơi đi bộ gần ghế x = −468, z = 241,15.
 
 ## Thứ tự chuyển đổi
 
@@ -8,7 +8,7 @@ Số vị trí gọi JSX trong src khi khảo sát giúp ước lượng mức d
 
 | Nhóm | Vị trí gọi | Cự ly ưu tiên | Cách dùng |
 |---|---:|---|---|
-| Người | WalkerModel × 43 | 0–7 m | Lan thử một người, ba mức lưới. Giữ va chạm và mô hình cũ khi tải lỗi |
+| Người | WalkerModel × 43 | 0–7 m | Lan có ba mức lưới, dùng hai bộ xương độc lập trên đường mòn. Giữ va chạm và mô hình cũ khi tải lỗi |
 | Xe | Exterior × 9 | 0–20 m | Ưu tiên xe đang lái, tách cửa, bánh và nội thất. Giữ hộp va chạm |
 | Cây | Tree × 4 | 0–30 m | Giữ cụm cây dùng chung hình học, màu mùa và gió ở xa |
 | Đồ đường phố | SenBench × 1 | 0–100 m | Ghế gốc của dự án, dài 1,8 m, dự phòng bằng hình khối |
@@ -17,7 +17,7 @@ Số vị trí gọi JSX trong src khi khảo sát giúp ước lượng mức d
 ## Nguồn và quyền
 
 - [MakeHuman hm08](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) và [asian-female-young](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/asian-female-young.target) của cộng đồng MakeHuman, Manuel Bastioni và các tác giả ghi trong đầu tệp. [Skins 01](https://static.makehumancommunity.org/assets/assetpacks/skins01.html), mẫu young_eurasian_female của OnlyTheGhosts. Cả ba ghi CC0, cho phép chỉnh sửa, phân phối và không bắt buộc ghi công. Chỉ dùng phần đầu và màu da mặt. Lan là nhân vật hư cấu. Áo dài, hoa mai, nón lá, tóc và các bộ phận còn lại dựng trong [mã Blender](../tools/sen-character.py).
-- [Park Parking](https://polyhaven.com/a/park_parking) từ Poly Haven, CC0, bản HDR 1K chỉ thử. [Michelle và Xbot](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf) dùng làm mốc Phase 95, chưa duyệt phân phối lại.
+- [Park Parking](https://polyhaven.com/a/park_parking) từ Poly Haven, CC0, bản HDR 1K dùng cho phản xạ ban ngày trong hành trình Việt Nam. [Michelle và Xbot](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf) dùng làm mốc Phase 95, chưa duyệt phân phối lại.
 - Đã đối chiếu [Kenney](https://kenney.nl/assets), [Universal Base Characters của Quaternius](https://quaternius.com/packs/universalbasecharacters.html) (CC0), [Poly Pizza](https://poly.pizza/) và [áo dài trên Sketchfab](https://sketchfab.com/tags/aodai). Không nhập mẫu từ bốn kho này. Chỉ nhận mẫu khi có URL, tác giả, quyền chỉnh sửa, phát hành và yêu cầu ghi công của chính mẫu đó. Không gửi dữ liệu lên dịch vụ tạo mô hình.
 
 ## Xuất lại

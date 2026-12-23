@@ -138,6 +138,8 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       {dat ? datWeatherControl : <EnvironmentOptions settings={settings} update={update} />}
       {dat&&<>
         {check('smallMap','Thu bản đồ nhỏ thành nút mở')}
+        {check('hideArrows','Ẩn mũi tên GPS trên đường')}
+        {!settings.hideArrows&&check('dimArrows','Giảm sáng mũi tên GPS')}
         {check('quietHud','HUD gọn · Chỉ hiện nhiên liệu, độ bền khi cần chú ý')}
       </>}
       <label>Vị trí cụm điều khiển

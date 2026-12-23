@@ -1,3 +1,4 @@
+import {tuning} from './game/scene-tuning.js';
 import {west,east,tunnelZ} from './game/hai-van.js';
 import {SnowTracks} from './snow-tracks.jsx';
 import {snowDepth} from './snow-cover.js';
@@ -347,11 +348,13 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     fog.current.far = 180 - 132 * density+flight*(30+92*density);
     ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
     const {tunnel,exposure}=adaptLight(adaptation.current,car.roads?.shade??0,darkness,mist,dt,!!car.photo);
-    renderer.toneMappingExposure=exposure;
+    renderer.toneMappingExposure=exposure*tuning.exposure;
+    fog.current.far=Math.max(fog.current.near+10,fog.current.far*tuning.fog);
+    sun.current.shadow.intensity=tuning.shadow;
     fog.current.color.lerp(tunnelFog,tunnel*.88);
     ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.86,tunnel);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
-    sun.current.intensity*=(1-.32*scattering)*(1-.28*atmosphere.cloudiness.value)*(climate?.season===1?1.12:1);
+    sun.current.intensity*=tuning.sun*(1-.32*scattering)*(1-.28*atmosphere.cloudiness.value)*(climate?.season===1?1.12:1);
     // Keep more contrast between pavement in sunlight and shade.
     ambient.current.intensity*=1-.065*(1-darkness)*(1-mist)*(1-tunnel);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
@@ -363,6 +366,7 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     const fy=route.heightAt(fx,fz);
     sunFocus.position.set(fx,fy,fz);
     lightAxis.set(Math.cos(angle)*65,Math.max(16,65*Math.sin(angle)),-17.55);
+    if(tuning.azimuth)lightAxis.applyAxisAngle(THREE.Object3D.DEFAULT_UP,tuning.azimuth*Math.PI/180);
     // Stabilize the shadow map in light space, without metre-wide jumps.
     right.crossVectors(sun.current.up,lightAxis).normalize();
     up.crossVectors(lightAxis,right).normalize();

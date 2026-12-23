@@ -1,3 +1,5 @@
+import {lots,activeLots} from './game/courtyard.js';
+import {useScenery,Scenery as ModelBatch} from './atlas-models.jsx';
 import {coat} from './snow-cover.js';
 import {Contacts} from './contact-shadows.jsx';
 import {incomingRoad,trafficRadius} from './game/scenery-detail.js';
@@ -1145,7 +1147,28 @@ function WarningSign({ code, position, angle }) {
   </group>;
 }
 
-const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.objects }) {
+const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.objects, models, reducedMotion }) {
+  const replacements=useMemo(()=>{
+    const sites=[],skip=new Set();
+    const homes=models?lots(route):null;
+    if(models)for(const obj of objects){
+      const {x,z}=obj;
+      const y=getHeight(route,obj)-.14;
+      if(obj.kind==='tree'){
+        const scale=(obj.scale??1)*.78;
+        sites.push({kind:'Tree',x,y,z,angle:obj.seed??0,scale:[scale,scale,scale]});
+      }else if(homes.has(obj)){
+        const lot=homes.get(obj);
+        sites.push({...lot,y,lot});
+      }else continue;
+      skip.add(obj);
+    }
+    return {sites,skip};
+  },[objects,route,models]);
+  React.useLayoutEffect(()=>{
+    for(const {lot} of replacements.sites)if(lot)activeLots.add(lot);
+    return ()=>{for(const {lot} of replacements.sites)if(lot)activeLots.delete(lot)};
+  },[replacements]);
   const evening=React.useContext(Evening);
   const grove = useRef([]);
   const simple=React.useContext(LightScenery);
@@ -1160,7 +1183,10 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
       node.rotation.z=.018*Math.sin(clock.elapsedTime*1.6+i*.85);
     });
   });
-  return objects.map((object, index) => {
+  return <>
+    {replacements.sites.length>0&&<ModelBatch models={models} sites={replacements.sites} reducedMotion={reduced||reducedMotion}/>}
+    {objects.map((object, index) => {
+    if(replacements.skip.has(object))return null;
     const { x, z, angle, kind } = object;
     if(kind==='district'||kind==='airport-wall')return null;
     if (kind === 'traffic'||kind==='park-prop'||kind==='city-prop') return null;
@@ -1242,7 +1268,7 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
         : <Building city={object.city} height={object.height} index={object.index} />
         : <StreetTree scale={object.scale} seed={object.seed} />}
     </group>;
-  });
+  })}</>;
 });
 
 function DeliveryMarkings({ route }) {
@@ -1344,6 +1370,7 @@ function ServiceStop({ place, route, session, reducedMotion }) {
 }
 
 function ExplorationScenery({ route, session, reduced, reducedMotion }) {
+  const models=useScenery();
   const [housing,refreshHousing]=useState(route.housingVersion);
   const [level,setLevel]=useState(()=>Math.round(streetLightLevel(datHour(session.current))*4));
   const evening=level>=2;
@@ -1412,7 +1439,7 @@ function ExplorationScenery({ route, session, reduced, reducedMotion }) {
     {neighborhood.map(id => railsByChunk.has(id) &&
       <BranchGuardrails key={id} route={route} rails={railsByChunk.get(id)} />)}
     {neighborhood.map(id => objectsByChunk.has(id) &&
-      <RoadsideObjects key={id} route={route} objects={objectsByChunk.get(id)} />)}
+      <RoadsideObjects key={id} models={models} reducedMotion={reducedMotion} route={route} objects={objectsByChunk.get(id)} />)}
     {route.sectors.map(sector => sector.x + sector.route.bounds.right >= left && sector.x + sector.route.bounds.left <= right &&
       <group key={sector.at} position={[sector.x, 0, sector.z]}><Scenery route={sector.route} /></group>)}
   </Evening.Provider></LightScenery.Provider></WindowLevel.Provider>;

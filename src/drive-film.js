@@ -1,3 +1,4 @@
+import {tuning} from './game/scene-tuning.js';
 import * as THREE from 'three';
 
 // Only the main camera goes through these targets. Mirror feeds and the UI stay sharp.
@@ -64,12 +65,13 @@ export function createDriveFilm(gl,level){
   const finish=new THREE.ShaderMaterial({...common,uniforms:{
     pixel:{value:new THREE.Vector2()},sourceImage:{value:full.texture},soft:{value:chain[0][1].texture},
     broad:{value:chain[1]?.[1].texture??chain[0][1].texture},
-    halo:{value:chain.at(-1)[1].texture},night:{value:0}
+    halo:{value:chain.at(-1)[1].texture},night:{value:0},effects:{value:new THREE.Vector3(1,1,1)}
   },fragmentShader:`
     varying vec2 vUvFilm;
     uniform sampler2D sourceImage,soft,broad,halo;
     uniform vec2 pixel;
     uniform float night;
+    uniform vec3 effects;
     // Estimate edge direction in compressed luminance. Only blend along edges,
     // before bloom and tone mapping, leaving flat surfaces and the DOM untouched.
     float brightness(vec2 uv){
@@ -92,16 +94,16 @@ export function createDriveFilm(gl,level){
     void main(){
       vec2 uv=vUvFilm;
       vec3 rgb=texture2D(sourceImage,uv).rgb;
-      ${!profile.edge?'':'rgb=smoothEdge(uv,rgb);'}
+      ${!profile.edge?'':'if(effects.y>.5)rgb=smoothEdge(uv,rgb);'}
       vec3 bloom=texture2D(soft,uv).rgb${layers===1?'':layers===2?'*.48+texture2D(broad,uv).rgb*.52':'*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19'};
-      rgb+=bloom*mix(.068,.185,night);
+      rgb+=bloom*effects.x*mix(.068,.185,night);
       float y=dot(rgb,vec3(.2126,.7152,.0722));
       float band=smoothstep(.12,.145,y);
       rgb=mix(vec3(y),rgb,1.055);
       rgb*=mix(vec3(.87,.91,1.025),vec3(1.035,1.02,.985),band);
       rgb*=mix(vec3(1.03,1.,.98),vec3(.97,1.015,1.065),night);
       rgb+=vec3(.002,.003,.006)*night;
-      rgb*=1.-.16*dot(uv-.5,uv-.5);
+      rgb*=1.-.16*effects.z*dot(uv-.5,uv-.5);
       gl_FragColor=vec4(max(rgb,0.),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -124,7 +126,7 @@ export function createDriveFilm(gl,level){
       screen.material=blur;
       let image=full.texture;
       const u=blur.uniforms;
-      for(let i=0;i<layers;i++){
+      for(let i=0;tuning.bloom&&i<layers;i++){
         const factor=(layers===1?4:2)*2**i;
         const x=Math.max(1,Math.ceil(w/factor)),y=Math.max(1,Math.ceil(h/factor));
         for(let j=0;j<2;j++){
@@ -141,6 +143,7 @@ export function createDriveFilm(gl,level){
       gl.setRenderTarget(null);
       screen.material=finish;
       finish.uniforms.night.value=night;
+      finish.uniforms.effects.value.set(+tuning.bloom,+tuning.edges,+tuning.vignette);
       gl.render(screen,camera);
     },
     dispose(){
@@ -191,7 +194,7 @@ export function vehicleFinish(root,rural=false){
         if(m.transparent)continue;
         m.color.copy(old.color).lerp(mud,.46*dust);
         const base=old.roughness*(1-(old.roughness>.65?.1:.24)*wet);
-        m.roughness=base+(.88-base)*dust;
+        m.roughness=THREE.MathUtils.clamp((base+(.88-base)*dust)*tuning.roughness,.025,1);
       }
     },
     dispose(){for(const [m,old] of materials){Object.assign(m,old);m.needsUpdate=true}map.dispose()}

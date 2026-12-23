@@ -1777,3 +1777,41 @@ body:has(#game-menu[open]) {overflow:hidden}
   }
   .taxi-status button {min-height:44px}
 }
+
+/* Route instruments. Touch layouts keep their existing safe areas above pedals. */
+.dat-sim .dat-map:has(canvas) {
+  border-radius:50%; overflow:hidden; border:2px solid #ffd779;
+  background:#12373bee; box-shadow:0 4px 15px #001e2e61;
+}
+.dat-sim .dat-map:has(canvas) kbd {display:none}
+.dat-viewport .nav-place {display:block;color:white;max-width:22ch;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.dat-viewport .gps-distance[data-urgent=true] .nav-place {color:inherit}
+.dat-viewport[data-road-hud=true] .gps-distance:not([data-urgent=true]) {
+  background:linear-gradient(145deg,#06334bf5,#11526fe6);border-color:#78dce7;color:#ffda75
+}
+@media (min-width:850px) and (min-height:540px) {
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .dat-map:has(canvas) {
+    top:auto;right:auto;left:16px;bottom:18px;width:clamp(118px,13vw,176px)
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .sensor {
+    bottom:14px;left:auto;right:16px;border-radius:20px;background:#082d3ae6;transform:none
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .hud-speed {
+    display:grid;place-content:center;justify-items:center;position:absolute;right:0;bottom:calc(100% + 8px);
+    width:112px;height:112px;border-radius:50%;font-size:34px;line-height:1.1;color:white;
+    background:radial-gradient(circle,#143947ed,#041d2aea);border:1px solid #8acedd;box-shadow:0 3px 12px #00243952
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .hud-speed::before{
+    content:"";position:absolute;inset:6px;border-radius:50%;
+    background:conic-gradient(from 235deg,#66f8ed var(--arc),#388e995e var(--arc) 250deg,transparent 250deg);
+    mask:radial-gradient(closest-side,transparent 87%,black 89%)
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .gps-distance {
+    left:16px;top:16px;transform:none;padding:11px 18px;max-width:32%;font-size:17px
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .gps-direction {width:33px;height:33px}
+}
+@media (min-width:850px) and (min-height:540px) {
+  .dat-sim:not(.compact-sim) [data-road-hud=true]:has(.gps-distance) .world-status {left:auto;right:14px;top:12px}
+  .dat-sim:not(.compact-sim) [data-road-hud=true]:has(.gps-distance) .job-hud {top:100px}
+}

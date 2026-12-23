@@ -115,7 +115,7 @@ export function SavedWalker(props){
   return <WalkerModel {...props} index={shirt} color={props.color??outfits[shirt][1]} look={look}/>;
 }
 
-export function WalkerModel({ festive=false,color, index, state, look, visual, usingPhone, exchange }) {
+export function WalkerModel({ paddleGrip, festive=false,color, index, state, look, visual, usingPhone, exchange }) {
   const seasonal=React.useContext(ChristmasEnabled);
   festive=festive&&seasonal;
   const wool=index%2?'#156149':'#b51934';
@@ -174,8 +174,11 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
     const ground=visual?.current.ground;
     const supported=ground&&current&&!current.water&&!current.bank&&!current.bike&&!current.ride&&
       !current.slide&&!sitting&&!board&&!rite&&!prayer&&!stretch&&!(current.kickUntil>performance.now());
-    if(!supported)motion.x=undefined;
-    const stride=supported?advanceStride(motion,current.x,current.z,current.facing,dt,build[0],build[2]):null;
+
+    const npcPose=!visual&&current?.pose;
+    const tracked=npcPose&&!sitting&&!lean&&Number.isFinite(npcPose.angle);
+    if(!supported&&!tracked)motion.x=undefined;
+    const stride=tracked?advanceStride(motion,npcPose.x,npcPose.z,-Math.PI/2-npcPose.angle,dt,1,1):supported?advanceStride(motion,current.x,current.z,current.facing,dt,build[0],build[2]):null;
     const angle = stride?stride.phase:rite?.walking?clock.elapsedTime*8:current?.stride ?? distance * 9.6;
     const time=clock.elapsedTime+index*.79;
     const carrying=!!current?.carrying;
@@ -184,7 +187,8 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
     const running=current?.running&&!carrying;
     const waving=!carrying&&(current?.waving||performance.now()<current?.waveUntil);
     salute.current=THREE.MathUtils.damp(salute.current,waving?1:0,13,dt);
-    const blend=stride?stride.run:Number(!!running);
+    motion.pace=THREE.MathUtils.damp(motion.pace??0,Number(!!running),10,dt);
+    const blend=stride?stride.run:motion.pace;
     gait.current=THREE.MathUtils.damp(gait.current,stride?Math.min(1,stride.speed/.85):walking?1:0,18,dt);
     const gaitWeight=gait.current;
     const twist=carrying||current?.bike?0:Math.sin(angle)*gaitWeight*(.066+.064*blend);
@@ -234,7 +238,8 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
       const knee = sitting?[x,.58,-.39]:[x, .45 + lift * .4 - crouch/2, swing * .13 - .075 - crouch-kick*.2];
       const sole=stride?.feet[i];
       if(sole){
-        fitSole(sole,current.facing+sole.rotation,ground,current,visual.current.base,stature);
+        if(tracked){sole.height=0;sole.pitch=0}
+        else fitSole(sole,current.facing+sole.rotation,ground,current,visual.current.base,stature);
         foot[0]=sole.side;foot[1]=.085+sole.height+sole.lift;foot[2]=sole.forward+.04;
         knee[0]=(x+foot[0])*.5;
         knee[1]=.45+(sole.height+sole.lift)*.48-crouch*.5;
@@ -275,6 +280,11 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
         arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
         arms.current[i].rotation.y=side*.72*k;
+        if(Number.isFinite(current?.stroke)){
+          arms.current[i].rotation.x=.91+.47*Math.sin(current.stroke+i*.52);
+          elbows.current[i].rotation.x=.64+.43*Math.cos(current.stroke);
+          arms.current[i].rotation.z=i?.42:.28;
+        }
         if(free){
           const amount=i?restPose.strap:restPose.watch;
           arms.current[i].rotation.x+=amount*(i?.47:.88);
@@ -346,7 +356,7 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
     }
   });
   return <group scale={look?build:stature}>
-    <group ref={hips}>
+    <bone name="Hips" ref={hips}>
       <RoundedPart position={[0, .88, 0]} size={[.31, .22, .235]} radius={.053} color={trousers} />
       <RoundedPart position={[0, 1.17, -.012]} size={[.36, .45, .242]} radius={.08} color={color} />
       {look?.top===1&&<>
@@ -377,7 +387,7 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
         <RoundedPart position={[-.089,1.269,-.154]} size={[.078,.24,.036]} radius={.015} color={wool}/>
         <RoundedPart position={[-.089,1.175,-.155]} size={[.08,.024,.038]} radius={.008} color="#ffe4a7"/>
       </>}
-      <group ref={head} position={[0,1.555,-.02]}>
+      <bone name="Neck" ref={head} position={[0,1.555,-.02]}>
         <DatHead position={[0,0,0]} index={index} look={look} eyes={eyes} mouth={mouth}/>
         {festive&&<group ref={winterHat}>
           <Oval position={[0,.109,.009]} scale={[.139,.043,.15]} color="#fff5e7"/>
@@ -386,7 +396,7 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
           </mesh>
           <Oval position={[.06,.303,.012]} scale={[.048,.048,.048]} color="#fff5e7"/>
         </group>}
-      </group>
+      </bone>
       {(look?look.accessory===1:index % 3 === 1) && <RoundedPart position={[0, 1.17, .155]} size={[.27, .35, .125]} radius={.04} color="#566373" />}
       {look?.accessory===1&&<>
         <RoundedPart position={[0,1.115,.222]} size={[.216,.14,.054]} radius={.022} color="#3b4958"/>
@@ -394,12 +404,13 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
         {[-1,1].map(side=><RoundedPart key={side} position={[side*.108,1.244,-.123]}
           size={[.037,.25,.04]} radius={.014} color="#394454"/>)}
       </>}
-      {[-1, 1].map((side, i) => <group key={side} position={[side * .181, 1.322, 0]} ref={value => { arms.current[i] = value; }}>
+      {[-1, 1].map((side, i) => <bone name={'UpperArm'+(i?'R':'L')} key={side} position={[side * .181, 1.322, 0]} ref={value => { arms.current[i] = value; }}>
         <RoundedPart position={[side * .041, -.084, 0]} size={[.126, .215, .126]} radius={.053} color={color} />
         {look&&<RoundedPart position={[side*.041,-.165,0]} size={[.127,.027,.127]} radius={.012} color="#f4e5c6"/>}
-        <group ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
+        <bone name={'Forearm'+(i?'R':'L')} ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
           <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={look?.top===1||look?.top===3?color:skin}/>
           <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
+          {paddleGrip&&i===1&&<group ref={paddleGrip} position={[0,-.208,-.014]}/>}
           {exchange?.hand===i&&<group position={[0,-.23,-.024]} ref={exchange.socket}/>}
           {visual&&<group ref={node=>{tapers.current[i]=node}} visible={false} position={[0,-.208,-.014]}>
             <mesh position={[0,-.109,0]}><cylinderGeometry args={[.013,.019,.25,8]}/><meshStandardMaterial color="#e7ba6d"/></mesh>
@@ -410,16 +421,16 @@ export function WalkerModel({ festive=false,color, index, state, look, visual, u
             <RoundedPart size={[.071,.141,.004]} radius={.002} position={[0,0,.009]} color="#84d9e3"/>
           </group>}
           {look&&i===0&&<RoundedPart position={[0,-.16,-.01]} size={[.087,.033,.085]} radius={.015} color="#243332"/>}
-        </group>
-      </group>)}
-    </group>
+        </bone>
+      </bone>)}
+    </bone>
     {[-1, 1].map((side, i) => <React.Fragment key={side}>
       <DatLimb partRef={value => { thighs.current[i] = value; }} width={.076} color={trousers} />
       <DatLimb partRef={value => { shins.current[i] = value; }} width={.067} color={trousers} />
-      <group ref={value => { shoes.current[i] = value; }}>
+      <bone name={'Foot'+(i?'R':'L')} ref={value => { shoes.current[i] = value; }}>
         {look&&<RoundedPart position={[0,-.033,0]} size={[.129,.026,.238]} radius={.012} color="#efead8"/>}
         <RoundedPart position={[0, 0, 0]} size={[.125, .088, .232]} radius={.028} color="#2e3339" />
-      </group>
+      </bone>
     </React.Fragment>)}
   </group>;
 }

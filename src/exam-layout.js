@@ -513,3 +513,15 @@ export function examStartPose(profile = B_PROFILE) {
 export function examProfile(vehicle, parkingBay = 1) {
   return vehicle?.licence === 'C1' ? C1_PROFILE : parkingBay === 2 ? B2_PROFILE : B_PROFILE;
 }
+
+// Join an access road to the actual centreline, including curved parent roads.
+export function accessJunction(world,x,z){
+  let best=4,point;
+  for(const road of [world.main,...world.sideRoads]){
+    const {at,distance}=locationOnPath(road,{x,z});
+    if(distance>=best)continue;
+    best=distance;
+    point=pathPoint(road,at);
+  }
+  return point?[point.x,point.z]:[x,z];
+}

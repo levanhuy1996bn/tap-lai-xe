@@ -2,6 +2,45 @@
 
 Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+<a id="dot-13-20"></a>
+
+## 23/12/2026 · Đợt 13–20 · Phase 97–109 · Nhà hai tầng, ghé nhà và chuyển chặng
+
+- Sáu kiểu nhà, trong 705 căn mặc định ở Bắc Ninh có 355 căn hai tầng. Thêm cầu thang gỗ 18 bậc, tay vịn, ô thông tầng, va chạm theo tầng, hoạt ảnh và camera theo bước. Có phòng ngủ, góc đọc sách, tủ, thảm, tranh, giàn che và bồn hoa tùy mẫu.
+- Thử Chrome localhost:5173 từ cổng X 385 Z −98, qua sân, vào nhà, lên tầng 2, xuống lại và đóng cổng. Tại làng tranh Đông Hồ đã thử Ghé nhà bên phải, qua hai lớp cửa, lên xuống cầu thang và Về tuyến. Khi ghé, nhân vật xuất hiện ở cổng. Mốc lưu vẫn là chặng di chuyển.
+- Kiểm tra hình học 171 chặng và trải nghiệm, chọn được 3.526 vị trí nhà trên 80 chặng có nhà, gồm cả lượt về. Kiểm thử va chạm cầu thang, cửa, các mẫu nhà và khớp đường tại ranh giới. Chrome chạy ô tô tự đi Hà Nội → Ninh Bình → Hải Phòng → Hạ Long, qua hai lần chuyển trên cùng canvas, đo đầu chặng hai 57 km/h. Hành trình giữ tối đa ba cảnh liền kề và tự chuyển khi cùng phương tiện, không có lịch nghỉ bắt buộc.
+- Build đạt, 1.489/1.489 kiểm thử đạt. Sau bổ sung tay vịn, kiểm tra lại 14/14 bài atlas, chạy lại build và Chrome. Ảnh ngoài repo. Không cần SQL.
+- Phạm vi còn lại trong [hồ sơ từng đợt](docs/vietnam-atlas.md). Hành trình vẫn rút gọn, chưa lái tự do từ đường nội đô ra toàn quốc trên cùng địa hình. Đổi phương tiện vẫn có bước xác nhận. Chưa đo trên điện thoại thật hoặc kiểm tra toàn tuyến ngoại tuyến. Các ghi chú bên dưới là lịch sử trước lượt này.
+
+
+## 23/12/2026 · Đợt 13–20 · Phase 97–109 · Nhà dân, cảnh quan và bản đồ
+
+- Tạo `src/valley.glb` với cây, núi đá vôi, bốn kiểu nhà khác mái, màu, cửa, ban công, cách bố trí nội thất. Phân kiểu theo lô cố định. Áp dụng cho khu dân cư và một số chặng tham quan. [Ghi chú và hướng dẫn](docs/vietnam-atlas.md).
+- Bắc Ninh mặc định có 705 lô nhà dân mở được cổng và cửa tầng trệt, giữ va chạm xe. Đã loại lô có quầy ngân hàng che cổng, nhà chồng lấn hoặc lối vướng hộ lan. Thử va chạm dọc lối vào từng nhà. Trên Chrome localhost:5173, hồ sơ khách được đặt trước cổng X 385, Z −98, dùng Enter và W đi qua sân vào phòng, S lùi ra, đóng cổng bằng nút trên màn hình. Cửa giữ trạng thái trong phiên chơi.
+- Cùng SVG bản đồ và vị trí khi thu phóng từ đường phố đến toàn quốc, định vị khu trọ tại Bắc Ninh, thêm 50 mốc đảo và bãi, gồm Hoàng Sa và Trường Sa. Chrome thử tìm Lý Sơn, GPS Showroom, quay lại vị trí và màn hình hẹp. Tọa độ mô phỏng trong game.
+- Thêm tuyến Bắc Ninh – Hạ Long và Mã Pí Lèng – Sa Pa, sửa nút nối ở cảng, làng và nhà máy, thêm vòng quay đầu tại giáo xứ. Đồ thị đường mặc định có 10.015 nút liên thông, số đầu mút bậc một giảm từ 33 xuống 0. Kiểm tra hình học 98 chặng và 73 trải nghiệm.
+- Kiểm tra build, 1.487 kiểm thử tự động, git diff --check và Chrome. Ảnh đặt ngoài repo. Không thay đổi SQL.
+- Chưa chốt toàn bộ đợt. Chưa có chuyển vùng 3D liền mạch toàn quốc, nhà ven các chặng du lịch vẫn là cảnh nền, chưa có cầu thang cho mẫu nhà dân mới, chưa lái thực tế mọi tuyến hoặc đo trên điện thoại thật. Còn các đầu việc phát hành nêu bên dưới.
+
+## 23/12/2026 · Đợt 13–20 · Phase 97–109 · Lượt nâng cấp hình ảnh
+
+- Phase 97–99. Nhân vật áo dài xanh và hướng dẫn viên áo đỏ dùng hai bộ xương riêng trong phần đi bộ du lịch. Thêm phản xạ HDRI, bóng nắng, mây, chi tiết mặt đường, chỉ dẫn theo đường cong và xe thuê trắng. Xe và ngoại hình đã lưu trong hồ sơ gốc được giữ nguyên.
+- Phase 100–108. Dựng thung lũng và đường mòn, đồng lúa, nhà ven đường, cột điện, cây cỏ, đá vôi và đảo nhỏ. Thêm cảnh đèn lồng, nhà ven sông và bờ biển phía Nam. Giới hạn tam giác hiển thị theo từng ô dọc chặng. [Chi tiết và phạm vi còn mở](docs/vietnam-atlas.md).
+- Phase 109. Lưu album theo nơi đến, đặt phòng, nghỉ, tính chi phí và hoàn điểm mô phỏng. Đã kiểm tra đặt, hủy, đặt lại và nghỉ ở Ninh Bình trên Chrome. Không trừ ví và không chạy SQL.
+- Chrome tại localhost:5173. Ảnh trước/sau tuyến Hà Nội → Ninh Bình và đi bộ Hang Múa lưu ngoài repo. Đo ngắn 120 khoảng khung hình ở tốc độ thường, cả hai khoảng 60 FPS, P95 16,7 ms. Thử desktop và cửa sổ điện thoại dọc/ngang. Chạy lại 21/21 chặng với 3 hồ sơ khách mới, tăng tốc chuyển động 38 bước mỗi khung hình. Build đạt, cảnh báo gói lớn. npm test đạt 1.483/1.483, git diff --check sạch.
+- Chưa chốt phát hành. Đồ họa còn cách ảnh tham chiếu, mô hình chuyên biệt từng địa danh, NPC toàn thế giới, dữ liệu đường thực, nạp vùng liên tục, giao dịch online, bàn giao người lái và máy thật còn mở.
+
+### Lượt bản mẫu trước đó ngày 23/12/2026
+
+- Phase 97. Gắn 17 xương khi nạp Lan, dùng chung bộ xương giữa ba mức chi tiết của cùng người. Dáng đi theo quãng đường, quay, khuỵu gối, chớp mắt, vẫy tay và tiếp đất. Chrome tại localhost:5173/?sen95=lan ghi nhận 6 phần lưới hiện, đứng → đi → chạy → nhảy → đứng. 53 kiểm thử người, hoạt ảnh, xe đạp, taxi, ảnh, nhà, đò và đoàn xe đạt. Người chơi mặc định và NPC giữ ngoại hình cũ, dùng khớp xương và theo dõi bước đi của người qua đường. Chưa chuyển toàn bộ NPC sang GLB, chưa nghiệm thu hai người thật và các tư thế chuyên biệt của Lan.
+- Phase 98–99. Thử bảng lil-gui bằng ?tune, hậu kỳ hiện có, chỉnh chiếu sáng, phản xạ và góc máy, bản đồ nhỏ tròn và đồng hồ khi lái. 13 kiểm thử hậu kỳ và bản đồ nhỏ đạt. Chưa so đầy đủ các thư viện và mọi loại xe.
+- Phase 100–109. Đã mở bản mẫu hành trình mô phỏng riêng từ M → Bản đồ Việt Nam, kèm lộ trình địa phương, chuyển phương tiện và tham quan. Chưa phải bản đồ đường thật hay thay thế tài khoản, vé, kinh tế và hệ thống online. [Phạm vi, nguồn và kết quả](docs/vietnam-atlas.md).
+- Phase 97 và 101. Lan là hướng dẫn viên GLB trong các chặng đi bộ, nạp theo nhu cầu. Bản dựng có một tệp Lan 263,22 kB. Tách bản lưu theo tài khoản, giữ sức đi bộ, ngày đêm và thời tiết. Chuyển chặng dùng lại canvas WebGL. Thử mở lại Hang Múa trên Chrome thấy còn 79% sức, đêm và sương.
+- Phase 102–109. Có 27 điểm chính, 90 cạnh có hướng, 70 lựa chọn tham quan. Thêm cabin và dây cáp, đổi góc nhìn trên biển, thêm chi tiết cho Cầu Rồng, Cầu Vàng, Thê Húc, Long Biên và Chùa Cầu. Đã kiểm tra Cầu Rồng ban đêm và Cầu Vàng ban ngày. Ba chuyến mẫu 7 + 6 + 8 chặng hoàn tất trên Chrome localhost:5173 với bước mô phỏng tăng tốc. Chưa chạy liên tục tất cả ở tốc độ thường.
+- Hồi quy GPS. Taxi đứng chờ cạnh xe đạp điện đã ngã khiến sự cố không thể dọn theo khoảng cách. Cho giải tỏa sau 35 giây khi xe người chơi dừng và xe ngã cùng người đã nằm yên. Bài đón taxi đúng hướng, đúng ô, không hư hại đã đạt lại.
+- Kiểm tra cục bộ ngày 23/12. Build thành công, còn cảnh báo gói trên 500 kB. Bộ npm test đạt 1.481/1.481 sau sửa lỗi taxi. Đo 120 khoảng khung hình mỗi cảnh trên Chrome máy tính, P95 từ 16,7 đến 16,8 ms. Màn hình dọc và ngang được mô phỏng bằng kích thước cửa sổ. Còn đo điện thoại thật và đối chiếu từng địa danh. Chưa chốt phát hành đợt 13–20.
+- Người dùng xác nhận đã chạy 0124 và 0125. Không cần SQL mới cho bản thử này. Các migration sau chỉ chạy khi thực sự cần để kiểm thử, còn lại liệt kê cuối đợt.
+
 <a id="dot-13"></a>
 
 ## 23/12/2026 · Đợt 13 · Phase 96.1–96.6 · Kho GLB và Blender

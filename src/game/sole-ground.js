@@ -18,6 +18,7 @@ export function soleGround(route){
     const house=nearbyHouse(route,point);
     let lift=route.district&&onSenWalk(x,z) ? .14 : .026;
     for(const k of near)if(onPavement(k,point)){lift=pavementLift(k,point)-.009;break}
+    if(person?.lotLift)return route.heightAt(x,z)+.026+person.lotLift;
     if(person?.climbHome||person?.homeFloor)return route.heightAt(x,z)+.08+homeLift(person);
     const y=route.heightAt(x,z)+(house?houseHeight(house,point):0)+lift;
     return route.district?Math.max(y,bankHeight(x,z)??-Infinity):y;

@@ -1,3 +1,4 @@
+import {RoadGuide} from './road-guide.jsx';
 import {MapLeaves} from './map-leaves.jsx';
 import {BoardingDoor} from './cabin-motion.jsx';
 import {LifeVest} from './skiff-model.jsx';
@@ -19,6 +20,7 @@ import {west,east,tunnelZ,refugeX} from './game/hai-van.js';
 import KeyDelivery from './key-delivery.jsx';
 import GarageLot from './garage-lot.jsx';
 import {dealerPoint,showroomPosition} from './game/dealer.js';
+import {atLot} from './game/courtyard.js';
 import {atHome,homeLift} from './game/walk-home.js';
 import {cameraDrag,bindCameraDrag} from './game/camera-drag.js';
 import {reflectionProbe} from './strada/reflection.js';
@@ -333,7 +335,7 @@ function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding
       exchange={mission?.world?.delivery?.buyer} visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>;
   return <group ref={root}>
     {SenTrial?<React.Suspense fallback={walker}>
-      <SenTrial mode={senMode} session={session} blocked={usingPhone||groupPhoto||boarding} reduced={reducedMotion}>{walker}</SenTrial>
+      <SenTrial visual={visual} mode={senMode} session={session} blocked={usingPhone||groupPhoto||boarding} reduced={reducedMotion}>{walker}</SenTrial>
     </React.Suspense>:walker}
     {(mission?.phone?.profile.driver_life?.skiff?.vest||mission?.phone?.profile.driver_life?.river&&!mission.phone.profile.driver_life.river.bus||mission?.phone?.profile.driver_life?.skipper)&&<LifeVest session={session}/>}
     {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
@@ -369,6 +371,12 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       probe.current=reflectionProbe(quality,roadReflection);
     return ()=>{probe.current?.dispose();probe.current=null};
   },[quality,settings.batterySaver,vehicle,roadReflection,settings.reflection]);
+  useEffect(()=>{
+    if(!import.meta.env.DEV||!new URLSearchParams(location.search).has('tune'))return;
+    let alive=true,close;
+    import('./scene-tuner.js').then(({panel})=>{if(alive)close=panel()});
+    return ()=>{alive=false;close?.()};
+  },[]);
   const film=useRef(),finish=useRef(),motion=useRef({zoom:0,pull:0,roll:0});
   useLayoutEffect(()=>{
     if(settings.quality!=='low'&&!settings.batterySaver)finish.current=vehicleFinish(exterior.current,!!datRoute?.pass);
@@ -621,7 +629,9 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       const closeYardView = fullYard && view === 'chase';
       const longBody = car.semi ? 8 : datRoute ? Math.max(0, vehicle.body.rear - 2)
         : closeYardView ? Math.max(0, vehicle.body.rear - 2.5) * .65 : 0;
-      const chaseDistance = closeYardView ? 5.55 : (vehicle.transitId||vehicle.special&&vehicle.commercial) ? 8.4 : 6.8;
+      const framing=datRoute?.exploration&&view==='chase'&&!car.onFoot&&!car.towing;
+      const portraitPull=framing?THREE.MathUtils.clamp(1.32-size.width/size.height,0,.8)*1.85:0;
+      const chaseDistance = (closeYardView ? 5.55 : (vehicle.transitId||vehicle.special&&vehicle.commercial) ? 8.4 : 6.8)+portraitPull;
       const rig=view==='chase'&&!car.onFoot&&!mission?.exchange&&!car.towing&&!reducedMotion
         ? chasePose(chaseRig.current,car,ground,delta):null;
       const eye = view === 'side' ? worldPoint(car, 6.3 + longBody, 3.6 + longBody * .6) : worldPoint(rig??car, 0, chaseDistance + longBody);
@@ -636,7 +646,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.up.set(0, 1, 0);
       const eyeGround=heightAt(eye.x,eye.z);
       camera.position.set(eye.x, Math.max(rig?.ground??ground,eyeGround) + (closeYardView ? 3.95 : (vehicle.transitId||vehicle.special&&vehicle.commercial) ? 5.15 : 3.35) + close * 1.7 + longBody * .48, eye.z);
-      camera.lookAt(focus.x, (rig?.ground??ground) + 0.35, focus.z);
+      camera.lookAt(focus.x, (rig?.ground??ground) + (framing ? .79 : .35), focus.z);
     } else {
       const portrait = size.width / size.height < 1.25;
       const focus = worldPoint(car, 0, fullYard ? -6.1 : -6.5);
@@ -783,6 +793,21 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       }
     }
     const indoor=datRoute&&atHome(datRoute,car.onFoot,.16);
+    const room=datRoute&&atLot(datRoute,car.onFoot);
+    if(room&&room.z<1.45&&!photo){
+      const p=car.onFoot,{lot,x,z}=room,dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
+      const limit=(v,d,min,max)=>Math.abs(d)<1e-6?Infinity:((d>0?max:min)-v)/d;
+      const boom=Math.max(.06,Math.min(1.85,limit(x,(dx*lot.c+dz*lot.s)/lot.scale[0],-3.62,3.62),
+        limit(z,(-dx*lot.s+dz*lot.c)/lot.scale[2],-3.29,p.lotUpper?.06:.87)));
+      const y=heightAt(lot.x,lot.z)+(p.lotLift||0);
+      camera.position.set(p.x+dx*boom,y+2.12,p.z+dz*boom);
+      camera.lookAt(p.x-dx*.48,y+1.26,p.z-dz*.48);
+      if(p.lotClimb){
+        camera.position.set(p.x-lot.s*.45,y+2.39,p.z+lot.c*.45);
+        camera.lookAt(p.x+lot.s*.25,y+1,p.z-lot.c*.25);
+      }
+      camera.near=.04;camera.fov=78;camera.updateProjectionMatrix();
+    }
     if(indoor&&!photo){
       const p=car.onFoot, y=heightAt(p.x,p.z)+homeLift(p);
       const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
@@ -883,7 +908,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       camera.lookAt(p.x,heightAt(p.x,p.z)+1.12+blend*Math.min(1,length/4)*1.18,p.z);
       camera.fov=57+13*blend;
     }
-    if(canDrag&&!car.onFoot?.bike&&!working&&!indoor&&!shopView&&!leaving){
+    if(canDrag&&!car.onFoot?.bike&&!working&&!indoor&&!(room?.z<1.45)&&!shopView&&!leaving){
       const pivot=seated||pew?.garden||pew?.arena?pew:car.onFoot??worldPoint(car,0,(vehicle.body.front+vehicle.body.rear)/2);
       drag.apply(camera,indoor||(!car.onFoot&&(driver||cabin)),pivot,(car.onFoot?heightAt(pivot.x,pivot.z)+floorLift:ground)+(car.onFoot?1.12:.85),heightAt);
     }
@@ -1174,6 +1199,11 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     gl.setRenderTarget(null);
     gl.setViewport(0, 0, size.width, size.height);
     probe.current?.update(gl,scene,body.current,exterior.current,delta,!reducedDetail&&!interiorView);
+    if(scene.environment?.name==='Sen95 Park'){
+      const shelter=interiorView||inNave?1:Math.min(1,car.roads?.shade??0);
+      const gain=.55*(1-.84*night)*(1-.82*shelter)*(1-.26*(car.roadWet??0));
+      scene.environmentIntensity=THREE.MathUtils.damp(scene.environmentIntensity,gain,4,Math.min(.1,delta));
+    }
     if(!reducedDetail && quality!=='low' && film.current==null)film.current=createDriveFilm(gl,quality)??false;
     if(reducedDetail&&film.current){
       film.current.dispose();
@@ -1235,6 +1265,8 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
   }, 1);
 
   return <>
+    {datRoute?.exploration&&gps?.points?.length>1&&avatar==null&&!photo&&!settings.hideArrows&&
+      <RoadGuide route={datRoute} points={gps.points} dim={settings.dimArrows}/>}
     {mission?.free&&<MainlandStation session={session}/>}
     {mission?.free&&<PickupVehicle session={session} route={datRoute}/>}
     {datRoute?.personalGarage&&datRoute.seed==='vdo3'&&<TripKiosks route={datRoute} session={session}/>}

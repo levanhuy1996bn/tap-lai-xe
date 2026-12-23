@@ -5,7 +5,7 @@ import React from 'react';
 import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Camera,ScanLine,Eye,Footprints} from 'lucide-react';
 import {outfits} from './game/on-foot.js';
 
-export default function FootControls({compact,input,trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
+export default function FootControls({entry,compact,input,trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
   const drag = React.useRef(null);
   const p = car.onFoot;
   const b=p.bike;
@@ -104,6 +104,6 @@ export default function FootControls({compact,input,trigger,car,focusDriving,cho
       {b && hold('bothBrakes','Phanh cả hai (Space)','Phanh')}
       {!motor && hold('sprint','Giữ Shift khi tiến',b?'Tăng sức':p.water?'Bơi nhanh':<><Footprints size={18}/> Chạy</>)}
     </div>}
-    <div className="foot-tip">{b&&!b.side&&'Giữ ↓ phanh rồi lùi · '}{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
+    <div className="foot-tip">{b&&!b.side&&'Giữ ↓ phanh rồi lùi · '}{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : entry ? 'WASD di chuyển · Q/R xoay'+(entry.label?' · Enter '+entry.label.toLowerCase():'') : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
   </>;
 }

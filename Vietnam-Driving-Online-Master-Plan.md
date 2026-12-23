@@ -2,7 +2,7 @@
 
 > Một tay lái, vạn hành trình.
 
-**23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12 đã thử trên Chrome tại Hồ Sen. Đợt 13 đã thử Phase 96, còn Phase 97. Đợt 14–20 đang ở bước kế hoạch.
+**23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12 đã thử trên Chrome tại Hồ Sen. [Đợt 13–20 đang triển khai từng phần](TIEN-DO.md#dot-13-20).
 
 **Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
 
@@ -1561,13 +1561,13 @@ Ngày 23/12/2026. Đợt 5–9 đã triển khai cục bộ. Xem [tổng kiểm 
 
 ## Kế hoạch đợt 11–20 · Tự lái, nâng cấp hình ảnh và bản đồ Việt Nam
 
-Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 cục bộ. Đã thử kho GLB Phase 96. Phase 97–109 còn trong kế hoạch.** Mỗi lần làm trọn một đợt rồi báo kết quả và dừng. Khi bắt đầu một đợt, đối chiếu hiện trạng, giữ dữ liệu người chơi và tách rõ phần đã chạy trên Chrome, phần mô phỏng cảm ứng và phần còn chờ máy thật.
+Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 cục bộ. Đã thử kho GLB Phase 96. Phase 97–109 đang thử từng phần, chưa chốt phát hành.** Mỗi lần làm trọn một đợt rồi báo kết quả và dừng. Khi bắt đầu một đợt, đối chiếu hiện trạng, giữ dữ liệu người chơi và tách rõ phần đã chạy trên Chrome, phần mô phỏng cảm ứng và phần còn chờ máy thật.
 
 | Đợt | Phase | Kết quả cần nhìn thấy trước khi chốt |
 |---|---|---|
 | 11 | 94 | Theo xe chậm, vượt có xi nhan, nhập lại làn an toàn |
 | 12 | 95 | [Đã so bốn cấu hình tại Hồ Sen trên Chrome](TIEN-DO.md#dot-12). Giữ GLB và HDRI ở chế độ thử |
-| 13 | 96–97 | [Đã thử kho GLB và Lan tại Hồ Sen](TIEN-DO.md#dot-13). Còn Phase 97 về chuyển động người chơi và NPC |
+| 13 | 96–97 | [Đã thử kho GLB và Lan tại Hồ Sen](TIEN-DO.md#dot-13). Đang thử Phase 97 về chuyển động người chơi và NPC |
 | 14 | 98–99 | Ánh sáng, vật liệu, bảng chỉnh nhanh, xe cộ, phố xá và giao diện lái xe theo mẫu bên phải |
 | 15 | 100–101 | Bản đồ theo mẫu bên trái có Hoàng Sa, Trường Sa, GPS và đường 3D liên thông |
 | 16 | 102–103 | Du lịch Ninh Bình và Hạ Long, có thuyền và hang động |
@@ -1612,6 +1612,10 @@ Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 c�
 - **96.5** So bản gốc với [glTF Transform Draco](https://gltf-transform.dev/modules/functions/functions/draco) và Meshopt. Xử lý texture riêng bằng KTX2 hoặc định dạng phù hợp. Kiểm tra thời gian giải mã, bộ nhớ GPU, lỗi xương và chất lượng ảnh trước khi chọn.
 - **96.6** Tạo mức chi tiết gần, vừa, xa. Chia sẻ hình học và vật liệu, tải khi cần, hủy tải khi đổi vùng, có mẫu dự phòng khi mất mạng. Không đưa tệp Blender và nhiều bản GLB trùng nhau vào gói phát hành.
 
+[Báo cáo phạm vi Phase 97–109](docs/vietnam-atlas.md) · 23/12/2026. Các mục dưới đây là mục tiêu nghiệm thu. Điểm đã có trong sơ đồ không đồng nghĩa với việc đã dựng xong công trình hoặc hoạt động online.
+
+**Lượt nâng cấp ngày 23/12/2026** · [Kết quả và phần còn mở](TIEN-DO.md#dot-13-20). Đã thử lại 21 chặng với ba hồ sơ khách riêng, HUD và ánh sáng mới, album theo điểm đến và lưu trú bằng điểm mô phỏng. Cần đối chiếu bản đồ đường thực, mô hình riêng, giao dịch máy chủ, thiết bị thật trước khi nghiệm thu.
+
 ## Phase 97 · Đợt 13 · Người chơi và NPC có chuyển động
 
 - **97.1** Đối chiếu Phase 84. Chuẩn hóa tên xương, dáng nghỉ, chiều cao, vị trí mắt và tay. Chuyển động tác đứng, đi, chạy, nhảy sang cùng bộ xương.
@@ -1644,17 +1648,21 @@ Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 c�
 
 ## Phase 100 · Đợt 15 · Bản đồ Việt Nam
 
-- **100.1** Mở rộng tuyến thu gọn [Phase 81](docs/phase-81/README.md) thành hai cấp. Bản đồ toàn quốc để chọn hành trình và vùng 3D có thể khám phá. Ghi rõ khu nào đã chơi được, khu nào mới có trên bản đồ.
+**Điều kiện nghiệm thu bổ sung ngày 23/12/2026**. Mỗi đường ô tô cần lối đi tiếp hoặc vòng quay đầu. Kiểm tra cả đồ thị GPS và đường xe chạy thực tế. Nhà dân cần khác nhau về mái, số tầng, cửa và nội thất. Cổng mở được, sân thông tới cửa, người chơi đi vào và ra bằng cùng đường. Duy trì lối đi ở các mức đồ họa. [Phạm vi đã thử](docs/vietnam-atlas.md).
+
+- **100.1** Mở rộng tuyến thu gọn [Phase 81](docs/phase-81/README.md) thành một bản đồ thu phóng liên tục từ phố đến toàn quốc. Dùng chung vị trí, đường phố, điểm GPS và lớp hành trình. Ghi rõ khu nào đã chơi được, khu nào mới có trên bản đồ.
 - **100.2** Chọn nguồn địa hình, đường, sông, bờ biển, biên giới và hải đảo có quyền dùng. Đối chiếu nguồn bản đồ chính thức của Việt Nam, kiểm tra tên và vị trí Hoàng Sa, Trường Sa. Nếu dùng [OpenStreetMap](https://www.openstreetmap.org/copyright), theo dõi nghĩa vụ dữ liệu và ghi công. Không lấy ảnh nền bản đồ thương mại làm tài nguyên game.
 - **100.3** Tạo lớp địa hình chữ S, các đảo, thành phố, quốc lộ, đường sắt, sông, cảng và sân bay. Chuẩn hóa chuyển đổi tọa độ sang mét, tách cự ly thực và cự ly rút gọn.
-- **100.4** Tìm tên có hoặc không dấu, lọc trải nghiệm và phương tiện, thu phóng, chọn điểm đến, lưu yêu thích, đánh dấu nơi từng đến. Giữ Bắc Thành và Hải Minh như địa điểm hư cấu có chú thích.
+- **100.4** Tìm tên có hoặc không dấu, lọc trải nghiệm và phương tiện, thu phóng, chọn điểm đến, lưu yêu thích, đánh dấu nơi từng đến. Định vị khu khởi đầu tại Bắc Ninh. Ghi rõ các tên dịch vụ hư cấu. Hiển thị các đảo nhỏ theo mức thu phóng.
 - **100.5** Thử lập chuyến Hà Nội – Ninh Bình – Hạ Long và hành trình Bắc – Trung – Nam, hiển thị thời gian, giá vé, chặng đi bộ và điểm chuyển phương tiện.
-- **100.6** Mẫu bên trái là màn chọn chuyến riêng. Địa hình Việt Nam chữ S màu xanh trên nền biển xanh đậm, đường màu kem, tên địa điểm và nút phóng thu. Không chia đôi màn hình thường trực.
+- **100.6** Mẫu bên trái là mức thu phóng toàn quốc của cùng bản đồ. Địa hình Việt Nam chữ S màu xanh trên nền biển xanh đậm, đường màu kem, tên địa điểm và nút phóng thu. Không chia đôi màn hình thường trực.
 - **100.7** Vẽ hai cụm đảo riêng và ghi đầy đủ “Quần đảo Hoàng Sa”, “Quần đảo Trường Sa” ngay ở khung toàn quốc. Nhãn xanh đậm viền vàng, chữ sáng và đường dẫn đến từng cụm. Đặt theo nguồn đã đối chiếu ở 100.2, không suy tọa độ từ ảnh mẫu.
 - **100.8** Hai nhãn dễ đọc trên màn hình nhỏ, không đè bờ biển, nút hay tên thành phố. Điểm neo theo tọa độ khi kéo, phóng thu và xoay máy. Nút toàn quốc bao trọn đất liền và các quần đảo.
 - **100.9** Điểm đầu xanh ngọc, đích cờ vàng, tuyến vàng và nút “Bắt đầu”. Hiện quãng đường, thời gian và loại đường. Phân biệt nơi có thể lái tới với chặng đổi phương tiện.
 
 ## Phase 101 · Đợt 15 · Tải vùng và kết nối hành trình
+
+**23/12/2026** · Đã thử nối tự động các chặng cùng phương tiện trên mạng du lịch, giữ canvas, tốc độ và tải cảnh kế tiếp. Trên Chrome, tuyến Hà Nội → Ninh Bình → Hải Phòng → Hạ Long đi qua hai ranh giới. Còn kết nối trực tiếp mô phỏng đường phố với thế giới liên tỉnh, kiểm tra ngoại tuyến và hiệu năng thiết bị. [Chi tiết nhà và nối chặng](docs/vietnam-atlas.md).
 
 - **101.1** Chia địa hình thành ô, nạp trước theo tốc độ, hướng camera và tuyến GPS. Giữ cảnh xa nhẹ, chuyển gốc tọa độ khi đi xa và bay cao.
 - **101.2** Ghép địa hình, cầu, đường hầm, sông và mặt nước ở ranh giới. Ngăn xe rơi khỏi mặt đường, tàu xuyên cầu hoặc camera giật khi thay vùng.
