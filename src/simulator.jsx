@@ -267,6 +267,10 @@ function PlayerBicycle({session,route,bike,playerLook,outfit,handoff,parked,shir
   </>;
 }
 
+const senMode=import.meta.env.DEV && typeof window!=='undefined' && new URLSearchParams(window.location.search).get('sen95');
+const SenTrial=import.meta.env.DEV && senMode && ['both','model','light','lan'].includes(senMode)
+  ? React.lazy(()=>import('./sen95/preview.jsx')) : null;
+
 function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding,usingPhone,reducedMotion}) {
   const visual=useRef({});
   const ground=useMemo(()=>soleGround(route),[route]);
@@ -325,9 +329,12 @@ function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding
       cargo.current.position.set(0,1.08+.06*Math.sin(reach*Math.PI),-.43-.12*reach);
     }
   });
+  const walker=<WalkerModel color={wornColor(mission?.phone?.profile)??outfits[outfit][1]} index={outfit} look={(session.current.onFoot??boarding)?.look}
+      exchange={mission?.world?.delivery?.buyer} visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>;
   return <group ref={root}>
-    <WalkerModel color={wornColor(mission?.phone?.profile)??outfits[outfit][1]} index={outfit} look={(session.current.onFoot??boarding)?.look}
-      exchange={mission?.world?.delivery?.buyer} visual={visual} usingPhone={usingPhone} state={()=>visual.current.person}/>
+    {SenTrial?<React.Suspense fallback={walker}>
+      <SenTrial mode={senMode} session={session} blocked={usingPhone||groupPhoto||boarding} reduced={reducedMotion}>{walker}</SenTrial>
+    </React.Suspense>:walker}
     {(mission?.phone?.profile.driver_life?.skiff?.vest||mission?.phone?.profile.driver_life?.river&&!mission.phone.profile.driver_life.river.bus||mission?.phone?.profile.driver_life?.skipper)&&<LifeVest session={session}/>}
     {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
     <mesh rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>

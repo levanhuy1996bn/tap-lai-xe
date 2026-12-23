@@ -2,7 +2,7 @@
 
 > Một tay lái, vạn hành trình.
 
-**23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12–20 đang ở bước kế hoạch.
+**23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12 đã thử trên Chrome tại Hồ Sen. Đợt 13 đã thử Phase 96, còn Phase 97. Đợt 14–20 đang ở bước kế hoạch.
 
 **Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
 
@@ -1561,13 +1561,13 @@ Ngày 23/12/2026. Đợt 5–9 đã triển khai cục bộ. Xem [tổng kiểm 
 
 ## Kế hoạch đợt 11–20 · Tự lái, nâng cấp hình ảnh và bản đồ Việt Nam
 
-Ngày 23/12/2026 · **Đã triển khai Phase 94 cục bộ. Phase 95–109 còn trong kế hoạch.** Mỗi lần làm trọn một đợt rồi báo kết quả và dừng. Khi bắt đầu một đợt, đối chiếu hiện trạng, giữ dữ liệu người chơi và tách rõ phần đã chạy trên Chrome, phần mô phỏng cảm ứng và phần còn chờ máy thật.
+Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 cục bộ. Đã thử kho GLB Phase 96. Phase 97–109 còn trong kế hoạch.** Mỗi lần làm trọn một đợt rồi báo kết quả và dừng. Khi bắt đầu một đợt, đối chiếu hiện trạng, giữ dữ liệu người chơi và tách rõ phần đã chạy trên Chrome, phần mô phỏng cảm ứng và phần còn chờ máy thật.
 
 | Đợt | Phase | Kết quả cần nhìn thấy trước khi chốt |
 |---|---|---|
 | 11 | 94 | Theo xe chậm, vượt có xi nhan, nhập lại làn an toàn |
-| 12 | 95 | So sánh cùng một cảnh Hồ Sen với nhân vật GLB có hoạt ảnh và ánh sáng HDRI |
-| 13 | 96–97 | Chuẩn hóa kho mô hình, thay người chơi và từng nhóm NPC |
+| 12 | 95 | [Đã so bốn cấu hình tại Hồ Sen trên Chrome](TIEN-DO.md#dot-12). Giữ GLB và HDRI ở chế độ thử |
+| 13 | 96–97 | [Đã thử kho GLB và Lan tại Hồ Sen](TIEN-DO.md#dot-13). Còn Phase 97 về chuyển động người chơi và NPC |
 | 14 | 98–99 | Ánh sáng, vật liệu, bảng chỉnh nhanh, xe cộ, phố xá và giao diện lái xe theo mẫu bên phải |
 | 15 | 100–101 | Bản đồ theo mẫu bên trái có Hoàng Sa, Trường Sa, GPS và đường 3D liên thông |
 | 16 | 102–103 | Du lịch Ninh Bình và Hạ Long, có thuyền và hang động |
@@ -1592,6 +1592,8 @@ Ngày 23/12/2026 · **Đã triển khai Phase 94 cục bộ. Phase 95–109 còn
 
 ## Phase 95 · Đợt 12 · Cảnh mẫu một nhân vật và một HDRI
 
+**23/12/2026** · [Kết quả thử và số đo](TIEN-DO.md#dot-12). Dùng hai GLB đã xuất sẵn từ Blender trong kho Three.js, ghép hoạt ảnh giữa hai bộ xương Mixamo bằng mã ngoại tuyến. Chưa thử xuất FBX trực tiếp qua tài khoản Adobe và Blender. Trước khi phát hành cần xác nhận quyền phân phối từng mẫu và thử quy trình nhập ở Phase 96.
+
 - **95.1** Chọn lối đi cạnh ghế Hồ Sen. Khóa camera, góc nhìn, thời tiết và mật độ NPC. Ghi mốc hiện tại khi đứng gần, đi xa, xoay máy dọc và ngang. Tận dụng [mẫu GLB hiện có](src/sen-bench.jsx).
 - **95.2** Chọn một nhân vật có quyền sử dụng và một bộ động tác từ [Mixamo](https://helpx.adobe.com/creative-cloud/help/mixamo-rigging-animation.html). Kiểm tra quyền nhúng tài nguyên vào game web. Nếu cần đăng nhập, ghi rõ bước còn chờ và dùng mẫu có giấy phép phù hợp để kiểm tra đường nạp.
 - **95.3** Nhập FBX nếu nguồn xuất FBX, ghép khung xương và hoạt ảnh trong Blender, chỉnh mét, trục, bàn chân và điểm gốc rồi xuất GLB. Không giả định Mixamo cung cấp sẵn GLB.
@@ -1600,6 +1602,8 @@ Ngày 23/12/2026 · **Đã triển khai Phase 94 cục bộ. Phase 95–109 còn
 - **95.6** Kiểm tra đứng, đi, chạy, nhảy, bóng chân, tỷ lệ với ghế, cửa và xe. So tải đầu, FPS, P95, RAM, số lệnh vẽ. Cho xem ảnh so sánh cùng góc trước khi quyết định nhân rộng.
 
 ## Phase 96 · Đợt 13 · Kho mô hình GLB và quy trình Blender
+
+**23/12/2026** · [Kho GLB, nguồn và cách xuất](docs/kho-glb.md). Đã thử cục bộ Lan mặc áo dài qua Blender 4.3.2 và Meshopt trên Chrome. Mới thay hình hiển thị trong cảnh thử. Lan dùng sáu điểm xoay. Phần kiểm tra biến dạng xương chờ gắn xương ở Phase 97.
 
 - **96.1** Kiểm kê người, xe, cây, đồ đường phố và công trình theo khoảng cách nhìn và số lần tái sử dụng. Ưu tiên vật thể gần camera, giữ hình học đơn giản cho va chạm và cảnh xa.
 - **96.2** Tìm mẫu ở [Kenney](https://kenney.nl/assets), [Quaternius](https://quaternius.com/), [Poly Pizza](https://poly.pizza/) và [Sketchfab](https://sketchfab.com/). Ghi URL, tác giả, giấy phép từng mẫu, điều kiện chỉnh sửa, phân phối và ghi công. Loại mẫu không rõ quyền.

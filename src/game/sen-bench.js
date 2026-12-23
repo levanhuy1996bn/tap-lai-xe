@@ -1,7 +1,8 @@
+import {senBenchModel} from './model-catalog.js';
 import {Box3,Vector3} from 'three';
 
-export const benchSite={x:-468,z:241.15,width:1.8,depth:.64};
-export const maxBenchBytes=128*1024;
+export const benchSite={x:-468,z:241.15,width:senBenchModel.width,depth:.64};
+export const maxBenchBytes=senBenchModel.limit;
 
 export function checkBench(scene){
   const root=scene.getObjectByName('SenBench');

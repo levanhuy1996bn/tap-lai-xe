@@ -1,3 +1,4 @@
+import {onSenWalk} from './sen-walks.js';
 import {homeLift} from './walk-home.js';
 import {bankHeight} from '../sen-ground.js';
 import {nearbyHouse,houseHeight} from './parish-houses.js';
@@ -15,7 +16,7 @@ export function soleGround(route){
     }
     point.x=x;point.z=z;point.upperHouse=person?.upperHouse;
     const house=nearbyHouse(route,point);
-    let lift=.026;
+    let lift=route.district&&onSenWalk(x,z) ? .14 : .026;
     for(const k of near)if(onPavement(k,point)){lift=pavementLift(k,point)-.009;break}
     if(person?.climbHome||person?.homeFloor)return route.heightAt(x,z)+.08+homeLift(person);
     const y=route.heightAt(x,z)+(house?houseHeight(house,point):0)+lift;

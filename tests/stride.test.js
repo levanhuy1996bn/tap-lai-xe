@@ -78,3 +78,11 @@ test('pavement lift and parish stair samples follow the real scene functions',()
   assert.ok(ground(64,-9.15)>ground(64,-8.85));
   assert.ok(ground(64,-9)>1);
 });
+
+test('Hồ Sen giữ chân trên mặt lát cạnh ghế và trở về mặt đường ngoài bó vỉa',()=>{
+  const ground=soleGround({district:[],kerbs:[],heightAt:()=>0});
+  assert.equal(ground(-466.6,242.1),.14);
+  assert.equal(ground(-466.6,246),.026);
+  assert.equal(ground(-380,258),.14);
+  assert.equal(ground(-420,242),.026);
+});

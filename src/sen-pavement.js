@@ -1,19 +1,14 @@
 import {staticModel} from './static-model.js';
 
-// Sidewalk limits follow the two separated streets. Keep the roundabout clear.
-export const walks=[
-  {left:-397,right:-223,side:1},
-  {left:-505.5,right:-432.5,side:1},
-  {left:-389,right:-281,side:-1}
-];
+import {walks} from './game/sen-walks.js';
+export {walks};
 export const covers=[[-491,246.1],[-459,253.9],[-382,253.9],[-344,246.1],[-306,253.9],[-235,246.1]];
 
 export function pavementGeometry(){
   const {box,disk,finish}=staticModel();
-  for(const {left,right,side} of walks){
+  for(const {left,right,side,depth} of walks){
     const x=(left+right)/2,w=right-left,edge=250-side*4.8;
     // Keep the top at the existing 14 cm step, including the GLB seat origin.
-    const depth=side===1?5.6:6.6;
     box('#c0b5a4',x,.05,edge-side*(.1+depth/2),w,.18,depth);
     box('#90897c',x,.065,edge,w,.12,.2);
     box('#e0d5bf',x,.128,edge,w,.028,.2);

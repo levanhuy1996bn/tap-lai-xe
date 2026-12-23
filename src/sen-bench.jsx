@@ -1,3 +1,4 @@
+import {senBenchModel} from './game/model-catalog.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {benchSite,checkBench,disposeBench,maxBenchBytes} from './game/sen-bench.js';
@@ -9,7 +10,7 @@ function BenchModel(){
     let scene;
     async function load(){
       const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-      const response=await fetch(import.meta.env.BASE_URL+'models/sen-bench.glb',{signal:controller.signal});
+      const response=await fetch(import.meta.env.BASE_URL+senBenchModel.path,{signal:controller.signal});
       if(!response.ok)return;
       const bytes=await response.arrayBuffer();
       if(bytes.byteLength>maxBenchBytes)return;

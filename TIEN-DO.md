@@ -2,6 +2,34 @@
 
 Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+<a id="dot-13"></a>
+
+## 23/12/2026 · Đợt 13 · Phase 96.1–96.6 · Kho GLB và Blender
+
+- [Kho mô hình, nguồn CC0 và số đo](docs/kho-glb.md). Đã dựng Lan với khuôn mặt từ MakeHuman, tóc đen, nón lá, áo dài đỏ hoa mai và quần lụa. Blender 4.3.2 chạy tạm, kiểm tra SHA-256 trước khi xuất. [Thử Lan trên Vite](http://localhost:5173/?sen95=lan) bằng cách đi bộ tới ghế Hồ Sen. Chỉ đổi hình hiển thị trong vùng thử. Giữ dữ liệu chơi và va chạm.
+- Chrome tại localhost:5173, 1280 × 720, cùng góc máy, HDRI và vị trí như Michelle. Kiểm tra thước 2 m, cửa 2,1 m, ghế và sedan. Lan cao 1,72 m tính cả nón. Đã sửa lỗi thân áo, quần và đầu biến mất khi giảm lưới, kiểm tra lại tại 4, 10 và 22 m. Đã thử đi, chạy, nhảy, rời vùng, chặn tải GLB và trở lại sau khi khôi phục mạng. Ảnh nằm ngoài kho mã.
+- Chọn Meshopt 263.216 byte, giảm 79,5% so với GLB gốc. Đã thử cả Draco. Build đạt, cảnh báo kích thước gói cũ. dist chỉ có một GLB ghế, không kèm mô hình thử. 12/12 ca kiểm tra liên quan đạt. Toàn dự án đạt 1.473/1.474, còn ca GPS đón taxi đã ghi ở đợt 12.
+- Tiếp theo là Phase 97 cùng đợt 13. Lan đang cử động bằng điểm xoay, chưa gắn xương toàn thân, chưa thử biến dạng xương sau nén hay thay NPC đại trà. Chưa đo điện thoại thật.
+
+<a id="dot-12"></a>
+
+## 23/12/2026 · Đợt 12 · Phase 95.1–95.6 · Thử GLB và HDRI tại Hồ Sen
+
+- Mở Vite với [cả hai](http://localhost:5173/?sen95=both), [chỉ người](http://localhost:5173/?sen95=model), [chỉ HDRI](http://localhost:5173/?sen95=light) hoặc [mặc định](http://localhost:5173/). Đi bộ đến ghế ở x = −468, z = 241,15. Vùng bật 28 m, rời 32 m gỡ thử nghiệm và trả ánh sáng cũ. Chỉ thử trên người chơi đi bộ. W đi, Shift + W chạy, phím số 0 thử hoạt ảnh nhảy tại chỗ. Giữ nguyên va chạm, điều khiển, camera, hồ sơ và trời động.
+- [Michelle và Xbot từ Three.js](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf) đã có xương Mixamo và được xuất qua Blender. Ghép lại 66 kênh mỗi động tác, hiệu chỉnh tư thế chân, loại chuyển động tiến của gốc, dùng đứng, đi, chạy từ Xbot và tạo riêng động tác nhảy. GLB 1,96 MB. [Park Parking 1K](https://polyhaven.com/a/park_parking) CC0, HDR 1,70 MB, cường độ 0,55. [FAQ Adobe](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) cho phép dùng trong game. Chưa tải trực tiếp bằng Adobe ID hay tự xuất FBX qua Blender. Cần xác minh quyền phân phối từng mẫu trước khi phát hành. Đã kiểm tra cả hai tệp đều nằm ngoài dist.
+- Đã sửa lỗi cả người cũ và mới chìm giày trên mặt lát 14 cm do độ nâng mặc định 2,6 cm. Chân đứng y = 0,142 m, nhân vật cao khoảng 1,71 m. Đã xem bóng chân và ghế cao 0,865 m. Đối chiếu kích thước trong mã với cửa Hồ Sen 2,8 m và nóc sedan khoảng 1,47 m. Chưa chụp cạnh xe và cửa.
+- Chrome tại localhost:5173, hồ sơ khách, 1280 × 720, camera cố định, trời quang 9h, cùng cấu hình NPC. So cả bốn sau khi sửa độ cao chân. Thử thêm camera xa ở 844 × 390 và 390 × 844, rời rồi quay lại, đứng → đi → chạy → nhảy → đứng. Chưa thử điện thoại thật.
+
+| Cảnh | Sẵn sàng (ms) | FPS | P95 (ms) | Heap JS (MiB) | RSS Chrome (MiB) | Lệnh vẽ trung vị |
+|---|---:|---:|---:|---:|---:|---:|
+| Cũ | 4023 | 61 | 23 | 364 | 1120 | 149 |
+| GLB | 3788 | 61 | 20 | 383 | 1115 | 73 |
+| HDRI | 3524 | 61 | 19 | 379 | 1448 | 171 |
+| GLB + HDRI | 3648 | 61 | 19 | 386 | 1063 | 73 |
+
+- Một lượt mỗi cấu hình, lấy 65 khung sau khi ổn định, đếm lệnh vẽ WebGL2 qua các lượt kết xuất. RSS cộng các tiến trình phiên Chrome. Thời gian tải gồm Vite và mã đo, chịu ảnh hưởng bộ nhớ đệm và kiểm thử Node chạy đồng thời. Chưa đủ kết luận hiệu năng toàn bản đồ. Ảnh so sánh lưu ngoài kho mã.
+- Build đạt với cảnh báo kích thước gói. 9/9 kiểm thử mặt đường và bước chân đạt. Toàn bộ 1.472/1.473 đạt. Ca taxi GPS chờ đường trống cạnh xe đạp điện cách điểm đón khoảng 10 m cũng lỗi khi nạp lại mã HEAD trước đợt 12. Cần xử lý riêng ở Phase 94. Tiếp theo là đợt 13, Phase 96 về kho GLB và Blender.
+
 <a id="dot-11"></a>
 
 ## 23/12/2026 · Đợt 11 · Phase 94.1–94.7 · GPS vượt xe chạy chậm
