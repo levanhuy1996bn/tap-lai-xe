@@ -2,6 +2,31 @@
 
 Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+<a id="dot-11"></a>
+
+## 23/12/2026 · Đợt 11 · Phase 94.1–94.7 · GPS vượt xe chạy chậm
+
+- Đã triển khai cục bộ. GPS một người nhận diện xe chậm cùng chiều, chờ khoảng trống, báo trái trước khi vượt rồi báo phải và nhập về khi đủ khoảng cách. Trên đường chính hai làn ô tô cùng chiều, chỉ khởi động từ làn ngoài. Bám theo khi thiếu tầm nhìn, thiếu khoảng trống hoặc không đủ lợi thế tốc độ. Giữ làn an toàn khi không thể nhập lại. Không vượt lấn đường ngược chiều. Phạm vi cấm vượt phụ thuộc dữ liệu bản đồ. Chưa thử xe kéo sơ mi rơ moóc và không bật tính năng vượt cho xe này.
+- Chrome tại localhost:5173 dùng Xforce, hồ sơ khách, đoạn đường rộng, giới hạn 50 km/h. Điều khiển bằng nút GPS, đặt trước vị trí và chuyển động xe thử. Ba lần vượt xe chạy 2,4 m/s đều ghi nhận trái → tắt → phải → tắt, trở về làn cũ, GPS còn bật. Khoảng hở dưới đây ước lượng từ hộp thân xe trong mô phỏng.
+
+| Xe phía trước | Tốc độ đỉnh của xe mình | Khoảng hở nhỏ nhất |
+|---|---|---|
+| Xforce | 28,9 km/h | 1,43 m |
+| Xe khách | 30,5 km/h | 1,08 m |
+| Xe tải C1 | 29,0 km/h | 1,30 m |
+
+- Năm ca Chrome khác gồm xe áp sát sau khi bật xi nhan, hàng xe chậm, xe chen vào làn về, tiếp quản khi báo trái và xe dừng chờ đèn đỏ. Không ghi nhận hư hại hay vé phạt trong tám ca. Đã sửa lỗi bật lại xi nhan phải và tăng thời gian quan sát để đo hết lượt nhập làn của xe khách.
+- Build đạt với cảnh báo kích thước gói có từ trước. 1.472/1.472 kiểm thử Node đạt, gồm tám ca mới. Chưa kiểm thử thiết bị thật. Không đổi SQL. Tiếp theo là đợt 12, Phase 95.
+
+## 23/12/2026 · Bổ sung kế hoạch giao diện và bản đồ
+
+- [Đợt 11–20](Vietnam-Driving-Online-Master-Plan.md#dot-11-20) hiện có 16 phase với 97 mục nhỏ. Thêm 99.5–99.10 cho màn lái, 100.6–100.9 cho bản đồ có Quần đảo Hoàng Sa và Quần đảo Trường Sa, 101.5–101.6 cho dữ liệu đường dùng chung, 109.6–109.7 cho nghiệm thu. Các hạng mục này mới lập kế hoạch.
+
+## 23/12/2026 · Kế hoạch đợt 11–20 · Phase 94–109
+
+- Đã lập [16 phase với 83 mục nhỏ](Vietnam-Driving-Online-Master-Plan.md#dot-11-20). Đợt 11 dự kiến làm GPS vượt xe chậm, đợt 12 thử nhân vật và HDRI tại Hồ Sen. Sau đó chuẩn hóa mô hình, chuyển động, ánh sáng, bản đồ Việt Nam, danh thắng, cầu và các hành trình.
+- Đã rà thứ tự và liên kết nội bộ, kiểm tra git diff --check. Chỉ cập nhật Markdown theo yêu cầu. Chưa sửa game, tải GLB hay HDRI, chạy Chrome hoặc tạo commit cho kế hoạch mới.
+
 ## 23/12/2026 · Phase bổ sung · GPS né trái và xi nhan chuyển làn
 
 - Nhận biết khi bật tự lái ở làn ô tô ngoài trên tuyến rộng, né sang làn trái cùng chiều rồi nhập lại. Làn trong vẫn né phải. Không sử dụng làn ngược chiều hay làn xe máy. Chờ nếu làn bên bị chiếm. Xi nhan tự bật theo hướng né và hướng trở về, tắt sau khi nhập làn hoặc khi tiếp quản.

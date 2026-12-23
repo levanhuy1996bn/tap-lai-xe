@@ -3,6 +3,7 @@ import {datPoint,DAT_TRUNK_LANES} from '../dat-geometry.js';
 import {locationOnPath} from '../exam-layout.js';
 import {overlapsFootprint,rectangleFootprint} from '../driving.js';
 import {churchSolids} from './churches.js';
+import {followingSpeed,mergeClear} from './traffic-decisions.js';
 import {isManual} from '../manual-driving.js';
 
 const innerLane=1.55;
@@ -26,7 +27,7 @@ export function gpsDriver(plan,goal){
     }
     if(dist(path.at(-1),goal)>.05)path.push({...goal,at:path.at(-1).at+dist(path.at(-1),goal)});
   }
-  return {path,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,lane:null,outerEnd:Infinity,checkedTo:0,indicator:null,bypass:null,yieldLane:false,checkIn:0};
+  return {path,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,lane:null,outerEnd:Infinity,checkedTo:0,indicator:null,pass:null,bypass:null,yieldLane:false,checkIn:0};
 }
 
 // A temporary closure is not a cancelled destination. Keep the original
@@ -235,7 +236,7 @@ function obstacleGap(run,reverse,speed){
   const nose=reverse?body.rear:-body.front;
   const reach=Math.max(reverse?4:24,speed*speed/4+speed*.7+3);
   const box={cos:s,sin:c,halfWidth:body.halfWidth+.08};
-  let gap=Infinity,blocker=null;
+  let gap=Infinity,blocker=null,leader=null;
   function intersects(p,d){
     box.halfLength=d/2;
     box.x=car.x-sign*s*(nose+d/2);
@@ -260,18 +261,148 @@ function obstacleGap(run,reverse,speed){
         if(lo-margin<gap){
           gap=lo-margin;
           blocker=(!moving||item.parked||item.crash)?p:null;
+          leader=!blocker&&item.vehicle&&Math.cos(item.yaw-car.yaw)>.94?item:null;
         }
       }else if(moving&&Math.abs(x*c-z*s)<box.halfWidth+.45){
         const ahead=-sign*(s*x+c*z);
         if(ahead>0&&ahead-nose-margin-.35<gap){
           gap=ahead-nose-margin-.35;
-          blocker=null;
+          blocker=leader=null;
         }
       }
     }
   }
   scanScene(run,reach+nose+16,scan);
-  return {gap,blocker};
+  return {gap,blocker,leader};
+}
+
+// A moving pass needs a moving merge point. Never commit to the return
+// ramp until the rear bumper is clear and the original lane is available.
+function passingRoad(run,driver,at,length){
+  const {route,car}=run;
+  if(at+length+20>driver.path.at(-1).at||at+length+16>driver.outerEnd)return false;
+  const pos=locationOnPath(route.main,car);
+  const road=datPoint(route.main,pos.at);
+  const dir=-Math.sign(Math.sin(car.yaw+road.angle));
+  const near=(site,margin)=>{
+    const d=(site.at-pos.at)*dir;
+    return d>=-margin&&d<=length+margin;
+  };
+  if(route.junctions?.some(j=>near(j,14))||route.railway?.some(r=>near(r,15))||
+    route.infrastructure?.some(o=>o.kind!=='limit'&&near(o,22))||
+    route.noPassing?.some(o=>near(o,o.radius??20)))return false;
+  let lastHeight;
+  for(let d=0;d<=length;d+=4){
+    const station=pos.at+dir*d;
+    const section=route.sectorAt?.(station);
+    if((section?.route??route).bridges?.some(b=>Math.abs(b.at+(section?.at??0)-station)<16))return false;
+    const q=datPoint(route.main,station,dir*outerLane);
+    if(Math.cos(q.angle-road.angle)<.965||dist(q,sample(driver,at+d,null))>2||
+      !route.pavement(q,{surface:'paved',margin:-car.vehicle.body.halfWidth-.25}))return false;
+    const height=route.heightAt?.(q.x,q.z)??0;
+    if(lastHeight!=null&&Math.abs(height-lastHeight)>.2)return false;
+    lastHeight=height;
+  }
+  return true;
+}
+
+function laneFree({car,route},lane,wet,passed=null){
+  const station=car.rules?.at??locationOnPath(route.main,car).at;
+  const dir=-Math.sign(Math.sin(car.yaw+datPoint(route.main,station).angle));
+  for(const list of [car.datTraffic,car.blockCars]){
+    for(const v of list??[]){
+      if(!v.footprint||v.visible===false)continue;
+      const p=v.footprint;
+      if(dist(p,car)>85)continue;
+      const pos=locationOnPath(route.main,p);
+      const center=datPoint(route.main,pos.at,dir*lane);
+      if(dist(p,center)>p.halfWidth+car.vehicle.body.halfWidth+.55)continue;
+      const along=(pos.at-station)*dir;
+      const length=p.halfLength+(along<0?car.vehicle.body.rear:-car.vehicle.body.front);
+      if(v===passed&&along<0&&-along-length>5+v.speed*(wet?1.8:1.2)+3*Math.max(0,v.speed-car.speed))continue;
+      const separation=Math.sign(along)*Math.max(0,Math.abs(along)-length);
+      if(!mergeClear(separation,car.speed,(v.speed??0)*Math.cos(v.yaw-car.yaw),wet))return false;
+    }
+  }
+  return true;
+}
+
+function updatePass(driver,run,at,obstacle,dt,weather){
+  const {car}=run;
+  const wet=weather==='rain'||car.roadWet>.3;
+  const top=Math.min(wet?8:10,(car.roadLimit||40)/3.6-.5);
+  const state=driver.pass;
+  if(state?.committed){
+    const plan=driver.bypass;
+    if(!plan){driver.pass=null;return}
+    if(state.returning){
+      // A car can enter the gap between signalling and turning the wheel.
+      if(plan.end-at<=plan.ramp+3.8||laneFree(run,outerLane,wet,state.leader))return;
+      state.returning=false;
+      state.mergeTime=0;
+    }
+    // Hold the passing lane while abreast, including if the other car speeds up.
+    plan.end=at+plan.ramp+10;
+    if(at<plan.start+plan.ramp)return;
+    if((at>state.latest&&!passingRoad(run,driver,at,26))||driver.outerEnd<at+36){
+      driver.lane=innerLane;
+      driver.bypass=driver.pass=null;
+      driver.cooldown=5;
+      return;
+    }
+    if(at>state.latest)state.latest=at+2;
+    const lead=state.leader,p=lead.footprint;
+    const behind=p?(p.x-car.x)*Math.sin(car.yaw)+(p.z-car.z)*Math.cos(car.yaw):Infinity;
+    const clear=behind>(p?.halfLength??0)+car.vehicle.body.rear+5;
+    const aborted=behind< -20&&lead.speed>=car.speed;
+    if((!clear&&!aborted)||!laneFree(run,outerLane,wet,lead)){state.mergeTime=0;return}
+    const merge={...plan,end:at+plan.ramp+4.9};
+    if(!clearBypass(run,driver,at,merge)){state.mergeTime=0;return}
+    state.mergeTime+=dt;
+    if(state.mergeTime>=.7){
+      plan.end=merge.end;
+      state.returning=true;
+      driver.cooldown=5;
+    }
+    return;
+  }
+  const lead=obstacle.leader;
+  driver.cooldown=Math.max(0,(driver.cooldown??0)-dt);
+  if(driver.bypass||driver.reverse||driver.routeBlocked||driver.stop||driver.cooldown||
+    driver.lane!==outerLane||car.semi||weather==='fog'||weather==='snow'||
+    !lead||!Number.isFinite(lead.speed)||lead.inQueue||lead.intent||lead.indicator||lead.braking||lead.passing||
+    lead.speed<.7||top-lead.speed<3||obstacle.gap<7||obstacle.gap>23||
+    car.speed<lead.speed-.5||car.vehicle.body.halfWidth>1.4){
+    driver.pass=null;
+    return;
+  }
+  if(state?.leader!==lead){driver.pass={leader:lead,time:0,signal:0,mergeTime:0};return}
+  state.time+=dt;
+  if(state.time<.5)return;
+  // Check the road and swept path periodically while following, and again
+  // on the exact frame that commits the lane change.
+  state.nextCheck=(state.nextCheck??0)-dt;
+  if(state.nextCheck>0&&state.signal+dt<.75){
+    if(state.signal>0)state.signal+=dt;
+    return;
+  }
+  state.nextCheck=.1;
+  const body=car.vehicle.body;
+  const distance=obstacle.gap+2*lead.footprint.halfLength+body.rear-body.front+7;
+  const length=22+distance*top/(top-lead.speed)+(wet||car.freight?10:0);
+  const plan={start:at+3,ramp:14,shift:innerLane-outerLane,end:at+length};
+  if(!laneFree(run,innerLane,wet)||!passingRoad(run,driver,at,length)||
+     !clearBypass(run,driver,at,plan)){
+    state.signal=0;
+    return;
+  }
+  state.signal+=dt;
+  if(state.signal>=.75){
+    state.committed=true;
+    state.latest=at+length-15;
+    driver.bypass=plan;
+    driver.yieldLane=false;
+  }
 }
 
 export function driveGPS(driver,run,input,dt){
@@ -290,7 +421,8 @@ export function driveGPS(driver,run,input,dt){
   const obstacle=obstacleGap(run,wasReversing,speed);
   if(driver.bypass&&at>=driver.bypass.end+10)driver.bypass=null;
   driver.checkIn=Math.max(0,(driver.checkIn??0)-dt);
-  if(!driver.reverse&&!driver.stop&&!driver.routeBlocked&&!driver.checkIn){
+  updatePass(driver,run,at,obstacle,dt,input.weather);
+  if(!driver.pass?.committed&&!driver.reverse&&!driver.stop&&!driver.routeBlocked&&!driver.checkIn){
     // Reserve room to start the lane change even if we have to stop first.
     const lookAhead=Math.max(20,12+speed*speed/5);
     const plan=driver.bypass??(obstacle.blocker&&obstacle.gap<lookAhead&&planBypass(run,driver,at,obstacle.blocker));
@@ -303,7 +435,9 @@ export function driveGPS(driver,run,input,dt){
   }
   const merging=driver.lane===outerLane&&at>=driver.outerEnd-22;
   driver.indicator=driver.stop||driver.routeBlocked?null:
-    bypassIndicator(driver.bypass,at)??(merging?'left':null);
+    driver.pass?.committed&&!driver.pass.returning?
+      (at<driver.bypass.start+driver.bypass.ramp?'left':driver.pass.mergeTime?'right':null):
+      driver.pass?.signal&&!driver.pass.committed?'left':bypassIndicator(driver.bypass,at)??(merging?'left':null);
   const aim=sample(driver,at+(driver.bypass?3.8:clamp(4+speed*.52,4,10)));
   const dx=aim.x-car.x,dz=aim.z-car.z;
   const angle=Math.atan2(dx*c-dz*s,-dx*s-dz*c);
@@ -327,7 +461,14 @@ export function driveGPS(driver,run,input,dt){
   const reverse=!!driver.reverse;
   if(reverse?car.speed>.08:car.speed<-.08)target=0;
   const light=reverse?Infinity:signalGap(run.route,car);
-  if(driver.bypass)target=Math.min(target,5);
+  if(driver.bypass){
+    const passLimit=input.weather==='rain'||car.roadWet>.3?8:10;
+    target=Math.min(target,driver.pass?.committed?Math.min(passLimit,(car.roadLimit||40)/3.6-.5):5);
+  }
+  if(!reverse&&obstacle.leader&&Number.isFinite(obstacle.leader.speed)){
+    const reserve=driver.lane===outerLane&&!driver.bypass&&obstacle.leader.speed>=.7?8:1;
+    target=Math.min(target,followingSpeed(obstacle.gap-reserve,obstacle.leader.speed,input.weather==='rain'?.75:1));
+  }
   const ahead=reverse!==wasReversing?obstacleGap(run,reverse,speed).gap:obstacle.gap;
   const mergeGap=driver.yieldLane?(driver.bypass?0:ahead-11):Infinity;
   const gap=Math.min(light,ahead,mergeGap);

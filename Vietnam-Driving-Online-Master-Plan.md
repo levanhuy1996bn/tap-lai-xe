@@ -2,6 +2,8 @@
 
 > Một tay lái, vạn hành trình.
 
+**23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12–20 đang ở bước kế hoạch.
+
 **Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
 
 **18/12/2026** · [Ba tuyến ngoại thành và 24 mẫu xe chuyên dụng](docs/ngoai-thanh/README.md) · Đã triển khai bản đồ và 24 xe trong Khám phá cục bộ, có thể xem xe ở Showroom. Phase 44 đã kết nối 24 mẫu với gara và 36 công việc cục bộ.
@@ -1554,3 +1556,171 @@ Ngày 23/12/2026. Đợt 5–9 đã triển khai cục bộ. Xem [tổng kiểm 
 - **93.5** Cân sáng, màu, bloom, sương theo chiều sâu và khử răng cưa. Chỉ thử xóa phông ở chế độ chụp ảnh. Giữ biển báo, đèn tín hiệu, gương, chữ và HUD dễ đọc cả ban đêm.
 - **93.6** Lập cấu hình tiết kiệm, thường và cao theo khả năng máy, có đường lui khi thiếu extension. Tái sử dụng bộ đệm, giải phóng khi đổi vùng và tránh biên dịch shader giữa lúc lái.
 - **93.7** So trước và sau bằng thời gian khung hình P95, FPS, RAM, thời gian tải và chất lượng quan sát. Mục tiêu ban đầu là 30 FPS trên cấu hình di động tiết kiệm và 60 FPS trên máy tính tham chiếu. Chỉ giữ hiệu ứng đạt ngân sách trên từng cấu hình. Ghi kết quả trong Markdown.
+
+<a id="dot-11-20"></a>
+
+## Kế hoạch đợt 11–20 · Tự lái, nâng cấp hình ảnh và bản đồ Việt Nam
+
+Ngày 23/12/2026 · **Đã triển khai Phase 94 cục bộ. Phase 95–109 còn trong kế hoạch.** Mỗi lần làm trọn một đợt rồi báo kết quả và dừng. Khi bắt đầu một đợt, đối chiếu hiện trạng, giữ dữ liệu người chơi và tách rõ phần đã chạy trên Chrome, phần mô phỏng cảm ứng và phần còn chờ máy thật.
+
+| Đợt | Phase | Kết quả cần nhìn thấy trước khi chốt |
+|---|---|---|
+| 11 | 94 | Theo xe chậm, vượt có xi nhan, nhập lại làn an toàn |
+| 12 | 95 | So sánh cùng một cảnh Hồ Sen với nhân vật GLB có hoạt ảnh và ánh sáng HDRI |
+| 13 | 96–97 | Chuẩn hóa kho mô hình, thay người chơi và từng nhóm NPC |
+| 14 | 98–99 | Ánh sáng, vật liệu, bảng chỉnh nhanh, xe cộ, phố xá và giao diện lái xe theo mẫu bên phải |
+| 15 | 100–101 | Bản đồ theo mẫu bên trái có Hoàng Sa, Trường Sa, GPS và đường 3D liên thông |
+| 16 | 102–103 | Du lịch Ninh Bình và Hạ Long, có thuyền và hang động |
+| 17 | 104–105 | Lái xe qua bốn đèo, đi bộ lên điểm ngắm cảnh và leo núi |
+| 18 | 106 | Cầu nổi tiếng và cảnh ven sông từ Bắc vào Nam |
+| 19 | 107–108 | Di sản miền Trung, cao nguyên, biển đảo và miền Tây |
+| 20 | 109 | Chơi xuyên Việt, đối chiếu hai giao diện, tổng kiểm thử và đóng gói |
+
+**Quy ước nghiệm thu.** Ghi phiên bản, vị trí, giờ, thời tiết, cấu hình, số liệu trước và sau vào TIEN-DO.md. Kiểm tra Chrome tại [localhost:5173](http://localhost:5173/) và chạy bản build khi đo tốc độ tải. Mỗi đợt có commit message gợi ý. Chỉ giữ tài nguyên dùng khi chơi, nguồn và ghi công cần thiết, dọn ảnh, video và bản xuất trung gian sau khi đối chiếu. Chưa đưa dịch vụ trả phí hay tài nguyên cần đăng nhập vào diện bắt buộc.
+
+## Phase 94 · Đợt 11 · Tự lái vượt xe chạy chậm
+
+23/12/2026 · Đã triển khai cục bộ cho GPS một người, từ làn ngoài sang làn ô tô bên trái cùng chiều trên đoạn đường chính đủ rộng. Chưa hỗ trợ vượt bằng làn đối diện hoặc xe kéo sơ mi rơ moóc. Phạm vi nhận biết biển cấm phụ thuộc dữ liệu tuyến. Xem [kết quả kiểm tra](TIEN-DO.md#dot-11).
+
+- **94.1** Phân biệt xe chạy chậm cùng làn với xe đỗ, người đi bộ, hàng xe chờ đèn, xe nhường đường và xe đang rẽ. Dùng tốc độ tương đối trong nhiều khung hình, giữ khoảng cách trong lúc xác nhận.
+- **94.2** Ước lượng thời gian vượt cả chiều dài hai xe và khoảng trống để quay lại. Chỉ vượt khi có lợi trong giới hạn tốc độ, xét tải, mưa, độ dốc và tầm nhìn.
+- **94.3** Tìm làn cùng chiều được phép vượt, ưu tiên bên trái. Loại làn xe máy, làn ngược chiều, đoạn cấm vượt, giao lộ, cầu hẹp, đường sắt, đỉnh dốc và cua khuất. Không dùng khoảng trống trên vỉa hè.
+- **94.4** Kiểm tra gương, điểm mù, xe phía sau đang tới nhanh và xe cắt ngang. Bật xi nhan trước khi dịch ngang, kiểm tra lại ngay trước lúc chuyển làn. Giữ số tiến nếu phải chờ.
+- **94.5** Bám theo vị trí thay đổi của xe chậm trong khi vượt. Chờ đuôi xe mình qua đầu xe kia đủ xa, kiểm tra khe nhập làn, bật xi nhan ngược lại rồi trở về và tắt đèn.
+- **94.6** Nếu xe trước tăng tốc hoặc có xe chen vào, hủy khi còn ở làn cũ hoặc giữ làn an toàn đang chạy. Không ép nhập, không đảo làn liên tục. Nhường quyền ngay khi người chơi can thiệp.
+- **94.7** Thử Chrome với xe con, xe khách và xe tải đang chuyển động. Ghi thứ tự xi nhan, khoảng cách nhỏ nhất, tốc độ, va chạm, vé phạt và trạng thái GPS. Thử cả không vượt, hủy giữa chừng, làn về bị chiếm, đèn đỏ và tiếp quản. Đạt khi vượt xong về đúng làn hoặc tiếp tục bám an toàn, không tự cài P.
+
+## Phase 95 · Đợt 12 · Cảnh mẫu một nhân vật và một HDRI
+
+- **95.1** Chọn lối đi cạnh ghế Hồ Sen. Khóa camera, góc nhìn, thời tiết và mật độ NPC. Ghi mốc hiện tại khi đứng gần, đi xa, xoay máy dọc và ngang. Tận dụng [mẫu GLB hiện có](src/sen-bench.jsx).
+- **95.2** Chọn một nhân vật có quyền sử dụng và một bộ động tác từ [Mixamo](https://helpx.adobe.com/creative-cloud/help/mixamo-rigging-animation.html). Kiểm tra quyền nhúng tài nguyên vào game web. Nếu cần đăng nhập, ghi rõ bước còn chờ và dùng mẫu có giấy phép phù hợp để kiểm tra đường nạp.
+- **95.3** Nhập FBX nếu nguồn xuất FBX, ghép khung xương và hoạt ảnh trong Blender, chỉnh mét, trục, bàn chân và điểm gốc rồi xuất GLB. Không giả định Mixamo cung cấp sẵn GLB.
+- **95.4** Chọn một HDRI ngoài trời CC0 từ [Poly Haven](https://polyhaven.com/hdris), thử bản 1K. Dùng cho ánh sáng và phản xạ, giữ bầu trời động, kiểm tra hướng nắng và màu da.
+- **95.5** Thay hình hiển thị của một nhân vật trong cảnh mẫu. Giữ điều khiển, va chạm, camera và hồ sơ. So riêng bốn tổ hợp cũ, chỉ đổi người, chỉ đổi ánh sáng và đổi cả hai.
+- **95.6** Kiểm tra đứng, đi, chạy, nhảy, bóng chân, tỷ lệ với ghế, cửa và xe. So tải đầu, FPS, P95, RAM, số lệnh vẽ. Cho xem ảnh so sánh cùng góc trước khi quyết định nhân rộng.
+
+## Phase 96 · Đợt 13 · Kho mô hình GLB và quy trình Blender
+
+- **96.1** Kiểm kê người, xe, cây, đồ đường phố và công trình theo khoảng cách nhìn và số lần tái sử dụng. Ưu tiên vật thể gần camera, giữ hình học đơn giản cho va chạm và cảnh xa.
+- **96.2** Tìm mẫu ở [Kenney](https://kenney.nl/assets), [Quaternius](https://quaternius.com/), [Poly Pizza](https://poly.pizza/) và [Sketchfab](https://sketchfab.com/). Ghi URL, tác giả, giấy phép từng mẫu, điều kiện chỉnh sửa, phân phối và ghi công. Loại mẫu không rõ quyền.
+- **96.3** Với chi tiết đặc trưng Việt Nam còn thiếu, cân nhắc Meshy hoặc Tripo3D khi được phép dùng đầu vào và đầu ra. Chỉnh lưới, UV, tỷ lệ, vật liệu và chi tiết sai bằng Blender.
+- **96.4** Quy ước một đơn vị bằng một mét, thống nhất hướng tiến, tâm bánh, cửa, ghế và điểm đặt chân. Kiểm tra bằng thước chuẩn, khung cửa, người và xe đặt cạnh nhau.
+- **96.5** So bản gốc với [glTF Transform Draco](https://gltf-transform.dev/modules/functions/functions/draco) và Meshopt. Xử lý texture riêng bằng KTX2 hoặc định dạng phù hợp. Kiểm tra thời gian giải mã, bộ nhớ GPU, lỗi xương và chất lượng ảnh trước khi chọn.
+- **96.6** Tạo mức chi tiết gần, vừa, xa. Chia sẻ hình học và vật liệu, tải khi cần, hủy tải khi đổi vùng, có mẫu dự phòng khi mất mạng. Không đưa tệp Blender và nhiều bản GLB trùng nhau vào gói phát hành.
+
+## Phase 97 · Đợt 13 · Người chơi và NPC có chuyển động
+
+- **97.1** Đối chiếu Phase 84. Chuẩn hóa tên xương, dáng nghỉ, chiều cao, vị trí mắt và tay. Chuyển động tác đứng, đi, chạy, nhảy sang cùng bộ xương.
+- **97.2** Trộn hoạt ảnh theo vận tốc, xoay người, phanh bước và tiếp đất. Tránh trượt chân, giật khi đổi động tác hoặc cộng quãng đường hai lần.
+- **97.3** Làm chuyển động ngồi, nằm, đứng dậy, lên xuống xe, đạp xe, chèo thuyền, bơi, leo bậc và chụp ảnh. Kiểm tra chân trên dốc, đầu dưới trần taxi, tay trên vô lăng và mái chèo.
+- **97.4** Giữ ngoại hình, trang phục, phụ kiện và hồ sơ cũ. Tạo biến thể khuôn mặt, tóc, dáng đi, ánh mắt, chớp mắt và cử chỉ phù hợp bối cảnh.
+- **97.5** Thay dần NPC ở phố, chợ, trường, giáo xứ, nhà ga và bến tàu. Giảm tần suất cập nhật xương ở xa, thử đám đông và người chơi online không dùng chung trạng thái hoạt ảnh.
+
+## Phase 98 · Đợt 14 · Ánh sáng, PBR, hậu kỳ và công cụ chỉnh cảnh
+
+- **98.1** Tiếp tục dùng React Three Fiber hiện có. Đánh giá @react-three/drei cho useGLTF, Environment và ContactShadows trên cùng renderer. So với bóng tiếp xúc và hậu kỳ Phase 93, tránh vẽ hiệu ứng hai lần.
+- **98.2** Phối HDRI với nắng, đèn phố, sương và chu kỳ bốn mùa. Chuyển từ ngoài trời vào xe, hang động, nhà thờ và phòng kín mà không đổi sáng đột ngột.
+- **98.3** Chuẩn hóa màu, normal, roughness, metalness và phản xạ cho da, vải, kính, sơn xe, gỗ, đá và đường ướt. Tập trung bóng mềm dưới người và xe gần camera.
+- **98.4** Thử EffectComposer với Bloom chọn lọc, Vignette nhẹ và khử răng cưa. Bảo đảm nhìn rõ đèn giao thông, gương, biển báo và chữ trong mưa đêm. Tắt từng hiệu ứng độc lập.
+- **98.5** Chọn Leva hoặc lil-gui cho bảng phát triển. Kéo chỉnh hướng nắng, phơi sáng, màu, độ nhám, bóng, sương và hậu kỳ. Có khôi phục mặc định, lưu và so cấu hình. Loại giao diện chỉnh khỏi bản chơi thường.
+- **98.6** So cùng cảnh bằng ba mức tiết kiệm, tiêu chuẩn, cao. Chốt theo chất lượng thực tế, khung chậm và bộ nhớ, có đường lui khi máy yếu.
+
+## Phase 99 · Đợt 14 · Xe, phố, cảnh quan và giao diện lái xe
+
+- **99.1** Làm mẫu xe đạp, xe máy, ô tô, xe khách và thuyền. Đồng bộ bánh, tay lái, cửa, đèn, ghế và camera với mô phỏng hiện có.
+- **99.2** Tạo bộ nhà phố, mái ngói, biển hiệu tiếng Việt, hàng quán, ngõ, dây điện, vỉa hè và bến nước. Phân biệt kiến trúc theo vùng.
+- **99.3** Nâng cấp cây, lúa, hoa, đá vôi, bờ sông, sóng và thác. Giữ gió, lá theo mùa, mưa và vùng che của Phase 86–88.
+- **99.4** Thử một tuyến phố, một khu dân cư và một bến thuyền trước khi mở rộng. Kiểm tra GPS, đi bộ, va chạm, nội thất và cảnh đêm.
+- **99.5** Mẫu bên phải là màn lái toàn khung. Camera sau xe hơi cao, xe giữa phần dưới, thấy mặt đường, chân trời và cảnh hai bên. Chỉnh khoảng cách theo xe con, xe tải, xe máy và tỷ lệ màn hình.
+- **99.6** Thẻ GPS trên trái xanh đậm trong mờ, bo góc, mũi tên và cự ly vàng, tên đích trắng. Thử “800 m · Ninh Bình”, tên dài và khi chưa đặt GPS.
+- **99.7** Bản đồ tròn dưới trái viền vàng, đường nhánh, hướng Bắc, mũi tên xe xanh ngọc và tuyến vàng. Chạm để mở bản đồ lớn, đóng lại giữ chuyến.
+- **99.8** Đồng hồ tốc độ bán nguyệt dưới phải, cung xanh ngọc, số trắng lớn, đơn vị km/h. Giữ số xe, xi nhan, cảnh báo và trạng thái tự lái dễ thấy.
+- **99.9** Vệt vàng phát sáng và mũi tên bám mặt đường GPS. Cho tắt hoặc giảm sáng. Không xuyên cầu, nổi trên nóc hầm hay che vạch dừng.
+- **99.10** Bố trí nút cảm ứng tránh đồng hồ, bản đồ và vùng khuyết màn hình. Thử xoay máy khi lái, ban đêm, mưa và tiếp quản GPS.
+
+## Phase 100 · Đợt 15 · Bản đồ Việt Nam
+
+- **100.1** Mở rộng tuyến thu gọn [Phase 81](docs/phase-81/README.md) thành hai cấp. Bản đồ toàn quốc để chọn hành trình và vùng 3D có thể khám phá. Ghi rõ khu nào đã chơi được, khu nào mới có trên bản đồ.
+- **100.2** Chọn nguồn địa hình, đường, sông, bờ biển, biên giới và hải đảo có quyền dùng. Đối chiếu nguồn bản đồ chính thức của Việt Nam, kiểm tra tên và vị trí Hoàng Sa, Trường Sa. Nếu dùng [OpenStreetMap](https://www.openstreetmap.org/copyright), theo dõi nghĩa vụ dữ liệu và ghi công. Không lấy ảnh nền bản đồ thương mại làm tài nguyên game.
+- **100.3** Tạo lớp địa hình chữ S, các đảo, thành phố, quốc lộ, đường sắt, sông, cảng và sân bay. Chuẩn hóa chuyển đổi tọa độ sang mét, tách cự ly thực và cự ly rút gọn.
+- **100.4** Tìm tên có hoặc không dấu, lọc trải nghiệm và phương tiện, thu phóng, chọn điểm đến, lưu yêu thích, đánh dấu nơi từng đến. Giữ Bắc Thành và Hải Minh như địa điểm hư cấu có chú thích.
+- **100.5** Thử lập chuyến Hà Nội – Ninh Bình – Hạ Long và hành trình Bắc – Trung – Nam, hiển thị thời gian, giá vé, chặng đi bộ và điểm chuyển phương tiện.
+- **100.6** Mẫu bên trái là màn chọn chuyến riêng. Địa hình Việt Nam chữ S màu xanh trên nền biển xanh đậm, đường màu kem, tên địa điểm và nút phóng thu. Không chia đôi màn hình thường trực.
+- **100.7** Vẽ hai cụm đảo riêng và ghi đầy đủ “Quần đảo Hoàng Sa”, “Quần đảo Trường Sa” ngay ở khung toàn quốc. Nhãn xanh đậm viền vàng, chữ sáng và đường dẫn đến từng cụm. Đặt theo nguồn đã đối chiếu ở 100.2, không suy tọa độ từ ảnh mẫu.
+- **100.8** Hai nhãn dễ đọc trên màn hình nhỏ, không đè bờ biển, nút hay tên thành phố. Điểm neo theo tọa độ khi kéo, phóng thu và xoay máy. Nút toàn quốc bao trọn đất liền và các quần đảo.
+- **100.9** Điểm đầu xanh ngọc, đích cờ vàng, tuyến vàng và nút “Bắt đầu”. Hiện quãng đường, thời gian và loại đường. Phân biệt nơi có thể lái tới với chặng đổi phương tiện.
+
+## Phase 101 · Đợt 15 · Tải vùng và kết nối hành trình
+
+- **101.1** Chia địa hình thành ô, nạp trước theo tốc độ, hướng camera và tuyến GPS. Giữ cảnh xa nhẹ, chuyển gốc tọa độ khi đi xa và bay cao.
+- **101.2** Ghép địa hình, cầu, đường hầm, sông và mặt nước ở ranh giới. Ngăn xe rơi khỏi mặt đường, tàu xuyên cầu hoặc camera giật khi thay vùng.
+- **101.3** Giữ thời gian, thời tiết, người đồng hành, phương tiện, vé, hành lý, chỗ đỗ và công việc qua mỗi lần chuyển. Khôi phục sau tải lại hoặc mất mạng.
+- **101.4** Đo đi và về nhiều lần. Kiểm tra giải phóng mô hình, texture, âm thanh và bộ nhớ. Thử dừng tải giữa chừng và chơi vùng đã lưu ngoại tuyến.
+- **101.5** Bản đồ toàn quốc, bản đồ tròn, vệt dẫn đường và tự lái dùng chung mạng đường có hướng, mã đoạn và quyền lưu thông. Tách cao tốc, quốc lộ, đường địa phương, cầu vượt và hầm. Chỉ cho rẽ ở nút giao thực sự kết nối.
+- **101.6** Thử Hà Nội – Ninh Bình, đi sai lối, gặp đường đóng và qua ranh giới vùng. Tính lại từ vị trí xe, đồng bộ cự ly và lệnh rẽ, không vẽ đường ô tô cắt biển.
+
+## Phase 102 · Đợt 16 · Ninh Bình
+
+- **102.1** Dựng bản mẫu địa hình núi đá vôi, đồng lúa, thung nước, làng và đường vào bến. Đối chiếu [tuyến thuyền Ninh Bình](https://vietnam.travel/things-to-do/guide-boat-tours-ninh-binh/).
+- **102.2** Tràng An có mua vé, xếp hàng, áo phao, chọn thuyền, người chèo và khách cùng chuyến. Làm một vòng qua hang tối, hang sáng, đền và bến quay lại.
+- **102.3** Đồng bộ mái chèo, gợn nước, tiếng vọng, ánh sáng cửa hang, cúi đầu và camera dưới trần thấp. Có chế độ ngắm cảnh và chụp ảnh.
+- **102.4** Bái Đính là chặng tham quan riêng bằng đường bộ, xe điện và đi bộ. Dựng cổng, hành lang, sân, bậc và bảo tháp. Không ghép chùa vào tuyến đi thuyền xuyên hang.
+- **102.5** Mở Tam Cốc – Bích Động, Hang Múa và Hoa Lư. Thử đổi từ xe sang thuyền, leo điểm ngắm cảnh, tìm lại xe và ngủ qua đêm.
+
+## Phase 103 · Đợt 16 · Hạ Long và Cát Bà
+
+- **103.1** Dựng bờ Bãi Cháy, bến Tuần Châu, đảo đá nhiều lớp và đường chân trời. Nhận dạng từng cụm núi bằng hình dáng riêng. Tham khảo [du lịch vịnh Hạ Long](https://vietnam.travel/things-to-do/what-to-do-in-ha-long-bay/).
+- **103.2** Mở chuyến tàu ngày và nghỉ đêm, ngắm hòn Trống Mái, tham quan hang Sửng Sốt và lên đảo Ti Tốp. Có boong tàu, phòng nghỉ và hẹn giờ tập trung.
+- **103.3** Làm tuyến kayak ở khu vực được chọn, chuyển tàu nhỏ, sóng sau đuôi tàu và cảnh hoàng hôn. Bổ sung hành trình kết nối Cát Bà – vịnh Lan Hạ.
+- **103.4** Thử sương, mưa, đổi lịch, camera sát vách đá, nhiều tàu cùng bến, quay lại cảng đúng tàu và khôi phục giữa hành trình.
+
+## Phase 104 · Đợt 17 · Tứ đại đỉnh đèo
+
+- **104.1** Lập bốn tuyến riêng theo [Cục Du lịch Quốc gia Việt Nam](https://vietnamtourism.vn/index.php/news/items/15513). Mỗi tuyến có mặt cắt cao độ, khúc cua nhận diện, điểm nghỉ và vị trí chụp ảnh.
+- **104.2** Ô Quy Hồ với mây tràn qua sống núi, thung lũng và điểm dừng săn mây.
+- **104.3** Khau Phạ với ruộng bậc thang, mùa nước đổ, mùa lúa chín và góc nhìn xuống thung lũng.
+- **104.4** Pha Đin với dốc dài, cua liên tiếp, bản làng và điểm nghỉ trên đỉnh.
+- **104.5** Mã Pí Lèng với vách đá, hẻm Tu Sản và sông Nho Quế. Nối đường xuống bến và trải nghiệm thuyền ngắm hẻm vực.
+- **104.6** Thử lên xuống đèo bằng xe máy, ô tô, xe khách. Kiểm tra tải trọng, phanh, hộ lan, xe ngược chiều, sương và tự lái không vượt ở cua khuất.
+
+## Phase 105 · Đợt 17 · Leo núi và đường mòn
+
+- **105.1** Tách đường xe chạy và lối đi bộ từ bãi đỗ lên điểm nhìn. Thêm bậc đá, đường đất, cầu gỗ, mốc đường và biển chỉ dẫn.
+- **105.2** Tạo chuyến leo Fansipan và lựa chọn cáp treo trong game, thêm đường đi bộ ở Sa Pa và Mù Cang Chải. Dùng lịch trình mô phỏng, tránh ngụ ý mọi điểm ngoài đời đều cho phép leo tự do.
+- **105.3** Mô phỏng sức bền, tiếp nước, nghỉ, trượt chân, hướng dẫn viên và hỗ trợ quay về. Camera tránh vách đá, bàn chân bám dốc và có điểm lưu giữa chặng.
+- **105.4** Album bốn đèo và đỉnh núi, dấu mốc độ cao, hành trình nhóm, gọi xe về và kiểm tra không mắc kẹt khi rời đoàn.
+
+## Phase 106 · Đợt 18 · Những cây cầu nổi tiếng
+
+- **106.1** Lập hồ sơ ảnh ngày đêm, hình dáng nhịp, trụ, dây, mặt cầu, lối lên xuống và phương tiện được đi qua. Tạo đường vòng GPS cho xe không phù hợp.
+- **106.2** Hà Nội có [Long Biên](https://vietnam.travel/things-to-do/3-walking-tours-ha-noi/), Nhật Tân và Thê Húc. Tách đường sắt, làn được phép lưu thông và cầu đi bộ.
+- **106.3** Quảng Ninh có Bãi Cháy. Huế có Trường Tiền và thuyền trên sông Hương. Kiểm tra tĩnh không, phản chiếu và điểm chụp từ hai bờ.
+- **106.4** [Đà Nẵng](https://vietnam.travel/things-to-do/must-do-da-nang-an-insider-list/) có cầu Rồng, cầu sông Hàn, Thuận Phước và cầu Vàng. Tạo cảnh trình diễn theo lịch game, cầu quay theo phiên và lối đi bộ trên núi.
+- **106.5** Hội An có Chùa Cầu. Miền Nam có cầu Ba Son, Mỹ Thuận, Cần Thơ và Rạch Miễu. Phân biệt từng kết cấu, đèn đêm và cảnh tàu thuyền bên dưới.
+- **106.6** Chạy thử đường bộ, đi bộ, đường sắt và đường thủy phù hợp từng cầu. Khi cầu đóng, xe xếp hàng hoặc đi vòng. Khi mở lại, không để GPS kẹt.
+
+## Phase 107 · Đợt 19 · Di sản, phố cổ và miền Trung
+
+- **107.1** Hà Nội có Hồ Gươm, phố cổ, Văn Miếu và hồ Tây. Thử tour đi bộ, xe đạp và xe buýt ngắm phố.
+- **107.2** Mở [Phong Nha](https://vietnam.travel/things-to-do/cave-country-phong-nha/) với thuyền sông Son, hang nước, lối đi bộ và ánh sáng thạch nhũ.
+- **107.3** [Huế](https://vietnam.travel/place-to-go/north-central-coast/hue/) có Đại Nội, chùa Thiên Mụ và thuyền sông Hương. Bổ sung đèo Hải Vân, bán đảo Sơn Trà và Ngũ Hành Sơn.
+- **107.4** Hội An có phố đèn lồng, sông Hoài, thuyền đêm và làng nghề. Nối Mỹ Sơn, kiểm tra riêng khu vực đi bộ và bảo tồn cảnh quan.
+- **107.5** Bổ sung bờ biển Quy Nhơn, Gành Đá Đĩa, Nha Trang và đồi cát Mũi Né. Thử hành trình tàu hỏa ven biển rồi đổi sang xe địa phương.
+
+## Phase 108 · Đợt 19 · Cao nguyên, Nam Bộ và biển đảo
+
+- **108.1** Đà Lạt có hồ Xuân Hương, đồi thông, ga cổ và đường đèo. Tây Nguyên có đồi cà phê, hồ Lắk và thác Dray Nur.
+- **108.2** TP.HCM có bến Bạch Đằng, chợ Bến Thành, phố Nguyễn Huệ, buýt sông và cảnh đêm bên sông Sài Gòn.
+- **108.3** Cần Thơ có bến Ninh Kiều và chợ nổi Cái Răng buổi sớm. Nối vườn trái cây, đò ngang và rừng tràm Trà Sư. Tham khảo [đời sống miền Tây](https://vietnam.travel/things-to-do/dining-mekong-delta/).
+- **108.4** Mở Đất Mũi, rừng ngập mặn, Phú Quốc và Côn Đảo theo từng vùng tải riêng. Chọn tàu hoặc máy bay và kết nối lưu trú, lặn ngắm biển trong khu vực cho phép.
+- **108.5** Mỗi cụm có ít nhất một hoạt động riêng, một lộ trình GPS đi và về, một góc ảnh nhận diện và một ca thử ngày đêm. Ghi rõ điểm chỉ có cảnh nền.
+
+## Phase 109 · Đợt 20 · Nghiệm thu hành trình xuyên Việt
+
+- **109.1** Thử ba hành trình từ hồ sơ khách mới. Tuyến miền Bắc đi thuyền và thăm chùa, tuyến núi lái đèo rồi đi bộ, tuyến xuyên Việt đổi tàu hỏa, xe, tàu biển và máy bay.
+- **109.2** Kiểm tra hướng dẫn viên, vé, hóa đơn, đặt phòng, hoàn tiền, lưu ảnh theo vùng, tiếp tục giữa chuyến và nhóm online khi người lái rời đi.
+- **109.3** Đối chiếu ảnh nguồn với cảnh ngày đêm. Kiểm tra tỷ lệ người, xe, cây, cầu, nhà, hướng ánh sáng, chuyển động và vật liệu trên máy tính và màn hình cảm ứng.
+- **109.4** Đo tải lần đầu và lần sau, thời gian đổi vùng, FPS, P95, khung chậm nhất, heap JS, RSS và dung lượng tải thực. So cùng điều kiện với Phase 95 và đợt 10. Đánh dấu riêng khi chưa có máy thật.
+- **109.5** Kiểm kê giấy phép, tệp thừa, bộ nhớ sau nhiều vòng, đường dẫn và khả năng quay lui. Báo cáo từng địa điểm đã chơi được, còn thiếu hoặc chờ tài nguyên. Chỉ đề xuất phát hành sau khi kiểm tra dữ liệu cũ và bản build.
+- **109.6** Đối chiếu hai mẫu trên tuyến Hà Nội – Ninh Bình ở máy tính và điện thoại ngang, dọc. Kiểm tra khung toàn quốc có đủ hai tên quần đảo, điểm neo, tỷ lệ xe và vị trí từng thành phần khi lái.
+- **109.7** Thử chọn tuyến, lái, đổi vùng, lạc đường, mở lại bản đồ và tiếp tục chuyến. Kiểm tra đường 3D khớp chỉ dẫn, không mất nhãn khi về toàn quốc, không che nút lái và đo chi phí vẽ giao diện.

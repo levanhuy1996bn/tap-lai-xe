@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {legacyProfile} from './legacy-profile.js';
-import {careerRun,parkingHint} from '../src/game/career.js';
+import {careerRun,parkingHint,fleet} from '../src/game/career.js';
 import {navigate,roadGraph} from '../src/game/navigation.js';
 import {datPoint} from '../src/dat-geometry.js';
-import {rectangleFootprint} from '../src/driving.js';
+import {rectangleFootprint,carFootprint,overlapsFootprint} from '../src/driving.js';
 import {driveGPS,gpsDriver,updateGPSRoute} from '../src/game/gps-driver.js';
 import {advanceDat} from '../src/dat.js';
 import {snowStop} from '../src/game/winter.js';
@@ -198,4 +198,68 @@ for(const lane of ['trống','có xe','xe áp sát từ sau'])test('Tự né rà
     assert.equal(driver.indicator,null);
     assert.equal(car.damage,0);
   }finally{if(outer)route.objects.pop();route.objects.pop()}
+});
+
+function passingTrial(model,scenario='clear'){
+  const run=careerRun(legacyProfile()),{car,route}=run;
+  const start=635;
+  const vehicle=fleet.find(v=>v.id===model);
+  const lead={vehicle,speed:2.4,visible:true,at:start+23};
+  function place(v,station,lane){
+    const point=datPoint(route.main,station,lane);
+    Object.assign(v,point,{yaw:-Math.PI/2-point.angle});
+    v.footprint=carFootprint(v);
+  }
+  place(car,start,4.8);
+  Object.assign(car,{trafficQuality:'off',speed:7,gear:'D',handbrake:false,engineOn:true});
+  const points=Array.from({length:32},(_,i)=>datPoint(route.main,start+4*i));
+  const driver=gpsDriver({points},points.at(-1));
+  const signals=[];
+  let min=Infinity,peak=0;
+  for(let i=0;i<510;i++){
+    place(lead,lead.at+lead.speed/30,4.8);
+    lead.visible=true;
+    lead.inQueue=scenario==='queue';
+    const nearby=[lead];
+    if(scenario==='rear'||scenario==='cancel'&&signals.includes('left')){
+      const other={vehicle,speed:16,visible:true};
+      place(other,(car.rules?.at??start)-15,1.55);
+      nearby.push(other);
+    }
+    if(scenario==='merge'&&car.rules?.at>678){
+      const other={vehicle,speed:7,visible:true};
+      place(other,car.rules.at-3,4.8);
+      nearby.push(other);
+    }
+    if(scenario==='faster'&&signals.includes('left'))lead.speed=9;
+    car.datTraffic=nearby;
+    const input={weather:'clear'};
+    driveGPS(driver,run,input,1/30);
+    if(signals.at(-1)!==driver.indicator)signals.push(driver.indicator);
+    for(const bot of nearby)assert.ok(!overlapsFootprint(carFootprint(car),bot.footprint));
+    car.datTraffic=[];
+    advanceDat(run,input,1/30);
+    peak=Math.max(peak,car.speed);
+    min=Math.min(min,car.rules.offset);
+    if(car.rules.at>728)break;
+  }
+  return {signals:signals.filter(Boolean),min,offset:car.rules.offset,at:car.rules.at,other:lead.at,peak,damage:car.damage};
+}
+for(const model of ['xforce','coach','truck-c1'])test('94 · Vượt '+model+' rồi nhập lại làn',()=>{
+  const r=passingTrial(model);
+  assert.ok(r.min<2&&r.offset>4.3&&r.at>r.other&&r.damage===0,JSON.stringify(r));
+  assert.deepEqual(r.signals,['left','right']);
+  assert.ok(r.peak*3.6<=50);
+});
+
+for(const scenario of ['queue','rear','cancel','faster'])test('94 · Giữ làn khi '+scenario,()=>{
+  const r=passingTrial('xforce',scenario);
+  assert.ok(r.min>4.2&&r.damage===0,JSON.stringify(r));
+  assert.deepEqual(r.signals,['cancel','faster'].includes(scenario)?['left']:[]);
+});
+
+test('94 · Không ép nhập lại khi có xe chen vào làn cũ',()=>{
+  const r=passingTrial('xforce','merge');
+  assert.ok(r.offset<2&&r.damage===0,JSON.stringify(r));
+  assert.deepEqual(r.signals,['left']);
 });
