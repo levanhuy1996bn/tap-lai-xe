@@ -1,3 +1,7 @@
+import {islandWalkable} from './coast.js';
+import {cityOpen,lobbyPosition} from './city-lots.js';
+import {datHour} from '../dat-clock.js';
+import {bankBlocked,sail} from './landscapes.js';
 import {lots,activeLots,atLot,stepLot,upperClear} from './courtyard.js';
 import {stepHome,atHome,nearbyBed} from './walk-home.js';
 import {entryGeometry} from './vehicle-pose.js';
@@ -34,25 +38,31 @@ const scenery = new WeakMap();
 function nearby(route, point) {
   let cache = scenery.get(route);
   if (!cache || distance(cache, point) > 9) {
-    const boxes = [], homes=[];
+    const boxes = [], homes=[], lobbies=[];
     const layouts=lots(route);
     const add = box => {
       if (box && distance(box, point) < 20 + box.halfLength + box.halfWidth) boxes.push(box);
     };
     for (const o of route.objects) {
       const lot=layouts.get(o);
-      if(!lot)add(o.footprint);
+      if(o.lobby){if(distance(point,o)<30)lobbies.push(o)}
+      else if(!lot)add(o.footprint);
       else if(distance(point,o)<25)homes.push([o.footprint,lot]);
     }
     for (const o of route.branchRails) add(o.footprint);
     for (const place of route.places ?? []) if(!place.home||!route.homeSites)(place.walkBoxes??place.obstacles)?.forEach(o=>add(o.footprint??o));
-    cache = {x:point.x, z:point.z, boxes,homes};
+    cache = {x:point.x, z:point.z, boxes,homes,lobbies};
     scenery.set(route, cache);
   }
   return cache;
 }
 
 export function clearForPlayer(route, car, point, door = false, box = bodyAt(point)) {
+  if(car.coastalTrip?.phase==='island'){
+    const {x,f}=car.coastalTrip.r.local(point);
+    return islandWalkable(car.coastalTrip.r,x,f);
+  }
+  if(bankBlocked(route,point,true))return false;
   if(car.onFoot?.lotUpper){
     const room=atLot(route,car.onFoot);
     if(!room)return false;
@@ -97,6 +107,14 @@ export function clearForPlayer(route, car, point, door = false, box = bodyAt(poi
   if(car.roads?.obstacles.some(o=>hits(o.footprint))||car.rail?.obstacles.some(o=>hits(o.footprint))||car.streetEvents?.some(e=>hits(e.footprint)))return false;
   const local=nearby(route,point);
   if ((!door && !car.careerCycle && hits(carFootprint(car))) || local.boxes.some(hits)) return false;
+  for(const {lobby:{walls,site,door:leaf},footprint} of local.lobbies){
+    if((car.onFoot?.bike||box.halfLength>.28)&&hits(footprint))return false;
+    if(walls.some(hits))return false;
+    if(hits(leaf)&&!cityOpen(site.type,datHour(car))){
+      const inside=lobbyPosition(site,car.onFoot);
+      if(!inside||inside.z>=2.5&&lobbyPosition(site,point)?.z<inside.z)return false;
+    }
+  }
   for(const [outer,lot] of local.homes){
     if(!hits(outer))continue;
     if(!activeLots.has(lot)||car.onFoot?.bike||box.halfLength>.28||lot.walls.some(hits)
@@ -132,6 +150,7 @@ function accessible(route,car,door) {
 
 export function toggleOnFoot(run, outfit, carrying=null) {
   const {route,car} = run;
+  if(car.coastalTrip)return false;
   if(car.onFoot&&car.locked){car.notice='Xe đang khóa. Mở khóa trong Tiện ích xe.';return false}
   if (car.onFoot?.bike || (run.online&&!car.convoy) || run.completed) return false;
   if (Math.abs(car.speed)>.05 || run.recoil) {
@@ -172,6 +191,7 @@ export function doorPose(step,p,now){
 
 export function walk(route,car,input,dt) {
   const p = car.onFoot;
+  if(car.coastalTrip&&car.coastalTrip.phase!=='island'){sail(car,dt);p.footprint=bodyAt(p);return}
   if(p.lotClimb){stepLot(atLot(route,p)?.lot,p,dt);p.footprint=bodyAt(p);return}
   if(p.lotUpper&&!atLot(route,p)){delete p.lotUpper;delete p.lotLift}
   if(p.resting){
@@ -287,6 +307,10 @@ export function footCamera(route,car,rig,dt=0,orbit=0) {
   }
   const local=nearby(route,p);
   for(const box of local.boxes)clip(box);
+  for(const {lobby:{walls,site,door}} of local.lobbies){
+    walls.forEach(clip);
+    if(!cityOpen(site.type,datHour(car))&&!lobbyPosition(site,p))clip(door);
+  }
   for(const [outer,lot] of local.homes){
     if(!activeLots.has(lot)){clip(outer);continue}
     lot.walls.forEach(clip);

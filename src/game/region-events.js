@@ -42,8 +42,8 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
   const events=[];
   const region=frontierName(biome);
   const clear=p=>!route.places?.some(place=>gap(place.stop,p)<32);
-  const roads=bypassStreets(route).map(road=>({road,stop:datPoint(road,road.length*.43)}))
-    .filter(({stop})=>clear(stop)).sort((a,b)=>gap(anchor,a.stop)-gap(anchor,b.stop));
+  const roads=(route.frontier?.national?route.sideRoads.filter(r=>r.bypass&&r.length>200):bypassStreets(route)).map(road=>({road,stop:datPoint(road,road.length*.43)}))
+    .filter(({stop})=>clear(stop)&&(!route.frontier?.national||gap(anchor,stop)<620)).sort((a,b)=>gap(anchor,a.stop)-gap(anchor,b.stop));
   // A lane remains open next to the signed rockfall zone on the mountain pass.
   const mountain=route.pass&&incident==='slide'&&gap(anchor,route.pass.warning)<650;
   const primary=mountain?null:roads[0];

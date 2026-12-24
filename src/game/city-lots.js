@@ -14,6 +14,7 @@ export const citySites={
   night:['Chợ đêm Bến Trăng','Đ','#942759'],
   mall:['TTTM Vịnh Sao','V','#214273']
 };
+export const counters={school:'Cổng trường',library:'Đại học Ánh Dương · Thư viện',hospital:'Quầy tiếp đón',mall:'Sảnh mua sắm',flats:'Sảnh chung cư'};
 export const hours={night:[17,24],mall:[9,22],school:[6,18],hospital:[0,24],market:[5,19],cafe:[6,22]};
 export function cityOpen(type,hour){
   const range=hours[type];
@@ -27,6 +28,22 @@ export const stalls=[[-6,2],[6,2],[-6,-2],[6,-2]];
 export const carts=[[-6,4],[6,-4]];
 export const tables=[[-5,3.7],[5,3.7]];
 export const poles=[[-8,5],[8,5],[-8,-5],[8,-5]];
+export function lobbyPosition(site,p){
+  if(!p||site.north||!Object.hasOwn(counters,site.type))return;
+  const dx=p.x-site.x,dz=p.z-site.z;
+  if(Math.abs(dx)>6||Math.abs(dz)>6)return;
+  const c=Math.cos(site.angle),s=Math.sin(site.angle);
+  const x=dx*c+dz*s,z=-dx*s+dz*c;
+  if(Math.abs(x)<1.68&&z>=-1.5&&z<2.95)return {x,z};
+}
+function lobbyWalls(site){
+  const box=(x,z,w,d)=>{
+    const q=parkPoint(site,x,z);
+    return rectangleFootprint(q.x,q.z,site.angle,w,d);
+  };
+  return {site,walls:[box(0,-3.7,17,4.6),...[-1,1].map(s=>box(s*5.08,.55,6.84,3.9))],
+    door:box(0,2.5,3.34,.06)};
+}
 function fixtures(type){
   if(type==='walk')return [
     ...poles.map(([x,z])=>['cột đèn lồng',x,z,.22,.22]),
@@ -109,12 +126,13 @@ export function* addCityLots(world){
           point.type=type;
           if(!clear(point,Math.abs(side)))continue;
           const [label,icon,color]=citySites[type];
-          const lot={...point,at:street.at,type,id:'city/'+key+'/'+count,label,icon,color,
+          const lot={...point,streetWidth:street.width,at:street.at,type,id:'city/'+key+'/'+count,label,icon,color,
             stop:{...parkPoint(point,point.entrance,6.7),street:parkPoint(point,point.entrance,point.depth)}};
           lots.push(lot);
           for(const [name,x,z,w,h] of fixtures(type)){
             const pos=parkPoint(lot,x,z);
             world.objects.push({...pos,at:lot.at,angle:lot.angle,name,kind:'city-prop',lotId:lot.id,
+              lobby:z===-2&&Object.hasOwn(counters,type)?lobbyWalls(lot):undefined,
               footprint:rectangleFootprint(pos.x,pos.z,lot.angle,w,h)});
           }
           count++;

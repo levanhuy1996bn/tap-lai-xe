@@ -40,12 +40,7 @@ const [a,c]=await Promise.all(ids.map(async(id,index)=>{
   return {data}
  }).catch(error=>{console.log(error.message);return {error:{message:error.message,code:error.code}}}));
  await mockConvoy(p);
- // The career shell now clears legacy hashes. Mount the convoy screen directly in this fixture.
- await p.route('**/src/career.jsx*',r=>r.fulfill({contentType:'application/javascript',body:`
-   import Convoy from '/src/convoy.jsx';
-   export default function World(){return Convoy({route:'doan-xe/the-gioi/coast'})}
- `}));
- await p.goto(base.href)
+ await p.goto(new URL('/doan-xe/the-gioi/coast',base).href)
  return p;
 }));
 const click=async(p,name)=>p.getByRole('button',{name,exact:typeof name==='string'}).first().click()

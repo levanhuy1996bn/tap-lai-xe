@@ -1,3 +1,5 @@
+import {parkPoint} from './game/parks.js';
+import {cityDoor} from './game/service-access.js';
 import {sway as plantWind} from './tree-wind.js';
 import NorthCenter from './north-center.jsx';
 import {marketFair} from './game/neighborhood.js';
@@ -7,7 +9,7 @@ import {datHour} from './dat-clock.js';
 import * as T from 'three';
 import {Sign} from './yard.jsx';
 import {staticModel} from './static-model.js';
-import {citySites,stalls,carts,tables,poles} from './game/city-lots.js';
+import {lobbyPosition,cityOpen,counters,citySites,stalls,carts,tables,poles} from './game/city-lots.js';
 
 const ivory='#fff1cf',blue='#215364',wood='#94512e',red='#da4933',gold='#ffba3e',green='#307354';
 const cache=new Map();
@@ -105,7 +107,15 @@ function model(type){
     const width=cafe?12:17;
     const floors=mall?3:flats?8:hospital?4:school?2:type==='library'?1:0;
     const top=4.4+floors*3.15;
-    box(school?'#f5c96a':cafe?'#ab623e':ivory,0,top/2,-2,width,top,8);
+    const lobby=Object.hasOwn(counters,type);
+    if(lobby){
+      const stone=school?'#f5c96a':ivory;
+      box(stone,0,(top+3)/2,-2,width,top-3,8);
+      box(stone,0,1.5,-4.65,width,3,2.7);
+      for(const side of [-1,1])box(stone,5.08*side,1.5,-.65,6.84,3,5.3);
+      for(let i=0;i<7;i++)box(i%2?'#dbcbb3':'#e8decb',0,.04,2-i*.81,3.32,.06,.8);
+      glow.box('#fff2d9',0,2.96,.25,.55,.07,3.6);
+    }else box(school?'#f5c96a':cafe?'#ab623e':ivory,0,top/2,-2,width,top,8);
     box(accent,0,top,-2,width+.67,.45,8.6);
     box(accent,0,3.84,2.13,8.9,1.22,.26);
     for(const side of [-1,1]){
@@ -141,11 +151,12 @@ function model(type){
       }
     }
     for(let i=-2;i<=2;i++){
+      if(lobby&&!i)continue;
       const spacing=cafe?2:3;
       box(blue,i*spacing,1.67,2.05,spacing-.13,3.16,.12);
       box('#619aa4',i*spacing,1.76,2.13,spacing-.36,2.58,.05);
     }
-    box(ivory,0,1.6,2.18,.1,3.2,.12);
+    if(!lobby)box(ivory,0,1.6,2.18,.1,3.2,.12);
     if(cafe){
       canopy(0,3.07,2.98,12,2.3,green);
       for(const [x,z] of tables){
@@ -158,6 +169,41 @@ function model(type){
     }else{
       planter(-7,4.5);planter(7,4.5);
       box(accent,0,3.08,3,hospital?4.8:10,.22,2.64);
+      if(Object.hasOwn(counters,type)){
+        const trim=mall?'#ca9755':school?'#934938':hospital?'#158b87':'#385767';
+        const span=hospital?2.36:4.9;
+        // The recessed counter sits behind the two sliding glass leaves.
+        box('#102e39',0,1.5,-3.25,3.32,2.95,.05);
+        box('#986745',0,.61,-1.79,3.3,1.07,.72);
+        box(ivory,0,1.18,-1.79,3.32,.08,.82);
+        for(let i=-6;i<=6;i++)box('#d8aa75',i*.19,.61,-1.42,.035,.96,.04);
+        for(const side of [-1,1]){
+          box(trim,side*1.75,1.51,2.39,.14,3,.33);
+          box(blue,side*span,1.53,4.06,.18,3,.18);
+          box(trim,side*span,.35,4.06,.3,.66,.3);
+          glow.box('#ffefbd',side*span,2.1,4.17,.08,1.16,.05);
+          for(let i=0;i<4;i++){
+            box('#364e56',side*(2.1+i*.86),1.35,2.21,.045,2.19,.08);
+            box('#c4ded7',side*(2.1+i*.86),1.48,2.22,.85,.055,.08);
+          }
+          for(let row=0;row<3;row++)box(trim,side*1.8,.063,4.15+row*.87,.085,.025,.76);
+        }
+        for(let i=-8;i<=8;i++)box('#975f39',span*i/9,2.93,3.22,.09,.1,1.94);
+        glow.box('#fff1bb',0,2.92,4.25,span*2,.065,.09);
+        box('#31404a',0,.078,3.23,3.34,.05,1.13);
+        for(let i=-4;i<=4;i++)box('#728189',0,.109,3.23+i*.109,3.26,.014,.025);
+        if(hospital){
+          for(const side of [-1,1]){
+            box('#f8f7ec',side*5.9,2.14,2.27,1.4,1.4,.16);
+            glow.box(red,side*5.9,2.14,2.37,.33,1,.05);
+            glow.box(red,side*5.9,2.14,2.37,1,.33,.05);
+          }
+        }
+        if(school||flats){
+          for(let i=-4;i<=4;i++)box(i%2?ivory:trim,i*1.62,5.7,2.22,.12,3.3,.36);
+          box(trim,0,4.43,2.38,14.4,.12,.65);
+        }
+      }
       if(type==='library'){
         // Open book above the entrance and two banks of coloured book spines.
         for(const side of [-1,1]){
@@ -251,6 +297,30 @@ function model(type){
   return design;
 }
 
+function LobbyDoors({session,lot}){
+  const left=useRef(),right=useRef(),staff=useRef();
+  const door=React.useMemo(()=>cityDoor(lot),[lot]);
+  useFrame((_,dt)=>{
+    const car=session.current,p=car.onFoot;
+    const working=cityOpen(lot.type,datHour(car));
+    staff.current.visible=working;
+    const open=p&&!p.bike&&(lobbyPosition(lot,p)||working&&Math.hypot(p.x-door.x,p.z-door.z)<3.6);
+    const x=T.MathUtils.damp(right.current.position.x,open?2.28:.84,9,dt);
+    right.current.position.x=x;
+    left.current.position.x=-x;
+  });
+  return <><group ref={staff} position={[0,0,-2.54]}>
+    <mesh position={[0,1.23,0]}><capsuleGeometry args={[.22,.36,4,8]}/><meshStandardMaterial color={lot.color}/></mesh>
+    <mesh position={[0,1.72,0]}><sphereGeometry args={[.18,12,8]}/><meshStandardMaterial color="#e1a77e"/></mesh>
+    <mesh position={[0,1.79,-.035]}><sphereGeometry args={[.19,12,8,0,6.283,0,1.48]}/><meshStandardMaterial color="#30251f"/></mesh>
+  </group>{[-1,1].map(side=><group key={side} ref={side<0?left:right} position={[side*.84,1.48,2.51]}>
+    <mesh><boxGeometry args={[1.66,2.8,.04]}/><meshStandardMaterial transparent opacity={.68} color="#407987" metalness={.28} roughness={.2}/></mesh>
+    <mesh position={[-side*.79,0,.04]}><boxGeometry args={[.065,2.8,.08]}/><meshStandardMaterial color="#dae2de"/></mesh>
+    <mesh position={[0,-.12,.04]}><boxGeometry args={[1.65,.12,.035]}/><meshStandardMaterial color="#e8d6ac"/></mesh>
+    <mesh position={[-side*.64,0,.11]}><boxGeometry args={[.045,.71,.065]}/><meshStandardMaterial color="#ffca72"/></mesh>
+  </group>)}</>;
+}
+
 function MarketBanner({session}){
   const banner=useRef();
   useFrame(()=>{banner.current.visible=marketFair(session.current)});
@@ -273,15 +343,34 @@ function Clock({session}){
   </group>;
 }
 
+function ServiceCrossing({lot,route}){
+  const geometry=React.useMemo(()=>{
+    const {streetWidth,entrance,depth}=lot;
+    const model=staticModel();
+    const base=route.heightAt(lot.x,lot.z);
+    const n=Math.ceil(streetWidth*2/.85);
+    for(let i=0;i<n;i++){
+      const z=depth+(i+.5)*streetWidth*2/n;
+      const p=parkPoint(lot,entrance,z);
+      model.box('#e6e2cc',entrance,route.heightAt(p.x,p.z)-base+.045,z,2.26,.012,.42);
+    }
+    return model.finish();
+  },[lot,route]);
+  React.useEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors/></mesh>;
+}
+
 export default function CityLot({lot,route,evening,session}){
   if(lot.north)return <NorthCenter {...{lot,route,session}}/>;
   const {type,x,z,angle,label,color}=lot;
   const design=model(type);
   const sign=type==='walk'?[0,3.55,5.3]:['market','night'].includes(type)?[0,4.18,5.76]:[0,3.84,2.28];
   return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle}>
+    {lot.streetWidth>0&&Object.hasOwn(counters,type)&&<ServiceCrossing lot={lot} route={route}/>}
     {lot.depth>8&&<mesh position={[lot.entrance,-.065,(lot.depth+6)/2]} receiveShadow>
       <boxGeometry args={[1.55,.18,lot.depth-8]}/><meshStandardMaterial color="#dfc7a6"/>
     </mesh>}
+    {Object.hasOwn(counters,type)&&<LobbyDoors session={session} lot={lot}/>}
     <mesh geometry={design.base} receiveShadow><meshStandardMaterial vertexColors onBeforeCompile={plantWind}/></mesh>
     {design.lit&&<mesh geometry={design.lit}>{evening?<meshBasicMaterial vertexColors/>:<meshStandardMaterial vertexColors/>}</mesh>}
     {type==='flats'&&<Sign text="NGÕ 18" position={[7.4,3.55,2.4]} post={false} width={2.3} height={.68} fontSize={110} color="#165189" ink="#fff"/>}
@@ -292,7 +381,7 @@ export default function CityLot({lot,route,evening,session}){
     {type==='school'&&<Sign text="BM01 · ĐÓN XE" position={[4,2.1,6]} width={2.5} height={.6} color="#f1ba40" ink="#173854"/>}
     {type==='school'&&<Clock session={session}/>}
     {type==='mall'&&<Sign text="VỊNH SAO   /   PLAZA" position={[0,14.45,2.15]} post={false} width={11} height={1.25} fontSize={126} color="#214273" ink="#ffdf93"/>}
-    {type==='mall'&&<Sign text="SẢNH DỊCH VỤ   •   09–22H" position={[0,3.57,4.39]} post={false} width={7.8} height={.72} color="#184263" ink="#ffdb8b"/>}
+    {type==='mall'&&<Sign text="SẢNH DỊCH VỤ   •   09–22H" position={[0,3.24,4.39]} post={false} width={7.8} height={.53} color="#184263" ink="#ffdb8b"/>}
     {type==='hospital'&&[-1,1].map(side=><Sign key={side} text={side<0?'A · KHÁCH':'B · CẤP CỨU'} position={[side*3.3,2.68,2.34]} post={false} width={3.9} height={.66} color={side<0?'#108a78':'#c44131'} ink="#fff"/>)}
     {type==='hospital'&&<Sign text="TIẾP ĐÓN   •   24/24" position={[0,2.86,4.36]} post={false} width={5} height={.54} fontSize={116} color="#156557" ink="#fff"/>}
     {type==='mart'&&<Sign text="RAU SẠCH  •  MỖI NGÀY" position={[0,5.28,2.25]} post={false} width={7.4} height={1.24} fontSize={86} color="#f1b73f" ink="#183e37"/>}

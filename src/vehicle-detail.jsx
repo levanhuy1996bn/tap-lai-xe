@@ -1,3 +1,5 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import seatUrl from './seat131.glb?url';
 import {DriverControls} from './cabin-motion.jsx';
 import {sprayPower} from './game/storm.js';
 import React,{useEffect,useMemo,useRef} from 'react';
@@ -6,14 +8,33 @@ import * as T from 'three';
 import {staticModel} from './static-model.js';
 import {emission} from './game/ride.js';
 
-// Merge the seat and fixed portions of the driver into one mesh, local to the driver's eyes.
+// One shared mesh in metres. Preserve the eye anchor as the vehicle changes.
+let seatAsset;
+function FrontSeats({vehicle}){
+  const [seat,setSeat]=React.useState(null);
+  useEffect(()=>{
+    let live=true;
+    seatAsset??=new GLTFLoader().loadAsync(seatUrl).then(({scene})=>{
+      const mesh=scene.getObjectByName('Seat');
+      mesh.geometry.computeBoundingBox();
+      const width=mesh.geometry.boundingBox.getSize(new T.Vector3()).x;
+      if(!(width>0))throw Error('Invalid seat width');
+      return {mesh,width};
+    }).catch(()=>{seatAsset=null;return null});
+    seatAsset.then(value=>{if(live)setSeat(value)});
+    return ()=>{live=false};
+  },[]);
+  const x=Math.abs(vehicle.eye[0]);
+  const width=Math.min(.5,1.68*x,1.8*(vehicle.body.halfWidth-x));
+  return [-1,1].map(side=>seat?
+    <mesh key={side} position-x={side*x} scale-x={width/seat.width} geometry={seat.mesh.geometry} material={seat.mesh.material} dispose={null}/>:
+    <mesh key={side} position={[side*x,-.35,.19]}><boxGeometry args={[width,.61,.12]}/><meshStandardMaterial color="#212a32"/></mesh>);
+}
+
+// Merge the fixed portions of the driver into one mesh, local to the driver's eyes.
 function occupant(vehicle){
   const {box,bush,add,finish}=staticModel();
   const leather='#212a32',skin='#cb906b',cloth='#357c88';
-  for(const x of [0,-2*vehicle.eye[0]]){
-    box(leather,x,-.35,.19,.44,.61,.13,-.13);
-    box(leather,x,-.06,.17,.24,.19,.1);
-  }
   box(leather,-vehicle.eye[0],-.35,.82,1.14,.25,.22,-.18);
   box(leather,-vehicle.eye[0],-.37,-.55,1.23,.12,.23);
   bush(cloth,0,-.34,0,.235,.27);
@@ -37,9 +58,12 @@ export function SeatedDriver({vehicle,session,signals}){
   useFrame(()=>{mesh.current.visible=!session.current.onFoot});
   const [x,y,z]=vehicle.eye;
   const compact=vehicle.design==='bmw'||vehicle.design==='vf3';
-  return <group ref={mesh} position={[x,y-(compact ? .115:.055),z+(compact ? .09:0)]}>
+  return <group position={[0,y-(compact ? .115:.055),z+(compact ? .09:0)]}>
+    <FrontSeats vehicle={vehicle}/>
+    <group ref={mesh} position-x={x}>
     <mesh geometry={model}><meshStandardMaterial vertexColors roughness={.84}/></mesh>
     <DriverControls session={session} vehicle={vehicle} signals={signals}/>
+    </group>
   </group>;
 }
 

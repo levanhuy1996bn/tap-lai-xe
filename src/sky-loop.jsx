@@ -1,3 +1,4 @@
+import {corridorAt} from './game/intercity.js';
 import {LivingWater} from './living-water.jsx';
 import IslandTour from './island-tour.jsx';
 import {person} from './winter-crowd.jsx';
@@ -85,10 +86,12 @@ function scenery(){
     if(!cells.has(key))cells.set(key,staticModel());
     return cells.get(key);
   }
-  const disk=(c,x,y,z,...args)=>cell(x,z).disk(c,x,y,z,...args);
-  const bush=(c,x,y,z,...args)=>cell(x,z).bush(c,x,y,z,...args);
+  // Cull by physical footprint after sampling so the seeded shoreline remains stable.
+  const clear=(x,z,r)=>!corridorAt({x,z},9+r);
+  const disk=(c,x,y,z,...args)=>clear(x,z,args[0])&&cell(x,z).disk(c,x,y,z,...args);
+  const bush=(c,x,y,z,...args)=>clear(x,z,args[0])&&cell(x,z).bush(c,x,y,z,...args);
   const box=(c,x,y,z,...args)=>cell(x,z).box(c,x,y,z,...args);
-  const add=(g,c,x,y,z,...args)=>cell(x,z).add(g,c,x,y,z,...args);
+  const add=(g,c,x,y,z,...args)=>clear(x,z,args[0])&&cell(x,z).add(g,c,x,y,z,...args);
   let seed=379;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   function pine(x,y,z,h){
@@ -104,7 +107,7 @@ function scenery(){
   }
   // A pine ridge along the return leg, clear of the park and access road.
   for(let j=0;j<24;j++){
-    const x=-707+rand()*48,z=212+rand()*169,h=5+rand()*14;
+    const x=-707+rand()*19,z=212+rand()*169,h=5+rand()*14;
     bush('#517e5c',x,-3,z,22,h);
     for(let i=0;i<12;i++){
       const a=i*2.4,r=rand()*16;

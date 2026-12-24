@@ -49,7 +49,10 @@ test('driver hand anchors stay on the rim, cabin and hinge fit car and truck dim
     assert.ok(a.hinge>=v.body.front&&a.hinge+a.length<=v.body.rear);
     for(const input of [-1,0,1]){
       const p=driverPose(v,input*v.steerLimit,1);
-      for(const [x,y] of p.hands)assert.ok(Math.abs(Math.hypot(x,y+.24)-p.rim)<1e-6);
+      for(const [x,y,z] of p.hands){
+        assert.ok(Math.abs(Math.hypot(x,y+.24,z+.47)-p.rim)<1e-6);
+        assert.ok(Math.abs((y+.24)*Math.sin(.28)+(z+.47)*Math.cos(.28))<1e-6);
+      }
       assert.ok(p.foot[2]<driverPose(v,0,0).foot[2]);
     }
   }

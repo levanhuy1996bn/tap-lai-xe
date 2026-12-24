@@ -1,3 +1,4 @@
+import {positionSync,savePosition,restorePosition} from './game/world-position.js';
 import {saveTaxi,restoreTaxi,taxiStorageKey} from './game/taxi-resume.js';
 import {lastMode} from './climate.jsx';
 import {coachDuty} from './game/coach-route.js';
@@ -54,10 +55,10 @@ import React,{useEffect,useState,useRef} from 'react';
 const Tour81=React.lazy(()=>import('./tour81.jsx'));
 import {encounter,incidentView} from './job-scene.jsx';
 import {PlaneLanding,Luggage,Flag,Gamepad2,BriefcaseBusiness,Store,Route,ClipboardList,Bus,Truck,Newspaper,Croissant,House,Package,CarFront,Utensils,Timer,Wrench,Crown} from 'lucide-react';
-import {careerRpc} from './account.jsx';
+import {supabase,careerRpc} from './account.jsx';
 import {DatDrive} from './dat.jsx';
 import {deliveryScene} from './game/delivery-scene.js';
-import {qualityBonus,milestones,challenges,offer,levelInfo,levelReward,jobs,guestKey,guestAction,readGuest,canDrive,careerRun,recipient,handoffHint,readyForJob,money} from './game/career.js';
+import {qualityBonus,milestones,challenges,offer,levelInfo,levelReward,jobs,guestKey,guestAction,readGuest,resetGuest,canDrive,careerRun,recipient,handoffHint,readyForJob,money} from './game/career.js';
 
 const icons={rice:Truck,citrus:Truck,tipper:Truck,mixer:Truck,airpickup:PlaneLanding,baggage:Luggage,airbus:Bus,aircargo:Package,refuse:Truck,sweep:Truck,lighting:Wrench,container:Truck,ambulance:CarFront,fire:Truck,mechanic:Wrench,shuttle:Bus,transfer:Bus,sand:Truck,gravel:Truck,intercity:Bus,charter:Bus,tea:Utensils,farm:Package,material:Package,waste:Package,school:CarFront,tour:CarFront,bus:CarFront,paper:Newspaper,bread:Croissant,parcel:Package,taxi:CarFront,food:Utensils,express:Timer,assist:Wrench,vip:Crown};
 function Challenges({profile}){
@@ -160,6 +161,7 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
     return drive;
   };
   const [profile,setProfile]=useState(null);
+  const cloud=useRef(null),checkpoint=useRef(null);
   const [business,openBusiness]=useState(false);
   const [terminal,openTerminal]=useState(false);
   const [inside,enter]=useState(null);
@@ -248,12 +250,54 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
     let ignore=false;
     setError('');
     setProfile(null);
+    setDamaged(false);
     (async()=>user ? careerRpc({}) : readGuest(localStorage))()
-      .then(p=>{if(!ignore)setProfile(checkBank(p))})
-      .catch(()=>{if(!ignore)setError(user?'Chưa tải được hồ sơ online. Kiểm tra kết nối và migration Nghề nghiệp.':'Không đọc được bản lưu trên máy.')});
+      .then(async p=>{
+        if(ignore)return;
+        const sync=user&&positionSync(supabase,user.id);
+        const data=await sync?.load(p);
+        if(ignore)return;
+        cloud.current=sync;
+        checkpoint.current=data;
+        setProfile(checkBank(p));
+      })
+      .catch(e=>{
+        if(ignore)return;
+        setDamaged(e?.code==='GUEST_SAVE');
+        setError(user?'Chưa tải được hồ sơ online. Kiểm tra kết nối và migration Nghề nghiệp.':'Không đọc được bản lưu trên máy.');
+      });
     return ()=>{ignore=true};
   },[retry,user?.id]);
+  const [damaged,setDamaged]=useState(false);
+  function startOver(){
+    try{
+      resetGuest(localStorage);
+      reload(n=>n+1);
+    }catch{setError('Trình duyệt không cho ghi bản lưu. Kiểm tra dung lượng và quyền lưu trữ. Bản lưu cũ chưa thay đổi.')}
+  }
   const launched=useRef(false);
+  useEffect(()=>{
+    if(!run||!profile)return;
+    if(user&&!profile.active&&cloud.current?.vehicle!==profile.vehicle){
+      cloud.current=positionSync(supabase,user.id);
+      void cloud.current.load(profile);
+    }
+    const sync=cloud.current;
+    const push=()=>sync?.push(run,profile);
+    const every=sync&&setInterval(push,10000);
+    window.addEventListener('online',push);
+    const save=()=>{if(sync&&!sync.writable)return;try{savePosition(localStorage,user?.id,run,profile,sync?.revision)}catch{/* Storage disabled */}};
+    const timer=setInterval(save,1500);
+    window.addEventListener('pagehide',save);
+    document.addEventListener('visibilitychange',save);
+    return ()=>{
+      clearInterval(timer);
+      clearInterval(every);
+      window.removeEventListener('online',push);
+      window.removeEventListener('pagehide',save);
+      document.removeEventListener('visibilitychange',save);
+    };
+  },[run,profile,user?.id]);
   useEffect(()=>{
     if(!run||!profile)return;
     const save=()=>{try{saveTaxi(sessionStorage,user?.id,run,profile)}catch{/* Storage disabled */}};
@@ -271,6 +315,8 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
       const drive=driveRun(profile);
       if(pendingTaxi){
         try{restoreTaxi(sessionStorage,user?.id,drive,profile)}catch{}
+      }else{
+        try{restorePosition(localStorage,user?.id,drive,profile,checkpoint.current)}catch{}
       }
       setRun(drive);
     }else setPanel("garage");
@@ -289,7 +335,8 @@ function CareerBoard({user,onGuest,garage:initialGarage,resume}) {
   const [sales,setSales]=useState(null);
   const current=active?offer(profile,active.kind):null;
   const retryButton=<button className="button button-light" onClick={()=>reload(n=>n+1)}>Tải lại hồ sơ</button>;
-  if(!profile) return <main className="shell">{error ? <p role="alert">{error} {retryButton} {user && <button className="button button-light" onClick={onGuest}>Chơi thử trên máy</button>}</p> : 'Đang mở hồ sơ…'}</main>;
+  if(!profile) return <main className="shell">{error ? <p role="alert">{error} {retryButton} {user && <button className="button button-light" onClick={onGuest}>Chơi thử trên máy</button>}
+    {damaged&&<><button className="button button-light" onClick={startOver}>Tạo hồ sơ mới</button> <small>Bản lưu cũ được giữ lại trên máy này.</small></>}</p> : 'Đang mở hồ sơ…'}</main>;
 
   const {homes,fleet}=market(profile);
   function garageGPS(){

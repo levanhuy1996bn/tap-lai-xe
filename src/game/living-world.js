@@ -41,6 +41,19 @@ export function servicePoints(route, widthAt) {
       const site = datPoint(road, at, direction * (width + 1.65));
       if (route.inBay?.(site) || route.pavement(site,{margin:1}) || route.objects.some(o =>
         Math.hypot(site.x-o.x,site.z-o.z) < (o.footprint ? Math.hypot(o.footprint.halfLength,o.footprint.halfWidth) : 1)+1)) continue;
+      // A station entrance can be clear while a pump or price sign lies on
+      // the adjacent bypass. Check the entire forecourt, including its ends.
+      if(road.national&&kind==='energy'){
+        let blocked=false;
+        for(let along=-11;along<=11&&!blocked;along+=2){
+          for(let out=0;out<=10;out+=2){
+            const x=site.x+Math.cos(site.angle)*along-Math.sin(site.angle)*direction*out;
+            const z=site.z+Math.sin(site.angle)*along+Math.cos(site.angle)*direction*out;
+            if(route.pavement({x,z},{ignore:road,margin:1.5})){blocked=true;break}
+          }
+        }
+        if(blocked)continue;
+      }
       if (region && places.some(p=>Math.hypot(p.x-site.x,p.z-site.z)<22)) continue;
       places.push({ ...site, region, stop, direction, id:route.seed+':'+key, kind, label, icon, color, width });
       return true;
@@ -252,6 +265,11 @@ export function serviceVehicle(car, place) {
 // Compressed game ranges in km, not real-world specifications.
 export function drivingRange(vehicle){
   return vehicle.commercial ? 24 : vehicle.licence==='C1' ? 32 : vehicle.motor==='electric' ? 42 : 48;
+}
+
+// The intercity map spans a much larger scale than the compressed city.
+export function rangeScale(route,p){
+  return route.national&&(p.z>1350||p.z< -1400||p.x< -1100||p.x>3900)?1/3:1;
 }
 
 export function tripEnergy(car,metres,climb,speed){

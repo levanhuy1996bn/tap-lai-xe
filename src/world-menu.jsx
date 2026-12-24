@@ -8,10 +8,8 @@ import {AccountButton} from './account.jsx';
 import {MapPinned,Snowflake,Menu,CarFront,Store,BriefcaseBusiness,Flag,Settings,Users,LayoutGrid,ArrowLeft,ClipboardList,Trophy,ChevronRight,Camera,DoorOpen} from 'lucide-react';
 import './world-menu.css';
 
-const Convoy=React.lazy(()=>import('./convoy.jsx'));
 const Friends=React.lazy(()=>import('./community.jsx'));
 const activities=[
-  [Users,'Chơi cùng bạn',Convoy,'Tạo đoàn xe hoặc tham gia cùng bạn bè'],
   [Trophy,'Bảng xếp hạng',Friends,'Xem thứ hạng và thành tích của các tài xế']
 ];
 export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,route,car,navigate,settings,clear,disabled,free,balance,seat,cycleCamera,rearCamera,centerCamera}){
@@ -45,6 +43,7 @@ export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,rou
     [BriefcaseBusiness,'Kinh doanh',()=>openPanel('business'),!free],
     [Flag,'Giải đua cá nhân',()=>openPanel('race'),!free],
     ...(route.district?[[MapPinned,'Bản đồ công viên',openPark,!free],[Snowflake,'GPS sân tuyết Hồ Sen',()=>navigate(snowStop),!free],[Store,'GPS chợ đêm, ẩm thực & nghỉ dưỡng',()=>navigate(resortStop.stop),!free]]:[]),
+    [Users,'Chơi cùng bạn bè',()=>location.assign('/doan-xe'),!free],
     [Settings,'Cài đặt',settings],
     [LayoutGrid,'Hoạt động khác',null]
   ];
@@ -56,9 +55,9 @@ export default function WorldMenu({openPark,reopenMenu,setMenuOpen,openPanel,rou
       {Activity?<div className="world-activity" onClick={e=>{
         const link=e.target.closest('a[href^="/"]');
         if(!link)return;
+        if(link.pathname.startsWith('/doan-xe'))return;
         e.preventDefault();
-        if(link.pathname==='/doan-xe')setScreen(activities[0]);
-        else if(link.pathname==='/gara')choose(()=>navigate(garageStop));
+        if(link.pathname==='/gara')choose(()=>navigate(garageStop));
         else if(link.pathname.startsWith('/xem-xe')&&dealer&&free)choose(()=>navigate(dealer.stop));
         else menu.current.close();
       }}><React.Suspense fallback={<p>Đang tải…</p>}><Activity route="doan-xe"/></React.Suspense></div>:

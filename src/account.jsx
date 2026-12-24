@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { UserRound, X } from 'lucide-react';
-import { createProgressStore, readHistory } from './progress.js';
+import { createProgressStore } from './progress.js';
 
 const facebookEnabled = import.meta.env.VITE_SUPABASE_FACEBOOK_ENABLED === 'true';
 const callbackError = [location.search, location.hash.slice(1)].map(value=>new URLSearchParams(value))
@@ -15,14 +15,6 @@ export const useProgress = () => useContext(Account);
 
 const PAGE_SIZE = 500;
 const NETWORK_ERROR = 'Chưa kết nối được Supabase. Tiến độ mới đang lưu trên thiết bị này.';
-
-export async function yardAttempts(attemptId) {
-  const { data, error } = await (attemptId
-    ? supabase.rpc('truong_lai_start_yard_attempt', { attempt_id: attemptId })
-    : supabase.rpc('truong_lai_yard_attempts_remaining'));
-  if (error) throw error;
-  return data;
-}
 
 export async function datRpc(action, params) {
   const { data, error } = await supabase.rpc(`truong_lai_dat_${action}`, params);
@@ -166,18 +158,6 @@ function authError(error) {
   return messages[error?.code] ?? 'Không thực hiện được yêu cầu. Hãy kiểm tra kết nối và thử lại.';
 }
 
-export function HistoryList({ entries, detail }) {
-  if (!entries.length) return <p>Chưa có lượt thi nào.</p>;
-  const labels = { theory: 'Lý thuyết', yard: 'Sa hình', road: 'Đường trường' };
-  return <ul>{entries.map(entry => <li key={entry.key}>
-    <strong>{labels[entry.kind]} · {entry.title ?? entry.vehicle}</strong>
-    <span>{entry.passed ? 'Đạt' : 'Trượt'} · {entry.points}/{entry.total ?? 100} điểm
-      {entry.faults != null && ' · ' + entry.faults + ' lỗi'}</span>
-    {detail && <span>{detail(entry)}</span>}
-    <time dateTime={entry.date}>{new Date(entry.date).toLocaleString('vi-VN')}</time>
-  </li>)}</ul>;
-}
-
 function socialAvatar(user) {
   const identity = user.identities?.find(item => ['google','facebook'].includes(item.provider));
   if (!identity && !['google','facebook'].includes(user.app_metadata?.provider)) return null;
@@ -292,7 +272,7 @@ export function AccountButton({ openRequest }) {
       <div className="help-heading"><h2 id="account-title">{user ? 'Tài khoản của bạn' : creating ? 'Tạo tài khoản' : 'Đăng nhập'}</h2>
         <form method="dialog"><button aria-label="Đóng tài khoản" className="button button-light"><X size={19} /></button></form>
       </div>
-      {!supabase ? <p>Chưa cấu hình Supabase. Bạn vẫn có thể luyện và lưu trên thiết bị này.</p> : user ? <>
+      {!supabase ? <p>Chưa cấu hình Supabase. Bạn vẫn có thể chơi và lưu trên thiết bị này.</p> : user ? <>
         <div className="account-profile">
           <AccountAvatar key={user.id} user={user} />
           <div>{user.user_metadata?.full_name && <strong>{String(user.user_metadata.full_name)}</strong>}
@@ -344,7 +324,6 @@ export function AccountButton({ openRequest }) {
         </div>
         {!googleEnabled && <p>Google chưa được bật trên Supabase.</p>}
       </>}
-      <section className="exam-history" aria-label="Lịch sử thi"><h3>Lịch sử thi</h3><HistoryList entries={readHistory(records)} /></section>
     </dialog>
   </>;
 }

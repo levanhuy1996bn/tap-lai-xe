@@ -1,12 +1,13 @@
 import {drivingMs} from './poll.js';
 import {newId} from '../uuid.js';
 import {datPoint,followRide,generateDatExploration} from '../dat.js';
-import {DAT_REGIONS} from '../dat-frontier.js';
+
 import {spawn,guildModel} from './convoy.js';
 
 export const poseInterval=drivingMs.pose;
 const heartbeat=drivingMs.heartbeat;
 const errors={
+  'Wheel unavailable':'Dừng xe và kết thúc chuyến nhóm trước khi bàn giao lái.',
   'Hire crew first':'Tất cả tài xế sẵn sàng cần nhận lời thuê trước.',
   'Equipment missing':'Đội còn thiếu xe chuyên dụng cho hợp đồng này.',
   'Wrong work step':'Kiểm tra lượt, dừng trong 12 m, đi đủ 400 m và bật thiết bị bằng U.',
@@ -86,7 +87,15 @@ function priorityPose(a,b){
   return !!(a.park||b.park)||['brake','signal','tool'].some(k=>!!a[k]!==!!b[k])||a.signal!==b.signal||!!a.foot!==!!b.foot;
 }
 export function createConvoy(client,events){
-  const session=newId();
+  let session=newId();
+  const lease=events.owner&&'vdo:convoy:1:'+events.owner;
+  const remember=()=>{
+    if(!lease||!net.room.roomId)return;
+    try{sessionStorage.setItem(lease,JSON.stringify({room:net.room.roomId,session,until:Date.now()+33000}))}catch{}
+  };
+  function forget(){
+    try{if(lease&&JSON.parse(sessionStorage.getItem(lease))?.session===session)sessionStorage.removeItem(lease)}catch{}
+  }
   const net={peers:new Map(),blocked:[],generation:0,connected:false,room:{},input:{}};
   let closed=false,channel,topic,subscribed=false,lastOk=Date.now(),timer,refreshTimer;
   let lastPose,lastSent=0,pending=false,queue=Promise.resolve(),presence=new Set();
@@ -106,7 +115,10 @@ export function createConvoy(client,events){
     if(old&&!fallback&&!priorityPose(old,p)&&net.riding!==p.id&&performance.now()-old.at<zoneDelay(net.run.car,p))return;
     // A delayed broadcast must not rewind a peer or the passenger camera.
     // Database snapshots use our clock, so don't compare them to remote time.
-    if(!fallback&&old&&!old.fallback&&p.clock<old.clock&&performance.now()-old.at<3200)return;
+    if(!fallback&&old&&!old.fallback){
+      const elapsed=(performance.now()-old.at)/1000;
+      if(elapsed<3.2&&(p.clock<old.clock||Math.hypot(p.x-old.x,p.z-old.z)>55*elapsed+25))return;
+    }
     net.peers.set(p.id,{...p,brake:!!p.brake,fallback,at:performance.now(),prev:old?{x:old.x,z:old.z,yaw:old.yaw}:p});
     if(net.riding===p.id)followRide(net.run,p);
   }
@@ -144,12 +156,15 @@ export function createConvoy(client,events){
     const wasRiding=net.riding;
     net.riding=mine.riding;
     if(net.riding&&net.run)net.run.car.onFoot=null;
-    if(reset||!net.run){
-      net.run=spawn(generateDatExploration(result.room,team.region?[team.region]:DAT_REGIONS),mine.vehicle,result.slot);
+    if(reset||!net.run||net.run.car.vehicle.id!==mine.vehicle){
+      net.run=spawn(generateDatExploration('vdo3',team.region?[team.region]:['city','industry','plains','coast']),mine.vehicle,result.slot);
       if(mine.guildCar)net.run.car.vehicle=guildModel(net.run.car.vehicle);
       net.run.car.datStartedAt=result.start;
       net.run.car.datClock=Math.max(0,(Date.now()-result.start)/1000);
       net.run.car.convoy=net;
+      if([mine.x,mine.z,mine.yaw].every(Number.isFinite))
+        followRide(net.run,{...mine,speed:0,steer:0,clock:net.run.car.datClock});
+      net.input={};lastPose=null;
       net.generation++;
       events.run(net.run);
     }else if(wasRiding&&!net.riding){
@@ -165,7 +180,9 @@ export function createConvoy(client,events){
         p.shakeUntil=performance.now()+2400;
       }
     }
+    if(wasRiding!==net.riding){net.peers.clear();lastPose=null}
     net.team=team;
+    remember();
     const now=performance.now();
     for(const id of net.peers.keys())if(!team.members.some(m=>m.id===id&&!m.riding))net.peers.delete(id);
     for(const m of team.members){
@@ -182,8 +199,9 @@ export function createConvoy(client,events){
     subscribe(result.topic);
   }
   function enqueue(op,data){
+    const seat=net.riding,generation=net.generation;
     queue=queue.then(async()=>{
-      if(closed)return;
+      if(closed||op==='sync'&&(generation!==net.generation||seat!==net.riding))return;
       try{
         if(op==='sync'&&!net.connected){
           const state=await rpc('resume');
@@ -207,7 +225,8 @@ export function createConvoy(client,events){
       }catch(error){
         if(closed)return;
         if(error.code==='P0002'||Date.now()-lastOk>35000)return events.exit('Phiên đã kết thúc hoặc bạn đã rời phòng.');
-        if(op!=='sync')events.status(convoyError(error));
+        if(op!=='sync')events.status(['offerWheel','takeWheel'].includes(op)&&['Host only','Action unavailable'].includes(error.message)
+          ?'Máy chủ chưa hỗ trợ giao lái. Kiểm tra migration 0128.':convoyError(error));
         else if(error.message==='Invalid movement'){
           const state=await rpc('resume');
           if(closed)return;
@@ -253,20 +272,27 @@ export function createConvoy(client,events){
   };
   net.action=(op,data)=>{
     if(closed||!net.connected)return;
-    if(net.run?.car.onFoot&&!(op==='score'&&net.team.trip?.type==='expo')&&['workStep','rescue','askRide','allowRide','inviteRide','takeSeat','ready','tour','freight','crossCountry','parking','timed','score'].includes(op)){
+    if(net.run?.car.onFoot&&!(op==='score'&&net.team.trip?.type==='expo')&&['offerWheel','takeWheel','workStep','rescue','askRide','allowRide','inviteRide','takeSeat','ready','tour','freight','crossCountry','parking','timed','score'].includes(op)){
       events.status('Lên xe trước khi thực hiện thao tác này.');
       return;
     }
     events.status('');
     if(['freight','tour','crossCountry'].includes(op))data={...data,stops:routeStops(net.run,op)};
     // Queue a fresh snapshot even if a heartbeat is already in flight.
-    if(op==='workStep')enqueue('sync',sample());
+    if(['workStep','offerWheel','takeWheel'].includes(op))enqueue('sync',sample());
     if(['nearChat','freight','tour','crossCountry','parking','timed','score','inviteRide','takeSeat','askRide','allowRide','unseat','rescue'].includes(op))sync();
     enqueue(op,data);
   };
   net.join=async(mode,id,options)=>{
     if(!client)throw Error('Missing Supabase');
-    const result=await rpc(mode,options,mode==='link'?id:null);
+    let result;
+    if(mode==='resume'){
+      const saved=JSON.parse(sessionStorage.getItem(lease));
+      if(!saved||saved.until<Date.now()||id&&id!==saved.room)throw Error('Expired seat');
+      session=saved.session;
+      try{result=await rpc('resume',{},saved.room)}
+      catch(e){if(e.code==='P0002')forget();throw e}
+    }else result=await rpc(mode,options,mode==='link'?id:null);
     if(mode==='world'&&result.team.region!==options.region){await rpc('leave',{},result.room);throw Error('Invalid region')}
     net.room={roomId:result.room,sessionId:result.me};
     if(closed){await rpc('leave');return}
@@ -276,14 +302,19 @@ export function createConvoy(client,events){
     timer=setInterval(sync,heartbeat);
     window.addEventListener('online',refresh);
     window.addEventListener('pageshow',refresh);
-    window.addEventListener('pagehide',net.close);
+    window.addEventListener('pagehide',hide);
   };
+  function hide(e){
+    if(e.persisted)return;
+    if(lease)remember();else net.close();
+  }
   net.close=()=>{
     if(closed)return;
     closed=true;net.connected=false;
     window.removeEventListener('online',refresh);
     window.removeEventListener('pageshow',refresh);
-    window.removeEventListener('pagehide',net.close);
+    window.removeEventListener('pagehide',hide);
+    forget();
     clearInterval(timer);clearTimeout(refreshTimer);
     if(channel)client.removeChannel(channel);
     if(net.room.roomId)rpc('leave').catch(()=>{});

@@ -1,5 +1,5 @@
 import {navigate} from './navigation.js';
-import {tripEnergy} from './living-world.js';
+import {rangeScale,tripEnergy} from './living-world.js';
 
 // Estimate along the GPS polyline at 54 km/h, allowing for uphill travel,
 // entry to the forecourt and a 20% margin for speed and extra manoeuvres.
@@ -15,13 +15,16 @@ export function nearestFuel(route,graph,car,hazard,limits){
     best={site,metres:path.metres,points:path.points};
   }
   if(!best)return null;
-  let climb=0,last=route.heightAt(car.x,car.z);
+  let metres=best.metres,previous=car,climb=0,last=route.heightAt(car.x,car.z);
   for(const point of best.points){
     const y=route.heightAt(point.x,point.z);
-    climb+=Math.max(0,y-last);
+    const scale=rangeScale(route,point);
+    metres-=(1-scale)*Math.hypot(point.x-previous.x,point.z-previous.z);
+    previous=point;
+    climb+=scale*Math.max(0,y-last);
     last=y;
   }
-  const required=1.2*tripEnergy(car,best.metres+30,climb,15);
+  const required=1.2*tripEnergy(car,metres+30,climb,15);
   return {site:best.site,metres:Math.ceil(best.metres),required,enough:car.energy>=required};
 }
 

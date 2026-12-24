@@ -67,6 +67,7 @@ export function paintWear(shader){
     float detail=1.-smoothstep(.4,1.5,length(fwidth(cell)));
     vec2 block=floor(cell);
     float fade=fract(dot(fract(block*.137),block.yx+7.53));
-    diffuseColor.rgb*=.96-.28*detail*smoothstep(.65,1.,fade);
+    float scuff=.5+.5*sin(linePosition.x*1.6+linePosition.z*2.8);
+    diffuseColor.rgb*=.97-.055*scuff-.38*detail*smoothstep(.57,1.,fade);
   `);
 }

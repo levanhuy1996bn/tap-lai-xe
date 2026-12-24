@@ -51,11 +51,11 @@ export function Scenery({models,sites,state,reducedMotion=false}){
        matrix.compose(new Vector3(p.x,p.y,p.z),spin.setFromAxisAngle(up,p.angle),new Vector3(...p.scale));
        mesh.setMatrixAt(i,matrix);
        const seed=Math.abs(Math.sin(p.z*24.73+p.x));
-       const tint=part.name.endsWith('Walls')?[0xfff4dc,0xf5fbff,0xffebdf,0xecfff2][Math.floor(seed*4)%4]:0xffffff;
-       mesh.setColorAt(i,new Color(tint).multiplyScalar(.76+.23*seed));
+       const tint=part.name==='TreeLeaves'?(p.evergreen?0xdfffe8:0xfff4b9):part.name.endsWith('Walls')?[0xfff4dc,0xf5fbff,0xffebdf,0xecfff2][Math.floor(seed*4)%4]:0xffffff;
+       mesh.setColorAt(i,new Color(p.lot&&part.name.endsWith('Walls')?p.lot.facade??tint:tint).multiplyScalar(.84+.18*seed));
      }
      if(part.name==='TreeLeaves'){
-       if(!state)markCrowns(mesh,batch.map(({x,y,z,scale},i)=>seasonPart(i,1,x,y+4*scale[1],z)));
+       if(!state)markCrowns(mesh,batch.map(({x,y,z,scale,evergreen},i)=>seasonPart(i,1,x,y+4*scale[1],z,undefined,evergreen)));
        mesh.material=part.material.clone();
        const wind={value:0};
        mesh.userData.wind=wind;
@@ -63,7 +63,10 @@ export function Scenery({models,sites,state,reducedMotion=false}){
          shader.uniforms.leafTime=wind;
          shader.vertexShader='uniform float leafTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
            #include <begin_vertex>
-           transformed.x+=sin(leafTime*1.5+instanceMatrix[3].x+position.y*.9)*.034*uv.y;
+           float phase=dot(instanceMatrix[3].xz,vec2(.14,.27));
+           float sway=sin(leafTime*1.32+phase)+.35*sin(leafTime*3.4+phase+position.x);
+           transformed.x+=sway*.078*smoothstep(2.,6.,position.y);
+           transformed.z+=sin(leafTime*4.1+position.x*1.7+phase)*.039*(1.-uv.y);
          `);
        };
      }

@@ -162,7 +162,7 @@ export default function WalkGarage({p,home,busy,send,drive,back,close,error,cata
         onLostPointerCapture={()=>keys.current.delete(key)}><Icon size={18}/></button>)}</div>
       <div>{catalog?<>{chosen?<><strong>{chosen.label}</strong>
           <button className="hall-drive" onClick={launch}>Xem chi tiết</button>
-          <a className="button exam-primary" href={'/lai-tu-do/'+chosen.id}>Lái thử</a></>:<strong>Đi đến gần xe để lái thử</strong>}</>:!open?<button className="hall-drive" onClick={()=>setOpen(true)}>Mở cửa gara</button>:
+          </>:<strong>Đi đến gần xe để xem chi tiết</strong>}</>:!open?<button className="hall-drive" onClick={()=>setOpen(true)}>Mở cửa gara</button>:
         chosen?<><strong>{chosen.label}</strong><button className="hall-drive" disabled={!ready||busy} onClick={launch}>
           {!ready?'Cần bảo dưỡng':'Lái xe này'}</button></>:<strong>{bays.some(Boolean)?near<0?'Đi đến gần xe':'Ô trống · '+(wing*3+near+1):'Chưa có xe sẵn sàng. Chọn Xếp xe.'}</strong>}</div>
     </div>

@@ -14,6 +14,13 @@ export const SKIN = ['#d1a27f', '#96664d', '#c08965', '#b7815e'];
 const HAIR = ['#2e251f', '#23262b', '#4b352c'];
 export const TROUSERS = ['#3c4a58', '#293338', '#615449', '#454959'];
 const UP = new THREE.Vector3(0, 1, 0);
+// Unit segments point from the proximal to the distal joint (+Y).
+// Slight overlap at knees avoids exposing cylinder caps while bending.
+const profile=rows=>new THREE.LatheGeometry(rows.map(([y,r])=>new THREE.Vector2(r,y)),16);
+const thighForm=profile([[-.63,0],[-.57,.84],[-.4,1.11],[-.12,1.04],[.31,.85],[.52,.79],[.62,.49],[.64,0]]);
+const calfForm=profile([[-.64,0],[-.58,.64],[-.48,.86],[-.23,.98],[.12,.83],[.42,.72],[.52,.78],[.54,0]]);
+const jersey=profile([[.934,0],[.94,.154],[.99,.166],[1.035,.153],[1.19,.181],[1.303,.205],[1.35,.184],[1.392,.088],[1.394,0]]);
+const skull=profile([[-.146,0],[-.137,.046],[-.11,.074],[-.065,.096],[-.017,.109],[.046,.106],[.102,.098],[.13,.05],[.14,0]]);
 
 export function useLimbPose() {
   return useMemo(() => {
@@ -28,14 +35,14 @@ export function useLimbPose() {
   }, []);
 }
 
-export function DatLimb({ partRef, width, color }) {
-  return <mesh ref={partRef} geometry={limb} scale={[width,1,width]} castShadow>
+export function DatLimb({ partRef, width, color, form=limb }) {
+  return <mesh ref={partRef} geometry={form} scale={[width,1,width]} castShadow>
     <meshStandardMaterial color={color} roughness={.88} />
   </mesh>;
 }
 
-function Oval({ position, scale, color }) {
-  return <mesh position={position} scale={scale} geometry={oval} castShadow>
+function Oval({ position, scale, color, rotation }) {
+  return <mesh position={position} rotation={rotation} scale={scale} geometry={oval} castShadow>
     <meshStandardMaterial color={color} roughness={.85} />
   </mesh>;
 }
@@ -54,14 +61,17 @@ export function DatHead({ position, index, helmet, look, eyes, mouth }) {
   const skin = SKIN[look?.skin ?? index % SKIN.length];
   const hair = HAIR[look?.hair ?? index % HAIR.length];
   const cut=look?.cut??look?.hair;
+  const highlight=useMemo(()=>new THREE.Color(hair).lerp(new THREE.Color('#936348'),.18),[hair]);
   return <group position={position} scale={faceScales[look?.face??0]}>
-    {look?.face===2?<mesh geometry={angularFace} position-y={-.012} scale={[.114,.143,.122]} castShadow>
+    {look&&look.face!==2?<mesh geometry={skull} scale={[1,1,1.12]} castShadow><meshStandardMaterial color={skin} roughness={.64}/></mesh>:look?.face===2?<mesh geometry={angularFace} position-y={-.012} scale={[.114,.143,.122]} castShadow>
       <meshStandardMaterial color={skin} roughness={.85}/>
     </mesh>:<Oval position={[0, -.012, 0]} scale={[.114, .143, .122]} color={skin} />}
-    <Oval position={[0, -.012, -.119]} scale={[.026, .030, .031]} color={skin} />
+    <Oval position={[0, -.014, -.118]} scale={[.017, .032, .019]} color={skin} />
+    {look&&<Oval position={[0,-.035,-.126]} scale={[.02,.013,.016]} color={skin}/>}
     {[-1, 1].map(side => <React.Fragment key={side}>
       <group ref={node=>{if(eyes)eyes.current[side<0?0:1]=node}} position={[side*.045,.015,-.109]}>
-        <Oval position={[0,0,0]} scale={[.016,.012,.012]} color="#28211f"/>
+        {look&&<Oval position={[0,0,.002]} scale={[.022,.009,.009]} color="#f4e5cf"/>}
+        <Oval position={[0,0,-.003]} scale={look?[.009,.009,.007]:[.016,.012,.012]} color="#32221b"/>
         {look&&look.accessory!==3&&<Oval position={[-.004,.005,-.009]} scale={[.004,.004,.004]} color="#fff4d8"/>}
       </group>
       <Oval position={[side * .113, -.016, .003]} scale={[.018, .037, .028]} color={skin} />
@@ -70,8 +80,14 @@ export function DatHead({ position, index, helmet, look, eyes, mouth }) {
     </React.Fragment>)}
     <Oval position={[0, helmet ? .071 : .065, helmet ? .008 : .037]}
       scale={helmet ? [.136, .111, .149] : [.118, .097, .115]} color={helmet || hair} />
+    {look&&!helmet&&[-1,1].map(side=><group key={side}>
+      <Oval position={[side*.102,.031,-.034]} scale={[.018,.069,.047]} color={hair}/>
+      <Oval position={[side*.046,.111,-.054]} rotation={[.12,0,side*.47]} scale={[.058,.027,.061]} color={highlight}/>
+      <Oval position={[side*.046,.108,-.066]} rotation={[.12,0,side*.47]} scale={[.054,.026,.058]} color={hair}/>
+      <Oval position={[side*.046,.028,-.108]} scale={[.024,.003,.008]} color={hair}/>
+    </group>)}
     <group ref={mouth} position={[0,-.061,-.111]}>
-      <Oval position={[0,0,0]} scale={[.027,.005,.006]} color="#843f37"/>
+      <Oval position={[0,0,0]} scale={[.027,.005,.009]} color="#843f37"/>
     </group>
     {look&&<>
       {[-1,1].map(side=><RoundedPart key={side} position={[side*.045,.041,-.107]}
@@ -142,7 +158,12 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
     if (!hips.current) return;
     if(!visual){
       const b=budget.current;
+      const previous=b.level;
       b.level=actorDetail(hips.current.getWorldPosition(world).distanceTo(camera.position),b.level);
+      if(previous!==b.level){
+        for(const part of thighs.current)part.geometry=b.level===2?limb:thighForm;
+        for(const part of shins.current)part.geometry=b.level===2?limb:calfForm;
+      }
       b.elapsed+=dt;
       if(b.level&&b.elapsed<(b.level===1?1/30:1/12))return;
       dt=b.elapsed;b.elapsed=0;
@@ -197,8 +218,9 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
     const free=idle&&!current?.reaction&&!waving&&!usingPhone&&!throwing&&!step&&!reach&&!prayer&&!rite&&!board&&!current?.bank&&!current?.water&&
       !visual?.current.reduced&&!current?.shaking&&!(current?.shakeUntil>performance.now());
     const restPose=idleMotion(rest.current,clock.elapsedTime,index+1,free,look?.accessory===1,false,dt);
-    hips.current.position.x=restPose.shift;
-    hips.current.rotation.z=-restPose.shift*.54+twist*.22-(stride?.turn??0)*.026*gaitWeight;
+    const transfer=stride?.feet?.length ? Math.sin(angle)*gaitWeight*.021 : 0;
+    hips.current.position.x=restPose.shift+transfer;
+    hips.current.rotation.z=-restPose.shift*.54-transfer*.72+twist*.22-(stride?.turn??0)*.026*gaitWeight;
     hips.current.rotation.x=board?-.26*board.bend:-.095*blend*gaitWeight;
     hips.current.rotation.y=twist;
     const joy=idle&&current?.joyUntil>performance.now()?Math.abs(Math.sin(time*9))*.14:0;
@@ -241,7 +263,7 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         if(tracked){sole.height=0;sole.pitch=0}
         else fitSole(sole,current.facing+sole.rotation,ground,current,visual.current.base,stature);
         foot[0]=sole.side;foot[1]=.085+sole.height+sole.lift;foot[2]=sole.forward+.04;
-        knee[0]=(x+foot[0])*.5;
+        knee[0]=(x+foot[0])*.5+side*Math.min(.024,sole.lift*.15);
         knee[1]=.45+(sole.height+sole.lift)*.48-crouch*.5;
         knee[2]=foot[2]*.48-.075-.24*Math.sqrt(Math.max(0,sole.height+sole.lift));
       }
@@ -266,7 +288,8 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         knee[1]=.45-.36*k;
         knee[2]=-.075+.055*k;
       }
-      pose(thighs.current[i], [x, .80 - crouch, 0], knee);
+      world.set(x*.92,.821,0).applyQuaternion(hips.current.quaternion).add(hips.current.position);
+      pose(thighs.current[i], world.toArray(), knee);
       pose(shins.current[i], knee, foot);
       if (shoes.current[i]) shoes.current[i].position.set(foot[0], foot[1] - .035, foot[2] - .04);
       if (arms.current[i]) {
@@ -275,9 +298,10 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         const guiding = current?.bike?.side === -side;
         shoes.current[i].rotation.set(sole?sole.pitch-sole.lift*1.2:-lift*1.55,sole?.rotation??0,0,'YXZ');
         const raised=board&&side===board.sign?board.reach:i===1?raise.current:0;
-        const bend=guiding?0:carrying ? .45-.26*reach:running?1.15:.14+.12*Math.abs(swing)+wave*.18;
+        const gaitBend=.16+.86*blend+gaitWeight*(.12+.11*Math.sin(angle-.32)*side);
+        const bend=guiding?0:carrying ? .45-.26*reach:gaitBend+wave*.18;
         elbows.current[i].rotation.x=shake?.47:bend+(1.38-bend)*raised;
-        arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39;
+        arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39-.045*side*gaitWeight*Math.cos(angle);
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
         arms.current[i].rotation.y=side*.72*k;
         if(Number.isFinite(current?.stroke)){
@@ -358,7 +382,13 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
   return <group scale={look?build:stature}>
     <bone name="Hips" ref={hips}>
       <RoundedPart position={[0, .88, 0]} size={[.31, .22, .235]} radius={.053} color={trousers} />
-      <RoundedPart position={[0, 1.17, -.012]} size={[.36, .45, .242]} radius={.08} color={color} />
+      <mesh geometry={jersey} position-z={-.012} scale={[1,1,.70]} castShadow>
+        <meshStandardMaterial color={color} roughness={.86}/>
+      </mesh>
+      {look&&[-1,1].map(side=><group key={side}>
+        <RoundedPart position={[side*.119,1.13,-.087]} size={[.012,.29,.014]} radius={.005} rotation={[0,0,-side*.07]} color={color}/>
+        <Oval position={[side*.082,1.006,-.098]} scale={[.072,.014,.021]} rotation={[0,side*.29,side*.12]} color={color}/>
+      </group>)}
       {look?.top===1&&<>
         <RoundedPart position={[0,1.17,-.133]} size={[.018,.406,.026]} radius={.006} color="#223c42"/>
         <RoundedPart position={[0,1.275,-.155]} size={[.022,.041,.014]} radius={.005} color="#d8c49e"/>
@@ -375,11 +405,14 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         {[-1,1].map(s=><RoundedPart key={s} position={[s*.04,1.296,-.142]} size={[.012,.127,.014]} radius={.005} color="#fff5db"/>)}
       </>}
       {look&&!look.top&&<>
-        <RoundedPart position={[0,1.356,-.124]} size={[.15,.032,.031]} radius={.01} color="#f6edd4"/>
-        {[-1,1].map(side=><RoundedPart key={side} position={[side*.048,1.364,-.115]} rotation={[0,0,side*.48]}
-          size={[.083,.07,.034]} radius={.012} color="#f3e7c9"/>)}
-        <RoundedPart position={[-.095,1.236,-.14]} size={[.073,.066,.015]} radius={.007} color="#f6edd4"/>
-        <RoundedPart position={[0,.985,0]} size={[.332,.055,.26]} radius={.021} color="#3e3535"/>
+        <RoundedPart position={[0,1.269,-.151]} size={[.026,.143,.01]} radius={.005} color="#173d52"/>
+        {[1.226,1.269,1.312].map(y=><Oval key={y} position={[0,y,-.159]} scale={[.005,.005,.004]} color="#eee3cc"/>)}
+        {[-1,1].map(side=><RoundedPart key={side} position={[side*.054,1.356,-.111]} rotation={[.14,side*.24,side*.51]}
+          size={[.088,.069,.03]} radius={.008} color="#173d52"/>)}
+        <RoundedPart position={[-.103,1.257,-.126]} rotation={[0,.31,0]} size={[.069,.078,.011]} radius={.005} color={color}/>
+        <RoundedPart position={[-.103,1.29,-.131]} rotation={[0,.31,0]} size={[.072,.009,.012]} radius={.004} color="#ffda87"/>
+        <RoundedPart position={[0,.956,0]} size={[.329,.042,.25]} radius={.02} color="#352a26"/>
+        <RoundedPart position={[0,.956,-.129]} size={[.053,.035,.009]} radius={.004} metalness={.72} color="#acb8bf"/>
       </>}
       <Oval position={[0, 1.421, -.01]} scale={[.062, .099, .063]} color={skin} />
       {festive&&<>
@@ -404,12 +437,13 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         {[-1,1].map(side=><RoundedPart key={side} position={[side*.108,1.244,-.123]}
           size={[.037,.25,.04]} radius={.014} color="#394454"/>)}
       </>}
-      {[-1, 1].map((side, i) => <bone name={'UpperArm'+(i?'R':'L')} key={side} position={[side * .181, 1.322, 0]} ref={value => { arms.current[i] = value; }}>
-        <RoundedPart position={[side * .041, -.084, 0]} size={[.126, .215, .126]} radius={.053} color={color} />
-        {look&&<RoundedPart position={[side*.041,-.165,0]} size={[.127,.027,.127]} radius={.012} color="#f4e5c6"/>}
+      {[-1, 1].map((side, i) => <bone name={'UpperArm'+(i?'R':'L')} key={side} position={[side * .163, 1.353, 0]} ref={value => { arms.current[i] = value; }}>
+        <RoundedPart position={[side * .041, -.084, 0]} rotation={[0,0,side*.19]} size={[.137, .228, .144]} radius={.053} color={color} />
+        {look&&<RoundedPart position={[side*.056,-.165,0]} rotation={[0,0,side*.19]} size={[.136,.014,.144]} radius={.012} color="#f4e5c6"/>}
         <bone name={'Forearm'+(i?'R':'L')} ref={node=>{elbows.current[i]=node}} position={[side*.051,-.176,-.016]}>
           <Oval position={[0,-.09,-.008]} scale={[.045,.126,.044]} color={look?.top===1||look?.top===3?color:skin}/>
-          <Oval position={[0,-.208,-.014]} scale={[.042,.063,.037]} color={skin}/>
+          <Oval position={[0,-.211,-.014]} scale={[.034,.065,.044]} color={skin}/>
+          {look&&<Oval position={[-side*.019,-.204,-.055]} scale={[.015,.033,.015]} color={skin}/>}
           {paddleGrip&&i===1&&<group ref={paddleGrip} position={[0,-.208,-.014]}/>}
           {exchange?.hand===i&&<group position={[0,-.23,-.024]} ref={exchange.socket}/>}
           {visual&&<group ref={node=>{tapers.current[i]=node}} visible={false} position={[0,-.208,-.014]}>
@@ -425,11 +459,13 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
       </bone>)}
     </bone>
     {[-1, 1].map((side, i) => <React.Fragment key={side}>
-      <DatLimb partRef={value => { thighs.current[i] = value; }} width={.076} color={trousers} />
-      <DatLimb partRef={value => { shins.current[i] = value; }} width={.067} color={trousers} />
+      <DatLimb partRef={value => { thighs.current[i] = value; }} form={thighForm} width={.081} color={trousers} />
+      <DatLimb partRef={value => { shins.current[i] = value; }} form={calfForm} width={.071} color={trousers} />
       <bone name={'Foot'+(i?'R':'L')} ref={value => { shoes.current[i] = value; }}>
         {look&&<RoundedPart position={[0,-.033,0]} size={[.129,.026,.238]} radius={.012} color="#efead8"/>}
-        <RoundedPart position={[0, 0, 0]} size={[.125, .088, .232]} radius={.028} color="#2e3339" />
+        <RoundedPart position={[0, 0, 0]} size={[.127, .087, .235]} radius={.034} color="#202933" />
+        {look&&<><RoundedPart position={[0,.032,.02]} size={[.125,.09,.132]} radius={.037} color="#303c46"/>
+          {[-.07,-.05,-.03].map(z=><RoundedPart key={z} position={[0,.045,z]} size={[.078,.009,.009]} radius={.004} color="#b3c3c7"/>)}</>}
       </bone>
     </React.Fragment>)}
   </group>;

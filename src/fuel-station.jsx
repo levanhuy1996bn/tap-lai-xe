@@ -52,7 +52,15 @@ export default function FuelStation({place,session,route}){
   const {x,z,angle,direction}=place;
   return <group position={[x,route.heightAt(x,z),z]} rotation-y={-angle+(direction<0?Math.PI:0)}>
     <mesh geometry={geometry} receiveShadow><meshLambertMaterial vertexColors/></mesh>
-    <Sign text="XĂNG DẦU VIỆT" position={[0,6.48,-1.66]} rotation={Math.PI} width={5.3} height={.61} color={blue} ink={white} post={false} fontSize={125}/>
+    {place.layBy&&<group position={[0,0,8.65]}>
+      <mesh position={[0,1.6,0]}><boxGeometry args={[9,3.2,2.4]}/><meshStandardMaterial color="#efe1bd"/></mesh>
+      <mesh position={[0,3.3,-.5]}><boxGeometry args={[9.6,.25,3.6]}/><meshStandardMaterial color="#24735b"/></mesh>
+      {[-3,0,3].map((x,i)=><group key={x} position={[x,0,-1.22]}>
+        <mesh position={[0,1.16,0]}><boxGeometry args={[1.7,2.32,.08]}/><meshStandardMaterial color="#314c58"/></mesh>
+        <Sign post={false} text={['WC','ĂN UỐNG','NGHỈ CHÂN'][i]} position={[0,2.79,-.07]} rotation={Math.PI} width={2.65} height={.58} color="#155b4e" ink={white}/>
+      </group>)}
+    </group>}
+    <Sign text={place.layBy?'TRẠM NGHỈ · XĂNG & SẠC':'XĂNG DẦU VIỆT'} position={[0,6.48,-1.66]} rotation={Math.PI} width={5.3} height={.61} color={blue} ink={white} post={false} fontSize={125}/>
     {[-1,1].map(side=><Sign key={side} text="XĂNG  18.000 đ/L" position={[side*8.57,6.48,3.8]} rotation={side*Math.PI/2} width={5.5} height={.61} color={blue} ink={white} post={false} fontSize={112}/>)}
     <Sign text="18.000" position={[-9.6,3.66,9.09]} rotation={Math.PI} width={1.44} height={.58} color={rubber} ink="#ffc742" post={false} fontSize={96}/>
     <group position={[4,0,3.8]}><Attendant session={session} place={place}/></group>

@@ -295,10 +295,45 @@ export function readyForJob(car,target,walk){
   return !!car.onFoot && !car.onFoot.bike && !car.careerCycle && !parkingHint(car,target) &&
     Math.hypot(car.onFoot.x-point.x,car.onFoot.z-point.z)<=3;
 }
+// Saves written by older builds may lack counters or name content that has since
+// been removed. Repair those on read. Never guess a wallet or a vehicle list.
 export function readGuest(storage) {
-  const data=JSON.parse(storage.getItem(guestKey));
-  if(data?.active?.kind==='cargo')data.active=null;
-  return data ?? initialProfile();
+  const raw=storage.getItem(guestKey);
+  let data;
+  try{data=JSON.parse(raw)}catch{throw damagedSave()}
+  if(data==null)return initialProfile();
+  if(!Number.isFinite(data.balance)||!Array.isArray(data.owned))throw damagedSave();
+  if(!Number.isSafeInteger(data.revision))data.revision=0;
+  if(!Number.isFinite(data.xp))data.xp=0;
+  if(!Array.isArray(data.history))data.history=[];
+  data.paints??={};
+  // The first saves predate housing. No list means no home, not a free room.
+  if(!Array.isArray(data.homes))data.homes=[];
+  if(data.active&&!Object.hasOwn(jobs,data.active.kind))data.active=null;
+  if(data.vehicle||data.owned.length){
+    const known=id=>!!careerBike({vehicle:id})||market(data).fleet.some(v=>v.id===id);
+    if(!known(data.vehicle)){
+      data.vehicle=data.owned.find(known);
+      if(!data.vehicle){
+        data.owned=[...data.owned,starter];
+        data.vehicle=starter;
+      }
+      // The contract was priced and loaded for the vehicle that no longer exists.
+      data.active=null;
+    }
+  }
+  return data;
+}
+function damagedSave(){
+  return Object.assign(Error('Damaged guest save'),{code:'GUEST_SAVE'});
+}
+// Only on the player's request. If the copy cannot be stored, the save stays as is.
+export function resetGuest(storage,now=Date.now()){
+  const raw=storage.getItem(guestKey);
+  if(raw!=null)storage.setItem(guestKey+':backup:'+now,raw);
+  const fresh=initialProfile();
+  storage.setItem(guestKey,JSON.stringify(fresh));
+  return fresh;
 }
 export const milestones=[
   {key:'daily',title:'Hôm nay',target:3,reward:60000},

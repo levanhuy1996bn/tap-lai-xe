@@ -141,7 +141,7 @@ export default function CityMenu({action,car,mission,close,refuel,home,navigate,
     </details>}
     {kind==='pairs'&&<PairGame/>}
     {kind==='market'&&<small>Chợ phiên thứ Bảy và Chủ nhật · 6–12h</small>}
-    {(kind==='energy'||kind==='garage'||action.open&&item&&!site.north)&&
+    {(kind==='energy'||kind==='garage'||kind==='flats'||action.open&&item&&!site.north)&&
       <React.Suspense fallback={<p>Đang mở cửa…</p>}><CounterRoom kind={kind} hour={hour} order={order}/></React.Suspense>}
     {kind==='garage'&&<>
       <p>Kiểm tra xe · Độ bền {Math.floor(100-car.damage)}%</p>

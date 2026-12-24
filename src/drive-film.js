@@ -96,14 +96,19 @@ export function createDriveFilm(gl,level){
       vec3 rgb=texture2D(sourceImage,uv).rgb;
       ${!profile.edge?'':'if(effects.y>.5)rgb=smoothEdge(uv,rgb);'}
       vec3 bloom=texture2D(soft,uv).rgb${layers===1?'':layers===2?'*.48+texture2D(broad,uv).rgb*.52':'*.48+texture2D(broad,uv).rgb*.33+texture2D(halo,uv).rgb*.19'};
-      rgb+=bloom*effects.x*mix(.068,.185,night);
+      rgb+=bloom*effects.x*mix(.052,.15,night);
       float y=dot(rgb,vec3(.2126,.7152,.0722));
-      float band=smoothstep(.12,.145,y);
-      rgb=mix(vec3(y),rgb,1.055);
+      float band=smoothstep(.035,.35,y);
+      // Lift deep foliage shadows without bleaching highlights.
+      rgb+=vec3(.009,.013,.019)*(1.-night)*(1.-smoothstep(.02,.32,y));
+      // A continuous toe keeps shaded faces readable across the day/night transition.
+      float shadows=1.-smoothstep(.04,.44,y);
+      rgb*=1.+shadows*mix(.09,.27,night);
+      rgb=mix(vec3(y),rgb,1.075-.045*night);
       rgb*=mix(vec3(.87,.91,1.025),vec3(1.035,1.02,.985),band);
       rgb*=mix(vec3(1.03,1.,.98),vec3(.97,1.015,1.065),night);
-      rgb+=vec3(.002,.003,.006)*night;
-      rgb*=1.-.16*effects.z*dot(uv-.5,uv-.5);
+      rgb+=vec3(.004,.006,.011)*night;
+      rgb*=1.-.24*effects.z*dot(uv-.5,uv-.5);
       gl_FragColor=vec4(max(rgb,0.),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -162,7 +167,8 @@ export function vehicleFinish(root,rural=false){
     const stripe=v>skyline?Math.exp(-((v-.605)**2)*900):0;
     const window=!rural&&v<skyline&&v>.47&&x%12<4&&y%8<4?1:0;
     const sky=v>skyline?1:0;
-    const tone=23+sky*(76+32*v)+stripe*89;
+    const shoulder=Math.exp(-((v-.405)**2)*430);
+    const tone=29+sky*(84+35*v)+stripe*87+shoulder*31;
     pixels.set([tone+window*164,tone+sky*17+window*106,tone+sky*36+window*55,255],4*(y*w+x));
   }
   const map=new THREE.DataTexture(new Uint8Array(pixels.buffer),w,h);
@@ -191,7 +197,10 @@ export function vehicleFinish(root,rural=false){
       for(const [m,old] of materials){
         const glass=m.transparent||old.roughness<=.18;
         m.envMapIntensity=((glass?1.29:1.08)+wet*.21-.54*night)*(1-.55*dust);
-        if(m.transparent)continue;
+        if(m.transparent){
+          m.roughness=THREE.MathUtils.clamp(old.roughness+.17*dust-.03*wet,.045,.6);
+          continue;
+        }
         m.color.copy(old.color).lerp(mud,.46*dust);
         const base=old.roughness*(1-(old.roughness>.65?.1:.24)*wet);
         m.roughness=THREE.MathUtils.clamp((base+(.88-base)*dust)*tuning.roughness,.025,1);

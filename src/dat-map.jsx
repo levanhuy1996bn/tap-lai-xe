@@ -1,3 +1,11 @@
+import {passagePin,islandOutline} from './game/coast.js';
+import {regions as scenicSites,dockPoint} from './game/landscapes.js';
+import {navigate as previewTrip} from './game/navigation.js';
+import {destinations,regionAt,junctions as restStops} from './game/intercity.js';
+import {places as cities} from './game/atlas.js';
+import {activities} from './game/neighbors.js';
+import {weekend as serviceWeekend} from './game/neighborhood.js';
+import {serviceAccess,accessLabel} from './game/service-access.js';
 import {farmMarkers} from './game/village.js';
 import {quays} from './game/river-bus.js';
 import ParkMap from './park-map.jsx';
@@ -23,7 +31,7 @@ import { LocateFixed, Maximize, Minus, Plus, X } from 'lucide-react';
 import { DELIVERY_BAY } from './dat-delivery.js';
 
 import Atlas,{CountryLayer} from './atlas.jsx';
-import {countryZoom,mapUnit,hub,worldView,positionLabel,worldPoint} from './game/world-map.js';
+import {countryZoom,mapTransform,cityAt,cityStops,worldView,positionLabel,worldPoint} from './game/world-map.js';
 import {stops as tripStops} from './game/trip-stops.js';
 const MAP_SCALE = 1.65;
 const MAP_WIDTH = 264;
@@ -96,15 +104,38 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     ctx.drawImage(roads.layer, (left-x)*scale, (top-z)*scale,
       roads.layer.width * factor, roads.layer.height * factor);
     ctx.restore();
+    const trip=parked?.coastalTrip;
+    if(trip&&!trip.river){
+      ctx.save();
+      ctx.beginPath();
+      for(const p of islandOutline(trip.r))ctx.lineTo(...project(p));
+      ctx.closePath();
+      ctx.fillStyle='#679c59';
+      ctx.fill();
+      ctx.strokeStyle='#ffe5a0';
+      ctx.lineWidth=2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(...project(trip.r.point(156,6)));
+      ctx.lineTo(...project(trip.r.point(172,6)));
+      ctx.strokeStyle='#e59d51';
+      ctx.lineWidth=4;
+      ctx.stroke();
+      ctx.restore();
+    }
     if (gps) {
       ctx.beginPath();
       for (const p of gps.points) ctx.lineTo(...project(p));
       ctx.lineJoin='round';
-      ctx.strokeStyle='#563715';
+      ctx.lineCap='round';
+      ctx.strokeStyle='#523711';
       ctx.lineWidth=10;
       ctx.stroke();
-      ctx.strokeStyle='#ffd04c';
-      ctx.lineWidth=6;
+      ctx.strokeStyle='#ffbf2b';
+      ctx.lineWidth=8;
+      ctx.stroke();
+      ctx.strokeStyle='#ffed98';
+      ctx.lineWidth=3;
       ctx.stroke();
     }
     // Cull before projecting. Cover the farthest corner even with a rotated map.
@@ -238,14 +269,23 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
-  const [ids,setIds]=useState(['bn','nb']);
+export function DatMapDialog({ graph,limits,hazard,albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+  const passage=passagePin(car.coastalTrip);
+  const origin=passage?.from??(route.national?regionAt(car):cityAt(car));
+  const city=passage?.name??cities[origin].name;
+  const [ids,setIds]=useState([origin,origin==='hn'?'bn':'hn']);
+  useEffect(()=>{
+    if(open)setIds(prev=>passage?[passage.from,passage.to]:[origin,prev.at(-1)===origin?(origin==='bn'?'hn':'bn'):prev.at(-1)]);
+  },[open,origin,passage?.to]);
   const [mode,setMode]=useState('auto');
   const [focusPin,setFocusPin]=useState(null);
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview,setOverview]=useState(false);
-  const atlas=!net&&!overview&&zoom<.04;
+  const atlas=(!net||route.national)&&!overview&&zoom<.04;
+  const end=destinations[ids.at(-1)];
+  const preview=useMemo(()=>open&&atlas&&route.national&&end&&graph&&['auto','road'].includes(mode)
+    ?previewTrip(graph,car,end,hazard,limits):null,[open,atlas,route,end,graph,mode,hazard,limits,car.x,car.z]);
   const stageRef=useRef(null);
 
   const [offset, setOffset] = useState({ x: 0, z: 0 });
@@ -284,15 +324,17 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
     village: route.objects.find(object => object.style === 'place-name' && object.text === 'BÙI XÁ'),
   }), [route]);
 
+  const services=useMemo(()=>route.national?[...serviceAccess(route),...restStops]:serviceAccess(route),[route]);
   const localPlaces=useMemo(()=>[...tripStops,...(route.places??[]),...(route.churches??[]),...(route.parks??[]),...(route.cityLots??[]),...(route.airport??[]),...(route.railway??[])], [route]);
-  const location=useMemo(()=>positionLabel(car,region,localPlaces),[localPlaces,region,Math.round(car.x),Math.round(car.z)]);
-  const locator={title:'Bắc Ninh · '+location,'data-world-x':Math.round(car.x),'data-world-z':Math.round(car.z)};
+  const location=useMemo(()=>(passage?'Xe tại bến '+cities[passage.from].name:null)??(origin==='hn'?'Cửa ngõ phía Đông · '+Math.round(Math.hypot(car.x-cityStops.hn.x,car.z-cityStops.hn.z))+' m tới mốc Hà Nội':positionLabel(car,region,localPlaces)),[passage?.name,localPlaces,region,Math.round(car.x),Math.round(car.z)]);
+  const locator={title:city+' · '+location,'data-world-x':Math.round(car.x),'data-world-z':Math.round(car.z)};
   if (!open) {
     return <dialog {...locator} ref={dialog} className="dat-map-dialog" aria-labelledby="dat-map-title" onClose={onClose} />;
   }
 
   const { left, right, top, bottom } = route.bounds;
-  const view=worldView(zoom,car);
+  const marker=atlas&&passage?worldPoint(passage):car;
+  const view=worldView(zoom,marker);
   const width=overview?right-left+48:view.w,height=overview?bottom-top+48:view.h;
   const centerX=overview?(left+right)/2:view.x,centerZ=overview?(top+bottom)/2:view.z;
 
@@ -301,7 +343,7 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
     setOverview(false);setOffset({x:0,z:0});setZoom(localZoom);
   }
   function goLocal(site){
-    const point=site.stop??site;
+    const point=services.find(s=>s.id===site.id)?.stop??site.stop??site;
     selectPoint(point,site.name||site.label);
     setFocusPin(null);
     setOverview(false);
@@ -313,7 +355,7 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
     const at=worldPoint(pin);
     setOverview(false);
     setZoom(countryZoom*28);
-    setOffset({x:at.x-car.x,z:at.z-car.z});
+    setOffset({x:at.x-marker.x,z:at.z-marker.z});
   }
   function country(){
     setFocusPin(null);
@@ -357,6 +399,14 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
     const distance=Math.round(Math.hypot(lot.stop.x-car.x,lot.stop.z-car.z));
     if(distance<(nearestSites.get(lot.type)?.distance??Infinity))nearestSites.set(lot.type,{lot,distance});
   }
+  const closest=new Map();
+  for(const place of services){
+    const distance=Math.round(Math.hypot(place.stop.x-car.x,place.stop.z-car.z));
+    const key=place.rest?'rest':place.type??place.id;
+    if(distance<(closest.get(key)?.distance??Infinity))closest.set(key,{place,distance});
+  }
+  const shortcuts=['rest','hospital','school','mall','flats','mill/staff','park-ticket','sen-resort','port-yard']
+    .map(key=>closest.get(key)).filter(Boolean);
   const eventPlaces=events.map(e=>({
     id:'event/'+e.kind,label:e.name+' · '+e.region,
     stop:e.hazard?{x:e.stop.x-30*Math.cos(e.stop.angle),z:e.stop.z-30*Math.sin(e.stop.angle)}:e.stop
@@ -373,14 +423,14 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
       }
       const place = [...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])].find(p=>Math.hypot(p.stop.x-point.x,p.stop.z-point.y)<16*markerScale);
       const index=events.findIndex(e=>Math.hypot(e.x-point.x,e.z-point.y)<16*markerScale);
-      selectPoint(eventPlaces[index]?.stop ?? place?.stop ?? {x:point.x,z:point.y});
+      selectPoint(eventPlaces[index]?.stop ?? services.find(s=>s.id===place?.id)?.stop ?? place?.stop ?? {x:point.x,z:point.y});
     }
     drag.current = null;
     setDragging(false);
   }
   function changeZoom(delta) {
     const base=overview?Math.min(600/(route.bounds.right-route.bounds.left+48),400/(route.bounds.bottom-route.bounds.top+48)):zoom;
-    const next=Math.min(4,Math.max(net?.5:countryZoom,base*delta));
+    const next=Math.min(4,Math.max(net&&!route.national ? .5 : countryZoom,base*delta));
     if(overview||next===countryZoom||(zoom<.04)!==(next<.04)){setFocusPin(null);setOffset({x:0,z:0})}
     setOverview(false);setZoom(next);
   }
@@ -391,16 +441,17 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
   return <dialog {...locator} ref={dialog} className={'dat-map-dialog'+(atlas?' national-view':'')} aria-labelledby="dat-map-title" onClose={onClose}>
     <header className="dat-map-heading">
      {atlas?<><h2 id="dat-map-title">Bản đồ Việt Nam</h2><button className="button" onClick={home}>◎ Vị trí của tôi</button><button className="button" onClick={()=>dialog.current.close()}>Đóng</button></>:<>
-      <div><h2 id="dat-map-title">Bắc Ninh · {location}</h2>
-        <p>{region ? `${region} · ` : ''}{waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
+      <div><h2 id="dat-map-title">{city} · {location}</h2>
+        <p>{region ? `${region} · ` : ''}{passage?'Tàu khách · '+cities[origin].name+' ↔ '+cities[passage.to].name:waypoint ? gps ? (gps.detour?'Đi vòng tránh '+gps.detour+' · ':gps.caution?'Chú ý '+gps.caution+' · ':'')+Math.round(gps.metres) + ' m tới đích' : 'Chưa tìm được đường trong vùng đã tải' : 'Chạm lên đường để đặt đích'}</p></div>
       {fuelPlan&&<button className="fuel-route" onClick={toPump}>
         {fuelPlan.site.label} · {fuelPlan.metres} m
         <small>{fuelPlan.enough?'Dự kiến cần':'Có thể thiếu · cần khoảng'} {Math.ceil(fuelPlan.required)}%</small>
       </button>}
-      {!net&&<button className="button" onClick={country}>Bản đồ Việt Nam</button>}
+      {(!net||route.national)&&<button className="button" onClick={country}>Bản đồ Việt Nam</button>}
       {canPark&&<button className="button" onClick={()=>setParkOpen(true)}>Bản đồ công viên</button>}
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
-        const place = courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
+        if(event.target.value==='return-car'){selectPoint(parked.parkedAt);dialog.current.close();return}
+        const place = services.find(s=>s.id===event.target.value.replace(/^desk:/,'')) ?? courts.find(c=>'sport:'+c.name===event.target.value)?.site ?? [...eventPlaces,...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...route.places,...(route.parks??[]),...(route.cityLots??[])].find(p=>p.id===event.target.value.replace(/^desk:/,''));
         if (!place) return;
         selectPoint(place.stop,place.name??place.label);
         setOverview(false);
@@ -408,6 +459,11 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
         setOffset({x:place.stop.x-car.x,z:place.stop.z-car.z});
       }}>
         <option disabled value="">Chọn địa điểm</option>
+        {parked?.parkedAt&&<option value="return-car">↩ Quay lại xe đã đỗ</option>}
+        {!!closest.size&&<optgroup label="Dịch vụ · Đi xe rồi đi bộ đến cửa">
+          {[...closest.values()].sort((a,b)=>a.distance-b.distance).map(({place,distance})=>
+            <option key={place.id} value={place.id}>{place.label} · {distance} m{place.stop.access?' · '+accessLabel(place.stop.access,datHour(car)):''}</option>)}
+        </optgroup>}
         {route.personalGarage&&<option value="player-garage">Gara của tôi · {Math.round(Math.hypot(garageStop.x-car.x,garageStop.z-car.z))} m</option>}
         {route.churches&&<optgroup label="Nhà thờ · T2–T7 18h · CN 16h, 18h, 20h · Đêm 24/12 21h">
           {route.churches.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
@@ -473,9 +529,23 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
     </header>
     {!atlas&&<>
 
+    {shortcuts.length>0&&<nav className="service-links" aria-label="Điểm dịch vụ">
+      {parked?.parkedAt&&<button onClick={()=>{selectPoint(parked.parkedAt);dialog.current.close()}}>↩ Về xe</button>}
+      {shortcuts.map(({place,distance})=>{
+        const hour=datHour(car),closed=place.type&&!cityOpen(place.type,hour);
+        const busy=place.type&&activities(place,hour,car.drivingWeather,serviceWeekend(car)).length>0;
+        return <button key={place.id} data-closed={!!closed} onClick={()=>{selectPoint(place.stop,place.label);dialog.current.close()}}>
+          <strong>{place.label}</strong>
+          <small>{distance} m · {closed?'Đã đóng':busy?'Có lịch hoạt động':place.rest?'Xăng · Sạc · Ăn uống · WC':place.stop.access?.name??'Quầy vé'}</small>
+        </button>
+      })}
+    </nav>}
     <JourneyBook storageKey={journeyKey(route)} origin={car} waypoint={waypoint} progress={progress}
-      places={[...eventPlaces,...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
-      select={p=>{selectPoint(p);dialog.current.close()}} start={startJourney} share={shareJourney}/>
+      places={[...eventPlaces,...services,...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
+      select={p=>{
+        const site=services.find(s=>s.stop.x===p.x&&s.stop.z===p.z&&s.label===p.label);
+        selectPoint(site?.stop??p,p.label);dialog.current.close();
+      }} start={startJourney} share={shareJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
         <span>Chọn vùng để dẫn đường. Dừng xe ở điểm ★ và nhận dấu trên thiết bị này.</span></div>
@@ -497,8 +567,8 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
       <svg viewBox={`${x0} ${z0} ${width} ${height}`} role="img" aria-label={location+". Kéo để di chuyển bản đồ."}
         className={dragging ? 'is-dragging' : undefined} onPointerDown={startDrag} onPointerMove={moveDrag}
         onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
-        {atlas&&<g transform={`scale(${1/mapUnit}) translate(${-hub.x} ${-hub.y})`}>
-          <CountryLayer focusPin={focusPin} ids={ids} mode={mode} zoom={zoom/countryZoom}/>
+        {atlas&&<g transform={mapTransform}>
+          <CountryLayer preview={passage?null:preview} focusPin={focusPin} ids={passage?[passage.from,passage.to]:ids} mode={passage?'sea':mode} zoom={zoom/countryZoom}/>
         </g>}
         {!atlas&&<>
         {route.sectors?.filter(s=>s.route.bay).map(s=>{
@@ -548,8 +618,8 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
           {route.delivery && <rect x={DELIVERY_BAY.left} y={DELIVERY_BAY.top}
             width={DELIVERY_BAY.right - DELIVERY_BAY.left} height={DELIVERY_BAY.bottom - DELIVERY_BAY.top}
             fill="#ddbf67" />}
-          <polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-          {gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
+          {!passage&&<polyline points={mapPoints([...trail, car])} stroke="#64d6bd" strokeWidth="3" vectorEffect="non-scaling-stroke" />}
+          {!passage&&gps && <polyline points={mapPoints(gps.points)} stroke="#ffae42" strokeWidth="5" vectorEffect="non-scaling-stroke" />}
         </g>
         {!atlas&&<>
         {[...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...(route.cityLots??[]),...(route.parks??[]),...(route.places??[])].sort((a,b)=>Number(!!a.home)-Number(!!b.home)).map(p => <g key={p.id} transform={`translate(${p.stop.x} ${p.stop.z}) scale(${markerScale})`} style={{cursor:'pointer'}}>
@@ -563,6 +633,8 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
           <text fill="white" fontWeight="bold" y={5} textAnchor="middle">{e.hazard?'!':'★'}</text>
           <text y={-18} fontWeight="bold" textAnchor="middle" fill="#fff2cb" stroke="#18352f" strokeWidth="4" paintOrder="stroke">{e.name}</text>
         </g>)}
+        </>}
+
         {net?.team.members.filter(m=>m.id!==net.room.sessionId&&!m.riding&&!m.away&&!net.blocked.includes(m.id)).map(m=>{
           const p=net.peers.get(m.id)??m;
           return <g key={m.id} transform={`translate(${p.x} ${p.z}) scale(${markerScale})`} pointerEvents="none">
@@ -570,8 +642,14 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
             <text y={-15} textAnchor="middle" fill="white" stroke="#183044" strokeWidth={4} paintOrder="stroke" fontSize={14}>{m.name}</text>
           </g>
         })}
-        </>}
-        {waypoint && <circle cx={waypoint.x} cy={waypoint.z} r={8*markerScale} fill="#ffae42" stroke="white" strokeWidth={2*markerScale} />}
+        {!atlas&&passage&&<g pointerEvents="none">
+          <polygon points={mapPoints(islandOutline(car.coastalTrip.r))} fill="#70ad6b" stroke="#ffe7a4" strokeWidth="3"/>
+          <polyline points={mapPoints(Array.from({length:33},(_,i)=>car.coastalTrip.r.point(21+135*i/32,6+18*Math.sin(Math.PI*i/32))))}
+            fill="none" stroke="#f9e49e" strokeDasharray="4 3" strokeWidth="1.4"/>
+          <polyline points={mapPoints([car.coastalTrip.r.point(156,6),car.coastalTrip.r.point(172,6)])} stroke="#d49254" strokeWidth="3"/>
+          <text x={car.coastalTrip.r.point(190,6).x} y={car.coastalTrip.r.point(190,6).z} textAnchor="middle" fill="white" stroke="#123b32" strokeWidth="2" paintOrder="stroke" fontSize="8">{cities[passage.to].name}</text>
+        </g>}
+        {!passage&&waypoint && <circle cx={waypoint.x} cy={waypoint.z} r={8*markerScale} fill="#ffae42" stroke="white" strokeWidth={2*markerScale} />}
         {!overview && map.village && <text x={map.village.x + 19 * markerScale} y={map.village.z - 19 * markerScale}
           fill="#f1e9d1" stroke="#172d26" strokeWidth={4 * markerScale} paintOrder="stroke"
           fontSize={17 * markerScale} fontWeight="700">Bùi Xá</text>}
@@ -579,7 +657,7 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
           <text y="-18" textAnchor="middle" fontSize="14" fill="white" stroke="#184478" strokeWidth="4" paintOrder="stroke">Xe của bạn</text>
           <circle r="7" fill="#245fba" stroke="white"/>
         </g>}
-        <g data-player="true" transform={`translate(${car.x} ${car.z}) scale(${markerScale}) rotate(${-car.yaw * 180 / Math.PI})`}>
+        <g data-player="true" transform={`translate(${marker.x} ${marker.z}) scale(${markerScale}) rotate(${-car.yaw * 180 / Math.PI})`}>
           <circle r="15" fill="#1d332e" opacity=".88" />
           <path d="M0 -11 7 8 0 4 -7 8Z" fill="#ffd46e" stroke="#17271e" strokeWidth="1.5" />
         </g>
@@ -587,9 +665,9 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
           <circle r="3" fill="#ffdf89"/>
           {Math.hypot(p.x-car.x,p.z-car.z)>markerScale*22&&<text x="6" y="4" fontSize="12" fill="white" stroke="#0c302d" strokeWidth="3" paintOrder="stroke">{p.name}</text>}
         </g>)}
-        {atlas&&<g pointerEvents="none" transform={`translate(${car.x} ${car.z}) scale(${markerScale})`}>
+        {atlas&&<g pointerEvents="none" transform={`translate(${marker.x} ${marker.z}) scale(${markerScale})`}>
           <path d="M10 -10 L31 -41 H143" fill="none" stroke="#65ffe7" strokeWidth="2"/>
-          <text x="33" y="-46" fontSize="15" fill="#81fff2" stroke="#052f39" strokeWidth="4" paintOrder="stroke">Bạn · Bắc Ninh</text>
+          <text x="33" y="-46" fontSize="15" fill="#81fff2" stroke="#052f39" strokeWidth="4" paintOrder="stroke">Bạn · {city}</text>
         </g>}
       </svg>
       <div className="dat-map-tools"  role="group" aria-label="Điều khiển bản đồ">
@@ -600,10 +678,18 @@ export function DatMapDialog({ albumOwner,parkOpen,setParkOpen,canPark,christmas
         <button type="button" className="button button-light" aria-label="Phóng to"
           disabled={!overview && zoom >= 4} onClick={() => changeZoom(1.5)}><Plus size={18} /></button>
         <button type="button" className="button button-light" aria-label="Thu nhỏ"
-          disabled={!overview && zoom <= (net?.5:countryZoom)} onClick={() => changeZoom(1 / 1.5)}><Minus size={18} /></button>
+          disabled={!overview && zoom <= (net&&!route.national ? .5 : countryZoom)} onClick={() => changeZoom(1 / 1.5)}><Minus size={18} /></button>
       </div>
     </div>
-    {atlas?<Atlas albumOwner={albumOwner} key={personal('vdo:atlas:1:guest')} storageKey={personal('vdo:atlas:1:guest')} {...{home,location,ids,setIds,mode,setMode,locateIsland,country,focusPin,localPlaces,goLocal}}/>:<footer className="dat-map-key">
+    {atlas?<Atlas passage={passage} preview={preview} origin={origin} available={!passage&&route.seed==='vdo3'&&!route.firstSector} startGPS={(id,boat)=>{
+      if(boat){
+        const r=scenicSites.find(s=>s.id===id);
+        selectPoint({...r.point(0,6),access:{name:'Bến '+r.name,steps:[dockPoint(r)]}},'Bến '+r.name);
+        dialog.current.close();return;
+      }
+      selectPoint({...destinations[id],cityId:id},cities[id].name);
+      dialog.current.close();
+    }} albumOwner={albumOwner} key={personal('vdo:atlas:1:guest')} storageKey={personal('vdo:atlas:1:guest')} {...{home,location,ids,setIds,mode,setMode,locateIsland,country,focusPin,localPlaces,goLocal}}/>:<footer className="dat-map-key">
       <span><i aria-hidden="true" /> {parked ? 'Bạn đang đi bộ' : 'Xe của bạn'}</span>
       <span><i aria-hidden="true" /> Đường đã đi</span>
       <span className="dat-map-building-key"><i aria-hidden="true" /> Nhà và công trình</span>

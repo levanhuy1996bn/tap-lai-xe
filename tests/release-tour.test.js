@@ -69,3 +69,59 @@ test('72.4 · chưa có xe → khách sạn → nhà sách → phòng trọ',()=
   move('throttle','z',-111.6,-1);
   assert.equal(atHome(route,car.onFoot)?.key,'room');
 });
+
+test('139 · Hồ sơ mới, tiền công, mua xe, đi Hải Minh và về phòng trọ',()=>{
+  let p=readGuest({getItem:()=>null});
+  const reload=()=>{p=readGuest({getItem:()=>JSON.stringify(p)})};
+  const stopped={x:0,z:0,yaw:0,speed:0,damage:0};
+  for(let i=0;i<60&&p.balance<20100000;i++){
+    const id='job-'+i;
+    p=guestAction(p,'accept','paper',id);
+    p=guestAction(p,'pickup',null,id,stopped,stopped);
+    if(!i)reload();
+    p=guestAction(p,'deliver',null,id,stopped,stopped);
+    assert.throws(()=>guestAction(p,'deliver',null,id,stopped,stopped));
+    if(p.vehicle==='dat-city-bike'&&p.balance>=300000)p=guestAction(p,'buy','dat-road-bike');
+  }
+  p=guestAction(p,'buy','manual');
+  reload();
+  const before=p.balance,owned=p.owned;
+  let run=careerRun(p);
+  Object.assign(run.car,{x:396,z:-113,yaw:0,speed:0,onFoot:{x:394,z:-113}});
+  const parked=parkingKey(run.car);
+  let now=Date.now();
+  function action(op,key){
+    p=tripAction(p,'trip_'+op,key,'trip-'+p.revision,run.car,now);
+  }
+  function resume(){
+    reload();run=careerRun(p);
+    assert.equal(parkingKey(run.car),parked);
+  }
+  for(const [from,to] of [[0,3],[3,0]]){
+    action('book',from+':'+to+':2:1');
+    action('board',parked);
+    resume();
+    const ticket=p.driver_life.ticket;
+    assert.equal(ticket.bags,1);
+    if(!from){
+      now=ticket.departs+11000;
+      action('mid',ticket.id);resume();
+      action('resume',ticket.id);
+    }
+    now=p.driver_life.ticket.until;
+    action('arrive',ticket.id);resume();
+    assert.equal(p.driver_life.arrival,to);
+  }
+  action('collect','return');
+  reload();
+  assert.equal(p.balance,before-12000);
+  assert.equal(p.vehicle,'manual');
+  assert.deepEqual(p.owned,owned);
+  assert.equal(p.driver_life.parking,undefined);
+  assert.equal(p.driver_life.ticket,undefined);
+  const {route,car}=run;
+  for(const [key,axis,target,dir] of [['brake','z',-108.35,1],['left','x',386.95,-1],['throttle','z',-111.6,-1]]){
+    for(let i=0;i<900&&dir*(car.onFoot[axis]-target)<0;i++)walk(route,car,{[key]:true},1/60);
+  }
+  assert.equal(atHome(route,car.onFoot)?.key,'room');
+});

@@ -156,3 +156,12 @@ test('touch steering accumulates full turns, respects its stops and re-anchors a
   for (let i = 59; i >= -48; i--) rotate(i);
   assert.equal(drag.value, -1);
 });
+
+test('gallery vehicles have finite steering, acceleration and a driver inside the body',async()=>{
+  const {FLEET_GALLERY}=await import('../src/vehicles.js');
+  for(const vehicle of FLEET_GALLERY){
+    const {body,eye,acceleration,steerLimit,id}=vehicle;
+    assert.ok(acceleration>0&&steerLimit>0&&steerLimit<Math.PI/2,id);
+    assert.ok(Math.abs(eye[0])<body.halfWidth&&eye[1]>0&&eye[2]>body.front&&eye[2]<body.rear,id);
+  }
+});

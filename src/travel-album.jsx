@@ -1,3 +1,4 @@
+import {regionalPhoto} from './game/landscapes.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Images,Camera,X} from 'lucide-react';
 import {travelAlbum,albumLimit} from './game/travel-album.js';
@@ -69,8 +70,9 @@ export default function Souvenirs({owner,car,preview,photo}){
       const place=souvenirPlace(car.onFoot??car),date=Date.now();
       const image=photo?await (await fetch(photo)).blob():await new Promise(resolve=>preview.current.toBlob(resolve,'image/jpeg',.94));
       if(!image?.size)throw Error('empty');
-      await travelAlbum(owner,'add',{place,date,image});
-      say('Đã lưu · '+place);
+      const local=regionalPhoto(car);
+      await travelAlbum(owner,'add',{place,date,image,...local});
+      say('Đã lưu · '+(local?.place??place));
     }catch(e){say(e?.message==='full'?'Album đầy. Hãy tải và xóa bớt ảnh.':'Chưa lưu được ảnh trên trình duyệt này.')}
     finally{setBusy(false)}
   }

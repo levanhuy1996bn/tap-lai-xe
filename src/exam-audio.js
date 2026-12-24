@@ -17,7 +17,7 @@ const sounds={
   buckle:[1650,550,.052,.033],unbuckle:[800,280,.069,.028]
 };
 
-export function createExamAudio(folder = 'sa-hinh') {
+export function createExamAudio() {
   let master, cabinFilter, lastVolume, lastCabin;
   function mix(volume,cabin){
     if(!master||(lastVolume===volume&&lastCabin===cabin))return;
@@ -29,19 +29,8 @@ export function createExamAudio(folder = 'sa-hinh') {
     cabinFilter.frequency.setTargetAtTime(cabin?1850:16500,t,.07);
   }
   let context;
-  let current;
-  let sequence = Promise.resolve();
-  let generation = 0;
   let motor;
-  const buffers = new Map();
   const Audio = window.AudioContext || window.webkitAudioContext;
-
-  function stop() {
-    generation++;
-    current?.stop();
-    current = null;
-    sequence = Promise.resolve();
-  }
 
   function enable() {
     if (!Audio) return;
@@ -53,57 +42,6 @@ export function createExamAudio(folder = 'sa-hinh') {
       cabinFilter.connect(master).connect(context.destination);
     }
     if (context.state === 'suspended') void context.resume().catch(() => {});
-  }
-
-  function buffer(name) {
-    if (!buffers.has(name)) {
-      const url = import.meta.env.BASE_URL + 'audio/' + folder + '/' + name + '.wav';
-      buffers.set(name, fetch(url).then(response => {
-        if (!response.ok) throw new Error('Không tải được âm báo');
-        return response.arrayBuffer();
-      }).then(data => context.decodeAudioData(data)).catch(() => {
-        buffers.delete(name);
-        return null;
-      }));
-    }
-    return buffers.get(name);
-  }
-
-  function play(events) {
-    if (!context || !events.length) return;
-    const failure = events.findIndex(event => event.kind === 'failed');
-    if (failure >= 0) {
-      stop();
-      events = events.slice(Math.max(0, failure - 1), failure + 1);
-    } else {
-      const urgent = events.findLastIndex(event => event.kind === 'hazard' || event.kind === 'hazard-clear');
-      if (urgent >= 0) {
-        stop();
-        events = events.slice(urgent);
-      }
-    }
-
-    const version = generation;
-    for (const { audio } of events) {
-      if (audio === 'silent') continue;
-      const pending = buffer(audio);
-      sequence = sequence.then(async () => {
-        const clip = await pending;
-        if (!clip || version !== generation || context.state !== 'running') return;
-        await new Promise(resolve => {
-          const source = context.createBufferSource();
-          current = source;
-          source.buffer = clip;
-          source.connect(context.destination);
-          source.onended = () => {
-            if (current === source) current = null;
-            source.disconnect();
-            resolve();
-          };
-          source.start();
-        });
-      }).catch(() => {});
-    }
   }
 
   let sports,requested,closed=false;
@@ -406,19 +344,13 @@ export function createExamAudio(folder = 'sa-hinh') {
     mix,
     road,
     enable,
-    preload(names) {
-      if (context) names.forEach(name => { void buffer(name); });
-    },
-    play,
     engine,
-    stop,
     close() {
       closed=true;
       sports?.close();
       street?.quiet();
       parish?.quiet(true);bells?.quiet();garden?.dispose();
       controls(null);
-      stop();
       motor?.oscillator.stop();
       motor?.overtone.stop();
       if (context && context.state !== 'closed') void context.close().catch(() => {});

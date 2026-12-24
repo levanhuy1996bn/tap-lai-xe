@@ -75,7 +75,7 @@ export default function Convoy({route}){
   async function join(mode,member){
     if(live.current)return;
     setBusy(true);setStatus('Đang kết nối…');
-    const net=createConvoy(supabase,{run:setRun,team:setTeam,ranking:setRanking,chat:setChat,
+    const net=createConvoy(supabase,{owner:user?.id,run:setRun,team:setTeam,ranking:setRanking,chat:setChat,
       status:setStatus,exit:message=>{
         if(live.current!==net)return;
         remember(roomInvite(net.link));
@@ -89,6 +89,12 @@ export default function Convoy({route}){
       if(live.current===net)leave(convoyError(error));
     }
   }
+  const resumeSeat=()=>{
+    try{
+      const saved=user&&JSON.parse(sessionStorage.getItem('vdo:convoy:1:'+user.id));
+      return saved?.until>Date.now()&&(!roomId||roomId===saved.room);
+    }catch{return false}
+  };
   const net=live.current;
   if(!run||!team||!net)return <main className="shell trip-setup">
     <header ><div><h1>Khám phá<span>.</span></h1><p>Cùng khám phá một bản đồ với tối đa 4 tài xế. Xe trong đoàn đi xuyên nhau.</p></div><Users size={42}/></header>
@@ -132,6 +138,7 @@ export default function Convoy({route}){
         </select>
         <small>Đội được giữ từ lần đăng ký đầu. Biệt danh ngẫu nhiên, đội và số mét có thể hiện công khai.</small>
       </label>}
+      {resumeSeat()&&<button className="button exam-primary" disabled={busy} onClick={()=>join('resume')}>Trở lại ghế trong đoàn</button>}
       {previous&&<button className="button button-light" disabled={busy||!supabase}
         onClick={()=>join('link',previous)}>Thử vào lại phòng trước</button>}
       <p role="status">{status||'Mở bảng đoàn để xin đi cùng, giao hàng nhóm hoặc phượt 3 chặng. Trưởng đoàn có thể đặt điểm hẹn bằng M.'}</p>
@@ -191,6 +198,12 @@ export default function Convoy({route}){
       <button disabled={!!seat||!!trip||!net.connected} aria-pressed={!!self?.ready} onClick={()=>send('ready')}>Sẵn sàng</button></div>
       {!stage&&<Company {...{team,self,send,canStart,stopped}} connected={net.connected}/>}
       {!!riders.length&&<div>Đang chở {riders.length}/3 · {riders.map(m=>m.name).join(', ')}</div>}
+      {!trip&&self.account&&!self.guildCar&&!self.vehicle.startsWith('pro-')&&<>
+        {stopped&&riders.filter(m=>m.account&&!m.away&&!m.guildCar&&!m.vehicle.startsWith('pro-')).map(m=>
+          <button key={m.id} onClick={()=>send('offerWheel',{id:m.id})}>Giao lái cho {m.name}</button>)}
+        {seat?.proposal?.kind==='wheel'&&seat.proposal.to===me&&
+          <button onClick={()=>send('takeWheel',{id:seat.id})}>Nhận lái · Đổi xe trong phòng</button>}
+      </>}
       {(seat||!!riders.length)&&<button onClick={()=>send('unseat')}>{seat?'Xuống xe':'Trả tất cả khách'} · Dừng trước</button>}
       {stage&&<section className="rally-board">
         <strong>Tuyến chung · Dừng trong vòng 12 m</strong>

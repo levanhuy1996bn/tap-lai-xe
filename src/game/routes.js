@@ -1,15 +1,10 @@
 export const origin='https://tap-lai-xe.vercel.app';
 export const name='Việt Nam Life';
-export const showSchool=false;
-export const isListed=key=>showSchool||!['truong-lai','ly-thuyet','lai-tu-do'].includes(key);
 export const pages={
   '':[name,'Trò chơi lái xe 3D trên trình duyệt. Khám phá đường phố, nhận việc, mua xe và đi cùng bạn bè trên máy tính hoặc điện thoại.'],
   'nghe-nghiep':['Nghề nghiệp','Mở Hành trình của tôi, giao hàng, chở khách, nhận ca cứu thương, cứu hỏa hoặc sửa xe lưu động.'],
   'kham-pha':['Khám phá','Chọn Chơi một mình, Thế giới trực tuyến hoặc Chơi cùng bạn bè. Khám phá công viên, thử sức ba môn thể thao và đua tính giờ.'],
   'doan-xe':['Chơi cùng bạn bè','Trong Khám phá, tạo phòng hoặc dán lời mời để lập đoàn tối đa bốn tài xế, phượt và giao hàng nhóm.'],
-  'truong-lai':['Trường lái','Bắt đầu với lý thuyết hạng B và thực hành trên sân sa hình.'],
-  'ly-thuyet':['Ôn lý thuyết hạng B','Ôn từng câu hỏi, làm đề thi thử hạng B và xem lại các câu trả lời sau khi nộp bài.'],
-  'lai-tu-do':['Sân tập sa hình','Chọn xe để tập đánh lái, lùi xe và làm quen với sân sa hình B và C1 trong môi trường 3D.'],
   gara:['Gara','Quản lý bộ sưu tập xe, chọn xe để lái, bảo dưỡng và mua xe bằng tiền trong game.'],
   'xem-xe':['Showroom','Xem các mẫu xe 3D và chọn xe để lái thử trước khi quay về gara.'],
   'cong-dong':['Cộng đồng','Theo dõi bảng xếp hạng và cùng bạn bè hoàn thành mục tiêu quãng đường khi đi cùng đoàn.'],
@@ -20,14 +15,21 @@ export function metadata(slug){
   return {title:slug?label+' · '+name:name+' · Game lái xe 3D đường phố Việt Nam',description,url:origin+'/'+slug,
     image:origin+'/og/'+(slug||'sanh')+'.jpg','image:alt':label+' trong game lái xe 3D Việt Nam'};
 }
-const aliases={sanh:'','sa-hinh':'lai-tu-do','khao-sat-san':'lai-tu-do','duong-truong':'kham-pha','chay-dat':'kham-pha'};
+const aliases={sanh:'','chay-dat':'kham-pha'};
+const retired=new Set(['truong-lai','ly-thuyet','lai-tu-do','sa-hinh','khao-sat-san','duong-truong','ky-sat-hach','sat-hach']);
+export function retiredRoute(path){
+  const slug=path.replace(/^[#\/]/,'').split('/')[0].replace(/\.html$/,'');
+  return retired.has(slug)||/^[#\/]kham-pha\/ky-nang(?:\/|$)/.test(path);
+}
 export function resolveRoute({pathname,hash,search}){
+  if(retiredRoute(hash)||retiredRoute(pathname)){
+    return {route:'',url:'/'+search+(retiredRoute(hash)?'':hash)};
+  }
   const [key,...args]=hash.slice(1).split('/');
   const legacy=key&&(Object.hasOwn(aliases,key)||Object.hasOwn(pages,key));
   const slug=Object.hasOwn(aliases,key)?aliases[key]:key;
   let route=legacy?[slug,...args].join('/'):pathname.slice(1).replace(/\/$/,'').replace(/\.html$/,'');
   if(!Object.hasOwn(pages,route.split('/')[0]))return {route:''};
-  if(route==='kham-pha/ky-nang')return {route:'truong-lai',url:'/truong-lai'+search};
   if(route==='doan-xe'&&hash.startsWith('#room/'))route+='/' + hash.slice(6);
   // Keep invitation credentials in the fragment, outside HTTP logs.
   const room=route.startsWith('doan-xe/')&&!route.startsWith('doan-xe/the-gioi/');

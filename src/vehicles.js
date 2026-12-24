@@ -22,6 +22,7 @@ const MERCEDES = vehicle({
 });
 const ISUZU = vehicle({
   id: 'isuzu-nqr', label: 'Isuzu NQR 550', design: 'isuzu', paint: '#e2e6e7', commercial: true,
+  acceleration:1.62, steerDegrees:38, eye:[-.49,2.38,-4.14],
   wheelbase: 4.475, halfWidth: 1.075, front: -5.57, rear: 2.32, tireOffset: .92, wheelRadius: .405,
   mirror: { height: 2.19, z: -5.04 },
   cabinView: { eye: [-.17, 2.60, -3.79], target: [-.08, 1.94, -5.11] },

@@ -32,6 +32,7 @@ try{
   assert.ok(build.startsWith(version+'.'),'Rebuild dist before the browser test');
   console.log('Build',build);
   await run(site,'beta-pages');
+  await run(site,'save-recovery');
 }finally{await site.close()}
 const dev=await createServer({server:{host,port:5197,open:false}});
 try{

@@ -223,7 +223,6 @@ export default function FleetGallery({model,embedded=false}) {
           {paint && <button className="button button-light" onClick={()=>setPaint('')}>Màu gốc</button>}
           {!embedded && vehicle.design==='volvo' && <a href="/kham-pha/volvo-fh-container">Thử trong Khám phá</a>}
           {!embedded&&(vehicle.special||vehicle.sports!=null)&&<a href={'/kham-pha/'+trial}>Thử trong Khám phá</a>}
-          {!embedded && !vehicle.special&&vehicle.sports==null&&!vehicle.commercial && <a href={'/lai-tu-do/'+trial}>Lái thử trên sân</a>}
           {!embedded && <a href={specialistFor(vehicle.id)?'/gara#'+vehicle.id:'/gara'}>Gara và mua xe</a>}
         </div>
         {!bike&&<PlateEditor key={vehicle.id} id={vehicle.id}/>}

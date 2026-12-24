@@ -56,14 +56,17 @@ export function roadFinish(reflection){
       float bikeLane=smoothstep(7.9,8.55,lane.y);
       wear=max(wear,.54*bikeLane*rangeFade*(1.-smoothstep(.04,.23+blur,bikeTrack)));
       float polish=wear*(1.-smoothstep(.025,.135+blur,rut));
-      float grain=rangeFade*(fleck*.32+aggregate*.105);
-      diffuseColor.rgb*=1.+grain+.135*(mottling-.5)-wear*.14-polish*.07;
+      float grain=rangeFade*(fleck*.45+aggregate*.16);
+      diffuseColor.rgb*=1.08+grain+.185*(mottling-.5)-wear*.14-polish*.07;
       diffuseColor.rgb*=mix(vec3(1.),vec3(1.18,1.105,1.015),shoulder);
       // Joints between resurfaced strips, feathered at grazing angles.
       float seamDistance=abs(roadEdge-.47-.07*aggregate-.18*mottling);
       float seam=(1.-smoothstep(.008,.032+blur,seamDistance))*rangeFade*(1.-smoothstep(.02,.12,metresPerPixel));
       float repairMask=smoothstep(.58,.71,mottling+aggregate*.09)*rangeFade;
-      diffuseColor.rgb*=1.-seam*.29-repairMask*(.075+.045*roadWet);
+      float gutter=1.-smoothstep(.02,.33+blur,roadEdge+.11*aggregate);
+      float looseStone=rangeFade*(.07*aggregate+.11*fleck);
+      diffuseColor.rgb*=1.+looseStone-seam*.32-repairMask*(.095+.045*roadWet)-gutter*.23;
+      diffuseColor.rgb+=vec3(.056,.042,.024)*shoulder*rangeFade*max(0.,fleck);
       roughnessFactor-=.045*repairMask+.055*polish*roadWet;
       float basin=.71*mottling+.29*(aggregate+.5)+.088*wear-.17*shoulder;
       float bandWidth=min(.14,.55*fwidth(basin));
@@ -79,7 +82,7 @@ export function roadFinish(reflection){
       lip=4.*pool*(1.-pool)*water*rangeFade;
       diffuseColor.rgb*=1.-pool*.26-lip*.085;
       float matte=clamp(roughnessFactor+.16*grain-.04-.12*wear-.1*polish,.32,1.);
-      roughnessFactor=mix(matte,.085+.045*abs(aggregate),pool);
+      roughnessFactor=mix(matte,.12+.065*abs(aggregate),pool);
       // Geographic microrelief disappears under standing water.
       vec2 relief=vec2(fleck,aggregate)*rangeFade*(1.-pool);
       vec3 surfaceN=normalize(pavementNormal+vec3(.115*relief.x,0.,.078*relief.y));

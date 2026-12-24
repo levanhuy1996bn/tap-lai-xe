@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {academyAction,assignment,qualified,venue,courses} from '../src/game/academy.js';
 import {guestAction,initialProfile} from '../src/game/career.js';
 import {legacyProfile} from './legacy-profile.js';
-import {qualificationProgress} from '../src/qualification.js';
 
 function learner(profile=initialProfile()){
   let p=profile,now=1000000;
@@ -49,8 +48,6 @@ test('75 · Bảo toàn tay nghề, hồ sơ sát hạch và ca đang làm',()=>
   assert.ok(qualified(p,3));
   const s=learner(p);s.step('join:3:1:0');assert.throws(()=>s.step('attend'));
   assert.deepEqual(s.p.driver_life.work,p.driver_life.work);assert.equal(s.p.balance,p.balance-2000);
-  const records=Object.fromEntries(['theory','yard','road'].map(kind=>['history:'+kind,{value:{kind,qualification:'hang-b',passed:true}}]));
-  assert.equal(qualificationProgress(records).completed,true);
   assert.throws(()=>learner({...p,balance:50}).step('join:1:1:1'));
   assert.throws(()=>learner().step('join:5:2:0'));
 });

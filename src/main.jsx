@@ -6,18 +6,25 @@ import {recordError} from './game/beta.js';
 import {CloudStatus} from './cloud-status.jsx';
 import {scopeAccount} from './game/cloud.js';
 import {AccountProvider,useProgress} from './account.jsx';
-import {pages} from './game/routes.js';
+import {pages,retiredRoute} from './game/routes.js';
 import './styles.css';
 import './lobby.css';
 
-// Load the only entry screen while the account provider restores the session.
-const careerModule=import('./career.jsx');
-const Career=lazy(()=>careerModule);
+import {roomInvite} from './game/room-invite.js';
+const Convoy=lazy(()=>import('./convoy.jsx'));
+function convoyRoute(){
+  if(/^\/doan-xe\/the-gioi\/[a-z]+$/.test(location.pathname))return location.pathname.slice(1);
+  if(location.pathname!=='/doan-xe')return null;
+  const invite=roomInvite(location.hash);
+  return invite?['doan-xe',invite.room,invite.invite].filter(Boolean).join('/'):'doan-xe';
+}
+const Career=lazy(()=>import('./career.jsx'));
 
 // Preserve auth callback parameters. Old game URLs must never mount another screen.
 function normalizeLocation(){
+  if(convoyRoute())return;
   const hash=location.hash;
-  const legacy=hash==='#sanh'||Object.hasOwn(pages,hash.slice(1).split('/')[0]);
+  const legacy=retiredRoute(hash)||hash==='#sanh'||Object.hasOwn(pages,hash.slice(1).split('/')[0]);
   if(location.pathname!=='/'||legacy&&hash)
     history.replaceState(history.state,'','/'+location.search+(legacy?'':hash));
 }
@@ -37,7 +44,7 @@ function App(){
     {user&&<CloudStatus key={id} id={user.id} page="nghe-nghiep"/>}
     <PlateRegistry key={'plates:'+id} owner={user?.id}>
       <BetaBoundary key={'screen:'+id}>
-        <Suspense fallback={loading}>{authReady?<Career user={user} resume/>:loading}</Suspense>
+        <Suspense fallback={loading}>{authReady?convoyRoute()?<Convoy route={convoyRoute()}/>:<Career user={user} resume/>:loading}</Suspense>
       </BetaBoundary>
     </PlateRegistry>
   </>;

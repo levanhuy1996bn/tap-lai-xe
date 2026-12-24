@@ -57,9 +57,12 @@ export function installInfrastructure(route,widthAt){
   }
 }
 
-export function restricted(hour,vehicle,freight){
+export function overTruckLimit(vehicle,freight){
   const kg=Number.isFinite(freight?.kg)?Math.max(0,freight.kg):0;
-  return operatingMass(vehicle)+kg>3500&&((hour>=6&&hour<9)||(hour>=16&&hour<19));
+  return operatingMass(vehicle)+kg>3500;
+}
+export function restricted(hour,vehicle,freight){
+  return overTruckLimit(vehicle,freight)&&((hour>=6&&hour<9)||(hour>=16&&hour<19));
 }
 export function localPosition(s,p){
   const x=p.x-s.x,z=p.z-s.z,c=Math.cos(s.angle),d=Math.sin(s.angle);

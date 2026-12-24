@@ -7,7 +7,7 @@ import {streetAudio} from './game/street-audio.js';
 import {guests} from './game/lake-life.js';
 
 const ivory='#fff1d0',oak='#995430',coal='#20333e',brass='#e7a34b';
-const themes={cafe:'#216353',mall:'#824e76',karaoke:'#604497',bar:'#993a63',garage:'#275b79',energy:'#207870',hospital:'#3897a6',school:'#ce7945'};
+const themes={flats:'#386c91',cafe:'#216353',mall:'#824e76',karaoke:'#604497',bar:'#993a63',garage:'#275b79',energy:'#207870',hospital:'#3897a6',school:'#ce7945'};
 function furniture(kind,detail){
   const {box,disk,bush,finish}=staticModel();
   const club=kind==='bar'||kind==='karaoke',shop=['mall','mart','market','night'].includes(kind);
@@ -26,7 +26,11 @@ function furniture(kind,detail){
       box(wood,x,y,-2.74,2.5,.09,.41);
       for(let i=0;i<6;i+=detail?1:2){
         const tint=[color,brass,ivory,'#59ad93'][i%4],u=x-1+i*.4;
-        if(shop)box(tint,u,y+.24,-2.7,.29,.38,.3);
+        if(kind==='flats'){
+          box('#547483',u,y+.27,-2.68,.38,.51,.31);
+          box(ivory,u,y+.29,-2.51,.23,.08,.025);
+          box(coal,u,y+.41,-2.51,.28,.028,.025);
+        }else if(shop)box(tint,u,y+.24,-2.7,.29,.38,.3);
         else{
           disk(tint,u,y+.2,-2.7,.108,.31);
           disk(brass,u,y+.39,-2.7,.05,.11);
@@ -68,9 +72,10 @@ function furniture(kind,detail){
       box(wood,seat,.26,1.38,.46,.52,.45);
       box(color,seat,.54,1.38,.56,.12,.56);
       box(color,seat+side*.26,.79,1.38,.09,.56,.56);
-      disk(ivory,x+side*.32,.87,1.38,.155,.028);
+      if(kind==='flats')box(ivory,x+side*.32,.87,1.38,.24,.025,.34);
+      else disk(ivory,x+side*.32,.87,1.38,.155,.028);
     }
-    if(detail)for(const side of [-1,1]){
+    if(detail&&kind!=='flats')for(const side of [-1,1]){
       box('#758291',x+side*.32,.884,1.61,.19,.018,.025);
       disk('#bd6844',x+side*.32,.905,1.38,.092,.047);
     }

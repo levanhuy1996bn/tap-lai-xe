@@ -2,6 +2,10 @@
 
 > Một tay lái, vạn hành trình.
 
+**24/12/2026** · [Đợt 29–35, Phase 126–139](#dot-29-35). Đợt 29–34 đã triển khai. Đợt 34 chờ SQL 0128 trên Supabase. Đợt 35 là kế hoạch.
+
+**24/12/2026** · [Đợt 21–28, Phase 110–125](#dot-21-28). Đợt 21 đã kiểm tra trên Chrome với tuyến mẫu Bắc Ninh – Hà Nội. Đợt 22 đã thử đồ họa và giao diện trên Chrome. Đợt 23 đã kiểm tra đường phố và nhà dân. Đợt 24 đã thử nhân vật và Xforce trên Chrome, kiểm tra 5 loại xe qua ranh giới bằng mô phỏng. Đợt 25 đã nối điểm dừng với lối đi bộ và thử trên Chrome. Đợt 26 đã mở 25 mốc đường bộ, kiểm tra hai chiều bằng mô phỏng và thử GPS trên Chrome. Đợt 27 đã dựng cảnh tại 23 mốc và thử tàu ven bờ. Còn mở rộng mặt nước giữa các vùng. Đợt 28 đã thử cục bộ, còn triển khai 0126 và nghiệm thu online. [Hướng dẫn GPS và lưu vị trí](docs/vietnam-atlas.md).
+
 **23/12/2026** · [Kế hoạch đợt 11–20, Phase 94–109](#dot-11-20) · Đợt 11 đã triển khai cục bộ, đợt 12 đã thử trên Chrome tại Hồ Sen. [Đợt 13–20 đang triển khai từng phần](TIEN-DO.md#dot-13-20).
 
 **Cập nhật 15/12/2026** · [Lộ trình đã duyệt sau Phase 5.11](#vdo-life). Các phần V1 bên dưới là kế hoạch ban đầu. Phạm vi mới giữ Lý thuyết và sân tập lái tự do riêng, không mở lại kỳ sát hạch.
@@ -1736,3 +1740,116 @@ Ngày 23/12/2026 · **Đã triển khai Phase 94 và thử nghiệm Phase 95 c�
 - **109.5** Kiểm kê giấy phép, tệp thừa, bộ nhớ sau nhiều vòng, đường dẫn và khả năng quay lui. Báo cáo từng địa điểm đã chơi được, còn thiếu hoặc chờ tài nguyên. Chỉ đề xuất phát hành sau khi kiểm tra dữ liệu cũ và bản build.
 - **109.6** Đối chiếu hai mẫu trên tuyến Hà Nội – Ninh Bình ở máy tính và điện thoại ngang, dọc. Kiểm tra khung toàn quốc có đủ hai tên quần đảo, điểm neo, tỷ lệ xe và vị trí từng thành phần khi lái.
 - **109.7** Thử chọn tuyến, lái, đổi vùng, lạc đường, mở lại bản đồ và tiếp tục chuyến. Kiểm tra đường 3D khớp chỉ dẫn, không mất nhãn khi về toàn quốc, không che nút lái và đo chi phí vẽ giao diện.
+
+<a id="dot-21-28"></a>
+
+# Đợt 21–28 · Một thế giới Việt Nam · 24/12/2026
+
+Mỗi đợt giữ nguyên tài khoản, tài sản và nghề nghiệp. Đối chiếu ảnh Chrome cùng vị trí và cùng giờ. Ghi rõ nơi đã lái thử, kết quả tự động và giới hạn trong TIEN-DO.md.
+
+## Đợt 21 · Nền tảng thế giới chung
+
+Đã triển khai ngày 24/12/2026. Từ khu trọ Bắc Ninh, xe chạy khoảng 1,49 km theo tỉ lệ game tới cửa ngõ Hà Nội trên đường phía tây. Chỉ hai mốc này có GPS liên tỉnh trong bản đồ toàn quốc. Đã thử với Xforce trong hồ sơ khách, lưu cục bộ trên cùng trình duyệt. Dựng lại toàn thành phố và đồng bộ máy chủ nằm ở các đợt sau.
+
+- **110.1** Kiểm kê hai vòng mô phỏng, nguồn xe, đồng hồ, thời tiết và GPS. **110.2** Đưa lựa chọn điểm đến về phiên chơi chính, bỏ cửa sổ lái riêng. **110.3** M chỉ mở và đóng bản đồ. Chỉ cho bắt đầu hành trình đã nối với đường đi được.
+- **111.1** Chuẩn hóa phép chiếu hai chiều và mốc thành phố theo tỉ lệ game. **111.2** Nối đường Bắc Ninh – Hà Nội vào mạng đường vật lý, có đường về, nhà, cây và nhận diện địa phương. **111.3** Lưu vị trí theo hồ sơ và xe, kiểm tra dữ liệu lỗi, tránh ghi đè nhiệm vụ. **111.4** Lái trên Chrome, đo sai số khi mở M, đóng M và tải lại tại giữa tuyến và ở đích. Kiểm tra cùng xe và không tạo canvas hành trình.
+
+## Đợt 22 · Đồ họa và giao diện
+
+Đã triển khai Phase 112–113 ngày 24/12/2026. Đã kiểm tra trên Chrome WebGL2 với Xforce, màn hình máy tính và kích thước điện thoại mô phỏng có vùng khuyết. Xem số đo và phạm vi tại TIEN-DO.md. Đo trên thiết bị thật thuộc đợt 28.
+
+- **112.1** Đo chi phí dựng cảnh mẫu ở ba mức đồ họa. **112.2** Dùng chung HDRI, ánh sáng ngày đêm, mây, vật liệu PBR và bóng. **112.3** Kiểm tra phản xạ mưa, tông màu và hậu kỳ trên WebGL2.
+- **113.1** Cân camera theo chiều dài xe và tỉ lệ màn hình. **113.2** Đồng nhất chỉ đường, bản đồ nhỏ, đồng hồ và điều khiển chạm. **113.3** Thử dọc, ngang, màn hình khuyết, không che xe và biển báo.
+
+## Đợt 23 · Đường phố và nhà ở
+
+Đã triển khai Phase 114–115 ngày 24/12/2026. Dùng chung vật liệu đường, cây theo vùng và sáu mẫu nhà GLB. Đoạn cửa ngõ Hà Nội có vỉa hè thay lan can và lối hạ thấp. Đã thử hành trình đi bộ vào nhà, lên tầng hai rồi trở lại đường trên Chrome. Quyền thuê và sở hữu được kiểm tra bằng bộ test cục bộ.
+
+- **114.1** Dựng vật liệu nhựa đường, vạch, bó vỉa và lối qua đường. **114.2** Cây GLB theo vùng, gió và mùa. **114.3** Kiểm tra nút giao và va chạm dọc lề.
+- **115.1** Chọn nhà theo vùng và lô, giữ kiểu sau tải lại. **115.2** Cổng, sân, cầu thang, phòng và nội thất. **115.3** Thử vào và rời nhà, quyền thuê, sở hữu và camera.
+
+## Đợt 24 · Người và phương tiện
+
+**24/12/2026** · Đã triển khai khung người và vật liệu dùng chung, bộ khung GLB và nội thất chi tiết trên Xforce. Giữ hệ thống vật lý, đèn, âm thanh và hư hỏng hiện có. Đã thử 60 NPC trên Chrome và 5 loại xe qua ranh giới phía tây bằng kiểm thử tự động. Còn mở rộng chi tiết buồng lái theo mẫu xe và lái thử từng loại qua ranh giới trên Chrome.
+
+- **116.1** Chuẩn hóa xương và tỉ lệ nhân vật. **116.2** Khớp chân với địa hình, tay với vô lăng và tư thế ngồi. **116.3** Kiểm tra NPC đông và chuyển mức chi tiết.
+- **117.1** Chuẩn hóa GLB, kính, sơn và khoang lái. **117.2** Dùng chung vật lý, đèn, âm thanh và hư hỏng. **117.3** Thử xe đạp, xe máy, ô tô, xe tải và xe khách qua ranh giới.
+
+## Đợt 25 · Công trình và dịch vụ
+
+**24/12/2026** · Đã triển khai GPS hai chặng trên bản đồ M, giờ hoạt động, cửa trượt, sảnh dân cư, chỉ dẫn quay lại xe và lối qua lan can. Hồ sơ thử có 40 điểm dịch vụ. Chrome đã thử chọn địa điểm, xuống xe, vào sảnh An Bình và tìm lại xe tại Vịnh Sao. Các giao dịch nhận ca, mua vé và giao nhận được kiểm tra bằng bộ kiểm thử tự động. Chưa đi trọn từng tuyến dịch vụ bằng tay trên Chrome.
+
+- **118.1** Đưa trường, bệnh viện, giáo xứ và khu ở lên hệ tọa độ chung. **118.2** Nối cửa, nội thất, lịch NPC và điểm GPS. **118.3** Kiểm tra đi bộ và tiếp cận bằng xe.
+- **119.1** Cập nhật nhà máy, trung tâm thương mại, khách sạn và khu vui chơi. **119.2** Kết nối ga, cảng và sân bay. **119.3** Thử nhận ca, mua vé, giao nhận và trở về xe.
+
+## Đợt 26 · Mạng đường liên tỉnh
+
+**24/12/2026** · Đã nối 25 mốc đường bộ trong thế giới một người với 28 trạm nghỉ có đường vòng. Bản đồ quốc gia xem trước đường GPS thực tế cho ô tô. Tự lái đã thử Hà Nội ↔ Đất Mũi bằng mô phỏng tắt xe nền. Vượt xe, đèn, rẽ sai và đường tránh có bài kiểm thử riêng. Chrome đã thử các mốc bằng cách đặt xe tại từng vùng. Chưa lái liên tục cả tuyến trên Chrome có giao thông. Phần cảnh quan chi tiết theo vùng chuyển sang đợt 27.
+
+- **120.1** Nối tiếp các hành lang Bắc Bộ, miền Trung, Tây Nguyên và phía Nam. **120.2** Phân loại quốc lộ, cao tốc, đường đèo, hạn chế xe và trạm nghỉ. **120.3** Kiểm tra liên thông hai chiều, biển báo và điểm quay đầu.
+- **121.1** GPS, bản đồ và tự lái dùng cùng đoạn đường. **121.2** Tính lại khi rẽ sai, ngập hoặc cấm đường. **121.3** Lái thử Bắc – Trung – Nam và chiều về, kiểm tra vượt xe và đèn tín hiệu.
+
+## Đợt 27 · Cảnh quan Việt Nam
+- **122.1** Núi đá vôi, hang động, ruộng bậc thang và bốn đỉnh đèo. **122.2** Dựng riêng cầu, di sản, đường bộ và đường mòn. **122.3** Thử ánh sáng, sương, va chạm và album theo địa điểm.
+- **123.1** Biển, sông, thủy triều và mặt nước liền vùng. **123.2** Đảo ven bờ, Hoàng Sa và Trường Sa, ghi rõ điểm có tuyến. **123.3** Nối hành khách, bến, tàu và hành lý vào cùng phiên chơi.
+
+**24/12/2026 · Đã triển khai theo cụm cảnh, còn phần nối vùng**
+- 122 · Cảnh đặt trên đường chính tại 23 mốc, dùng cả mô hình GLB và hình học tạo theo địa hình. Có cầu vòm, cầu dây văng, mái chùa, cửa hang, ruộng tầng, lối đi bộ và ảnh có tên vùng. Các công trình mang tính minh họa. Còn chi tiết riêng cho từng đèo, nội cảnh hang và kiểm tra va chạm từng công trình.
+- 123 · Bốn bến phục vụ ba điểm đảo. Mở bản đồ, chọn Cát Bà, Phú Quốc hoặc Côn Đảo, chọn GPS bến, đỗ xe và đi bộ xuống cầu tàu. Nhận vé, chọn 0–2 kiện rồi lên tàu. Xe ở bến gốc. Hoàng Sa và Trường Sa có nhãn trên bản đồ, chưa có chuyến.
+- Mặt nước có sóng và triều theo đồng hồ chung trong mỗi cụm. Chuyến tàu chạy trên đoạn biển thu nhỏ, đi bộ được trên cầu bến đảo. Còn nối biển liên vùng, mở đất đảo và đồng bộ chuyến khi tải lại.
+
+## Đợt 28 · Đồng bộ và nghiệm thu
+- **124.1** Xác thực vị trí, phương tiện và quyền sở hữu trên máy chủ. **124.2** Chuyển vùng theo nhóm, đổi người lái, mất mạng và đăng nhập lại. **124.3** Kiểm tra tương thích hồ sơ cũ, chống nhân đôi tiền và tài sản.
+- **125.1** Giới hạn bộ nhớ và giải phóng ô cảnh. **125.2** Đo FPS, P95, RAM và thời gian chuyển vùng trên Chrome và thiết bị thật có sẵn. **125.3** Chạy hồi quy, thử phục hồi bản lưu và ghi bằng chứng phát hành.
+
+**24/12/2026 · Nghiệm thu cục bộ** · Xem số đo trong [TIEN-DO.md](TIEN-DO.md).
+- 124 · Migration 0126 tách vị trí theo tài khoản và xe, đối chiếu quyền sở hữu, giới hạn vùng và phiên bản. Không cập nhật ví hoặc kho. Khi đổi mạng, phòng du lịch tự truy vấn lại phiên và vai trò. Đã thử trên PostgreSQL cục bộ. Còn kiểm tra đăng nhập lại, chuyển thiết bị và chuyển vùng bằng tài khoản thật sau khi chạy migration.
+- 125 · Giới hạn 23 ô địa hình, ưu tiên tải gần camera, kiểm tra giải phóng cảnh qua hai vòng. Chrome máy tính 1280 × 720 đã thử lưu và tải lại. Còn đo điện thoại thật khi có thiết bị và chạy dài trên bản phát hành.
+
+<a id="dot-29-35"></a>
+
+# Đợt 29–35 · Hoàn thiện và nghiệm thu · 24/12/2026
+
+Tiếp nối Phase 110–125. Mỗi đợt ghi kết quả, lỗi và giới hạn vào TIEN-DO.md. Tách riêng mô phỏng, Chrome chạy game, máy chủ thật và thiết bị thật. Khi so hình ảnh giữ cùng giờ, xe, thời tiết và góc nhìn.
+
+## Đợt 29 · Thế giới và giao thông
+- **126.1** Kiểm tra đồ thị 25 mốc, hai lối mỗi trạm, đường vòng, bề mặt và biển chỉ dẫn. **126.2** Tấp phải theo hướng đến, giữ làn qua nút giao và khởi hành trở lại. **126.3** Lái Hà Nội về Bắc Ninh, thử M và tải lại.
+- **127.1** Bổ sung xăng, sạc, nghỉ, ăn uống và vệ sinh tại 28 trạm dọc đường. Nối GPS và kiểm tra tiếp cận. **127.2** Kiểm tra tự lái gặp xe chậm, chướng ngại, đèn, đường ngập và đường cấm. **127.3** Chạy liên tục Hà Nội – Đất Mũi – Hà Nội có giao thông, ghi số lần can thiệp, va chạm, năng lượng và độ lệch. Không đặt lại xe giữa hai chiều.
+
+**24/12/2026 · Đã triển khai cục bộ.** Đã chạy hai chiều trên Chrome tăng tốc với giao thông thường. Xforce về Hà Nội không hư hỏng và gần hết nhiên liệu. Đã thử trạm nghỉ và kiểm tra 28 trạm bằng SQL cục bộ. Chờ chạy migration 0127 để thanh toán online. Xem [TIEN-DO.md](TIEN-DO.md) về điều kiện chạy và các hạng mục cần thử thêm.
+
+## Đợt 30 · Đường phố, nhà và dịch vụ
+- **128.1** Kiểm kê lô nhà theo vùng, phát hiện nhà nền và lề bị chắn. **128.2** Nối vỉa hè, lối qua đường, cổng, sân, cửa và cầu thang. **128.3** Đa dạng kiến trúc và nội thất theo lô, giữ kiểu sau tải lại. Thử camera, quyền mua và thuê bằng hai hồ sơ.
+- **129.1** Rà 40 điểm dịch vụ từ bãi xe đến quầy và chiều về. **129.2** Bổ sung sảnh đi lại được, lịch NPC và lối ngoài giờ. **129.3** Thử nhận ca, nhận lương, vé, hành lý, giao nhận và tìm xe trên Chrome. Kiểm tra không thu hoặc trả tiền hai lần.
+
+**24/12/2026 · Đã triển khai cục bộ.** Đã kiểm kê theo vùng, mở lối qua lan can, lát đường vào cổng và bổ sung biến thể nhà, thảm. Đã thử hai chiều ở 720 lô bản đồ gốc. Năm loại sảnh có cửa, quầy và nhân viên theo giờ. GPS lưu lối quay lại xe khi xuống ở điểm dịch vụ. Đã kiểm tra logic 40 điểm trên Chrome, riêng công viên dùng mạng đường nội khu. Nhà nền vẫn được thống kê riêng. Chi tiết và giới hạn thử nghiệm trong TIEN-DO.md.
+
+## Đợt 31 · Đồ họa, nhân vật và xe
+- **130.1** Đo GPU, bóng, mưa, phản xạ, hậu kỳ trên ba mức. **130.2** Cân ánh sáng, camera, HUD và vùng chạm dọc ngang. **130.3** So ảnh cùng góc ở phố đông, đèo và bờ biển cả ngày lẫn đêm.
+- **131.1** Nâng tóc, da, quần áo, dáng đi và khớp tay chân. **131.2** Chuẩn hóa tỉ lệ GLB, kính, sơn, ghế, đồng hồ và góc lái ngoài Xforce. **131.3** Chạy xe đạp, xe máy, ô tô, tải và khách qua ranh giới trên Chrome, đo với đám đông, kiểm tra xuyên vật thể.
+
+**24/12/2026 · Đã triển khai và thử cục bộ.** Đo ba mức trong mưa, kiểm tra HUD dọc và ngang bằng Chrome cảm ứng giả lập. So ảnh VF 3, nhân vật, phố, đường Hà Nội – Ninh Bình, Mã Pí Lèng, Hạ Long. Sửa địa hình che xe, bổ sung ghế GLB cho xe kính trong, điều chỉnh vật liệu và khớp chuyển động. Thử sáu xe qua cùng một ranh giới và cảnh riêng 60 người. So riêng ánh sáng giao lộ ngày đêm. Chưa đo giờ cao điểm toàn thành phố hoặc trên điện thoại thật.
+
+## Đợt 32 · Đèo và di sản
+- **132.1** Tạo đường đồng mức, cua tay áo và điểm tránh xe riêng cho Ô Quy Hồ, Khau Phạ, Pha Đin và Mã Pí Lèng. **132.2** Hẻm Tu Sản, Nho Quế, vực, mây, sương, lan can và điểm ngắm cảnh. **132.3** Thử hai chiều bằng xe nhỏ và xe tải, đường mòn và cứu hộ.
+- **133.1** Tràng An, Bái Đính, Tam Cốc, hang xuyên núi và thuyền. **133.2** Dựng cầu và di sản theo tư liệu từng nơi, tách mức chi tiết. **133.3** Thử tiếp cận, va chạm, camera trong hang, ánh sáng và album đúng địa danh.
+
+**24/12/2026 · Đã triển khai và thử cục bộ.** Chrome đạt 16 lượt mô phỏng qua bốn đèo, kiểm tra cảnh và chuyến thuyền Ninh Bình. Đường mòn, cứu hộ và va chạm có kiểm thử tự động. Xem [tiến độ và giới hạn kiểm tra](TIEN-DO.md). Địa hình và hành trình được thu gọn theo tỉ lệ game.
+
+## Đợt 33 · Sông, biển và đảo
+- **134.1** Nối mặt nước và cao độ giữa các ô. **134.2** Thêm bãi cát, đáy biển, sóng vỗ bờ và thủy triều. **134.3** Thử sát bờ, dưới cầu, qua ranh giới và ban đêm.
+- **135.1** Mở đất đảo Cát Bà, Phú Quốc và Côn Đảo. Giữ nhãn Hoàng Sa, Trường Sa và trạng thái tuyến chính xác. **135.2** Nối bốn tuyến tàu với tọa độ bản đồ, lối đi từ bến và xe ở bến gốc. **135.3** Phục hồi vé, người, hành lý và tiến độ khi tải lại hoặc mất mạng. Thử khứ hồi từng tuyến.
+
+**24/12/2026 · Đã triển khai và thử cục bộ.** Bốn tuyến tàu khứ hồi, đi bộ trên ba đảo, bản đồ và khôi phục trong trình duyệt. Đảo dùng mô hình thu nhỏ theo bến. Chưa có đồng bộ vé tàu giữa các thiết bị. Xem [tiến độ](TIEN-DO.md).
+
+## Đợt 34 · Online
+- **136.1** Xác minh migration 0126 và quyền theo chủ xe. **136.2** Kiểm tra dịch chuyển bất hợp lý, loại trừ cứu hộ và chuyển phương tiện hợp lệ. **136.3** Thử hai thiết bị, dữ liệu cũ, ghi trùng và xung đột phiên.
+- **137.1** Đồng bộ xe tự do, người lái và ghế khi đổi vùng. **137.2** Bàn giao lái, mất mạng, đăng nhập lại. **137.3** Thử nhóm tài khoản thật xuyên tỉnh, đối soát ví, xe và hàng trước sau, dọn dữ liệu thử được phép.
+
+**24/12/2026 · Đã triển khai, chờ xác minh 0128 trên máy chủ thật.** Đã xác nhận 0126 và thử hai tài khoản Supabase qua Bắc Ninh – Hà Nội. Đã thử giao lái, mất mạng và phục hồi ghế trên hai trang Chrome với SQL cục bộ. Còn thử trên hai thiết bị vật lý. Xem [tiến độ](TIEN-DO.md).
+
+## Đợt 35 · Nghiệm thu phát hành
+- **138.1** Đo bản production trong hành trình dài, theo dõi bộ nhớ và ô đã giải phóng. **138.2** Thử mưa, tuyết, đêm, khu đông và điện thoại thật khi có. **138.3** Ghi FPS, P95, RAM, GPU và thời gian chuyển vùng theo cấu hình, so với đợt 28.
+- **139.1** Hồi quy từ hồ sơ mới tới việc làm, mua xe, du lịch và về nhà. **139.2** Thử khôi phục tài khoản, giao dịch dở và nâng cấp bản lưu. **139.3** Chốt danh sách lỗi, bằng chứng, migration, phương án quay lui và tiêu chí phát hành.
+
+**24/12/2026 · Đang nghiệm thu.** Đã kiểm tra giải phóng ô và bộ nhớ, hồi quy hành trình, nâng cấp và khôi phục bản lưu khách. Còn đo FPS và GPU trên máy thật, thử điện thoại thật và áp dụng 0128. Xem [tiến độ](TIEN-DO.md) và [hồ sơ phát hành 14](docs/phat-hanh-14.md).

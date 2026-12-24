@@ -65,7 +65,9 @@ test('vdo3 pump inventory agrees with SQL and fuel expenses stay on the contract
  const points=route.places.filter(site=>site.kind==='garage').map(site=>Object.values(washBay(site)).map(n=>+n.toFixed(4)));
  assert.deepEqual(JSON.parse(washes.match(/jsonb_array_elements\('([^']+)'/)[1]),points);
  const sql=fs.readFileSync('supabase/migrations/202612160031_road_care.sql','utf8');
- assert.deepEqual(JSON.parse(sql.match(/station:='(.*?)'/)[1]),car.stations.map(s=>[+s.x.toFixed(2),+s.z.toFixed(2)]));
+ assert.deepEqual(JSON.parse(sql.match(/station:='(.*?)'/)[1]),car.stations.slice(0,23).map(s=>[+s.x.toFixed(2),+s.z.toFixed(2)]));
+ const extra=fs.readFileSync('supabase/migrations/202612230127_rest_stations.sql','utf8');
+ assert.deepEqual(JSON.parse(extra.match(/station:='([^']+)'/)[1]),car.stations.slice(23).map(s=>[+s.x.toFixed(3),+s.z.toFixed(3)]));
  const q=stationQuote({...p,garage:{xforce:{energy:71}}},0);
  assert.equal(q.unit,stationQuote(p,1).unit);
  assert.equal(q.unit,stationQuote(p,0,Date.now()+86400000).unit);

@@ -10,7 +10,10 @@ export function driverPose(v,steer,braking){
   const rim=clamp(v.body.halfWidth*.188,.157,.216);
   const yaw=clamp(steer/(v.steerLimit||.63),-1,1)*1.14;
   const pedal=clamp(braking,0,1);
-  const hand=side=>[side*rim*Math.cos(yaw),-.24+side*rim*Math.sin(yaw),-.47-.048*side*Math.sin(yaw)];
+  const hand=side=>{
+    const lift=side*rim*Math.sin(yaw);
+    return [side*rim*Math.cos(yaw),-.24+lift*Math.cos(.28),-.47-lift*Math.sin(.28)];
+  };
   return {rim,yaw,hands:[hand(-1),hand(1)],foot:[.11-.068*pedal,-.97-.047*pedal,-.57-.09*pedal]};
 }
 export function taxiMotion(state,taxi,dt){

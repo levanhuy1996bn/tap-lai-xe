@@ -139,8 +139,8 @@ function Loft({ glazed, stripe, sections, color, roof = false, tallRoof = false,
   }, [sections, roof, tallRoof, topPaint, rearPillar]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh key={stripe} name={roof ? 'glass-shell' : 'body-shell'} geometry={geo} castShadow receiveShadow>
-    <meshPhysicalMaterial envMap={reflections} envMapIntensity={roof?1.08:.94} transparent={!!glazed} opacity={glazed ? .58:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .16 : .25} roughness={roof ? .18 : .28}
-      clearcoat={.68} clearcoatRoughness={.16} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
+    <meshPhysicalMaterial envMap={reflections} envMapIntensity={roof?1.08:.94} transparent={!!glazed} opacity={glazed ? .66:1} depthWrite={!glazed} {...stripeMaterial(stripe)} color={color} metalness={roof ? .12 : .39} roughness={roof ? .115 : .215}
+      clearcoat={.88} clearcoatRoughness={.095} side={THREE.DoubleSide} {...(topPaint ? { attach: 'material-0' } : {})} />
     {topPaint && <meshPhysicalMaterial attach="material-1" color={topPaint} side={THREE.DoubleSide}
       envMap={reflections} metalness={.29} roughness={.29} clearcoat={.57} />}
   </mesh>;
@@ -450,6 +450,10 @@ const CarExterior = React.memo(function CarExterior({ glazed, frontWheels, spinn
     {!design && <RoundedPart position={[0, hatch ? 1.565 : electric ? 1.60 : 1.441, z(hatch ? -.78 : -1.22)]}
       size={[1.12 * width, .056, hatch ? 1.36 : electric ? .86 : 1.05]}
       radius={.026} rotation={[.012, 0, 0]} color={roof} metalness={.28} />}
+    {design&&[-1,1].map(side=><group key={side}>
+      <RoundedPart position={[side*width*.89,.39,z(-1.19)]} size={[.052,.108,Math.abs(z(-.16)-z(-2.22))]} radius={.022} color="#222a31"/>
+      <RoundedPart position={[side*width*.916,.43,z(-1.19)]} size={[.012,.015,Math.abs(z(-.23)-z(-2.15))]} radius={.005} metalness={.68} color="#aebbc2"/>
+    </group>)}
     {electric ? <VinFastFront vf3={vf3} nose={nose} paint={paint} /> : design ? <PassengerFront design={design} nose={nose} paint={paint} /> : <>
     <RoundedPart position={[0, .45, nose]} size={[electric ? 1.28 : 1.02, electric ? .08 : .14, .09]}
       radius={.035} color={TRIM} />

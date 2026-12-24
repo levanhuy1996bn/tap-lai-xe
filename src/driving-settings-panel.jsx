@@ -116,8 +116,6 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       </label>
       {check('reverseOptIn','Tự mở camera sau khi vào số R')}
       {check('mirrors', 'Gương chiếu hậu')}{check('shoulders', 'Camera qua vai trái và phải')}{check('secondView', 'Khung phụ từ trên cao')}
-      {!exam && !dat && check('tireGuide', 'Vệt dự đoán đường bánh xe')}
-      {!dat && check('pathGuide', 'Dải dự báo hướng xe trên sân sa hình')}
       {range('seatHeight', 'Độ cao ghế', -15, 15, 1, ' cm')}
       {range('seatDepth', 'Ghế tới/lùi', -18, 18, 1, ' cm')}
       {range('mirrorLeft', 'Chỉnh hướng gương trái', -15, 15, 1, '°')}
@@ -172,9 +170,6 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
       <small>Áp dụng khi bật tiết kiệm pin hoặc khi máy tự chuyển sang chế độ này. Mức 24 FPS giảm độ phân giải và có thể làm chuyển động kém mượt.</small>
       {check('adaptive','Tự điều chỉnh độ phân giải và chi tiết cảnh theo FPS')}
       {check('showFps','Hiện FPS và tỉ lệ điểm ảnh')}
-      {!dat && <>
-        <label className="setting-check"><input type="checkbox" checked={!muted} onChange={toggleSound} /> Âm báo sa hình</label>
-      </>}
       {check('hornEnabled','Còi xe (K)')}
       {check('signalSound','Tiếng xi nhan và đèn cảnh báo')}
       {dat&&(!settings.roadVolume||!settings.trafficVolume||!settings.ambientVolume)&&<div className="street-muted">

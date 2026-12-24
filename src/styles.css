@@ -1815,3 +1815,97 @@ body:has(#game-menu[open]) {overflow:hidden}
   .dat-sim:not(.compact-sim) [data-road-hud=true]:has(.gps-distance) .world-status {left:auto;right:14px;top:12px}
   .dat-sim:not(.compact-sim) [data-road-hud=true]:has(.gps-distance) .job-hud {top:100px}
 }
+
+/* The same navigation card is used on town streets and national routes. */
+.dat-viewport[data-road-hud=true] .gps-distance[data-city=true] {
+  border-radius:16px; font-variant-numeric:tabular-nums;
+  box-shadow:0 4px 16px #05223738,inset 0 1px #fff3;
+}
+.dat-viewport[data-road-hud=true] .gps-distance[data-city=true]:not([data-urgent=true]):not([data-stop-now=true]) {
+  background:linear-gradient(130deg,#032638f5,#115672ed);border-color:#86e3f1;
+}
+[data-road-hud=true] .gps-distance[data-city=true] span:has(.nav-place) {
+  display:flex;flex-direction:column;align-items:flex-start
+}
+[data-road-hud=true] .gps-distance[data-city=true] .nav-place {order:1;font-size:.8em;font-weight:600}
+[data-road-hud=true] .dat-map:has(canvas) {box-shadow:0 3px 12px #061f3399,0 0 0 2px #092d3db8}
+@media(min-width:1000px) and (min-height:650px){
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .gps-distance[data-city=true] {
+    font-size:clamp(21px,2vw,30px);padding:10px 20px 10px 16px;gap:14px
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .gps-distance[data-city=true] .gps-direction {
+    box-sizing:content-box;width:42px;height:46px;border-right:1px solid #fff8;padding-right:14px
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true]:has(.gps-distance[data-city=true]) .job-hud {top:116px}
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .hud-speed {
+    width:clamp(120px,10vw,156px);height:auto;aspect-ratio:1;font-size:clamp(36px,3.4vw,52px);
+    background:radial-gradient(circle,#113d4aea 58%,#031e2df5 60%);border:2px solid #78c8ce
+  }
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .hud-speed small {font-size:14px}
+  .dat-sim:not(.compact-sim) [data-road-hud=true] .hud-speed::before {
+    background:conic-gradient(from 235deg,#70ffef var(--arc),#34708388 var(--arc) 250deg,transparent 250deg);
+  }
+  .dat-sim:not(.compact-sim):has([data-road-hud=true]) :is(.sim-bar,.control-strip,.drive-utilities) {
+    background:#092a36;color:#f0fbff
+  }
+  .dat-sim:not(.compact-sim):has([data-road-hud=true]) :is(.control-strip,.drive-utilities) button:not([aria-pressed=true]):not(.active) {
+    border-color:#76adc357;border-radius:10px
+  }
+}
+.compact-sim.dat-sim [data-road-hud=true] .gps-distance[data-city=true] {
+  border-radius:10px;line-height:1.12;padding:5px 7px;gap:5px
+}
+.compact-sim.dat-sim [data-road-hud=true] .gps-distance[data-city=true] .nav-place {max-width:100%}
+.compact-sim.dat-sim:has([data-road-hud=true]) :is(.compact-drive,.sim-bar) button:not([aria-pressed=true]):not(.active) {
+  border-color:#93dcf477;border-radius:13px
+}
+@media(orientation:portrait) and (max-width:420px){
+  .compact-sim.dat-sim [data-road-hud=true] .gps-distance[data-city=true] {max-width:30vw}
+  .compact-sim.dat-sim [data-road-hud=true] .gps-distance[data-city=true] span {min-width:0}
+}
+/* Reserve the side columns for the map and speedometer. */
+@media(min-width:1120px) and (min-height:680px){
+  .dat-sim:not(.compact-sim):has([data-road-hud=true]):has(.steer-keys):not(:has(.manual-controls)) {
+    & > :is(.control-strip,.drive-utilities) {
+      position:absolute;left:50%;transform:translateX(-50%);width:min(760px,62%);z-index:2;
+      justify-content:center;align-items:center;gap:10px;padding:4px 8px;
+      min-height:0;border:0;background:transparent;pointer-events:none
+    }
+    & [data-road-hud=true] .world-service[data-home=false] {
+      left:16px;bottom:calc(clamp(118px,13vw,176px) + 34px);transform:none;
+      max-width:28%;justify-content:flex-start
+    }
+    & > .control-strip {bottom:49px}
+    & > .drive-utilities {bottom:7px}
+    & > :is(.control-strip,.drive-utilities) > * {pointer-events:auto}
+    & > :is(.control-strip,.drive-utilities) button {
+      background-color:#092c3ced;color:white;box-shadow:0 2px 6px #04192350
+    }
+    & > :is(.control-strip,.drive-utilities) button:not(.engine-control):is([aria-pressed=true],.active,.selected) {
+      color:#162733;background-color:#ffdc83
+    }
+  }
+}
+
+.service-links{display:flex;gap:7px;overflow-x:auto;padding:0 0 7px;scrollbar-width:thin;scrollbar-color:#69938a transparent}
+.service-links button{flex:none;display:grid;gap:3px;text-align:left;cursor:pointer;padding:7px 12px;min-height:46px;border:1px solid #44786e;border-radius:10px;background:#153c38;color:#fff6da}
+.service-links small{color:#91e3d4;font-size:12px}
+.service-links [data-closed=true] small{color:#ffbc91}
+.service-links button:is(:hover,:focus-visible){border-color:#ffdc82;background:#21534c}
+.dat-map-dialog:has(.service-links) .discovery-book + .dat-map-stage{height:clamp(155px,100dvh - 355px,520px)}
+
+/* Keep the route readable against bright skies and wet road highlights. */
+.dat-viewport[data-road-hud=true] .gps-distance:not([data-urgent=true]):not([data-stop-now=true]){
+  background:linear-gradient(115deg,rgba(7,38,48,.97),rgba(9,58,73,.92));
+  border:1px solid #83dfdf96;
+  box-shadow:0 3px 14px #071c2d42,inset 0 1px #ffffff1c;
+  font-variant-numeric:tabular-nums;
+}
+@media (pointer:coarse){
+  .compact-sim.dat-sim .dat-viewport .world-service button{min-height:44px;min-width:44px}
+  .compact-sim.dat-sim .dat-viewport .gps-distance{line-height:1.17;max-width:42vw}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  .compact-sim.dat-sim .dat-viewport .gps-distance{max-width:29vw}
+  .compact-sim.dat-sim .dat-viewport .world-service{max-width:46vw;gap:4px}
+}

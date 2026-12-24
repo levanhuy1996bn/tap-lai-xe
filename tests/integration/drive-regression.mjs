@@ -1,6 +1,5 @@
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {roadDriver} from '../fixtures/road-driver.js';
 
 // Extract the pre-change index into test-results/v85-base first.
 async function compare(dir){
@@ -9,7 +8,6 @@ async function compare(dir){
   const {datGrip,roadSteering}=await load('dat-physics');
   const {contactResponse}=await load('dat-impact');
   const {VEHICLES}=await load('vehicles');
-  const {newRoadExam,startRoadExam,advanceRoadExam,ROAD_SECONDS}=await load('road-exam');
   const model=VEHICLES.find(v=>v.id==='xforce');
   const brakes={};
   for(const weather of ['clear','rain','snow']){
@@ -22,14 +20,7 @@ async function compare(dir){
     assert.equal(car.speed,0);
     brakes[weather]=car.travel;
   }
-  const exams=[];
-  for(const seed of ['song','pho','deo']){
-    const run=newRoadExam(model,seed);
-    startRoadExam(run);
-    for(let i=0;i<ROAD_SECONDS*120&&run.status==='running';i++)advanceRoadExam(run,roadDriver(run,{}),1/120);
-    exams.push({seed,status:run.status,score:run.score});
-  }
-  return {brakes,impact:contactResponse(model,VEHICLES.find(v=>v.id==='truck-c1'),7),exams};
+  return {brakes,impact:contactResponse(model,VEHICLES.find(v=>v.id==='truck-c1'),7)};
 }
 const before=await compare('test-results/v85-base/'),after=await compare('');
 assert.deepEqual(before,after);

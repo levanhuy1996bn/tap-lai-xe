@@ -14,7 +14,8 @@ export function roadGraph(route) {
     if (!nodes.has(key)) nodes.set(key, { x: p.x, z: p.z, links: new Set() });
     return nodes.get(key);
   }
-  for (const road of [route.main, ...route.sideRoads]) {
+  const roads=route.national?[...route.sideRoads.filter(r=>!r.national),...route.national]:route.sideRoads;
+  for (const road of [route.main,...roads]) {
     const { points } = road;
     for (let i = 1; i < points.length; i++) {
       const a = node(points[i-1]), b = node(points[i]);

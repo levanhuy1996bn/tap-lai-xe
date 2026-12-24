@@ -1,15 +1,29 @@
-# Bản thử hành trình Việt Nam · 23/12/2026
+# Bản đồ Việt Nam · 24/12/2026
 
-Trong game một người, nhấn M → Bản đồ Việt Nam. Chọn điểm trên bản đồ hoặc tìm không dấu. Chọn tuyến rồi Bắt đầu, hoặc chọn trải nghiệm tại chỗ. W tiến, A/D sang ngang, S phanh, có điều khiển chạm và tự đi. Tiến độ lưu trên trình duyệt, độc lập với ví, công việc, vị trí xe và hộ chiếu Phase 81. Mọi chặng đều là mô phỏng rút gọn, không dùng để đi đường thực tế.
+Trong chế độ một người, lên xe tại Bắc Ninh, nhấn **M → Bản đồ Việt Nam → Đặt GPS đến Hà Nội**. Bản đồ đóng lại. Lái xe hoặc chọn **Tự lái GPS** ngay trong thế giới đang chơi. Khi tới cửa ngõ Hà Nội, mở bản đồ để chọn Bắc Ninh cho chiều về. Có thể tìm tên không dấu. Những điểm chưa nối đường chỉ hiển thị thông tin dự kiến.
+
+Phím **M** mở và đóng bản đồ tại vị trí hiện tại. Khi tải lại trong lúc lái tự do, xe khôi phục vị trí, hướng và điểm GPS liên tỉnh trên cùng trình duyệt. Xe dừng ở số P, có phanh tay. Chủ động bật lại tự lái nếu muốn. Bản lưu tách theo tài khoản hoặc khách và mẫu xe, ghi định kỳ và khi rời trang. Xóa dữ liệu trang sẽ mất vị trí. Các chuyến chuyên biệt có cơ chế lưu riêng.
+
+Tuyến dùng tỉ lệ rút gọn. Mốc Hà Nội là cửa ngõ trong game. Bản đồ không dùng cho dẫn đường ngoài đời.
+
+## Lái liên tỉnh
+
+Chọn **M → Bản đồ Việt Nam**, tìm địa danh và chọn **Ô tô**. Xem số km trong game rồi bấm **Đặt GPS**. Chỉ dẫn và đường tô vàng dùng cùng mạng đường với chế độ tự lái. Đang chơi trong phố có thể tìm **Trạm nghỉ** ở mục tìm địa điểm để dừng hoặc quay đầu. Trạm nghỉ có đường vòng, dịch vụ xăng và sạc chỉ có ở các điểm mang biểu tượng ⚡.
+
+Mạng đường bộ nối 25 mốc từ miền núi phía Bắc qua duyên hải miền Trung, Tây Nguyên đến Đất Mũi. Cát Bà, Phú Quốc và Côn Đảo không có đường ô tô xuyên biển. Trong game, xe trên 3,5 tấn được dẫn đi đường tránh đoạn đèo Hội An – Tây Nguyên. Nếu đường bị chặn và không có đường tránh, tự lái sẽ chờ. Khi quay lại đường cũ, GPS tính tiếp từ vị trí hiện tại.
 
 ## Bắc Ninh và nhà dân
 
 - Bản đồ dùng một SVG và một phép chiếu từ đường phố đến toàn quốc. Mốc [Bắc Ninh](https://www.geonames.org/1905413/thanh-pho-bac-ninh.html) dùng cho thế giới mô phỏng. Không đọc GPS thiết bị. Tìm được 50 điểm đảo và bãi theo [ảnh tham chiếu](https://cdn.thuvienphapluat.vn/uploads/Hoidapphapluat/2025/TVPL-NHA-DAT/DTT/25022025/ban-do-viet-nam.jpg), gồm các cụm Hoàng Sa và Trường Sa. Điểm đánh dấu có vị trí gần đúng và chỉ một phần có chuyến đi.
-- Từ khu trọ đến cổng gần X 385, Z −98. Dựng xe, đến gần rồi nhấn Enter hoặc chạm Mở cổng, bước vào sân và chọn Mở cửa nhà. Đứng cách ngưỡng nửa mét để đóng lại. Trạng thái cửa theo phiên. Nhà có thể vào ở tầng trệt tại 705 lô trên bản đồ mặc định. Trong đó 355 căn có tầng 2. Vào gần cầu thang rồi nhấn Enter hoặc chạm Lên tầng 2. Khi đến chiếu nghỉ, đi lại bằng WASD. Chọn Xuống tầng trệt để đi xuống. Nhà sở hữu vẫn theo quyền và nội thất riêng.
-- Chạy `python3 tools/atlas-scenery.py` với NumPy và Pillow để dựng lại `src/valley.glb` (~3,62 MB). Mô hình và vật liệu tự tạo, dùng chung cây, đá vôi và sáu kiểu nhà. Cổng và cửa có lưới riêng. Nếu nạp thất bại, nhà dự phòng vẫn có va chạm kín.
+- Từ khu trọ đến cổng gần X 385, Z −98. Dựng xe, đến gần rồi nhấn Enter hoặc chạm Mở cổng, bước vào sân và chọn Mở cửa nhà. Đứng cách ngưỡng nửa mét để đóng lại. Trạng thái cửa theo phiên. Nhà có thể vào ở tầng trệt tại 716 lô trên bản đồ mặc định. Trong đó 359 căn có tầng 2. Vào gần cầu thang rồi nhấn Enter hoặc chạm Lên tầng 2. Khi đến chiếu nghỉ, đi lại bằng WASD. Chọn Xuống tầng trệt để đi xuống. Nhà sở hữu vẫn theo quyền và nội thất riêng.
+- Chạy `python3 tools/atlas-scenery.py` với NumPy và Pillow để dựng lại `src/valley.glb` (~4,37 MB). Mô hình và vật liệu tự tạo, dùng chung cây, đá vôi và sáu kiểu nhà. Cổng và cửa có lưới riêng. Nếu nạp thất bại, nhà dự phòng vẫn có va chạm kín.
 - Đường vào giáo xứ có vòng quay đầu. Lối làng, cảng và nhà máy nối lại đường chính. Đồ thị kiểm tra số lối tại nút, chưa xác nhận bán kính quay mọi loại xe hoặc mọi tuyến tự lái.
 
-## Ghé nhà và nối chặng
+## Tư liệu bản thử ngày 23/12/2026
+
+Các phần dưới ghi lại cách chạy và kiểm tra bản thử cũ. Từ Phase 110 đã bỏ cửa sổ hành trình riêng, các nút Bắt đầu, Ghé nhà và Lưu và về bản đồ của bản thử không còn trong giao diện.
+
+### Ghé nhà và nối chặng
 
 - Khi đi qua nhà dân, chọn Ghé nhà bên trái hoặc Ghé nhà bên phải. Chuyến đi tạm dừng, nhân vật xuất hiện ngoài cổng. Dùng WASD hoặc phím trên màn hình để di chuyển, Enter để tương tác. Về tuyến đưa nhân vật trở lại vị trí dừng. Trạng thái cổng và cửa chỉ lưu trong phiên thăm chặng. Lưu và về bản đồ ghi tiến độ tuyến, không ghi vị trí trong phòng.
 - Kiểm tra dữ liệu 171 chặng và trải nghiệm. 80 chặng có nhà dân với 3.526 vị trí có thể chọn, tính cả chiều về. Các công trình danh thắng riêng có quy tắc khác.

@@ -2,16 +2,12 @@ import React,{useEffect,useState} from 'react';
 import {courses,rooms,venue,partner,assignment,qualified,tuition,clashes,duration} from './game/academy.js';
 import {companies} from './game/business.js';
 import {tradeName} from './game/trades.js';
-import {useProgress} from './account.jsx';
-import {qualificationProgress,AUTOMATIC_QUALIFICATION,MANUAL_QUALIFICATION,BASE_QUALIFICATION} from './qualification.js';
 import {money} from './game/career.js';
 import './academy.css';
 const Scene=React.lazy(()=>import('./academy-room.jsx'));
 const time=t=>new Date(t).toLocaleTimeString('vi-VN',{hour12:false});
 const phases={wait:'Thời khóa biểu',study:'Đang học',submit:'Nộp bài',placement:'Thực tập',intern:'Tại cơ sở',exam:'Thi cuối khóa',teach:'Đứng lớp',grade:'Kết ca'};
 export default function Academy({profile:p,act,busy,route,navigate,entry,work,pickup}){
-  const records=useProgress()?.records;
-  const old=React.useMemo(()=>records?[AUTOMATIC_QUALIFICATION,MANUAL_QUALIFICATION,BASE_QUALIFICATION].filter(t=>qualificationProgress(records,t).completed):[],[records]);
   const life=p.driver_life??{},a=life.academy??{},c=a.course;
   const [selected,select]=useState(entry==='library'?1:entry==='garage'?3:entry==='cafe'?4:entry==='market'?5:0);
   const [credits,count]=useState(1),[later,schedule]=useState(0),[now,tick]=useState(Date.now);
@@ -102,7 +98,6 @@ export default function Academy({profile:p,act,busy,route,navigate,entry,work,pi
       {a.certs?.[j]&&<small>{new Date(a.certs[j].at).toLocaleDateString('vi-VN')} · {a.certs[j].tries} lượt thi{[1,2].includes(j)?' · '+a.certs[j].credits+' tín chỉ':''}</small>}
       <button disabled={busy||conflict||!!c&&!c.paused||!!life.ticket} onClick={()=>advance(j)}>Nhận ca sáng · {tradeName(venue(j))}</button>
     </div>)}
-    {old.filter(t=>t!==BASE_QUALIFICATION||!old.includes(AUTOMATIC_QUALIFICATION)).map(t=><small key={t.home}>Đã đạt · {t.title} · 3/3</small>)}
     {life.pilotReceipt&&<small>Đã ghi nhận chuyến bay · {new Date(life.pilotReceipt.at).toLocaleDateString('vi-VN')}</small>}
     <small>Điểm nghề từ 2 được công nhận ca sáng. Quyền lái xe và điều kiện bay hiện có được giữ nguyên.</small>
   </section>;

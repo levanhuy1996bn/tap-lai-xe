@@ -23,7 +23,7 @@ test('guest trip, stop checks, single reward, garage and reload',()=>{
   p.balance=35050000;
   change('buy','vf3');
   change('paint','#246b84');
-  assert.deepEqual(readGuest({getItem:()=>JSON.stringify(p)}),p);
+  assert.deepEqual(readGuest({getItem:()=>JSON.stringify(p)}),{...p,homes:[]});
   assert.equal(p.balance,50000);
   assert.equal(p.paints.vf3,'#246b84');
   change('accept','taxi');

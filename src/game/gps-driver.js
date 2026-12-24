@@ -27,7 +27,32 @@ export function gpsDriver(plan,goal){
     }
     if(dist(path.at(-1),goal)>.05)path.push({...goal,at:path.at(-1).at+dist(path.at(-1),goal)});
   }
-  return {path,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,lane:null,outerEnd:Infinity,checkedTo:0,indicator:null,pass:null,bypass:null,yieldLane:false,checkIn:0};
+  // Keep the GPS pin fixed while approaching the right edge of the last lane.
+  const pullOver=!!goal.cityId&&!goal.stop&&path.length>1&&dist(path.at(-1),goal)<1;
+  if(pullOver){
+    const last=path.at(-1),prev=path.at(-2);
+    const dx=(last.x-prev.x)/(last.at-prev.at),dz=(last.z-prev.z)/(last.at-prev.at);
+    // A long final edge must not move the lane towards the rail hundreds
+    // of metres early. Start the lateral blend only in the final 18 m.
+    if(last.at-prev.at>18.1)path.splice(-1,0,{x:last.x-18*dx,z:last.z-18*dz,at:last.at-18});
+    const offset=goal.cityId==='bn'||goal.cityId==='hn'?2.15:2.6;
+    for(let i=path.length-1;i>0&&last.at-path[i].at<18;i--){
+      const q=path[i],k=offset*(1-(last.at-q.at)/18);
+      q.x-=dz*k;q.z+=dx*k;
+    }
+    for(let i=1;i<path.length;i++)path[i].at=path[i-1].at+dist(path[i],path[i-1]);
+  }
+  // Leave the parking apron straight before steering into the first lane.
+  if(plan.origin&&dist(plan.origin,path[0])>5){
+    const gap=dist(plan.origin,path[0]);
+    for(const p of path)p.at+=gap;
+    path.unshift({...plan.origin,at:0});
+  }
+  for(let i=1;i<path.length-1;i++){
+    const a=path[i-1],b=path[i],c=path[i+1];
+    b.corner=(b.x-a.x)*(c.x-b.x)+(b.z-a.z)*(c.z-b.z)<.75*dist(a,b)*dist(b,c);
+  }
+  return {path,pullOver,detour:plan.detour,goal:{x:goal.x,z:goal.z,bay:!!goal.stop},index:0,lane:null,outerEnd:Infinity,checkedTo:0,indicator:null,pass:null,bypass:null,yieldLane:false,checkIn:0};
 }
 
 // A temporary closure is not a cancelled destination. Keep the original
@@ -39,9 +64,15 @@ export function updateGPSRoute(driver,{waypoint,roadGps}){
   }
   if(!roadGps||roadGps.blocked){
     driver.routeBlocked=true;
-  }else if(driver.routeBlocked||roadGps.detour!==driver.detour){
+  }else if(driver.routeBlocked||roadGps.detour!==driver.detour||
+    (roadGps!==driver.lastPlan&&driver.path.length>1&&roadGps.points?.length>1&&
+      // A GPS refresh can lag multiple physics steps. Never steer back to
+      // a stale starting point after crossing a streaming boundary.
+      (!driver.car||dist(driver.car,roadGps.points[0])<12)&&
+      locationOnPath({points:driver.path.slice(Math.max(0,driver.index-1),driver.index+5)},driver.car??roadGps.points[0]).distance>9)){
     Object.assign(driver,gpsDriver(roadGps,waypoint),{routeBlocked:false,reverse:null});
   }
+  driver.lastPlan=roadGps;
 }
 
 function sample(driver,at,bypass=driver.bypass){
@@ -57,6 +88,7 @@ function sample(driver,at,bypass=driver.bypass){
       const outer=clamp((driver.outerEnd-at)/16,0,1);
       lane=innerLane*clamp((remaining-8)/16,0,1)+(lane-innerLane)*outer;
     }
+    if(!bypass&&(a.corner||b.corner))lane*=clamp(Math.min(a.corner?at-a.at:Infinity,b.corner?b.at-at:Infinity)/10,0,1);
     if(bypass){
       const t=clamp(Math.min((at-bypass.start)/bypass.ramp,(bypass.end-at)/bypass.ramp),0,1);
       lane+=bypass.shift*t*t*(3-2*t);
@@ -438,6 +470,7 @@ export function driveGPS(driver,run,input,dt){
     driver.pass?.committed&&!driver.pass.returning?
       (at<driver.bypass.start+driver.bypass.ramp?'left':driver.pass.mergeTime?'right':null):
       driver.pass?.signal&&!driver.pass.committed?'left':bypassIndicator(driver.bypass,at)??(merging?'left':null);
+  if(driver.pullOver&&remaining<18&&!driver.indicator&&!driver.arrived)driver.indicator='right';
   const aim=sample(driver,at+(driver.bypass?3.8:clamp(4+speed*.52,4,10)));
   const dx=aim.x-car.x,dz=aim.z-car.z;
   const angle=Math.atan2(dx*c-dz*s,-dx*s-dz*c);
@@ -446,7 +479,7 @@ export function driveGPS(driver,run,input,dt){
   const {wheelbase,steerLimit}=car.vehicle;
   let steer=clamp(Math.atan2(2*wheelbase*Math.sin(angle),Math.max(2,dist(aim,car)))/steerLimit,-1,1);
   let target=Math.min(12,(car.roadLimit||40)/3.6,Math.sqrt(Math.max(0,4*(remaining-.8))),12/(1+4*bend));
-  if(remaining<(driver.goal.bay?1.45:3.8))driver.arrived=true;
+  if(remaining<(driver.goal.bay||driver.pullOver?1.45:3.8))driver.arrived=true;
   if(!driver.arrived&&!driver.stop){
     if(!driver.reverse&&Math.abs(angle)>1.95){
       driver.reverse={x:car.x,z:car.z,sign:Math.sign(angle)};

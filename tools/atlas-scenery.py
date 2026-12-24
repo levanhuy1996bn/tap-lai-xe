@@ -81,9 +81,9 @@ def spray(x,y,a,length,depth):
             v=y+t*length*sin(a)
             b=a+U(-1.26,1.26)
             l=U(10,22)
-            k=U(.57,1.22)
+            k=U(.73,1.32)
             pts=[(u+l*(i*cos(b)-j*sin(b)),v+l*(i*sin(b)+j*cos(b))) for i,j in [(0,0),(.38,-.28),(.8,-.19),(1,0),(.65,.25),(.3,.2)]]
-            draw.polygon(pts,fill=(int(k*88),int(k*134),int(k*44),255))
+            draw.polygon(pts,fill=(int(k*106),int(k*154),int(k*61),255))
             stem((u,v),pts[3],1)
 for angle in [-2.09,-1.58,-1.04]:
     spray(256,511,angle,252,3)
@@ -142,15 +142,26 @@ def tree():
                 slope=U(-.34,1.27)
                 up=np.array([-sin(theta)*cos(slope),sin(slope),cos(theta)*cos(slope)])*U(1.02,1.62)
                 p=target+np.array([U(-.24,.24),U(-.28,.3),U(-.26,.26)])-up*.26
-                brightness=U(.66,1)*(.69+.31*(j/10))
+                brightness=U(.81,1.12)*(.74+.26*(j/10))
                 foliage.face([p-right,p+right,p+right+up,p-right+up],[brightness,brightness,brightness*.89],normal=unit(target-fork+[0,1,0]))
     wood.save('TreeWood',bark)
     foliage.save('TreeLeaves',leaf)
 tree()
 
+# Veneer and satin brass share a tile across all six houses.
+gy,gx=np.indices((256,256))
+vein=np.sin(.44*gx+2.7*np.sin(gy*.044+gx*.08)+noise(256,48,5)*2)
+oak=material('Oak',rgb((202+vein*14+noise(256,110,5)*38+grain(256)*8)[:,:,None]*[1,.85,.66]))
+doc['materials'][oak]['pbrMetallicRoughness']['roughnessFactor']=.53
+lamp=material('Lantern',Image.new('RGB',(4,4),'#ffdf9c'))
+doc['materials'][lamp]['emissiveFactor']=[1,.57,.19]
+
 def house(style):
-    stucco,tiles=Mesh(),Mesh()
+    stucco,tiles,joinery,lights=Mesh(),Mesh(),Mesh(),Mesh()
     def box(color,x,y,z,w,h,d,angle=0,mat=stucco,tilt=0):
+        if mat is stucco and color is timber:
+            mat=joinery
+            color=[.76,.58,.45]
         basis=np.array([[1,0,0],[0,cos(angle),sin(angle)],[0,-sin(angle),cos(angle)]])
         if tilt:basis=basis@np.array([[cos(tilt),sin(tilt),0],[-sin(tilt),cos(tilt),0],[0,0,1]])
         for i in range(3):
@@ -232,6 +243,42 @@ def house(style):
         box(glass,x,1.84,1.13,.68,1.08,.04,mat=door)
         box([.65,.41,.25],x,.74,1.13,.68,.79,.04,mat=door)
     box([1,.79,.32],-.7,1.24,1.17,.09,.3,.09,mat=door)
+    # Recessed cornice, fluted pilasters, tiled path and porch lighting.
+    brass=[.92,.68,.32]
+    accent=[[.32,.43,.35],[.19,.34,.39],[.56,.34,.19],[.65,.23,.14],[.34,.45,.21],[.23,.29,.37]][style0]
+    def plant(x,y,z,r):
+        box([.74,.39,.24],x,y+.34*r,z,.84*r,.68*r,.73*r)
+        box(ivory,x,y+.66*r,z,.9*r,.1*r,.8*r)
+        for i in range(17):
+            a=i*2.4
+            d=np.array([cos(a),0,sin(a)])
+            w=np.array([-sin(a),0,cos(a)])*.23*r
+            root=np.array([x,y+.69*r,z])
+            tip=root+r*(d*(.48+.22*(i%3))+np.array([0,1.23-(i%5)*.2,0]))
+            mid=(root+tip)/2+[0,.23*r,0]
+            for side in [-1,1]:
+                stucco.face([root,mid+w*side,tip,mid-w*side],[.27+.055*(i%4),.48+.06*(i%5),.19])
+        for i in range(5):
+            box([[1,.42,.22],[1,.71,.15],[1,.52,.65]][style0%3],x+.45*r*cos(i*2.4),y+(1.55+.23*sin(i))*r,z+.43*r*sin(i*2.4),.18*r,.18*r,.18*r)
+    for side in [-1,1]:
+        x=side*1.13
+        box(accent,x,1.17,3.815,.18,1.28,.046)
+        box(iron,x,2.11,3.65,.26,.08,.26)
+        box(ivory,x,2.27,3.65,.18,.26,.18,mat=lights)
+        box(iron,x,2.43,3.65,.29,.065,.29)
+        box(accent,side*2.7,.7,3.765,2.8,.085,.045)
+        box(ivory,side*2.77,.91,3.65,2.97,.11,.31)
+        box(timber,side*1.01,1.46,1.234,.09,2.77,.19)
+        for j in range(6):
+            box(accent,side*(3.66-j*.072),1.78,1.23,.037,2.97,.1)
+        if tall:
+            plant(side*2.97,3.48,1.6,.63)
+            box(timber,side*2.4,5.98,.64,2.42,.11,.55)
+            box(iron,side*3.69,5,.47,.15,3.1,.21)
+    box(accent,0,3.31,2.12,8.1,.11,.17)
+    box(timber,0,2.83,1.31,2.31,.14,.31)
+    for i in range(4):
+        box([.89,.85,.78],0,.147,1.53+i*.53,1.8,.012,.49)
     # Furnishings along side walls, leave central aisle clear
     sign=1 if style<2 else -1
     if not tall:
@@ -277,6 +324,15 @@ def house(style):
             if i%2==0:box(timber,x,.62+h,-2.13,.046,.94,.046)
         box([.68,.42,.25],0,2.85,-2.13,5.44,.095,.095,tilt=np.arctan2(3.33,4.32))
         box(timber,0,4.45,-1.98,4.4,.08,.09)
+        # Flush storage doors follow the rise of the stair inside its footprint.
+        for i in range(6):
+            x=-1.79+i*.72
+            h=.42+i*.555
+            box(timber,x,.16+h*.5,-2.082,.7,h,.05)
+            box(accent,x,.16+h*.5,-2.049,.59,h-.12,.024)
+            box(brass,x+.23,.2+min(.84,h*.5),-2.02,.036,.135,.04)
+        for i in range(8):
+            box(timber,2.55+i*.15,1.84,-3.41,.091,3.14,.07)
         painting(.6,2.32,-3.42,style0)
         painting(-1,2.32,-3.42,style0+1)
         for y in [.16,3.49]:
@@ -290,6 +346,15 @@ def house(style):
         box(iron,3.17,.46,-.58,1.04,.61,1.95)
         box(cream,3.17,.81,-.58,1.05,.13,2.02)
         for i in [-1,1]:box(timber,3.54,1.13,-.58+i*.49,.18,.53,.88)
+        plant(-3.31,1.17,-1,.38)
+        for z in [-1.44,.32]:box(accent,3.18,.92,z,1.03,.51,.15)
+        for i in range(3):
+            box(accent,3.46,1.16,-1.15+i*.57,.26,.65,.54)
+            box([.91,.63,.35] if i!=1 else cream,3.21,1.09,-1.15+i*.57,.18,.42,.38,tilt=-.27)
+        for y in [.16,3.49]:
+            for x in [-1.52,1.52]:box(brass,x,y+.03,-.66,.021,.013,1.68)
+            for i in range(11):
+                box(accent,(i-5)*.25,y+.032,-.63,.14,.009,1.55)
         for i in range(3):
             painting(i*1.3-1.3,5.1,-3.27,style0+i)
         if style0==5:
@@ -305,7 +370,25 @@ def house(style):
             box(timber,-2.71,3.69,-.85,1.5,.4,1.71)
             box(ivory,-2.71,3.95,-.85,1.48,.2,1.68)
             box(iron,-2.71,4.09,-1.1,1.49,.1,1.15)
-            for x in [-3.07,-2.36]:box(cream,x,4.13,-.28,.6,.17,.31)
+            # Slatted headboard, bedside sconces and a folded runner.
+            box(timber,-2.71,4.09,.093,1.64,1.21,.12)
+            for i in range(9):
+                box(accent,-3.39+.17*i,4.31,.015,.14,.68,.052)
+            for x in [-3.07,-2.36]:box(cream,x,4.17,-.28,.6,.22,.37,-.26)
+            box([.82,.46,.23],-2.71,4.16,-1.25,1.51,.05,.35)
+            for z in [-1.41,-1.09]:box(ivory,-2.71,4.19,z,1.5,.015,.021)
+            for x in [-3.42,-2]:
+                box(timber,x,4.92,.08,.17,.39,.11)
+                box(ivory,x,4.93,-.025,.13,.25,.13,mat=lights)
+            painting(-2.7,5.35,.108,style0+1)
+            # A shallow framed screen on the end wall leaves the stair landing free.
+            box(timber,-3.545,5.12,-.98,.07,1.62,1.67)
+            box(glass,-3.498,5.12,-.98,.03,1.45,1.53)
+            for i in range(4):box(ivory,-3.47,5.12,-1.71+i*.49,.045,1.51,.032)
+            box(timber,-3.465,5.43,-.98,.04,.04,1.5)
+            box(ivory,-3.435,4.33,-.98,.22,.066,1.8)
+            for z in [-1.69,-.27]:box(cream,-3.398,5.16,z,.12,1.73,.28)
+            plant(-3.39,4.38,-1.29,.225)
         box(timber,3.13,4.43,-.67,.69,1.89,1.49)
         for z in [-1,-.34]:box(cream,2.76,4.41,z,.05,1.69,.59)
         box(ivory,0,3.37,.99,8.16,.2,2.58)
@@ -337,6 +420,16 @@ def house(style):
     if style==2:
         box(cream,0,3.71,-1.19,7.99,.56,4.75)
         for s in [-1,1]:box([1]*3,s*1.06,2.4,3.64,2.31,.14,.81,mat=tiles)
+    # Ceiling pendants above the rug and a reading light above the cabinet.
+    for y in ([3.26,6.36] if tall else [3.27]):
+        box(iron,0,y-.14,-.58,.037,.29,.037)
+        box(timber,0,y-.3,-.58,.76,.1,.46)
+        box(ivory,0,y-.39,-.58,.65,.12,.35,mat=lights)
+    if tall:
+        for i in range(7):box(timber,3.5,4.52,-1.87-i*.21,.1,1.95,.12)
+        plant(3.15,5.39,-.84,.41)
+    joinery.save(name+'Oak',oak)
+    lights.save(name+'Light',lamp)
     for m,suffix in [(stucco,'Walls'),(gate,'Gate'),(door,'Door')]:m.save(name+suffix,plaster)
     if tiles.p:tiles.save(name+'Tiles',roof)
 for style in range(6):house(style)

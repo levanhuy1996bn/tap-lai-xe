@@ -1,3 +1,4 @@
+import {WORLD_STEP} from '../dat-frontier.js';
 import {patrolRoad} from './expressway.js';
 import {blockedHorn,blockPriority,crossingLimit} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
@@ -36,11 +37,52 @@ export function blockLane(roads) {
 }
 
 const fleet=DAT_CARS.filter(v=>!v.existing && v.wheelbase<3);
+// Generate a pair of right-hand lanes once per corridor. The rounded ends
+// turn inside the paved apron. Retain existing drivers across streaming cells.
+const lanes=new WeakMap();
+function corridorLane(edge){
+  if(lanes.has(edge))return lanes.get(edge);
+  const points=[],turns=[];
+  function append(p){
+    const last=points.at(-1);
+    const d=last?Math.hypot(last.x-p.x,last.z-p.z):0;
+    if(!last||d>.001)points.push({x:p.x,z:p.z,at:(last?.at??0)+d});
+  }
+  for(const dir of [1,-1]){
+    for(const p of dir===1?edge.points:[...edge.points].reverse()){
+      if(p.at>9&&p.at<edge.length-9)append(datPoint(edge,p.at,dir*2.1));
+    }
+    for(let j=0;j<=12;j++){
+      const a=j*Math.PI/12,d=9-2.1*Math.sin(a);
+      append(datPoint(edge,dir>0?edge.length-d:d,dir*2.1*Math.cos(a)));
+      if(j===0)turns.push(points.at(-1));
+    }
+  }
+  append(points[0]);
+  const lane={points,turns,length:points.at(-1).at};
+  lanes.set(edge,lane);
+  return lane;
+}
+
 export function blockCars(route, previous=[]) {
   if (!route.frontier) return [];
   const edges=new Map(route.sideRoads.filter(r=>r.worldId).map(r=>[r.worldId,r]));
   const known=new Map(previous.map(b=>[b.id,b]));
   const cars=[];
+  if(route.frontier.national){
+    const centre={x:route.frontier.i*WORLD_STEP,z:route.frontier.j*WORLD_STEP};
+    for(const edge of route.national){
+      if(edge.rest||edge.worldId.endsWith('/bypass')||edge.length<650||!edge.points.some(p=>Math.hypot(p.x-centre.x,p.z-centre.z)<640))continue;
+      const road=corridorLane(edge),n=Math.ceil(road.length/850);
+      for(let i=0;i<n;i++){
+        const id=edge.worldId+'#'+i;
+        const bot=known.get(id)??{id,national:true,road,at:(i+.37)*road.length/n,speed:0,travel:0,visible:false,
+          vehicle:fleet[i%fleet.length],direction:1,cruising:9+i%3};
+        cars.push(bot);
+      }
+    }
+    return cars;
+  }
   for (const [key,top] of edges) {
     if (!/^-?\d+\/-?\d+\/x$/.test(key)) continue;
     const [i,j]=key.split('/').map(Number);
@@ -121,12 +163,27 @@ export function advanceBlockCars(route,car,dt,quiet) {
     else if(bot.visible&&bot.speed<.08)bot.queuedAt??=car.datClock;
     const {road,at}=bot;
     const here=pathPoint(road,at);
+    // Keep distant traffic progressing without running intersection physics
+    // against vehicles in unloaded cells.
+    if(bot.national&&Math.hypot(here.x-car.x,here.z-car.z)>245){
+      bot.visible=false;
+      bot.footprint=null;
+      bot.speed=bot.cruising*(quiet?.72:1);
+      bot.at=(at+bot.speed*dt)%road.length;
+      continue;
+    }
     const ahead=pathPoint(road,(at+11)%road.length);
     const turn=Math.sin(ahead.angle-here.angle)>.28;
     const slow=quiet || car.roadWet>.25 || ['fog','rain','snow'].includes(car.drivingWeather);
     const near=Math.hypot(here.x-car.x,here.z-car.z)<38;
     if (!bot.visible && Math.hypot(here.x-car.x,here.z-car.z)<24) continue;
     let limit=near ? followingLimit(bot,car,slow) : Infinity;
+    // Give the through lane priority before entering a return bend.
+    if(bot.national)for(const entry of road.turns){
+      const remaining=entry.at-at;
+      if(remaining>0&&remaining<45&&Math.cos(driver.yaw+here.angle+Math.PI/2)<.4&&Math.hypot(entry.x-driver.x,entry.z-driver.z)<42)
+        limit=Math.min(limit,Math.sqrt(6*Math.max(0,remaining-8)));
+    }
     const stoppedBehindPlayer=limit===0&&!quiet&&!car.onFoot&&Math.abs(car.speed)<.25
       &&Math.cos(car.yaw-bot.yaw)>.75&&!turn&&!(bot.yieldUntil>car.datClock);
     if((!car.onFoot||rider)&&Math.abs(driver.x-here.x)<55&&Math.abs(driver.z-here.z)<55){

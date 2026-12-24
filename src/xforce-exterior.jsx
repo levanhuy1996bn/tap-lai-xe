@@ -1,3 +1,6 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {useLoader} from '@react-three/fiber';
+import trimUrl from './xforce-trim.glb?url';
 import {XforceMotion} from './xforce-motion.jsx';
 import { stripeMaterial } from './vehicle-stripe.js';
 import React, { memo, useEffect, useMemo } from 'react';
@@ -32,9 +35,16 @@ reflections.magFilter = THREE.LinearFilter;
 reflections.minFilter = THREE.LinearFilter;
 reflections.needsUpdate = true;
 
+function Coachwork(){
+  const {scene}=useLoader(GLTFLoader,trimUrl);
+  const frame=useMemo(()=>scene.clone(),[scene]);
+  return <primitive object={frame} dispose={null}/>;
+}
+
 function Finish({ color, stripe, glass = false, opacity=1, attach,wet=false }) {
   return <meshPhysicalMaterial attach={attach} transparent={opacity<1} opacity={opacity} depthWrite={opacity===1} {...stripeMaterial(stripe)} color={color} envMap={reflections} envMapIntensity={glass ? 1.15 : 1.35}
-    metalness={glass ? .21 : .37} roughness={glass ? .13 : wet?.135:.24} clearcoat={.87} clearcoatRoughness={.14}
+    metalness={glass ? .07 : .46} roughness={glass ? .085 : wet?.13:.25}
+    ior={glass?1.52:1.48} clearcoat={glass?.34:1} clearcoatRoughness={glass?.045:.095}
     side={THREE.DoubleSide} />;
 }
 
@@ -139,7 +149,7 @@ function Panel({ points, axis = 'front', color, light = false, gloss = false, gl
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry}>
     {light ? <meshBasicMaterial color={color} side={THREE.DoubleSide} toneMapped={false} />
-      : gloss ? <Finish color={color} glass opacity={glazed ? .46:1} />
+      : gloss ? <Finish color={color} glass opacity={glazed ? .57:1} />
         : <meshStandardMaterial color={color} roughness={.49} metalness={.28} side={THREE.DoubleSide} />}
   </mesh>;
 }
@@ -270,7 +280,7 @@ function SlopedGlass({ glazed, from, to, nearWidth, farWidth }) {
     return geo;
   }, [farWidth, from, nearWidth, to]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry}><Finish color={GLASS} glass opacity={glazed ? .46:1} /></mesh>;
+  return <mesh geometry={geometry}><Finish color={GLASS} glass opacity={glazed ? .57:1} /></mesh>;
 }
 
 function Windows({glazed}) {
@@ -363,8 +373,9 @@ export const XforceExterior = memo(function XforceExterior({ session,motion,lite
     <mesh name="body-shell" geometry={shell} castShadow><Finish key={vehicle.stripe} wet={wet} stripe={vehicle.stripe} color={paint} /></mesh>
     <mesh geometry={windows} castShadow>
       <Finish color={roof} attach={glazed?'material-0':'material'} />
-      {glazed&&<Finish color="#132331" glass opacity={.22} attach="material-1"/>}
+      {glazed&&<Finish color="#132331" glass opacity={.34} attach="material-1"/>}
     </mesh>
+    <React.Suspense fallback={null}><Coachwork/></React.Suspense>
     <Windows glazed={glazed}/>
     <RoundedPart position={[0,1.553,.559]} size={[1.264,.059,.422]} radius={.027}
       rotation-x={.10} color={roof} metalness={.27} />

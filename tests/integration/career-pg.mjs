@@ -1962,6 +1962,9 @@ assert.deepEqual(audit64,{specialists:true,companies:true,protected_writes:true,
 const sql65=fs.readFileSync('supabase/migrations/202612180065_fuel.sql','utf8');
 await db.exec(sql65);
 await db.exec(sql65);
+const pumpSQL=fs.readFileSync('supabase/migrations/202612230127_rest_stations.sql','utf8');
+await db.exec(pumpSQL);
+await db.exec(pumpSQL);
 const sql66=fs.readFileSync('supabase/migrations/202612180066_sports.sql','utf8');
 await db.exec(sql66);
 await db.exec(sql66);
@@ -1971,6 +1974,22 @@ for(const [id,n] of Object.entries(tanks))
 await db.exec("create or replace function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$");
 await db.exec("set app.uid='"+uid(1)+"';update public.vdo_profiles set balance=2000000,vehicle='xforce',owned=array['xforce'],active=null,garage='{}' where owner=auth.uid();set role authenticated");
 driver=await call();
+// Validate real coordinates and prices without affecting the later balance fixtures.
+await db.exec('begin');
+const {junctions:layBys}=await import('../../src/game/intercity.js');
+for(const [i,stop] of layBys.entries()){
+  await age();
+  const key=(23+i)+':18000:100';
+  await db.exec('savepoint denied');
+  await assert.rejects(call('fuel',key,crypto.randomUUID(),driver.revision,stop.x+40,stop.z,0,0,50),/Invalid station/);
+  await db.exec('rollback to denied; release savepoint denied');
+  const prev=driver.balance;
+  driver=await call('fuel',key,crypto.randomUUID(),driver.revision,stop.x,stop.z,0,0,50);
+  assert.equal(driver.balance,prev-1800);
+}
+await db.exec('rollback');
+driver=await call();
+console.log('28 intercity stations passed');
 const quote65=stationQuote({...driver,garage:{xforce:{energy:50}}},0,Date.now(),5000);
 await assert.rejects(roadCall('fuel','0:18000:21001',0,50),/Invalid station/);
 await assert.rejects(roadCall('fuel','0:1:5000',0,50),/Invalid station/);

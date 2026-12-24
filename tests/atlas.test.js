@@ -250,3 +250,24 @@ test('Thăm nhà trên chặng du lịch, lên xuống cầu thang, khép cửa 
  }
  assert.equal(kinds.size,6);
 });
+
+test('Cửa ngõ Hà Nội giữ kiểu nhà theo lô và hạ vỉa hè trước cổng',async()=>{
+  const {careerRun,initialProfile}=await import('../src/game/career.js');
+  const {lots}=await import('../src/game/courtyard.js');
+  const {locationOnPath}=await import('../src/exam-layout.js');
+  const {datSidewalkClear,DAT_SIDEWALK_WIDTH}=await import('../src/dat-streets.js');
+  const {route}=careerRun(initialProfile());
+  const road=route.sideRoads.find(r=>r.worldId==='-2/0/z');
+  const strips=route.kerbs.filter(k=>k.roadId===road.worldId);
+  assert.ok(strips.length>300);
+  for(const {sidewalk} of strips)assert.ok(datSidewalkClear(route.pavement,sidewalk,sidewalk.length,DAT_SIDEWALK_WIDTH));
+  const homes=r=>[...lots(r).values()].filter(h=>locationOnPath(road,h).distance<19);
+  const local=homes(route);
+  assert.ok(new Set(local.map(h=>h.kind)).size>=4);
+  for(const h of local){
+    const {at}=locationOnPath(road,h);
+    assert.ok(strips.some(k=>k.lowered&&Math.abs(k.at-at)<1));
+  }
+  const appearance=h=>[h.x,h.z,h.kind,h.facade];
+  assert.deepEqual(homes(careerRun(initialProfile()).route).map(appearance),local.map(appearance));
+});

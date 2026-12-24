@@ -48,7 +48,6 @@ function soundscape(){
 }
 
 export default function Lobby({links,user,ready,Navigation}){
-  const showSchool=links.some(([id])=>id==='truong-lai');
   const id=user?.id;
   const [profile,setProfile]=useState(null),[failed,setFailed]=useState(false);
   const [panel,setPanel]=useState('profile'),dialog=useRef();
@@ -204,8 +203,8 @@ export default function Lobby({links,user,ready,Navigation}){
       {panel==='daily'&&<Attendance day={day} stamp={profile?.attendance} disabled={!ready||!profile||claiming} attend={attend}/>}
       {panel==='badges'&&awards.map(([title,detail,earned])=><div key={title} className="panel-row">
         {earned?<Medal color="#b8790b"/>:<Lock/>}<span>{title}<small>{detail}</small></span>{earned&&<Check/>}</div>)}
-      {panel==='news'&&<><h3>{season.name}</h3><p>Vào Khám phá từ 18 đến 20 giờ trong game, mở bản đồ và tìm “{season.name}” ở vùng có lễ hội. Dừng xe trong 12 m để sưu tầm dấu trên máy.</p><p>Bộ sưu tập · {seasonBook().length}/4 · {seasonBook().join(' · ')||'Chưa có dấu'}</p><h3>15.12.2026 · Sảnh mới</h3><p>{showSchool&&'Trường lái tập hợp lý thuyết và sân sa hình. '}Vào Gara để xem Showroom hoặc lái thử xe.</p>
-        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p>{showSchool&&<a href="/truong-lai">Mở Trường lái →</a>}</>}
+      {panel==='news'&&<><h3>{season.name}</h3><p>Vào Khám phá từ 18 đến 20 giờ trong game, mở bản đồ và tìm “{season.name}” ở vùng có lễ hội. Dừng xe trong 12 m để sưu tầm dấu trên máy.</p><p>Bộ sưu tập · {seasonBook().length}/4 · {seasonBook().join(' · ')||'Chưa có dấu'}</p><h3>15.12.2026 · Sảnh mới</h3><p>Vào Gara để xem Showroom hoặc lái thử xe.</p>
+        <p>Trong Khám phá và Nghề nghiệp, dừng xe rồi nhấn Enter để đi bộ. Giữ Shift để chạy.</p></>}
       {panel==='alerts'&&(!notices.length?<p>Bạn đã xem hết thông báo.</p>:notices.map(([text,url])=>url==='daily'?
         <button key={url} className="panel-row" disabled={!ready} onClick={()=>show('daily')}>{text}<ChevronRight/></button>:
         <a key={url} className="panel-row" href={'/'+url}>{text}<ChevronRight/></a>))}

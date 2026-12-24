@@ -1,6 +1,175 @@
 # Tiến độ Việt Nam Life
 
-Cập nhật ngày 23/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+Cập nhật ngày 24/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+
+## 24/12/2026 · Đợt 35 · Phase 138–139 · Đang nghiệm thu, còn đo trên máy thật và máy chủ thật
+
+### Phase 138 · Hiệu năng
+
+- **Công cụ** `npm run test:perf` dựng bản production riêng, chạy 13 mốc với ba cấu hình thường/trời quang, thấp/mưa, cao/tuyết. Ghi FPS, P95, GPU, RSS, heap, thời gian chuyển vùng, số ô đã nạp và giải phóng.
+- **138.1** Mô phỏng 60 phút, 1.693 lần đổi ô, heap giữ 61,3–61,4 MiB sau khi ổn định. Cả 13 mốc chỉ có một cụm vùng, tối đa 23 ô, số ô nạp trừ giải phóng khớp số ô đang dùng.
+- **Rà rò rỉ** Lần đo đầu trên Chrome vẽ bằng CPU (khoảng 2 FPS) thấy hình học và heap tăng mỗi lượt. Thử lại 14 lượt Ninh Bình ↔ Hạ Long ở 61 FPS, bỏ qua bước vẽ, hình học mồ côi trở về 0 và heap đứng quanh 125–128 MiB. React Three Fiber giải phóng khi rảnh nên bị trễ trên máy quá chậm. Không sửa mã. Cần nhìn lại số hình học khi đo trên GPU thật.
+- **138.2–138.3 còn lại** Chưa có FPS, P95, GPU hợp lệ để so với đợt 28 vì lượt này không có GPU. Chưa thử điện thoại thật.
+
+### Phase 139 · Hồi quy và khôi phục
+
+- **139.1** Bài thử tự động đi từ hồ sơ mới, làm việc, mua xe, đi Hải Minh rồi về phòng trọ, tải lại giữa các bước.
+- **139.2 · Bản lưu khách** Trước đây bản lưu hỏng làm kẹt ở màn báo lỗi, xe hoặc công việc đã gỡ làm game không mở được. Nay tự bổ sung trường thiếu, đổi sang xe còn dùng được và bỏ việc không còn tồn tại, giữ nguyên ví và danh sách xe. Bản không đọc được có nút Tạo hồ sơ mới, bản cũ được sao lại tại `vdo:career:guest:1:backup:<thời điểm>`. Không sao lưu được thì không ghi đè.
+- **139.2 · Giao diện** Sửa bảng FPS đè bản đồ khi đi bộ trên màn cảm ứng và bản đồ đè nút đèn cảnh báo ở màn 812 × 300 bố cục tay trái.
+- **139.3** Danh sách lỗi, migration, quay lui và tiêu chí phát hành tại [docs/phat-hanh-14.md](docs/phat-hanh-14.md).
+- **Kiểm thử** npm test 1.471/1.471, test:db đạt tới 0128, build đạt, còn cảnh báo gói lớn. Chrome 159 trên Linux đạt beta-pages gồm chơi ngoại tuyến, beta-mobile hai chế độ, beta-convoy công ty và công trường, save-recovery mới. Bài beta-convoy chính hết hạn 6 giây khi vẽ bằng CPU, đạt trọn khi nới hạn 90 giây. Cần chạy lại nguyên bản trên máy Mac.
+- **Còn lại** Chạy `CHROME_CHANNEL=chrome npm run release:check` và `npm run test:perf` trên máy Mac, áp dụng 0128 trên Supabase, thử hai thiết bị và điện thoại thật.
+
+## 24/12/2026 · Đợt 34 · Phase 136–137 · Đã triển khai, chờ áp dụng 0128 trên Supabase
+
+### Phase 136 · Lưu vị trí và quyền theo xe
+
+- **136.1** Đã xác minh 0126 trên Supabase thật. RPC từ chối khách ẩn danh, tài khoản khác không ghi được cho chủ xe. Tài khoản thử đọc, ghi, đăng nhập lại và đọc đúng phiên bản. Máy chủ từ chối ghi trùng với phiên bản cũ. Không cần chạy lại 0126.
+- **136.2** [0128](supabase/migrations/202612230128_online_driving.sql) thêm thời điểm lấy mẫu cho từng chủ xe và xe. Ngưỡng kiểm tra trong game là 35 m cộng 55 m/s theo thời gian máy chủ. Chấp nhận mốc cũ chưa có thời gian và điểm về gara trong bán kính 12 m. Đổi xe hoặc kết thúc công việc đặt lại mốc thời gian. Kiểm tra này bổ sung cho kiểm tra quyền, giới hạn tọa độ và phiên bản của 0126.
+- **136.3** Không ghi đè bản lưu mới bằng phiên cũ. Bỏ kết quả tải muộn của xe đã đổi. Đọc lại sau khi mất phản hồi ghi và chỉ xác nhận khi đúng tọa độ, hướng, đích và phiên bản kế tiếp. Xung đột khác sẽ dừng ghi và báo tải lại.
+
+### Phase 137 · Phòng online và bàn giao lái
+
+- **137.1** Esc → Chơi cùng bạn bè mở /doan-xe. Sửa lỗi đường dẫn phòng và liên kết mời bị đưa về màn chơi đơn. Phòng bạn bè dùng cùng bản đồ vdo3, có bản đồ Việt Nam bằng M. Bám vị trí tài xế, nạp vùng theo người lái, bỏ gói cũ khi đổi ghế. Phòng theo vùng vẫn dùng lựa chọn vùng.
+- **137.2** Tài xế dừng xe, chọn Giao lái, khách xác nhận trong 20 giây. Yêu cầu cả hai đăng nhập, không trong nhiệm vụ nhóm, không dùng xe hội hoặc xe chuyên dụng. Đổi xe trong phòng, giữ khách khác cùng xe, không chuyển tài sản cá nhân. Có nút Trở lại ghế trong đoàn trong cùng tab khi tài khoản còn phiên hợp lệ. Máy chủ giữ ghế tối đa 35 giây kể từ lần cập nhật cuối. Rời phòng chủ động sẽ trả ghế.
+- **137.3** Hai tài khoản QA tạm trên Supabase thật tạo phòng riêng, xin và nhận ghế, gửi tọa độ mô phỏng trên đường tới Bắc Ninh rồi Hà Nội (chặng chính khoảng 1.413 m), đăng nhập lại và xác nhận đúng ghế ở đích. Số dư, danh sách xe, xe chọn, nhiệm vụ và trường hàng hóa khớp trước và sau. Hồ sơ thử không có hàng đang giao. Đã rời phòng và xóa đúng hai tài khoản tạm. Không dùng tài khoản người chơi hay hai tài khoản thử chợ.
+- **Chrome tại http://localhost:5173/** Đã mở menu từ game thật, tạo và rời phòng khách kết nối Supabase. Hai trang Chrome dùng PGlite và kênh mô phỏng đã thử liên kết mời, cho đi cùng, bàn giao lái, ngắt và nối mạng, tải lại, phục hồi ghế, đồng bộ tại tọa độ Hà Nội và mở/đóng bản đồ Việt Nam. Đã sửa nạp thừa màn nghề nghiệp ở phòng và chạy lại. Hai phiên chạy trên một máy, chưa thử hai thiết bị vật lý.
+- **Kiểm thử** npm test đạt 1.464/1.464. npm run test:db đạt cả bộ nghề nghiệp và bộ online mới, áp dụng 0128 hai lần, kiểm tra đủ 128 dấu hiệu cục bộ, từ chối nhảy xa, sai chủ xe, lái khi chưa nhận lời hoặc xe chưa dừng. Build đạt, Vite còn cảnh báo gói lớn.
+- **Còn lại** Chạy [0128](supabase/migrations/202612230128_online_driving.sql) sau 0127, đối chiếu [128 migration](docs/kiem-tra-migrations.sql), thử lại giao lái và giới hạn dịch chuyển trên máy chủ thật. 0128 mới áp dụng trong PGlite. Chưa triển khai bản web lên production. Đợt kế tiếp là 35.
+
+## 24/12/2026 · Đợt 33 · Phase 134–135 · Đã thử cục bộ
+
+- **134.1–134.2** Mặt nước sông ở khu vực cầu và biển dùng chung mốc cao độ trong mỗi vùng, đáy hạ theo khoảng cách bờ. Thêm cát, màu nước nông, sóng chuyển động, bọt ven bờ và thủy triều. Lối đi và bến dùng chung cao độ với tàu.
+- **134.3** Kiểm tra trên Chrome tại http://localhost:5173/ ở bến Rạch Giá, cầu Rồng, dưới cầu và sát ranh ô ban đêm. Kiểm thử cao độ hai bên các mốc 32, 64, 128 m, va chạm ở bờ và đường qua cầu. Đã sửa thiết lập kiểm thử để nạp đúng vùng và phân biệt đoạn đường bắc qua nước với mép bờ.
+- **135.1–135.2** Đi từ cầu tàu vào Cát Bà, Phú Quốc, Côn Đảo, có hải đăng và đường ven đảo. Mở bản đồ thấy người trên tuyến, xe ở bến xuất phát, điểm lên tàu và tên đảo. Giữ nhãn Hoàng Sa, Trường Sa và không mở tuyến giả. Mô hình đảo thu nhỏ ở từng bến, ghim toàn quốc nội suy giữa các điểm trong atlas.
+- **135.3** Vé miễn phí, 0–2 kiện, vị trí người và xe, chặng và thời gian lưu theo hồ sơ và xe trong trình duyệt khi chơi đơn, mỗi 0,5 giây và khi rời trang hoặc mất mạng. Trở về gần cầu tàu để đi chuyến về. Không thêm SQL. Chưa hỗ trợ đồng bộ vé qua máy khác hay tải trang lần đầu ngoại tuyến.
+- **Kiểm tra Chrome** Dùng hồ sơ khách, đặt xe và người tại bến thử, bấm nhận vé, chọn hai kiện, tăng tốc đồng hồ chuyến, mô phỏng đi bộ vào đảo và quay lại. Đạt cả Hạ Long ↔ Cát Bà, Hải Phòng ↔ Cát Bà, Rạch Giá ↔ Phú Quốc, TP.HCM ↔ Côn Đảo. Đã thử tải lại giữa chuyến Hạ Long, ngắt mạng trong chuyến Hải Phòng, mở và đóng M. Sửa mái tàu che người khi cập bến và nhãn bản đồ lệch ghim, chọn sai điểm đến. Thử lại thấy Cát Bà, xe ở Hạ Long và nhận đủ hai kiện khi trở về.
+- **Kết quả** Build đạt, 1.462/1.462 kiểm thử toàn bộ, sau chỉnh giao diện bản đồ chạy lại 23/23 kiểm thử atlas và cảnh quan. [Bốn cặp ảnh và sáu góc kiểm tra](file:///Users/user/.codex/visualizations/2026/12/21/01a29905-4bff-7130-a3fd-45ce6ff7436f/dot-33/index.html) lưu ngoài repo. Chưa thử trên điện thoại thật hay máy chủ online. Vẫn cần xác minh 0126 theo ghi chú đợt 32. Tiếp theo là đợt 34.
+
+## 24/12/2026 · Đợt 32 · Phase 132–133 · Đã triển khai và thử cục bộ
+
+### Phase 132 · Bốn đèo
+
+- Mã Pí Lèng, Khau Phạ, Pha Đin và Ô Quy Hồ có cấu hình cao độ, cua tay áo, chỗ tránh xe và điểm dừng riêng trên mạng đường liên tỉnh. Điều chỉnh cua Ô Quy Hồ để tránh tự cắt đường. Bổ sung lan can có va chạm, vách núi, sương, ruộng bậc thang, đường mòn và góc ngắm hẻm Tu Sản, sông Nho Quế.
+- Sửa lỗi bốn trạm nhiên liệu đổi tọa độ khi kéo dài đường đèo. Giữ tọa độ khảo sát trước khi thêm cua, khớp cả 28 trạm liên tỉnh với SQL 0127. Không đổi ID hay giá.
+- Chrome tại http://localhost:5173/ chạy mô phỏng GPS và vật lý trên đoạn khoảng 760 m mỗi lượt, VF3 và xe ben, hai chiều trên bốn đèo. Sau sửa đạt 16/16, không ghi nhận hư hại. Đường mòn và cứu hộ đã thử bằng mã kiểm thử, chưa lái tay toàn tuyến.
+
+### Phase 133 · Di sản và đường thủy
+
+- Thêm GPS bến Tràng An, lên thuyền khi đi bộ ở bến trong chế độ khách, camera qua hang, nhũ đá, đèn thuyền và nhãn địa danh trong album. Tràng An và Tam Cốc ghép thành một vòng mô phỏng 48 giây. Thêm bảo tháp Bái Đính 13 tầng.
+- Chỉnh mái, đèn lồng, kênh, đường đi qua Chùa Cầu và va chạm nhà ven đường ở Hội An, thân và đầu Cầu Rồng, sáu nhịp cầu ở Huế. Giảm chi tiết từ xa, bỏ cây che tầm nhìn hoặc mọc xuyên đường.
+- Chrome dùng hồ sơ khách, đặt vị trí thử tại bến, bấm Xuống thuyền, tăng tốc thời gian để kiểm tra camera và địa danh ở năm mốc, xác nhận trở lại bến. Đã kiểm tra trang so sánh 9 cặp ảnh trước/sau và 4 ảnh thuyền. Ảnh lưu ngoài repo tại [thư viện cục bộ](file:///Users/user/.codex/visualizations/2026/12/21/01a29905-4bff-7130-a3fd-45ce6ff7436f/dot-32.html).
+- Tư liệu tham khảo tạo hình gồm [Hà Giang](https://vietnam.travel/things-to-do/ha-giang-loop-where-nature-and-culture-come-one/), [Ninh Bình](https://vietnam.travel/things-to-do/guide-boat-tours-ninh-binh/), [Bái Đính](https://baoninhbinh.org.vn/chiem-nguong-tuyet-tac-thap-bao-thien-13-tang-tai-chua-bai-dinh-260909215727948.html), [Hội An](https://vietnam.travel/things-to-do/historic-hoi-an-melting-pot-of-cultures/), [Huế](https://svhttdl.hue.gov.vn/tin-chuyen-trang-phong-trao/tren-dong-huong.html) và [Cầu Rồng](https://danangfantasticity.com/en/places-to-visit/dragon-bridge).
+
+### Kiểm tra và SQL
+
+- Build đạt. Lần đầu 1.459/1.460 do tọa độ trạm xăng. Sau sửa đạt 21 kiểm thử liên quan và 1.460/1.460 toàn bộ. Chưa thử điện thoại thật hoặc máy chủ online trong đợt này.
+- Đợt 32 không thêm migration. Ảnh kết quả Supabase ngày 24/12/2026 xác nhận dấu hiệu 0124, 0125 và 0127. **0126 trả về false** nên thiếu bảng hoặc hàm lưu vị trí. Cần chạy [0126](supabase/migrations/202612230126_world_position.sql) rồi kiểm tra lại. Chưa áp dụng thay đổi máy chủ trong lượt này.
+- Đã sửa lỗi 42P01 khi dự án không có bảng lịch sử CLI. Chạy toàn bộ [SQL kiểm tra chỉ đọc](docs/kiem-tra-migrations.sql) một lần trong SQL Editor. Kết quả có 127 dòng, đưa found=false lên đầu. Kiểm tra dấu hiệu trong định nghĩa hàm hiện tại, kể cả khi chạy tay. Bản mới có thể thay thế dấu hiệu cũ. Không suy ra thứ tự đã chạy hoặc tự chạy lại hàng loạt.
+- PGlite cục bộ đạt kiểm thử SQL nghề nghiệp. Khi thiếu 0106, 0121, 0123, bộ kiểm tra báo đúng ba dòng false. Sau khi bổ sung đạt 127/127 cả khi không có bảng lịch sử và khi có bảng lịch sử trống. Chưa có kết quả đủ 127 dòng trên máy chủ thật.
+- Tiếp theo là đợt 33 về sông, biển và đảo.
+
+## 24/12/2026 · Đợt 31 · Phase 130–131 · Đã thử cục bộ
+
+- 130 · Chỉnh ánh sáng, sắc độ vùng tối, góc bám xe và buồng lái, bảng GPS, kích thước nút dịch vụ cảm ứng. Ảnh so sánh 1280 × 720 trên Chrome ở localhost:5173. Kiểm tra bố cục cảm ứng giả lập 844 × 390 và 390 × 844. Loại cát, đá và cây chắn tuyến phía tây Hà Nội. Tách cao độ đường hai làn khỏi đáy biển, kiểm tra lại cảnh ngày và đêm.
+- 131 · Chỉnh tóc, da, nếp áo, khuỷu tay và đầu gối. Thêm ghế GLB dùng chung, co theo bề ngang khoang, kính, sơn, bậc cửa, vạch đồng hồ, chi tiết vô lăng VF 3 và che khe sàn. Bổ sung thông số lái Isuzu NQR. Xe đạp, xe số, VF 3, Isuzu, xe ben và xe khách qua mốc x = −700 bằng mô phỏng điều khiển trong Chrome, không tăng hư hại và bước dịch chuyển lớn nhất dưới 0,15 m ở 60 Hz.
+- Apple M4, Chrome ANGLE Metal, cảnh VF 3 trong mưa sau 45 khung làm nóng. Mẫu ngắn 60 khung theo thứ tự thấp / trung bình / cao đạt 55,7 / 60,0 / 60,1 FPS, P95 36,6 / 28,6 / 26,2 ms, GPU trung vị 1,33 / 3,65 / 3,64 ms. Bóng và hậu kỳ bật từ trung bình, phản xạ động bật mức cao. Truy vấn GPU xen giữa các khung, số liệu chỉ tham khảo. Lần đầu mức cao ghi nhận một khung 373 ms. Cảnh thử tách riêng 60 người ở 400 × 240 khoảng 60 FPS.
+- Bộ so sánh 12 cặp ảnh lưu ngoài repo. Có cả ngày và đêm tại Hà Nội – Ninh Bình, Mã Pí Lèng, Hạ Long. Hai cặp giao lộ có xe qua lại so riêng ánh sáng và hậu kỳ cũ, mới trên cùng mô hình. Chưa đo giờ cao điểm toàn thành phố. Chưa đo trên điện thoại thật hay rà hết mọi ranh giới. Node đạt 1.457/1.457. Build Vite đạt, còn cảnh báo dung lượng gói. Không thêm SQL.
+
+## 24/12/2026 · Đợt 30 · Phase 128–129 · Đã thử cục bộ
+
+- 128 · Kiểm kê nhà mở, tầng trên, nhà nền và lối thẳng cần rà theo vùng. Bổ sung nhà thấp ở các tuyến ngoài cao tốc, kiểu nhà và màu thảm theo lô. Dùng chung hình học cho sân lát, lề và thảm. Mở các đoạn lan can trùng lối cổng trên đường nhánh, giữ hình ảnh và va chạm đồng nhất.
+- 129 · Vạch qua đường tại lối dịch vụ, mở sảnh trường học, thư viện, bệnh viện, chung cư và TTTM Vịnh Sao. Xe vẫn bị chặn. Nhân viên theo giờ mở cửa, người bên trong ra được sau giờ đóng. Lưu đường quay về khi đỗ gần điểm đã chọn, sửa đường về Sen Retreat và lỗi camera gần quầy.
+- Chrome tại http://localhost:5173/ với hồ sơ khách. Đặt nhân vật gần nhà Loft rồi đi qua cổng, mở cửa, lên xuống tầng và trở về đường. Đặt nhân vật ngoài bệnh viện rồi đi vào và lùi ra. Mở M, chọn Về xe, thấy Đã tới xe và lên xe lại tại điểm xuống. Kiểm tra logic trong Chrome cho 40 điểm, gồm đường nội khu công viên, và hai hồ sơ mua, thuê nhà. Thử nhận ca, lương 15.000 ₫, giao bưu kiện, vé bay và hai kiện hành lý, từ chối thao tác trùng. Chưa thao tác thủ công toàn bộ quầy hay dùng tài khoản máy chủ thật.
+- Bản đồ gốc có 720 lô thử đường tiếp cận hai chiều, cho phép đi vòng và dùng mốc cách tâm 12 m khi thiếu dữ liệu lề. Cảnh Chrome có thêm lô tải theo vùng, ghi nhận 732 nhà có mô hình mở, 368 nhà có tầng trên. Nhà nền và lô công nghiệp vẫn được phân loại riêng. Không suy rộng số liệu sang mọi ô liên tỉnh.
+- Kiểm thử cục bộ gồm build Vite (còn cảnh báo gói trên 500 kB), PGlite đạt và Node đạt 1.455/1.455. Không thêm migration.
+
+## 24/12/2026 · Đợt 29 · Phase 126–127 · Đã thử cục bộ
+
+- Master Plan đã chia đợt 29–35 thành Phase 126–139. Đợt 30–35 chưa triển khai trong lượt này.
+- 126 · Thêm xe nền hai chiều trên hành lang liên tỉnh dài, duy trì xe qua ô cảnh và nhường trước chỗ quay đầu. Tự lái báo rẽ phải khi tới mốc thành phố, chỉ dịch điểm dừng trong 18 m cuối. Loại bỏ việc bám lại kết quả GPS cũ khi đã đi xa. Kiểm tra đồ thị 25 mốc, hai miệng 28 trạm. Lấy mẫu tim đường mỗi 5 m tại 33.544 điểm trên 67 đoạn, không thấy điểm thiếu mặt đường.
+- 127 · Cây xăng và sạc, quầy mua và dùng bánh mì, nước suối, nghỉ hồi sức và nút WC (thông báo, chưa có nội thất WC). Giới hạn biển Hồ Sen theo chiều bắc nam, giữ luồng tàu Hải Minh. Sửa điểm đi bộ bị tính là biển tại 4 trạm Tây Bắc, giá xăng lấn đường tránh và công trình chặn đường Phong Nha. Chuyển quầy ra khỏi nhóm nút chỉ hiện khi lái xe.
+- Chrome localhost:5173, hồ sơ khách Xforce, giao thông thường, tăng số bước vật lý giữa khung hình. Đặt GPS bằng phiên thử và bấm Tự lái GPS. Hà Nội → Đất Mũi → Hà Nội cùng xe, không đặt lại giữa chặng, không can thiệp tay lái, không va chạm ghi nhận, còn 52,42% rồi 1,00%. Thử nối tiếp đi Bắc Ninh thì hết xăng. Mô phỏng Node khứ hồi độc lập còn 24,44%. Tăng tốc có thể làm GPS cập nhật muộn, không dùng số liệu này làm định mức tiêu hao. Đèn, vượt, chướng ngại và đổi tuyến được thử riêng bằng kiểm thử tự động.
+- Sau khi sửa lỗi tấp sớm sát lan can, thử riêng Chrome với bình đầy, M → Bản đồ Việt Nam → Bắc Ninh từ Hà Nội. Tới x 317,212184 và z −102,040662, cách tim đường khoảng 2,01 m, về P, hư hỏng 0. M, Escape, tải lại đều giữ nguyên tọa độ. Chưa chạy lại cả vòng xuyên Việt sau tinh chỉnh 18 m cuối.
+- Chrome đặt xe tại trạm Hà Nội – Khau Phạ. Xforce bơm 1 L mất 18.000 ₫, VF3 sạc 75% lên 100%, hồ sơ khách riêng thử mua và dùng bánh mì, nghỉ và WC. Đã đặt nhân vật ở quầy để kiểm tra nút.
+- npm test đạt 1.452/1.452. Sau sửa cuối chạy lại 76/76 bài liên quan. npm run test:db đạt, chạy hai lần migration 0127 trong PGlite, kiểm tra trừ tiền và từ chối sai vị trí ở 28 trạm. Build đạt, còn cảnh báo kích thước gói. Chưa chạy supabase/migrations/202612230127_rest_stations.sql trên Supabase thật. Còn thử giao dịch online sau migration, lái dài ở tốc độ thường và kiểm tra từng nút giao ngoài các mẫu tự động.
+
+## 24/12/2026 · Đợt 28 · Phase 124–125 · Đạt kiểm thử cục bộ
+
+- 124 · Bản lưu trên máy mỗi 1,5 giây, gửi vị trí thay đổi mỗi 10 giây và khi có mạng. Server xác thực chủ xe, xe đang chọn, vùng nội đô hoặc cách tim tuyến dưới khoảng 45 m và phiên bản ghi. Không kiểm tra tốc độ di chuyển giữa hai lần lưu. Chấp nhận bản lưu cũ, ưu tiên bản máy chủ khi cục bộ hỏng hoặc khác phiên bản. Khi mở phòng nhóm mất mạng, thử lại thao tác đọc khi có kết nối, tránh gửi lại lệnh giao lái.
+- PGlite · Chạy hai lần migration 202612230126_world_position.sql trên DB thử, kiểm tra 67 đường, chống ghi khác chủ, sai xe và trùng phiên. Chạy tests/integration/world-position-pg.mjs, travel-party-pg.mjs và world82-pg.mjs. Đổi lái, khôi phục ghế, chuyển chặng, mất kết nối đạt. Chênh lệch tiền và hàng bằng 0 ở 1, 4 và 12 nhóm.
+- 125 · Giữ tối đa 23 ô, ưu tiên gần camera trong khung đầu. npm test đạt 1.448/1.448, sau sửa xử lý mất mạng chạy lại 13 bài liên quan đều đạt. npm run build đạt, còn cảnh báo kích thước gói.
+- Chrome 159 tại localhost:5173, Vite, 1280 × 720, đồ họa thường, Xforce khách. Đặt xe tại từng mốc. Thời gian chuyển tính tới lúc cụm mới xuất hiện trong đồ thị cảnh, chưa tính tải đủ mọi tài nguyên. Đợi 2,2 giây rồi lấy mẫu requestAnimationFrame trong 3,5 giây. RSS cộng các tiến trình của Chrome thử, có thể tính trùng bộ nhớ dùng chung.
+
+| Mốc | FPS | P95 khung (ms) | Chuyển (ms) | RSS (MiB) |
+|---|---:|---:|---:|---:|
+| Ninh Bình | 60,2 | 18 | 227 | 1733 |
+| Hạ Long | 60,2 | 19 | 114 | 1515 |
+| Huế | 59,9 | 20 | 124 | 1661 |
+| Ninh Bình lượt về | 60,0 | 20 | 128 | 1523 |
+
+- Thử riêng hai vòng, sau thu gom bộ nhớ tại Ninh Bình lần lượt 144, 158, 153 MiB heap JS. Cả ba lượt giữ một cụm và 5.797 hình học. Mở M, Escape, tải lại giữ x −211,700637 và z 2276,893966. Thử lại có ngắt mạng trong Chrome rồi kết nối lại.
+- Còn chạy migration 0126 trên Supabase thật, thử nhiều tài khoản trên nhiều thiết bị và đo điện thoại thật. Đổi lái hiện dùng phòng du lịch đã có, chưa đo đồng bộ xe tự do liên tỉnh giữa nhiều máy.
+
+## 24/12/2026 · Đợt 27 · Phase 122–123 · Đã triển khai theo cụm
+
+- 122 · Cảnh quanh 23 mốc liên tỉnh, địa hình ruộng tầng, lối đi và cọc tiêu vùng cao, núi đá vôi GLB, cửa hang, mái chùa, cầu vòm và cầu dây văng. Gắn tên vùng vào ảnh lưu trong album. Chặn xe và người tại công trình chính và bờ nước.
+- 123 · Sóng và triều dùng đồng hồ chung. GPS bến Hạ Long, Hải Phòng đi Cát Bà, Rạch Giá đi Phú Quốc, TP.HCM đi Côn Đảo. Vé miễn phí, 0–2 kiện, đi bộ trên cầu tàu phía đảo, quay về chỗ lên tàu. Bản đồ ghi rõ các điểm chưa có tuyến, gồm Hoàng Sa và Trường Sa.
+- Chrome localhost:5173 · Đặt Xforce tại cùng tọa độ, cố định camera để so ảnh 1280 × 720 trước/sau tại Ninh Bình, Mã Pí Lèng, Huế, Hạ Long, Tây Nguyên và Đất Mũi. Thử sương 18 giờ tại Mã Pí Lèng và Huế. Đặt người tại bến Hạ Long, dùng nút vé và hành lý, tua một phần đồng hồ chuyến, đi bộ 2,97 m trên bến Cát Bà, trở về nhận lại 1 kiện. Ảnh thử lưu ngoài repo.
+- Đã sửa trạm dịch vụ sát nhịp cầu, màu nền vùng đá vôi, giới hạn mặt nước Hải Phòng tránh nền giáo xứ Chúa Kitô Vua. Sửa bài thử dùng dữ liệu vùng cũ sau chuyển vùng. npm test đạt 1.447/1.447. Vite build đạt, còn cảnh báo kích thước gói.
+- Còn mở rộng các cụm nước thành biển liên tục, bổ sung địa hình riêng từng đèo, nội cảnh hang và đất đảo. Chuyến đi thu nhỏ trong phiên hiện tại. Chưa chạy xe xuyên suốt tất cả các chặng hoặc kiểm tra điện thoại thật.
+
+## 24/12/2026 · Đợt 26 · Phase 120–121
+
+- Thêm mạng 25 mốc đất liền dựa vào phép chiếu của bản đồ Việt Nam. Giữ các đường nội đô cũ để tránh cắt qua giáo xứ, trùng vỉa hè hay thay đổi cự ly trả công. Tạo đoạn đường 3D theo vùng, biển hướng hai chiều, quốc lộ, cao tốc, đèo, 28 trạm nghỉ có vòng quay đầu và các sân quay xe. Mốc là tọa độ trong game, chưa mô phỏng chính xác hình học đường thực địa.
+- GPS, bản đồ và tự lái dùng chung đồ thị cho hành trình ô tô. Đường tránh cho xe trên 3,5 tấn ở đèo Hội An – Tây Nguyên, tính lại khi lệch hướng, ngập hoặc đóng đường. Mở lưu và tải vị trí trên đường liên tỉnh. Không sửa dữ liệu tài khoản, không thêm SQL.
+- Thử đầu tiên Xforce hết nhiên liệu trước đích. Điều chỉnh tiêu hao trên phần đường xa ngoài vùng đô thị còn 1/3, đồng bộ dự toán GPS. Chạy mô phỏng Xforce trời quang, tắt xe nền, bước 1/15 giây. Hà Nội – Đất Mũi khoảng 47,8 km game, còn 61,2%. Đặt xe ở mốc quay đầu để chạy ngược cùng mức nhiên liệu, về Hà Nội còn 22,4%, hai chặng không hỏng xe. Đèn và vượt xe có kiểm thử riêng.
+- Chrome localhost:5173, ảnh trước/sau 1280 × 720 tại Hà Nội. Đặt GPS Ninh Bình, báo rẽ phải sau 42 m. Dùng phiên thử đặt xe qua Ninh Bình, Huế, Đà Nẵng, Tây Nguyên, TP.HCM, Đất Mũi rồi về. Các mốc đều có mặt đường. Mở và đóng M ở Đất Mũi rồi tải lại, giữ x = -5061,928 và z = 34063,851 cùng GPS Ninh Bình. Đã sửa biển trùng và khoảng trống mặt đường ở chỗ quay đầu.
+- Build đạt, npm test đạt 1.445/1.445. Chưa lái thủ công toàn tuyến trên Chrome có giao thông. Đợt 27 tiếp tục cảnh quan vùng và địa danh, đặc biệt điểm quay đầu Đất Mũi còn trống. Trạm nghỉ chỉ có đường vòng và biển, dịch vụ nhiên liệu vẫn theo điểm xăng hoặc sạc sẵn có.
+
+## 24/12/2026 · Đợt 25 · Phase 118–119
+
+- Bản đồ M thêm dải dịch vụ gần nhất, giờ mở cửa và lịch hoạt động từ dữ liệu NPC. Chọn từ dải, tìm kiếm hoặc danh sách để GPS nối điểm dừng xe với lối bộ. Khi xuống xe có thể chọn Về xe. Không thay đổi hồ sơ hay SQL.
+- Trường, thư viện, bệnh viện, chung cư và Vịnh Sao có khung cửa, kính trượt, quầy, đèn và thảm. Phím F tại chung cư An Bình mở sảnh có tủ thư. Dùng lại nội thất và cơ chế tương tác hiện có ở các quầy khác. Đường vào giáo xứ đi vòng tượng Fatima. Đã cắt đoạn lan can chắn lối vào trường Ban Mai.
+- Nối điểm làm việc Đồng Nam, kho, bãi cảng, ga, sân bay, phà, quầy vé xe khách, khu vui chơi và lễ tân Sen Retreat. Kiểm tra hồ sơ vdo3 gồm 40 điểm, trong đó 39 điểm có 97 đoạn đi bộ và khu vui chơi dùng bộ dẫn đường riêng.
+- Chrome localhost:5173, 1280 × 720, dùng hồ sơ khách riêng và đặt sẵn vị trí để so sánh. Bấm M, chọn Vịnh Sao, Enter xuống xe, kiểm tra chỉ dẫn tới sảnh, chọn Về xe, đặt lại nhân vật tại điểm xuống và Enter vào ghế. Ở An Bình đã chọn lối tắt, xuống xe và bấm F vào sảnh. Ảnh nằm ngoài repo.
+- Chrome tại Ban Mai, sau khi đặt nhân vật ở lối từ đường và di chuyển xe ra khỏi lối thử, giữ W đi được 5,14 m qua đoạn lan can cũ vào sân.
+- Build đạt, toàn bộ 1.442 kiểm thử đạt. Sau đó mở rộng và chạy lại 2 kiểm thử service-access, xác nhận xuống và lên lại Xforce tại 40 điểm, tìm đường từ cửa xe và kiểm tra từng đoạn. Bộ tự động bao gồm kiểm tra lịch, điểm giao dịch, nhận ca, vé tàu và giao nhận. Chưa tự lái hoặc đi bộ trọn mọi tuyến và thực hiện từng giao dịch trong Chrome. Các sảnh vẫn dùng màn hình tương tác trong game.
+
+## 24/12/2026 · Đợt 24 · Phase 116–117
+
+- Chỉnh dáng người, mặt, áo, giày, chuyển trọng tâm và điểm nối đùi theo xương hông. Giữ cơ chế đặt chân theo mặt đường. Giảm chi tiết chân NPC ở xa. Sửa điểm nắm vô lăng theo mặt phẳng nghiêng, kiểm tra bán kính trong 3D.
+- Thêm khung kính và nẹp Xforce GLB 42.888 byte từ tools/bake-car-trim.mjs, sàn, bàn đạp, tay và tay áo trong cabin. Chỉnh phản xạ sơn và kính dùng chung theo đêm, bụi và độ ướt ở chế độ có hiệu ứng. Dùng lại vật lý, đèn, âm thanh và hư hỏng.
+- Sửa tải cảnh phía tây khi đi xe hai bánh theo người lái thay vì ô tô đỗ lại. Kiểm thử mô phỏng xe đạp, xe máy, Xforce, tải C1 và xe khách đường dài qua mốc x = -160. Build đạt, npm test đạt 1.440/1.440.
+- Chrome localhost:5173, ảnh 1280 × 720 ở Hà Nội với góc máy cố định để so sánh ngoại thất và người, chuyển camera X vào cabin, Enter xuống xe và W đi 1,51 m. Cảnh thử riêng 60 NPC có 15 → 60 → 20 người giảm chi tiết chân khi lùi rồi quay lại, do ngưỡng chuyển hai chiều khác nhau. Kiểm thử logic với 180 NPC.
+- Còn mở rộng nội thất chi tiết ngoài Xforce, kiểm tra trực tiếp từng loại xe qua ranh giới trên Chrome và đo trên thiết bị di động thật.
+
+## 24/12/2026 · Đợt 23 · Phase 114–115
+
+- Cập nhật nhựa đường, sơn, vạch qua đường, gạch và bó vỉa. Trên nhánh -2/0/z ở cửa ngõ Hà Nội, thay lan can bằng 436 đoạn bó vỉa và vỉa hè, trong đó 70 đoạn hạ thấp. Cây dùng tán GLB biến thiên theo vùng, phân biệt thường xanh và thay lá, có chuyển động gió. Sửa lỗi tên biến GLSL trùng hàm gây lỗi biên dịch mặt đường trên Chrome.
+- Dựng lại valley.glb bằng tools/atlas-scenery.py. Sáu kiểu nhà có màu theo vùng và lô, cổng, đèn, lam gỗ, tủ dưới cầu thang, ghế, thảm và phòng tầng trên theo mẫu. GLB tăng từ 3,62 lên 4,37 MB. Trên tuyến gốc của hồ sơ mặc định đếm được 716 lô có thể vào, 359 lô có tầng hai.
+- Chrome localhost:5173 với hồ sơ khách. Chụp trước và sau bằng góc máy cố định trong bài thử. Thử riêng camera chơi thật, đặt nhân vật sau khi xuống xe ở mặt đường trước căn Loft gần X −642, Z 148. Dùng W, S, Enter để đi qua vỉa hè, mở cổng, mở cửa, lên và xuống cầu thang, đóng cửa, đóng cổng và trở lại mặt đường. Ảnh lưu ngoài repo.
+- 1.438/1.438 kiểm thử đạt, bao gồm giao cắt, va chạm, kiểu nhà sau tạo lại và quyền thuê, sở hữu. Sau khi bổ sung trang trí phòng ngủ đã kiểm tra lại 45 bài liên quan, chụp lại trên Chrome và build đạt, còn cảnh báo kích thước gói. Chưa thử hợp đồng online bằng tài khoản thật hoặc khảo sát từng căn. Tiếp theo là đợt 24 về người và phương tiện.
+
+## 24/12/2026 · Đợt 22 · Phase 112–113
+
+- Dùng chung HDRI Hồ Sen ở mức thường trở lên khi không tiết kiệm pin hoặc giảm chi tiết. Chỉnh màu trời, mây, ánh sáng theo giờ, địa hình xa, hạt nhựa đường, độ nhám khi mưa và hậu kỳ.
+- Cân camera bám xe theo chiều dài và tỉ lệ khung hình. Tăng diện tích lái trên máy tính, làm rõ mũi tên, thẻ GPS, bản đồ nhỏ và tốc độ. Khi chạy thử, nhắc nhận dấu che xe nên đã chuyển sang bên trái và kiểm tra lại.
+- Chrome localhost:5173, Xforce tại cửa ngõ Hà Nội hướng về Bắc Ninh. Ảnh trước và sau dùng cùng vị trí, hướng và giờ khởi tạo buổi sáng. So sánh nắng, mưa, ban đêm. Tự lái 32 km/h, mở M rồi đóng, tiếp tục 37 km/h. Thử 390×844 và 844×390 với vùng khuyết giả lập bằng Chrome DevTools.
+- WebGL2, cửa sổ 1280×720, khung 3D tăng từ 1280×550 lên 1280×664. Sau khi cảnh ổn định, đo 80 lần requestAnimationFrame khi đỗ xe. Thấp, thường và cao đều xấp xỉ 17 ms mỗi nhịp. Chưa đo riêng thời gian GPU hoặc FPS chạy đường dài trên điện thoại thật.
+- Bộ kiểm thử đạt 1.437/1.437. Sau tinh chỉnh kiểm tra lại 79 bài liên quan và chạy build thành công, còn cảnh báo kích thước gói và import. Bước tiếp theo là đợt 23 cải thiện đường, nhà và cây.
+
+## 24/12/2026 · Đợt 21 · Phase 110–111
+
+- Cập nhật [đợt 21–28](Vietnam-Driving-Online-Master-Plan.md#dot-21-28). Bản đồ toàn quốc đặt GPS vào phiên lái hiện tại. Bỏ cửa sổ hành trình riêng. Mở tuyến mẫu hai chiều Bắc Ninh – cửa ngõ Hà Nội trên đường phía tây. Chỉnh tự lái khi ra khỏi chỗ đỗ và qua góc gấp.
+- Giữ các điểm dịch vụ và tuyến tàu Hải Minh sau khi kiểm tra phương án đường mới. Bổ sung nhà, cây, biển Hà Nội. Giới hạn mặt biển theo đường bờ và lùi đồi thông khỏi tầm nhìn.
+- Lưu cục bộ khi lái tự do theo hồ sơ và mẫu xe. Kiểm tra Chrome trên localhost:5173 với Xforce, hồ sơ khách và GPS tự lái. Tăng số bước mô phỏng mỗi khung khi chạy thử. Không dịch chuyển xe. Mở và đóng M giữ nguyên tọa độ ở giữa đường và ở đích. Tải lại giữa đường tại (−324.071789, 50.587142), ở đích tại (−640.256773, 277.721440). Sai số cả hai lần 0 m, đúng hướng và xe, trở về số P và bật phanh tay. Bật lại tự lái sau lần tải giữa đường. Không xuất hiện khung hành trình riêng.
+- Kiểm thử 1.437/1.437 đạt, build đạt với cảnh báo kích thước gói, git diff --check sạch. Chiều về đã kiểm tra tìm đường bằng mã, chưa lái thử trên Chrome. Xe tới đích dừng gần vạch tim đường, cần bổ sung vị trí tấp lề. Các tuyến chưa nối chỉ xem trước. Đồ họa và HUD chung thuộc đợt 22, mở rộng đường liên tỉnh thuộc đợt 26, đồng bộ máy chủ thuộc đợt 28.
+
+## 24/12/2026 · Dọn chế độ sát hạch cũ và rà soát Phase 101
+
+- Gỡ màn sa hình, đường trường, sân tập tự do, lý thuyết, lịch sử thi trên giao diện, các tài nguyên và bài kiểm thử riêng. Giữ chức năng lái xe trong thế giới hiện tại, học nghề và dữ liệu người chơi. Build và git diff --check đạt. Đã khởi chạy npm test, chưa xác nhận kết quả cuối hoặc thử Chrome sau khi gỡ.
+- Phase 101 còn tách trạng thái xe thành phố và chuyến liên tỉnh. M đóng cửa sổ hành trình và hiện lại thành phố. Đã giải thích, chưa sửa phần bản đồ theo yêu cầu trả lời trước.
 
 <a id="dot-13-20"></a>
 

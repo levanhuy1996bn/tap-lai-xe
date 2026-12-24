@@ -1,5 +1,7 @@
 export const TILE=120;
 export const STEP=30;
+// Maximum of all 16 possible offsets of the 30 m cell within a 120 m tile.
+export const TILE_LIMIT=23;
 
 // Include every tile within camera range of any position in the current cell.
 // The 190 m far plane has 30 m spare for camera offset and streaming.
@@ -14,5 +16,6 @@ export function terrainWindow({x,z}){
     if(distance<=220)tiles.push({left,top,right,bottom,key:left+','+top,distance});
   }
   tiles.sort((a,b)=>a.distance-b.distance);
+  if(tiles.length>TILE_LIMIT)tiles.length=TILE_LIMIT;
   return {col,row,tiles,keys:new Set(tiles.map(t=>t.key))};
 }

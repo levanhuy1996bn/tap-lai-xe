@@ -63,6 +63,7 @@ export default function TravelParty({client,owner,close}){
   const dialog=useRef(),lock=useRef(false),live=useRef(false),latest=useRef(null);
   const [plan]=useState(()=>readPlan(owner));
   const [mode,choose]=useState(plan?.air?'air':'coach'),[island,visit]=useState(plan?.island??true);
+  const retry=useRef(false);
   const [bags,pack]=useState(0);
   const [name,identify]=useState(''),[code,invite]=useState(''),[row,pick]=useState(1);
   const [r,update]=useState(null),[busy,wait]=useState(true),[note,say]=useState('');
@@ -78,6 +79,7 @@ export default function TravelParty({client,owner,close}){
         p_data:{revision:before?.revision,name,mode,island,row,bags,...extra}}).abortSignal(AbortSignal.timeout(8000));
       if(!live.current)return;
       if(error)throw error;
+      retry.current=false;
       const next=data?{...data,received:performance.now()-Math.min(500,(performance.now()-start)/2)}:null;
       if(op==='restore'&&next){
         const self=next.members.find(m=>m.seat===next.mine);
@@ -89,6 +91,7 @@ export default function TravelParty({client,owner,close}){
       else say(v=>v.startsWith('Mất kết nối')?'':v);
     }catch(e){
       if(!live.current)return;
+      retry.current=!problems[e.message]&&e.code!=='PGRST202';
       if(e.message==='Tour missing'&&before){latest.current=null;update(null)}
       say(problems[e.message]||(e.code==='PGRST202'?'Máy chủ chưa có migration 106.':'Mất kết nối · Đang giữ mốc cuối. Thử đồng bộ lại.'));
     }finally{lock.current=false;if(live.current)wait(false)}
@@ -98,11 +101,16 @@ export default function TravelParty({client,owner,close}){
     const node=dialog.current;
     node.showModal();
     send('restore');
-    const timer=setInterval(()=>{if(latest.current&&!document.hidden)send('sync')},2000);
+    const timer=setInterval(resume,2000);
     const paint=setInterval(()=>{if(latest.current?.phase==='moving')draw(n=>n+1)},250);
-    function resume(){if(!document.hidden&&latest.current)send('sync')}
+    function resume(){
+      if(document.hidden||!navigator.onLine)return;
+      if(latest.current)send('sync');
+      else if(retry.current)send('restore');
+    }
+    window.addEventListener('online',resume);
     document.addEventListener('visibilitychange',resume);
-    return ()=>{live.current=false;node.close();clearInterval(timer);clearInterval(paint);document.removeEventListener('visibilitychange',resume)};
+    return ()=>{live.current=false;window.removeEventListener('online',resume);node.close();clearInterval(timer);clearInterval(paint);document.removeEventListener('visibilitychange',resume)};
   },[]);
   return <dialog ref={dialog} className="party72" aria-label="Du lịch cùng bạn" onCancel={e=>{e.preventDefault();if(!busy)close()}}>
     <header><strong>Du lịch cùng bạn</strong><button disabled={busy} onClick={close}>Đóng</button></header>

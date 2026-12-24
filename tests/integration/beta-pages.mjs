@@ -76,6 +76,10 @@ try{
     return (await (await caches.open(key)).keys()).map(req=>new URL(req.url).pathname);
   });
   assert.ok(files.includes('/')&&files.some(path=>path.endsWith('.css')));
+  const {readdirSync}=await import('node:fs');
+  for(const file of readdirSync('dist/assets').filter(f=>/\.(glb|hdr)$/.test(f))){
+    assert.ok(files.includes('/assets/'+file),'Missing offline asset '+file);
+  }
   assert.ok(files.every(path=>path==='/'||path.startsWith('/assets/')||/\.(webmanifest|ico|png|svg)$/.test(path)));
   await app.evaluate(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({
     quality:'low',autoGraphics:false,showFps:true,batterySaver:true,saverFps:24

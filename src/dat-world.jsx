@@ -1,3 +1,6 @@
+import {landscape as scenicRegion,bank as shoreline} from './game/landscapes.js';
+import RegionalWorld from './regional-world.jsx';
+import {apronRadius,signs as nationalSigns} from './game/intercity.js';
 import {lots,activeLots} from './game/courtyard.js';
 import {useScenery,Scenery as ModelBatch} from './atlas-models.jsx';
 import {coat} from './snow-cover.js';
@@ -172,7 +175,9 @@ const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, s
       return;
     }
     // Teleports need the near ground immediately. Spread the rest over frames.
-    const count=Math.max(1,missing.filter(t=>t.distance<200).length);
+    // On large jumps, prioritise the ground under the camera. Avoid creating
+    // the entire far ring in the same frame as a new regional model.
+    const count=Math.max(1,missing.filter(t=>t.distance<95).length);
     const q=ahead(car);
     const priority=t=>Math.hypot(t.left+TILE/2-q.x,t.top+TILE/2-q.z);
     missing.sort((a,b)=>Number(b.distance<200)-Number(a.distance<200)||priority(a)-priority(b));
@@ -223,6 +228,13 @@ const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
             if (!regions.has(key)) regions.set(key, terrainTints[frontierBiome(route.seed, x, z, route.regions)]);
             tint.lerp(regions.get(key), Math.min(1, distance / 80));
           }
+        }
+        const region=route.national&&scenicRegion({x,z},410);
+        if(region){
+          const q=region.local({x,z}),water=shoreline(region,q.x,q.f);
+          const sand=region.sea&&water<3;
+          const tone=sand?terrainTints.desert:terrainTints.highlands;
+          tint.lerp(tone,1-THREE.MathUtils.smoothstep(Math.hypot(x-region.x,z-region.z),275,410));
         }
         // Sample in world metres, including shared tile edges at both resolutions.
         if(route.pass&&x>0&&x<2170&&z< -930&&z> -1660){
@@ -295,7 +307,7 @@ const RoadPaint = memo(function RoadPaint({ route, road, session }) {
       return <group key={`${junction.at}:${direction}`}>
         <group position={[p.x, getHeight(route, p, .054), p.z]} rotation-y={-p.angle}>
           {Array.from({ length: stripes * 2 + 1 }, (_, i) =>
-            <Box key={i} position={[0, 0, (i - stripes) * .64]} size={[2.15, .014, .32]} color="#f2f0df" />)}
+            <Box key={i} position={[0, 0, (i - stripes) * .64]} size={[2.15, .014, .36]} color={i%3===0?"#e1dfcc":"#f2f0df"} />)}
         </group>
         <group position={[stop.x, getHeight(route, stop, .054), stop.z]} rotation-y={-stop.angle}>
           <Box position={[0, 0, 0]} size={[.21, .015, stopWidth - .28]} color="#f2f0df" />
@@ -754,7 +766,17 @@ function DatSidewalks({ route,area }) {
         ctx.fillRect(column * 32 + 1, row * 32 + 1, 30, 30);
       }
     }
+    // Baked grout bevel and exposed mineral flecks, independent of frame rate.
+    for(let i=0;i<96;i+=32){
+      ctx.fillStyle='#ffffff50';ctx.fillRect(1,i+1,94,1);
+      ctx.fillStyle='#44352742';ctx.fillRect(1,i+30,94,1);
+    }
+    for(let i=1;i<3300;i++){
+      ctx.fillStyle=i%3?'#563c271a':'#fffaeb50';
+      ctx.fillRect(48+47*Math.sin(i*17.4),48+47*Math.cos(i*9.7),1,1);
+    }
     const map = new THREE.CanvasTexture(canvas);
+    map.anisotropy=4;
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   }, []);
@@ -782,8 +804,10 @@ function DatSidewalks({ route,area }) {
       const end=p.endHeight??start;
       placeStrip(curbs.current,index,p,.28,start,end,0);
       placeStrip(sidewalks.current,index,p.sidewalk,DAT_SIDEWALK_WIDTH,start,end,-.009);
+      curbs.current.setColorAt(index,new THREE.Color(p.lowered?'#cfb48a':'#e0e1dc').multiplyScalar(.88+.11*Math.sin(p.x*43+p.z)));
       sidewalks.current.setColorAt(index,p.village?village:city);
     });
+    if(curbs.current.instanceColor)curbs.current.instanceColor.needsUpdate=true;
     curbs.current.instanceMatrix.needsUpdate = true;
     sidewalks.current.instanceMatrix.needsUpdate = true;
     if (sidewalks.current.instanceColor) sidewalks.current.instanceColor.needsUpdate = true;
@@ -1147,6 +1171,45 @@ function WarningSign({ code, position, angle }) {
   </group>;
 }
 
+// Batch paving, threshold and woven mats with a single shared unit cube.
+function HouseDetails({sites}){
+  const batch=useMemo(()=>{
+    const houses=sites.filter(site=>site.lot);
+    if(!houses.length)return null;
+    const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({roughness:.92}),houses.length*10);
+    const pose=new THREE.Object3D(),color=new THREE.Color();
+    let i=0;
+    for(const {lot,y} of houses){
+      const {x,z,c,s,angle,variant,frontage,scale:[w,,d]}=lot;
+      function slab(offset,h,width,depth,tint){
+        pose.position.set(x-s*offset,y+h,z+c*offset);
+        pose.rotation.y=angle;
+        pose.scale.set(width,.018,depth);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i,pose.matrix);
+        mesh.setColorAt(i++,color.set(tint));
+      }
+      const tint=['#954331','#275f68','#996428','#4c6450','#67485a'][variant%5];
+      slab(-.68*d,.198,2.1*w,1.45*d,tint);
+      slab(-.68*d,.202,1.94*w,1.29*d,'#ecd9ac');
+      slab(-.68*d,.206,1.83*w,1.19*d,tint);
+      if(!frontage)continue;
+      const start=3.85*d,span=frontage-start,walk=Math.min(1.52,span);
+      slab(frontage-walk/2,.16,8.8*w,walk,'#c4b7a4');
+      slab(frontage-.06,.17,8.8*w,.1,'#e1daca');
+      for(let j=0;j<5&&span-walk>.2;j++){
+        const step=(span-walk)/5;
+        slab(start+(j+.5)*step,.16,1.77*w,step-.03,j%2?'#c9b598':'#dbc8a9');
+      }
+    }
+    mesh.count=i;
+    mesh.receiveShadow=true;
+    return mesh;
+  },[sites]);
+  useEffect(()=>()=>{if(batch){batch.dispose();batch.geometry.dispose();batch.material.dispose()}},[batch]);
+  return batch?<primitive object={batch}/>:null;
+}
+
 const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.objects, models, reducedMotion }) {
   const replacements=useMemo(()=>{
     const sites=[],skip=new Set();
@@ -1155,8 +1218,14 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
       const {x,z}=obj;
       const y=getHeight(route,obj)-.14;
       if(obj.kind==='tree'){
-        const scale=(obj.scale??1)*.78;
-        sites.push({kind:'Tree',x,y,z,angle:obj.seed??0,scale:[scale,scale,scale]});
+        const biome=route.sectors?landscapeAt(route,x,z):route.biome;
+        const coastal=biome==='coast',pine=biome==='highlands';
+        const seed=Math.abs(Math.sin(x*3.12+z*7.4));
+        const scale=(obj.scale??1)*(.78+.11*seed);
+        const evergreen=pine||coastal||seed>.42;
+        const spread=scale*(pine?.73:coastal?1.21:1.04);
+        const height=scale*(pine?1.32:1+.18*(1-seed));
+        sites.push({kind:'Tree',x,y,z,evergreen,angle:obj.seed??0,scale:[spread,height,spread]});
       }else if(homes.has(obj)){
         const lot=homes.get(obj);
         sites.push({...lot,y,lot});
@@ -1184,6 +1253,7 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
     });
   });
   return <>
+    <HouseDetails sites={replacements.sites}/>
     {replacements.sites.length>0&&<ModelBatch models={models} sites={replacements.sites} reducedMotion={reduced||reducedMotion}/>}
     {objects.map((object, index) => {
     if(replacements.skip.has(object))return null;
@@ -1405,6 +1475,14 @@ function ExplorationScenery({ route, session, reduced, reducedMotion }) {
     showCells(batchCells(neighborhood,area,session.current.onFoot??session.current));
   });
   return <WindowLevel.Provider value={level}><LightScenery.Provider value={reduced}><Evening.Provider value={evening}>
+    {route.national&&nationalSigns.filter(area.contains).map(p=>
+      <group key={p.x+':'+p.z} position={[p.x,route.heightAt(p.x,p.z),p.z]} rotation-y={p.rotation}>
+        {[-1.85,1.85].map(x=><Box key={x} position={[x,1.8,-.1]} size={[.105,3.6,.105]} color="#7a8386"/>)}
+        <Sign post={false} text={p.text.toUpperCase()} position={[0,3.38,0]} width={5.15} height={1.07} fontSize={107} color={p.color} ink="#fff"/>
+        <Sign post={false} text={p.restricted?'ĐÈO  ·  CẤM XE > 3,5 t':p.category.toUpperCase()+'   ·   '+p.limit+' km/h'} position={[0,2.47,0]} width={5.15} height={.72} fontSize={100} color="#ffdc84" ink="#112d36"/>
+      </group>)}
+    {route.seed==='vdo3'&&area.contains({x:-646,z:293})&&
+      <Sign text="HÀ NỘI" position={[-646,route.heightAt(-646,293)+2.6,293]} rotation={Math.PI} width={3.6} height={1} color="#15538a" ink="#fff"/>}
     {route.seed==='vdo3'&&area.contains(bankBranch)&&<group position={[bankBranch.x,route.heightAt(bankBranch.x,-110),-110.25]}>
       <Box position={[0,1.65,0]} size={[6.96,3.3,.24]} color="#175569"/>
       <Sign text="NGÂN HÀNG AN BÌNH" position={[0,3,.25]} width={6.9} height={.72} post={false} color="#12546b" ink="#fff4be"/>
@@ -1476,6 +1554,26 @@ function useLocalWorld(source, session) {
 }
 
 // Keep the moving render window independent of the vehicle, terrain and main road.
+function TurningArea({site,source,texture,asphalt}){
+  const geometry=useMemo(()=>{
+    const geo=new THREE.CircleGeometry(apronRadius,48).rotateX(-Math.PI/2);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i);
+      pos.setY(i,source.heightAt(site.x+x,site.z+z)+.031);
+      geo.attributes.uv.setXY(i,x/6,z/6);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  },[site,source.heightAt]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <group position={[site.x,0,site.z]}>
+    <mesh geometry={geometry} receiveShadow><meshStandardMaterial map={texture} color={asphalt}/></mesh>
+    {site.id==='cm'&&<Sign text="ĐẤT MŨI  ·  QUAY ĐẦU" position={[0,source.heightAt(site.x,site.z+14)+1.9,14]}
+      rotation={Math.PI} width={6} height={1.1} color="#125877" ink="#fff" fontSize={108}/>}
+  </group>;
+}
+
 const LocalBranches = memo(function LocalBranches({finish,source, session, texture, asphalt, roughness}) {
   const local = useLocalWorld(source, session);
   const roadKeys = useMemo(() => new Map(source.sideRoads.map((road, i) => [road, i])), [source]);
@@ -1498,12 +1596,16 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
     const next = !kept.length || batch.source !== source ? local.sideRoads : added.length?kept.concat(incomingRoad(added,session.current.onFoot??session.current)):kept;
     setBatch({source, visible:next});
   });
-  return visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKeys.get(branch)}>
+  return <>
+    {source.turnarounds?.filter(p=>visible.some(r=>r.national&&r.points.some(q=>Math.abs(q.x-p.x)<1&&Math.abs(q.z-p.z)<1)))
+      .map(site=><TurningArea key={site.id} {...{site,source,texture,asphalt}}/>)}
+    {visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKeys.get(branch)}>
       {branch.kind !== 'trail' && <RoadPaint route={source} road={branch}/>}
       <Surface finish={branch.kind==='trail'?null:finish} road={branch} route={source}
       color={branch.scenic==='brook'?'#d4cbbc':branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
       roughness={branch.kind==='trail' ? .97:roughness} lift={branch.kind === 'trail' ? trailLift : .024} />
-    </React.Fragment>);
+    </React.Fragment>)}
+  </>;
 });
 
 export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,reducedDetail, route: source, weather, session,quality='low',lights,inputs }) {
@@ -1529,6 +1631,7 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
     {route.churches&&<Churches weather={weather} reducedMotion={reducedMotion} sites={route.churches} session={session}/>}
+    {source.national&&<RegionalWorld route={source} session={session} low={!detailed}/>}
     <DatEnvironment reducedMotion={reducedMotion} quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <group ref={outside}>
     {route.haiVan&&<HaiVan route={route} session={session}/>}

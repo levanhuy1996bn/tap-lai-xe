@@ -53,6 +53,7 @@ void main(){
 
   if(mode>3.5){
     float coastX=-747.+22.*sin(p.y*.027)+9.*sin(p.y*.061)-max(0.,max(240.-p.y,p.y-970.))*2.;
+    if(p.x>coastX)discard;
     shore=min(beachDistance(p),coastX-p.x);
   }
   vec2 q=p-.16*wind*t;

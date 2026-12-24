@@ -1,3 +1,4 @@
+import {apronRadius} from './game/intercity.js';
 import { offsetRoadVertex, pathPoint } from './exam-layout.js';
 import { overlapsFootprint, rectangleFootprint } from './driving.js';
 import { datPoint, datSurfacePoint } from './dat-geometry.js';
@@ -31,14 +32,21 @@ export function datPavementIndex(route, mainWidth, padding = 2) {
   }
   // Adjacent sidewalk samples usually share a cell. Cache only the immutable
   // segment list, never a query result (width, surface and margin vary).
-  let lastX, lastZ, segments;
+  const pads=new Map();
+  for(const p of route.turnarounds??[]){
+    for(let x=cell(p.x)-1;x<=cell(p.x)+1;x++)for(let z=cell(p.z)-1;z<=cell(p.z)+1;z++)
+      pads.set(x+','+z,p);
+  }
+  let lastX, lastZ, segments, pad;
   return (point, { ignore, margin = 0, surface, flatEnds = false } = {}) => {
     const x = cell(point.x), z = cell(point.z);
     if (x !== lastX || z !== lastZ) {
       lastX = x;
       lastZ = z;
       segments = bins.get(x)?.get(z);
+      if(pads.size)pad=pads.get(x+','+z);
     }
+    if(pad&&surface!=='trail'&&Math.hypot(point.x-pad.x,point.z-pad.z)<apronRadius+margin)return true;
     if (!segments) return false;
     for (let i = 0; i < segments.length; i++) {
       const { road, a, b, dx, dz, squared } = segments[i];
@@ -113,7 +121,7 @@ export function* branchRailSteps(route, pavement) {
   const rails = [];
   for (const road of route.sideRoads) {
     yield;
-    if(road.kind==='airport')continue;
+    if(road.kind==='airport'||road.residential)continue;
     for (const side of [-1, 1]) {
       const points = railEdge(road, side);
       const open = point => !pavement(point, { ignore: road, margin: 1.25 })

@@ -80,7 +80,14 @@ export function PanelScreen({ inputs,gps,turn,signal,hazards,belt,size, position
             ctx.fillRect(w * (side === -1 ? .143 + tick * .017 : .857 - tick * .017), h * (.67 - tick * .069), 11, 2);
           }
         } else {
-          ctx.arc(w * (.5 + side * .31), h * .57, radius, Math.PI * .8, Math.PI * 2.2);
+          const cx=w*(.5+side*.31),cy=h*.57;
+          for(let tick=0;tick<=20;tick++){
+            const a=Math.PI*(.8+1.4*tick/20),inner=radius*(tick%5?.89:.77);
+            ctx.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner);
+            ctx.lineTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);
+          }
+          ctx.moveTo(cx+Math.cos(.8*Math.PI)*radius,cy+Math.sin(.8*Math.PI)*radius);
+          ctx.arc(cx,cy,radius,Math.PI*.8,Math.PI*2.2);
           ctx.stroke();
         }
       }
@@ -256,6 +263,11 @@ function VF3Wheel({ wheel }) {
     <mesh><torusGeometry args={[.201, .028, 15, 72]} /><meshStandardMaterial color="#22292d" roughness={.87} /></mesh>
     <RoundedPart position={[0, -.010, 0]} size={[.368, .068, .030]} radius={.020} color="#333c42" />
     <RoundedPart position={[0, -.004, .027]} size={[.211, .167, .059]} radius={.044} color="#303940" />
+    {SIDES.map(side=><group key={side} position={[side*.143,-.009,.022]}>
+      <RoundedPart size={[.067,.052,.021]} radius={.009} color="#121b21"/>
+      {[-1,0,1].map(i=><Box key={i} position={[i*.017,0,.012]} size={[.009,i?.008:.021,.003]} color="#b9d6db"/>)}
+    </group>)}
+    <RoundedPart position={[0,-.125,0]} size={[.048,.131,.027]} radius={.012} color="#849096" metalness={.66}/>
     <group position={[0, .005, .060]}><FleetBadge design="vf3" scale={.92} back /></group>
   </group>;
 }
@@ -344,7 +356,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
         color="#8296aa" metalness={.39} />
       <BMWVent position={[.171, y + .035, z + lip + .109]} />
     </> : <Box position={[0, y + .082, z + lip + .062]} size={[width * 1.81, .009, .011]} color={vehicle.cabinLight??(glc ? '#885adc' : glow)} />}
-    {(bmw||glc)&&<Box position={[0,y-.481,z+.025]} size={[width*1.9,.316,.34]} color="#222831"/>}
+    <Box position={[0,y-.481,z+.025]} size={[width*1.9,.316,.34]} color="#222831"/>
     <RoundedPart position={[0, y - .72, z + .64]} size={[width * 1.88, .23, 1.88]}
       radius={.05} color="#242a2e" roughness={.91} />
     <RoundedPart position={[0, y - .20, z + .04]} size={[width * 1.88, .40, .44]}
@@ -356,7 +368,7 @@ export function FleetCockpit({ gps,turn,signal,hazards,belt,inputs,rpm,wheel, se
     <RoundedPart position={[width * .51, y - .20, z + 1.36]} size={[.49, .66, .20]} radius={.087}
       rotation={[.16, 0, 0]} color={seat} />
     {SIDES.map(side => <group key={side}>
-      {(bmw||glc)&&<Box position={[side*width*.922,y-.526,z+.72]} size={[.146,.323,1.58]} color="#20252e"/>}
+      <Box position={[side*width*.922,y-.526,z+.72]} size={[.146,.323,1.58]} color="#20252e"/>
       <Pillar from={[side * width * .95, y, z - .36]} to={[side * width * .86, roof, z + (commercial ? -.22 : .63)]} />
       <RoundedPart position={[side * width * .96, y - .23, z + .70]} size={[.103, .49, 1.48]} radius={.046} color={shell} />
       <RoundedPart position={[side * width * .91, y - .10, z + .80]} size={[.10, .059, .51]} radius={.021} color={trim} />

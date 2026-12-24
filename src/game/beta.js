@@ -1,5 +1,5 @@
 const kinds=new Set(['Error','TypeError','SyntaxError','RangeError','ReferenceError','URIError','EvalError']);
-const pages=new Set(['nghe-nghiep','gara','doan-xe','kham-pha','lai-tu-do','truong-lai','ly-thuyet','cong-dong','huong-dan','xem-xe']);
+const pages=new Set(['nghe-nghiep','gara','doan-xe','kham-pha','cong-dong','huong-dan','xem-xe']);
 let lastError='',reading=null;
 export function recordError(error,line,source='JS'){
   // Never retain arbitrary messages, filenames, URLs, promise values or stacks.

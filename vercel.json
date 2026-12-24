@@ -28,15 +28,6 @@
       ]
     },
     {
-      "source": "/theory/:path*",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400"
-        }
-      ]
-    },
-    {
       "source": "/llms.txt",
       "headers": [
         {
@@ -116,18 +107,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/truong-lai",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/ly-thuyet",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/lai-tu-do",
-      "destination": "/index.html"
-    },
-    {
       "source": "/gara",
       "destination": "/index.html"
     },
@@ -152,10 +131,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/lai-tu-do/:path*",
-      "destination": "/index.html"
-    },
-    {
       "source": "/xem-xe/:path*",
       "destination": "/index.html"
     },
@@ -176,18 +151,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/truong-lai.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/ly-thuyet.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/lai-tu-do.html",
-      "destination": "/index.html"
-    },
-    {
       "source": "/gara.html",
       "destination": "/index.html"
     },
@@ -202,6 +165,78 @@
     {
       "source": "/huong-dan.html",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/ly-thuyet/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/ly-thuyet.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/truong-lai/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/truong-lai.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/lai-tu-do/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/lai-tu-do.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sa-hinh/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sa-hinh.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/duong-truong/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/duong-truong.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/ky-sat-hach/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/ky-sat-hach.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/kham-pha/ky-nang/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/kham-pha/ky-nang.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

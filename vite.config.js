@@ -9,7 +9,7 @@ export default {
     name:'game-version',
     enforce:'post',
     generateBundle(_,bundle){
-      const assets=Object.keys(bundle).filter(path=>/^assets\/.+\.(js|css)$/.test(path)).map(path=>'/'+path);
+      const assets=Object.keys(bundle).filter(path=>/^assets\/.+\.(js|css|glb|hdr|ktx2|webp|png|jpe?g|wasm)$/.test(path)).map(path=>'/'+path);
       const worker=readFileSync(new URL('./tools/offline-worker.js',import.meta.url),'utf8');
       this.emitFile({type:'asset',fileName:'sw.js',source:
         'const build='+JSON.stringify(build)+',assets='+JSON.stringify(assets)+';\n'+worker});

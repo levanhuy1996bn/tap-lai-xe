@@ -1,3 +1,4 @@
+import {corridorAt} from './game/intercity.js';
 import {benchSite} from './game/sen-bench.js';
 import {landings,pierHeight,channel,pierZ} from './game/river-piers.js';
 import {inWildlife,inReserve} from './game/wildlife.js';
@@ -59,7 +60,10 @@ export function installDistrict(world,width){
   installExpressway(world,road,block);
   world.pavement=datPavementIndex(world,width);
   const oldBay=world.inBay;
-  world.inBay=p=>p.x<coastX(p.z)||!!oldBay?.(p);
+  // Keep the Hải Minh shipping lane open westward. Extending water to
+  // infinity submerges inland passes and their fuel courts.
+  const inCoast=(x,z)=>z>=-125&&z<=1375&&x<coastX(z);
+  world.inBay=p=>inCoast(p.x,p.z)||!!oldBay?.(p);
   for(const key of ['heightAt','terrainAt']){
     const base=world[key];
     world[key]=(x,z)=>{
@@ -68,7 +72,14 @@ export function installDistrict(world,width){
         if(y!=null)return y;
       }
       if(key==='heightAt'&&islandAt(x,z))return .12;
-      if(x< -700&&x<coastX(z))return -4*smooth((coastX(z)-x)/9);
+      // Both lanes share a deck elevation, including where the shoreline
+      // bends back under a single wheel track. Keep the seabed independent.
+      if(key==='heightAt'&&world.national&&x< -700&&z>=-125&&z<=1375&&corridorAt({x,z},10)){
+        const blend=smooth((-700-x)/44)*smooth(Math.min(z+125,1375-z)/32);
+        const land=base(x,z);
+        return land+blend*(Math.max(.94,land)-land);
+      }
+      if(x< -700&&inCoast(x,z))return -4*smooth((coastX(z)-x)/9);
       if(key==='terrainAt'&&inRiver(world,{x,z}))return channel.bed;
       const mix=Math.max(smooth(Math.min((x+633)/14,(-155-x)/25,(z-150)/50,(925-z)/40)),
         inReserve(x,z,9)?smooth(Math.min(x+630,-523-x,1008-z)/8):0);

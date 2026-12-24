@@ -181,8 +181,10 @@ const skyFragment = `
   }
   void main() {
     vec3 d=normalize(ray);
-    vec3 color=mix(horizon,zenith,smoothstep(0.,.38,d.y));
+    vec3 color=mix(horizon,zenith,smoothstep(0.,.31,d.y));
     float night=1.-smoothstep(-.4,.025,sin(sunAngle));
+    float blue=clarity*lightLevel*smoothstep(.01,.32,d.y);
+    color=mix(color,vec3(.12,.365,.79),.53*blue);
     vec3 moon=normalize(vec3(-cos(sunAngle),-sin(sunAngle)*.48,.42));
     float moonDot=max(0.,dot(d,moon));
     if(night>.001 && d.y>0.){
@@ -205,7 +207,7 @@ const skyFragment = `
         n+=.12*(noise2d(curl)-.5)+.055*(noise2d(uv*10.+drift)-.5);
       }
       n+=.16*(1.-clarity)+cloudiness;
-      float cover=smoothstep(.48,.63,n)*smoothstep(.015,.11,d.y);
+      float cover=smoothstep(.445,.645,n)*smoothstep(.015,.11,d.y);
       transmission=1.-.86*cover;
       float sunset=clarity*(1.-smoothstep(.05,.5,abs(sin(sunAngle))));
       vec3 underside=mix(horizon*vec3(.68,.79,.96),vec3(.58,.32,.46),sunset);
@@ -222,7 +224,7 @@ const skyFragment = `
       cloud=mix(cloud,horizon*vec3(.46,.54,.66),(1.-clarity)*.81);
 
       float rim=smoothstep(.515,.545,n)*(1.-smoothstep(.545,.56,n));
-      color+=sunlight*rim*.25*lightLevel*smoothstep(.02,.13,d.y);
+      color+=sunlight*rim*.06*lightLevel*smoothstep(.02,.13,d.y);
       color=mix(color,cloud,cover*min(1.,lightLevel+.44*(1.-clarity)*(1.-night)));
     }
     color=mix(color,horizon*vec3(.55,.63,.83),night*(1.-transmission)*.58);
@@ -321,7 +323,9 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     direction.value[0]=flow.dx;direction.value[1]=flow.dz;
     gust.value=reduced?0:flow.speed*.32;
     const angle = (hour-6)*Math.PI/12;
-    atmosphere.mountains.value=route.pass?THREE.MathUtils.smoothstep(-actor.z,1250,1650)*(1-mist):0;
+    const foothills=route.seed==='vdo3'&&finish?
+      .68*THREE.MathUtils.smoothstep(-actor.x,215,595)*(1-THREE.MathUtils.smoothstep(Math.abs(actor.z-180),260,610)):0;
+    atmosphere.mountains.value=(route.pass?THREE.MathUtils.smoothstep(-actor.z,1250,1650):foothills)*(1-mist);
     atmosphere.film.value=finish?1:0;
     atmosphere.sunAngle.value = angle;
     const darkness=streetLightLevel(hour,mist);
@@ -344,9 +348,9 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     // Bound variation through fog banks so the nearest lane remains visible.
     const density=visibilityDensity(weather==='snow'?mist*.48:mist,bank,atmosphere.haze.value);
     const flight=car.onFoot?.ride?.id==='cable'?Math.min(1,(car.onFoot.ride.height??0)/30):0;
-    fog.current.near = 74 - 65 * density+flight*25;
+    fog.current.near = 55 - 65 * density+flight*25;
     fog.current.far = 180 - 132 * density+flight*(30+92*density);
-    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.29;
+    ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t) * (1 - mist * .28)+flash*.67+darkness*.38;
     const {tunnel,exposure}=adaptLight(adaptation.current,car.roads?.shade??0,darkness,mist,dt,!!car.photo);
     renderer.toneMappingExposure=exposure*tuning.exposure;
     fog.current.far=Math.max(fog.current.near+10,fog.current.far*tuning.fog);
@@ -354,9 +358,9 @@ export function DatEnvironment({ reducedMotion,weather, session, route,quality,f
     fog.current.color.lerp(tunnelFog,tunnel*.88);
     ambient.current.intensity=THREE.MathUtils.lerp(ambient.current.intensity,.86,tunnel);
     sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t) * (1 - mist * .77)*(1-.95*tunnel);
-    sun.current.intensity*=tuning.sun*(1-.32*scattering)*(1-.28*atmosphere.cloudiness.value)*(climate?.season===1?1.12:1);
+    sun.current.intensity*=tuning.sun*(1+.24*(1-darkness)*(1-mist))*(1-.32*scattering)*(1-.28*atmosphere.cloudiness.value)*(climate?.season===1?1.12:1);
     // Keep more contrast between pavement in sunlight and shade.
-    ambient.current.intensity*=1-.065*(1-darkness)*(1-mist)*(1-tunnel);
+    ambient.current.intensity*=1-.16*(1-darkness)*(1-mist)*(1-tunnel);
     sun.current.color.copy(a.sun).lerp(b.sun, t);
     if(climate?.season===2)sun.current.color.lerp(dusk,.32);
     if(climate?.season===0)sun.current.color.lerp(dusk,.12);

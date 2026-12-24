@@ -134,7 +134,7 @@ export function drawXforceCluster(context, data) {
 export function drawXforceCenterScreen(context, data) {
   background(context, CENTER_SIZE, '#12395f', '#09192e');
   label(context, 'XFORCE  /  Việt Nam Life', 31, 30, 21, BLUE, 780, 'left');
-  label(context, data.exam ? 'SA HÌNH' : 'HÀNH TRÌNH', 930, 30, 19, MUTED, 650, 'right');
+  label(context, 'HÀNH TRÌNH', 930, 30, 19, MUTED, 650, 'right');
 
   const panels = [
     { x: 30, width: 284, title: 'Hành trình' },

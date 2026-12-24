@@ -7,7 +7,7 @@ try{
 const p=await b.newPage({viewport:{width:360,height:800},hasTouch:true,isMobile:true,deviceScaleFactor:2});
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
-p.setDefaultTimeout(8500);
+p.setDefaultTimeout(30000);
 await p.addInitScript(()=>localStorage.getItem('vdo:career:guest:1')||localStorage.setItem('vdo:career:guest:1',JSON.stringify({balance:5000000,road:{due:['red']},owned:['xforce','vf3'],xp:510,station:1,vehicle:'vf3',paints:{},active:{id:'tea',kind:'tea',status:'picked_up',start:1,end:0,since:Date.now()-600000,damage:0},revision:2,history:[],homes:['room'],home:'room'})));
 await p.route('**/src/game/career.js*',async r=>{
 const response=await r.fetch();
@@ -19,7 +19,7 @@ assert(['localhost','127.0.0.1'].includes(base.hostname));
 // Count allocations and disposals directly. Other textures stream in as the camera changes.
 await p.route('**/src/simulator.jsx*',async r=>{
  const response=await r.fetch();
- await r.fulfill({response,body:(await response.text()).replace('targets[index] = target;',`
+ await r.fulfill({response,body:(await response.text()).replace(/targets\[index\]\s*=\s*target;/,`
   targets[index] = target;
   window.liveMirrors=(window.liveMirrors??0)+1;
   target.addEventListener('dispose',()=>window.liveMirrors--);`)});

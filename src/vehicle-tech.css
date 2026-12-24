@@ -35,3 +35,21 @@
     max-width:calc(100% - min(245px,40%) - var(--drive-left) - var(--drive-right) - 182px)
   }
 }
+
+/* Reserve the bottom pedal row even with GPS and the FPS counter visible. */
+@media (orientation:landscape) and (max-height:320px){
+  .compact-sim.dat-sim:has(.compact-drive,.foot-pad) .dat-viewport .dat-map {
+    max-width:clamp(52px,calc(100dvh - var(--drive-top) - var(--drive-bottom) - 190px),98px);
+  }
+}
+
+/* The round walking map is up to 98px tall. Keep the FPS counter below it. */
+@media (pointer:coarse){
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .frame-stats {top:calc(var(--drive-top) + 156px)}
+}
+/* Left-handed pedals put the hazard button under the map, so it needs 24px more. */
+@media (orientation:landscape) and (max-height:320px){
+  .compact-sim.dat-sim:has(.compact-drive[data-layout=left]) .dat-viewport:not(:has(.foot-pad)) .dat-map {
+    max-width:clamp(52px,calc(100dvh - var(--drive-top) - var(--drive-bottom) - 214px),72px);
+  }
+}

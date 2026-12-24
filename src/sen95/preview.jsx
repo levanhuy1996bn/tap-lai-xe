@@ -1,40 +1,16 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {useFrame,useThree} from '@react-three/fiber';
-import {AnimationMixer,Box3,EquirectangularReflectionMapping,LoopOnce} from 'three';
+import {useFrame} from '@react-three/fiber';
+import {AnimationMixer,Box3,LoopOnce} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {benchSite} from '../game/sen-bench.js';
 import {lanAsset,lanPose} from './lan.js';
 import {senTrialModels} from '../game/model-catalog.js';
-const {walker,park}=senTrialModels;
+const {walker}=senTrialModels;
 
 import {release} from './release.js';
 
-export function Environment({url=park.url}){
-  const scene=useThree(s=>s.scene);
-  useEffect(()=>{
-    let disposed=false,previous,intensity,hdr;
-    new HDRLoader().load(url,map=>{
-      if(disposed)return map.dispose();
-      previous=scene.environment;
-      intensity=scene.environmentIntensity;
-      hdr=map;
-      hdr.name='Sen95 Park';
-      hdr.mapping=EquirectangularReflectionMapping;
-      scene.environment=hdr;
-      scene.environmentIntensity=park.intensity;
-    },undefined,console.warn);
-    return ()=>{
-      disposed=true;
-      if(hdr && scene.environment===hdr){
-        scene.environment=previous;
-        scene.environmentIntensity=intensity;
-      }
-      hdr?.dispose();
-    };
-  },[scene,url]);
-  return null;
-}
+import {Environment} from './environment.jsx';
+export {Environment};
 
 export function Character({lan,visual,session,reduced,children,url=lan?lanAsset.url:walker.url,teal=false}){
   const [root,setRoot]=useState(null);

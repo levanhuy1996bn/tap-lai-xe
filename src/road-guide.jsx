@@ -25,8 +25,8 @@ export function RoadGuide({route,points,dim}){
          return true;
        };
        for(const side of [-1,1]){
-         point(.68,0);point(-.17,.59*side);point(.19,0);
-         point(.19,0);point(-.17,.59*side);point(-.55,.59*side);
+         point(.85,0);point(-.23,.68*side);point(.09,0);
+         point(.09,0);point(-.23,.68*side);point(-.92,.68*side);
        }
        if(mark.length===36)positions.push(...mark);
      }
@@ -37,6 +37,6 @@ export function RoadGuide({route,points,dim}){
    return g;
  },[route,points,stops]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
- return <mesh geometry={geometry}><meshBasicMaterial side={DoubleSide} color={[2.3,1.38,.12]}
+ return <mesh geometry={geometry}><meshBasicMaterial side={DoubleSide} color={[3.2,1.43,.065]}
     transparent opacity={dim?.29:.83} depthWrite={false}/></mesh>;
 }

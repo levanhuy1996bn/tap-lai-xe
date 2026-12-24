@@ -27,7 +27,6 @@ export default function Guide({links}){
   const tips={
     'nghe-nghiep':'Nhận việc, hoàn thành chuyến và tích tiền mua xe.',
     'kham-pha':'Đi một mình, gặp tài xế theo vùng hoặc tạo phòng riêng.',
-    'truong-lai':'Ôn lý thuyết và tập sa hình.',
     'gara':'Xem xe, nâng cấp và bảo dưỡng.',
     'cong-dong':'Tìm bạn, trò chuyện và xem các hoạt động.',
   };

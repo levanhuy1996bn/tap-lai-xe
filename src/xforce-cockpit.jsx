@@ -226,6 +226,42 @@ function SteeringStalk({ side, labels }) {
   </group>;
 }
 
+// Wheel coordinates. Slip the grip on large lock so the forearms never cross.
+function DriverHands({wheel}){
+  const wrists=useRef([]),arms=useRef([]);
+  const up=useMemo(()=>new THREE.Vector3(0,1,0),[]);
+  const delta=useMemo(()=>new THREE.Vector3(),[]);
+  useFrame(()=>{
+    if(!wheel.current?.parent?.visible)return;
+    const angle=.9*Math.tanh(wheel.current.rotation.z/.9);
+    for(let i=0;i<2;i++){
+      const side=i?1:-1,hand=wrists.current[i],arm=arms.current[i];
+      hand.position.set(side*.211*Math.cos(angle),side*.211*Math.sin(angle),.014);
+      hand.rotation.z=angle;
+      delta.set(-side*.309,.59,-.44).add(hand.position);
+      arm.position.copy(hand.position).addScaledVector(delta,-.5);
+      arm.scale.y=delta.length();
+      arm.quaternion.setFromUnitVectors(up,delta.normalize());
+    }
+  });
+  return [-1,1].map((side,i)=><group key={side}>
+    <mesh ref={o=>arms.current[i]=o}>
+      <cylinderGeometry args={[.034,.062,1,16]}/>
+      <meshStandardMaterial color="#bc835d" roughness={.77}/>
+      <mesh position={[0,-.3,0]}>
+        <cylinderGeometry args={[.059,.074,.44,16]}/>
+        <meshStandardMaterial color="#21395a" roughness={.9}/>
+      </mesh>
+    </mesh>
+    <group ref={o=>wrists.current[i]=o}>
+      <RoundedPart position={[side*.003,0,.026]} size={[.078,.106,.063]} radius={.029} color="#cd926c"/>
+      {[-.035,-.011,.013,.036].map(y=><RoundedPart key={y} position={[side*.033,y,-.006]}
+        size={[.024,.023,.072]} radius={.011} color="#c98b65"/>)}
+      <RoundedPart position={[-side*.032,.022,.026]} rotation={[0,0,side*.58]} size={[.031,.073,.037]} radius={.015} color="#d49a75"/>
+    </group>
+  </group>);
+}
+
 function SteeringWheel({ wheel, leather, grip }) {
   const { rim, seam, hub } = useMemo(buildWheelGeometry, []);
   useEffect(() => () => {
@@ -234,6 +270,7 @@ function SteeringWheel({ wheel, leather, grip }) {
     hub.dispose();
   }, [rim, seam, hub]);
   return <group position={[-.409, 1.158, -1.816]} rotation-x={-.27}>
+    <DriverHands wheel={wheel}/>
     <group ref={wheel}>
       <RoundedPart position={[0,.208,.001]} size={[.017,.055,.054]} radius={.008} color="#f3bc56"/>
       <mesh geometry={rim}>
@@ -379,6 +416,17 @@ export function XforceCockpit({ wheel, vehicle, ...displayProps }) {
   useEffect(() => () => Object.values(textures).forEach(texture => texture.dispose()), [textures]);
 
   return <>
+    <Box position={[0,.455,-1.344]} size={[1.81,.084,1.73]} color="#181d22"/>
+    <Box position={[0,.694,-2.042]} size={[1.75,.51,.099]} color="#212528"/>
+    {[-1,1].map(s=><group key={s}>
+      <Box position={[s*.871,.64,-1.33]} size={[.098,.4,1.67]} color="#22292d"/>
+      <RoundedPart position={[s*.465,.516,-1.68]} size={[.594,.035,.62]} radius={.014} color="#292d31"/>
+      <RoundedPart position={[s*.784,.914,-1.42]} size={[.019,.014,.74]} radius={.005} color="#9baeb2" metalness={.55}/>
+    </group>)}
+    {[-.51,-.312].map((x,i)=><group key={x} position={[x,.621,-1.897]} rotation-x={-.37}>
+      <RoundedPart size={[i?.067:.115,.136,.029]} radius={.012} color={SATIN} metalness={.6}/>
+      {[-2,-1,0,1,2].map(j=><Box key={j} position={[0,j*.024,.016]} size={[i?.052:.093,.012,.004]} color="#171d22"/>)}
+    </group>)}
     <RoundedPart position={[0, .949, -2.255]} size={[1.78, .318, .615]} radius={.082} color="#272a2d" roughness={.82} />
     <RoundedPart position={[0, .427, -1.377]} size={[1.69, .115, 1.94]} radius={.049} color="#22262a"
       roughness={.96} bumpMap={textures.cloth} bumpScale={.019} />
@@ -388,7 +436,8 @@ export function XforceCockpit({ wheel, vehicle, ...displayProps }) {
     <RoundedPart position={[.568, .791, -1.934]} size={[.133, .027, .017]} radius={.006}
       color="#5b5c5f" metalness={.34} />
     <RoundedPart position={[.023, 1.075, -1.997]} size={[1.707, .149, .118]} radius={.027}
-      color={vehicle.cabinTrim??"#c0b2a7"} roughness={.94} map={textures.clothColor} bumpMap={textures.cloth} bumpScale={.023} />
+      color={vehicle.cabinTrim??"#b28864"} roughness={.94} map={textures.clothColor} bumpMap={textures.cloth} bumpScale={.012} />
+    <RoundedPart position={[.02,1.142,-1.939]} size={[1.663,.009,.012]} radius={.004} color="#dbc2a3" metalness={.49}/>
     {vehicle.cabinLight?<mesh position={[.021,1.003,-1.931]}>
       <boxGeometry args={[1.61,.011,.016]}/><meshBasicMaterial color={vehicle.cabinLight} toneMapped={false}/>
     </mesh>:<Box position={[.021, 1.003, -1.934]} size={[1.61, .009, .015]} color="#7f766d" metalness={.35} />}

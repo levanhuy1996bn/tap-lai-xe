@@ -46,21 +46,23 @@ test('llms links resolve to public files, covering every in-game guide topic',()
 test('legacy bookmarks, protected invitations and auth fragments',()=>{
   const read=path=>resolveRoute(new URL(path,origin));
   for(const key of Object.keys(game))assert.equal(read('/#'+(key||'sanh')).url,'/'+key);
-  assert.equal(read('/#sa-hinh/manual').url,'/lai-tu-do/manual');
-  assert.equal(read('/#kham-pha/ky-nang').url,'/truong-lai');
-  assert.equal(read('/kham-pha/ky-nang').route,'truong-lai');
+  for(const slug of ['sa-hinh/manual','kham-pha/ky-nang','truong-lai','ly-thuyet','lai-tu-do/xforce','duong-truong','ky-sat-hach/ly-thuyet']){
+    assert.deepEqual(read('/#'+slug),{route:'',url:'/'});
+    assert.deepEqual(read('/'+slug),{route:'',url:'/'});
+  }
+  assert.equal(read('/ly-thuyet?code=abc#access_token=secret').url,'/?code=abc#access_token=secret');
   assert.equal(read('/gara#access_token=secret').url,null);
   const old=read('/#doan-xe/id/secret');
   assert.equal(old.url,'/doan-xe#room/id/secret');
   assert.equal(read(old.url).route,old.route);
 });
 
-test('school stays accessible without listing it in the public directories',()=>{
+test('retired driving school has no routes or published guides',()=>{
   for(const key of ['truong-lai','ly-thuyet','lai-tu-do']){
-    assert.ok(game[key]);
+    assert.ok(!game[key]);
     for(const file of ['sitemap.xml','llms.txt','index.md'])assert.ok(!files.get(file).includes('/'+key));
   }
-  assert.ok(files.has('so-tay/truong-lai.html'));
+  assert.ok(!files.has('so-tay/truong-lai.html'));
   for(const key of ['kham-pha','doan-xe','nghe-nghiep']){
     assert.ok(!files.get('sitemap.xml').includes('<loc>'+origin+'/'+key+'</loc>'));
     assert.ok(!files.get('llms.txt').includes(']('+origin+'/'+key+')'));
