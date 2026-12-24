@@ -2,6 +2,11 @@
 
 Cập nhật ngày 24/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+## 24/12/2026 · Dọn tệp không còn dùng
+
+- Xóa 8 tệp trong src không còn nơi nào nhập (sảnh cũ, hướng dẫn, điểm danh, ba tệp atlas, nhật ký giao hàng DAT), hai ảnh trong docs/sa-hinh và các tệp .DS_Store. Xóa dist, tạo lại bằng `npm run build`. Thêm .idea vào .gitignore.
+- Kiểm tra trên bản sao sau khi xóa, build đạt, test:db đạt tới 0128, npm test 1.471/1.471.
+
 ## 24/12/2026 · Đợt 35 · Phase 138–139 · Đang nghiệm thu, còn đo trên máy thật và máy chủ thật
 
 ### Phase 138 · Hiệu năng
@@ -2923,9 +2928,9 @@ Xoay ngón tay quanh vành để cộng góc theo từng điểm. Vùng tâm b�
 
 ## Thứ tự và bố trí lượt thi đủ 11 bài
 
-Lượt thi hạng B số tự động dùng thứ tự dưới đây từ sơ đồ do người dùng gửi. Sân 3D hiện tái hiện gần đúng các khu và thứ tự đi qua. Video sân Miêu Nha là tài liệu đối chiếu các đoạn nối và những gì người lái nhìn thấy từ trong xe. [Sơ đồ 11 bài](docs/sa-hinh/so-do-11-bai.png) · [Video sân Miêu Nha của Trung tâm Đào tạo lái xe Học viện Cảnh sát](https://www.youtube.com/watch?v=TmDNZEwm_Kk)
+Lượt thi hạng B số tự động dùng thứ tự dưới đây từ sơ đồ do người dùng gửi. Sân 3D hiện tái hiện gần đúng các khu và thứ tự đi qua. Video sân Miêu Nha là tài liệu đối chiếu các đoạn nối và những gì người lái nhìn thấy từ trong xe. Sơ đồ 11 bài đã gỡ cùng chế độ sa hình · [Video sân Miêu Nha của Trung tâm Đào tạo lái xe Học viện Cảnh sát](https://www.youtube.com/watch?v=TmDNZEwm_Kk)
 
-Mặt bằng hiện có tuyến B và nhánh C. Sơ đồ trước khi thi được vẽ từ chính mặt bằng đang chạy. Mỗi bài ghép có ba ô, được phân theo xe. Có lượt thi B số tự động, B số sàn và C1. [Ảnh mặt bằng tham chiếu](docs/sa-hinh/ban-do-du-kien-mieu-nha.png)
+Mặt bằng hiện có tuyến B và nhánh C. Sơ đồ trước khi thi được vẽ từ chính mặt bằng đang chạy. Mỗi bài ghép có ba ô, được phân theo xe. Có lượt thi B số tự động, B số sàn và C1. Ảnh mặt bằng tham chiếu đã gỡ cùng chế độ sa hình.
 
 1. Xuất phát.
 2. Dừng xe nhường đường cho người đi bộ.
