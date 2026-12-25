@@ -34,8 +34,6 @@ test('all six sectors have a connected bypass and at most two events',()=>{
 test('no spawn under player, no sudden swap and no dead-end GPS loss',()=>{
   const first=plan(route.sectors[0],'tree'),later=plan(route.sectors[0],'herd');
   const car={x:0,z:0,onFoot:first[0]};
-  const convoy={room:{sessionId:'a'},team:{members:[{id:'b'}]},peers:new Map([['b',first[0]]])};
-  assert.ok(!safeEvents([],first,{x:0,z:0,convoy}).includes(first[0]));
   assert.ok(!safeEvents([],first,car).includes(first[0]));
   assert.equal(safeEvents(first,later,car)[0],first[0]);
   assert.equal(safeEvents(first,later,{x:0,z:0})[0],later[0]);

@@ -158,36 +158,6 @@ try{
     await page.evaluate(()=>Object.assign(inspectRoad.car,{x:-537,z:320,gear:'P',speed:0}));
     await page.keyboard.press('Enter');
     await page.waitForFunction(()=>inspectRoad.car.onFoot);
-    if(process.env.PARK_PAIR){
-      for(const kind of ['cable','yacht']){
-        await page.evaluate(async kind=>{
-          const {pairUp,stepPair,leavePair}=await import('/src/game/park-pair.js');
-          const c=inspectRoad.car,p=c.onFoot;
-          leavePair(c);
-          Object.assign(p,{x:-554,z:302});
-          const now=Date.now(),id='guest';
-          const f={get at(){return performance.now()},foot:{x:-555,z:302}};
-          c.convoy={room:{sessionId:'host'},team:{members:[{id}]},blocked:[],connected:true,peers:new Map([[id,f]])};
-          if(!pairUp(c,id,kind,now-24000))throw Error('invite');
-          f.park={...p.ride.park,to:'host',start:now-20000};
-          stepPair(c,now);
-          if(!p.ride?.inside)throw Error(kind+" "+c.notice);
-        },kind);
-        await page.waitForFunction(()=>inspectRoad.car.onFoot.ride?.inside);
-        await page.waitForTimeout(750);
-        assert.ok(await page.evaluate(()=>{
-          const p=inspectRoad.car.onFoot;
-          return p.ride?.friend&&Math.hypot(p.x-p.ride.friend.x,p.z-p.ride.friend.z)>1&&
-            window.cabinCamera.position.toArray().every(Number.isFinite);
-        }));
-      }
-      await page.evaluate(async()=>{
-        const c=inspectRoad.car;
-        (await import('/src/game/park-pair.js')).leavePair(c);
-        delete c.convoy;
-      });
-      console.log('Pair seats and camera passed');
-    }
     const laps=Number(process.env.PARK_LAPS||0);
     const cdp=laps&&await page.context().newCDPSession(page);
     const history=[];

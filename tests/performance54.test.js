@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {frameHistory} from '../src/game/frame-history.js';
 import {buildIndex,lowerBound} from '../src/game/traffic-order.js';
 import {nearJunction,prepareTraffic,stopRows} from '../src/game/traffic-index.js';
-import {compactPose,shouldSend,validPose} from '../src/game/realtime-convoy.js';
 
 test('frame report keeps a rolling window, ignores suspension and resets CPU peaks',()=>{
   const history=frameHistory();
@@ -41,16 +40,4 @@ test('worker index matches full scans for both directions and boundary stations'
   prepareTraffic(offline);
   assert.ok(nearJunction(offline,0,10));
   assert.equal(stopRows(offline,1),undefined);
-});
-
-test('smaller full poses preserve signals, brake release, compatibility and suppress tiny drift',()=>{
-  const raw={id:'00000000-0000-4000-8000-000000000001',x:1234.1234567891,z:23.78123456789,
-    yaw:.987654321234,speed:12.023456788,steer:.00123456789,clock:150.9287654321,signal:null,brake:false,foot:null};
-  const frame=compactPose(raw);
-  assert.ok(validPose(frame));
-  assert.ok(JSON.stringify(frame).length<.8*JSON.stringify(raw).length);
-  assert.ok(Math.abs(raw.x-frame.x)<.0051);
-  assert.equal(shouldSend(frame,compactPose({...raw,x:raw.x+.0001}),200),false);
-  assert.ok(shouldSend({...frame,brake:true},frame,200));
-  assert.ok(shouldSend(frame,{...frame,signal:'left'},200));
 });

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {portraits,expression,neckLimit,builds} from '../src/game/avatar-expression.js';
-import {lookIndex,validLook,footPose,outfitSlots,readOutfit,readLook} from '../src/game/appearance.js';
+import {lookIndex,validLook,outfitSlots,readOutfit,readLook} from '../src/game/appearance.js';
 import {scopeAccount} from '../src/game/cloud.js';
 
-test('wardrobe, multiplayer and regional reload retain look and shirt',()=>{
+test('wardrobe and regional reload retain look and shirt',()=>{
   const old={hair:2,pants:0,skin:1,accessory:0};
   assert.ok(validLook(old));
   assert.equal(lookIndex(old,'build'),0);
@@ -19,7 +19,6 @@ test('wardrobe, multiplayer and regional reload retain look and shirt',()=>{
       globalThis.localStorage={getItem:key=>data[key]??null};
       assert.deepEqual(readLook(),look);
       assert.equal(readOutfit(),shirt);
-      assert.deepEqual(footPose({look}).look,look);
       assert.deepEqual(outfitSlots([{...look,shirt}])[0],{...look,shirt});
     }
   }finally{scopeAccount(null);globalThis.localStorage=original}

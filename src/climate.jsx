@@ -1,6 +1,6 @@
 import React,{useEffect,useState,useMemo} from 'react';
 import {calendar,climateAtTime,dayMs,forecast,hourMs,labels,seasons} from './game/climate.js';
-import {datTimestamp,SIMULATION_RATE,VIETNAM_OFFSET} from './dat-clock.js';
+import {datTimestamp,VIETNAM_OFFSET} from './dat-clock.js';
 import {personal} from './game/cloud.js';
 import './climate.css';
 
@@ -16,8 +16,8 @@ export function lastMode(){
   return ['clear','rain','snow','fog','season'].includes(mode)?mode:'season';
 }
 
-export function useClimate(car,region,mode,change,{net,career,locked}){
-  const solo=career&&!net&&!locked;
+export function useClimate(car,region,mode,change,{career,locked}){
+  const solo=career&&!locked;
   const [options,update]=useState(()=>({...defaults,...read('vdo:climate',{})}));
   const [offset,setOffset]=useState(()=>{
     const saved=solo?read('vdo:calendar',null):null;
@@ -25,9 +25,8 @@ export function useClimate(car,region,mode,change,{net,career,locked}){
       saved.ms-datTimestamp(car):0;
   });
   const auto=!locked&&(mode==='season'||mode==='auto');
-  const ms=net&&car.datStartedAt?car.datStartedAt+Math.max(0,Date.now()-car.datStartedAt)*SIMULATION_RATE:
-    datTimestamp(car)+(solo?offset:0);
-  const allSnow=!net&&options.globalSnow;
+  const ms=datTimestamp(car)+(solo?offset:0);
+  const allSnow=options.globalSnow;
   const sample=climateAtTime(ms,region,allSnow);
   const weather=auto?sample.weather:mode==='auto'||mode==='season'?'clear':mode;
   const active=auto?sample:{...sample,weather,kind:weather,clouds:0,fog:0,wet:0,gust:0,
@@ -49,7 +48,7 @@ export function useClimate(car,region,mode,change,{net,career,locked}){
     const next={...options,...patch};
     update(next);write('vdo:climate',next);
   }
-  return {now:datTimestamp(car),weather,mode,auto,ms,region,active,allSnow,options,edit,select,solo,net,locked,
+  return {now:datTimestamp(car),weather,mode,auto,ms,region,active,allSnow,options,edit,select,solo,locked,
     seek:time=>{if(solo){select('season');setOffset(time-datTimestamp(car))}}};
 }
 
@@ -77,7 +76,7 @@ function Forecast({model:m}){
     <details><summary>Dự báo tự động 7 ngày</summary>
       {rows.map(r=><p key={r.date}>{r.date.slice(5).split('-').reverse().join('/')} · {r.hours.map((k,h)=>h&&k===r.hours[h-1]?null:h+'h '+labels[k]).filter(Boolean).join(' · ')}</p>)}
     </details>
-    {!m.net&&<label><input type="checkbox" checked={allSnow} onChange={e=>edit({globalSnow:e.target.checked})}/> Tuyết mùa đông toàn bản đồ</label>}
+    <label><input type="checkbox" checked={allSnow} onChange={e=>edit({globalSnow:e.target.checked})}/> Tuyết mùa đông toàn bản đồ</label>
     <label><input type="checkbox" checked={options.noFlash} onChange={e=>edit({noFlash:e.target.checked})}/> Giảm chớp</label>
     <label>Mật độ hạt {options.particles}%<input type="range" min="0" max="100" step="10" value={options.particles} onChange={e=>edit({particles:+e.target.value})}/></label>
     <label><input type="checkbox" checked={options.reflection} onChange={e=>edit({reflection:e.target.checked})}/> Phản chiếu động</label>

@@ -36,7 +36,6 @@ import {taxiRequest,canDrive,offer,levelInfo,market,money,stations,rideFare,jobs
 import './phone.css';
 
 import {DAT_WEATHER,datDayPart,datHour} from './dat-clock.js';
-const Friends=React.lazy(()=>import('./friends.jsx'));
 const tips={
   clear:'Tầm nhìn tốt. Chú ý giới hạn tốc độ từng khu vực.',
   fog:'Tầm nhìn hạn chế. Bật đèn và giữ khoảng cách.',
@@ -253,7 +252,7 @@ export default function CareerPhone({climateModel,openMusic,remote,startPhoto,di
       {page==='factory'&&<Mill car={run.car} {...{p,act,busy,directions}} route={run.route}/>}
       {page==='village'&&<Village {...{p,act,busy,directions,weather}} hour={hour} seasonOverride={online?undefined:vehicle.climate?.season}/>}
       {page==='household'&&<Household initial={initial==='household'?vehicle.greeting:0} profile={p} act={act} busy={busy} route={run.route} navigate={directions}/>}
-      {page==='contacts'&&<Row title="Cư dân An Bình" detail="Bạn bè, gia đình và lịch hẹn" action={()=>go('household')}/>}
+      {page==='contacts'&&<Row title="Cư dân An Bình" detail="Người quen, gia đình và lịch hẹn" action={()=>go('household')}/>}
       {page==='academy'&&<Academy profile={p} act={act} busy={busy} route={run.route} navigate={directions} work={()=>go('work')}/>}
       {page==='hospital'&&<Hospital profile={p} {...{act,busy}} site={run.route.cityLots?.find(l=>l.type==='hospital')} navigate={directions}/>}
       {page==='rail'&&<RailBoard owner={mission.phone.albumOwner} enterHall={initial==='rail'} profile={p} act={act} busy={busy} online={online} taxi={()=>go('railcab')} car={vehicle} site={!active&&run.route.railway?.find(p=>p.id==='rail-0')} navigate={directions}/>}
@@ -269,8 +268,6 @@ export default function CareerPhone({climateModel,openMusic,remote,startPhoto,di
       {(page==='contacts'||page==='taximeter')&&!active&&run.route.firstSector===0&&
         <RegularCalls profile={p} disabled={busy} accept={key=>submit('accept',key)}/>}
       {page==='contacts'&&!Object.keys(p.driver_life?.regulars??{}).length&&<p>Hoàn thành chuyến taxi hoặc xe ôm đầu tiên để có khách quen.</p>}
-      {page==='contacts'&&(online?<React.Suspense fallback={<p>Đang mở danh bạ…</p>}><Friends compact/></React.Suspense>:
-        <p>Đăng nhập để thêm bạn bằng mã và nhắn tin riêng. Khi có đơn, bạn vẫn có thể nhắn khách trong mục Tin nhắn.</p>)}
       {(page==='traffic'||page==='rescue')&&<>
         {page==='traffic'&&<>
           <div className="mobile-card">
@@ -411,7 +408,7 @@ export default function CareerPhone({climateModel,openMusic,remote,startPhoto,di
             disabled={assigned(p,v.id)||!!active||(!sell&&(owned||locked||p.balance<price))}
             action={()=>setAsk({title:(sell?'Bán ':'Mua ')+v.label,detail:money(price)+(sell?' · Mất các nâng cấp và tùy chỉnh.':' · Giao về gara.'),action:sell?'sell':'order',key:v.id})}/>;
         })}</>}
-      {page==='chat'&&<><Row title="Tin nhắn bạn bè" detail="Mở danh bạ" action={()=>go('contacts')}/>{job?<><h3>{job.customer}</h3>
+      {page==='chat'&&<>{job?<><h3>{job.customer}</h3>
         {job.npc&&<><small>{job.npc.role} · {job.npc.address} · Thân thiết {job.npc.trust}/5</small>
           {active.reply&&<p className="bubble">{active.reply==='chat'?job.npc.story:'Mình nghỉ một lát, tới nơi gọi mình nhé!'}</p>}</>}
         <p className="bubble">Mình hẹn ở {mission.label} nhé. {job.item}.</p>

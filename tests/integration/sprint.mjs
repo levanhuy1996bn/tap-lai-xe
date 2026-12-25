@@ -25,10 +25,6 @@ try{
   await p.locator('.seat-button').click();
   await p.waitForFunction(()=>!window.driveProps.session.current.onFoot);
   await p.getByRole('button',{name:'Menu hành trình'}).click();
-  await p.getByText('Hoạt động khác',{exact:true}).click();
-  assert.equal(await p.locator('.world-social button').count(),2);
-  await testShot(p,{path:'/tmp/social.png'});
-  await p.getByText('Quay lại',{exact:true}).click();
   await p.getByText('Giải đua cá nhân',{exact:true}).click();
   await p.locator('.race-board').waitFor();
   for(const [width,height] of [[1366,880],[390,844],[844,390]]){

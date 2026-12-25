@@ -13,7 +13,7 @@ const pages=['sanh','huong-dan','truong-lai','ly-thuyet','lai-tu-do','kham-pha',
 try{
   const xml=await (await fetch(new URL('/sitemap.xml',base))).text();
   const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.deepEqual(urls.map(url=>new URL(url).pathname).sort(), ['/', ...['doan-xe','gara','kham-pha','nghe-nghiep'].map(name=>'/so-tay/'+name+'.html')]);
+  assert.deepEqual(urls.map(url=>new URL(url).pathname).sort(), ['/', ...['gara','kham-pha','nghe-nghiep'].map(name=>'/so-tay/'+name+'.html')]);
   const images=new Set();
   for(const url of urls){
     const response=await fetch(new URL(new URL(url).pathname,base));

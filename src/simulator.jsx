@@ -76,7 +76,6 @@ import {usePlate} from './plate-editor.jsx';
 import {doorPose} from './game/on-foot.js';
 import {handoffPose} from './game/career.js';
 import {JobScene,Parcel,DeliveryScene} from './job-scene.jsx';
-import {ConvoyCar,CompanySite} from './convoy-cars.jsx';
 import { DatWorld } from './dat-world.jsx';
 import { QUALITY, steeringWheelRange } from './driving-settings.js';
 
@@ -225,7 +224,7 @@ function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding
 
 import {RoadGrime} from './wash.jsx';
 import {RoadEffects} from './road-effects.jsx';
-function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, playerLook, avatar, lit, reverse, damage, mission, convoy, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
+function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gps,turn,reducedDetail,hidden,onReady,events,capture, bike, playerLook, avatar, lit, reverse, damage, mission, course, session, inputs, view, signal, hazards, vehicle, guides, onFrame, mirrorRefs,
   settings, handbrake, belt, datRoute, stepWorld }) {
   const body = useRef(null);
   const localPlate=usePlate(vehicle.id);
@@ -446,17 +445,15 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         camera.lookAt(p.x-Math.sin(yaw),h-(angle==='rear'?.12:.38)-(cycle.pitch??0)+(cycle.grade||0),p.z-Math.cos(yaw));
       }
     } else if (driver || cabin) {
-      const [driverX,eyeY,eyeZ]=vehicle.eye;
-      const passenger=!!convoy?.net.riding;
-      const eyeX=passenger?-driverX:driverX;
+      const [eyeX,eyeY,eyeZ]=vehicle.eye;
       const xforce = vehicle.id === 'xforce';
       const narrowXforceCabin = xforce && size.width < size.height;
       const cabinEye = narrowXforceCabin ? [-.04, 1.61, -.55] : cabinView?.eye ?? [eyeX + .23, 1.61, -.72];
       const cabinTarget = narrowXforceCabin ? [.09, 1.01, -1.77] : cabinView?.target ?? [-.06, 1.058, -1.77];
       const datSeatLift = driver && datRoute ? (xforce ? .12 : .10) : 0;
-      const eye = worldPoint(car, cabin&&!passenger ? cabinEye[0] : eyeX,
+      const eye = worldPoint(car, cabin ? cabinEye[0] : eyeX,
         (cabin ? cabinEye[2] : eyeZ + (xforce ? .12 : 0) - datSeatLift) - settings.seatDepth / 100);
-      const focus = cabin ? worldPoint(car, passenger ? .14 : cabinTarget[0], cabinTarget[2])
+      const focus = cabin ? worldPoint(car, cabinTarget[0], cabinTarget[2])
         : worldPoint(car, eyeX + (xforce ? .20 : .09), -12);
       camera.fov = cabin ? (xforce?63:59+13*THREE.MathUtils.smoothstep(1.45-camera.aspect,0,1)) : size.width / size.height < 1.25 ? 70 : xforce ? 64 : 59;
       camera.up.set(0, 1, 0);
@@ -1183,10 +1180,6 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
       crops[mission?.kind]?null:construction[mission?.kind]?<ConstructionStop mission={mission} route={datRoute} car={session.current}/>:airportJobs[mission?.kind]?<AirportStop mission={mission} route={datRoute} car={session.current}/>:municipal[mission?.kind] ? <WorkZone mission={mission} route={datRoute} car={session.current}/>:
       !photo&&mission?.depot?<DepotDoor point={mission.depot} route={datRoute} target={mission.target}/>:
       !photo&&!session.current.semi&&mission?.target && <JobScene mission={mission} route={datRoute} car={session.current}/>}
-    {convoy?.net.team.trip?.contract&&convoy.net.team.trip.stage==='driving'&&
-      <CompanySite route={datRoute} goal={convoy.net.team.goal} trip={convoy.net.team.trip}/>}
-    {convoy?.net.team.members.map(member=>member.riding||member.id===convoy.net.room.sessionId||member.id===convoy.net.riding?null:
-      <ConvoyCar key={member.id} member={member} net={convoy.net} route={datRoute}/>)}
     <MapLeaves route={datRoute} session={session} reduced={reducedMotion}/>
     {cinematic&&!low&&!reducedDetail&&!SenTrial&&<RoadEnvironment url={parkHDR}/>}
     <DatWorld reducedMotion={reducedMotion} roadReflection={roadReflection} reducedDetail={reducedDetail} quality={quality} lights={lit} inputs={inputs} route={datRoute} weather={photo?.weather??settings.weather} session={worldSession} />
@@ -1205,7 +1198,7 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
         {glazed&&<SeatedDriver session={session} vehicle={vehicle} signals={signals}/>}
         {datRoute?.exploration&&!reducedMotion&&!vehicle.serviceBus&&<BoardingDoor session={session} vehicle={vehicle}/>}
         {!low&&!reducedDetail&&<TailGlow vehicle={vehicle} signals={signals} lit={lit}/>}
-        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior boarding={datRoute?.exploration&&!reducedMotion} headlights={lit} lite={low||reducedDetail||settings.reflection===false} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={convoy ? convoy.net.team.members.find(m=>m.id===(convoy.net.riding??convoy.net.room.sessionId))?.plate||'VNL' : vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
+        {vehicle.serviceBus?<RoadTrafficBody vehicle={{...vehicle,id:"dat-bus"}} signals={signals} frontWheels={frontWheels} wheelRefs={spinningWheels}/>:<Exterior boarding={datRoute?.exploration&&!reducedMotion} headlights={lit} lite={low||reducedDetail||settings.reflection===false} wet={(photo?.weather??settings.weather)==='rain'} session={session} service={mission?.kind} exchange={mission?.exchange} pickup={mission?.pickup} completed={mission?.phone?.profile.active?.completed} glazed={glazed} bulk={mission?.bulk?mission:null} plate={vehicle.registeredPlate??localPlate} frontWheels={frontWheels} spinningWheels={spinningWheels} signals={signals} vehicle={vehicle} decal={null} />}</group>
       {/* Apply damage only after the exterior ref has mounted. */}
       {datRoute && <VehicleLights dents={session.current.dents} hit={session.current.hitSide} vehicle={vehicle} lit={lit} reverse={reverse} damage={damage} exterior={exterior}/>}
     </group>

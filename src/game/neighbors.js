@@ -189,8 +189,8 @@ function occupied(car,pose){
     overlapsFootprint(carFootprint(car),walkerFootprint(pose));
 }
 
-export function advanceNeighbors(route,car,dt,online){
-  const limit=online?0:crowdLimit[car.trafficQuality]??16;
+export function advanceNeighbors(route,car,dt){
+  const limit=crowdLimit[car.trafficQuality]??16;
   if(!limit||!route.district&&!route.townSites?.length&&!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
     if(car.neighbors?.length)car.neighbors=[];
     car.nextNeighbors=0;

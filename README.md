@@ -4,7 +4,7 @@
 
 [Đo WebGL và thử khôi phục cảnh trong Bản 54](docs/update-54.md)
 
-Trước khi phát hành 13.6, chạy [SQL 037](supabase/migrations/202612160037_vehicle_prices.sql) sau 036 trên Supabase. Kiểm tra kết quả `prices_ready = true`. Hồ sơ cũ giữ Xforce khởi đầu và các xe đã có. Gara thu mua xe được phép bán theo 60% giá mới. Tin chợ giá cũ dưới một triệu hết hạn, đề nghị bạn bè sai giá cần rút rồi gửi lại.
+Trước khi phát hành 13.6, chạy [SQL 037](supabase/migrations/202612160037_vehicle_prices.sql) sau 036 trên Supabase. Kiểm tra kết quả `prices_ready = true`. Hồ sơ cũ giữ Xforce khởi đầu và các xe đã có. Gara thu mua xe được phép bán theo 60% giá mới. Tin chợ giá cũ dưới một triệu hết hạn.
 
 Tiếp theo chạy [SQL 038](supabase/migrations/202612160038_traffic_tickets.sql) và kiểm tra `tickets_ready = true`. Không cần chạy lại 037 nếu đã có `prices_ready = true`. SQL 038 giữ nguyên phí và các khoản tồn trước đây, chỉ ghi chi tiết từ lúc cập nhật. Trong Nghề nghiệp, dừng xe rồi mở Điện thoại → Cứu hộ để thanh toán và xem lịch sử.
 
@@ -14,7 +14,7 @@ Trong game, vào Cài đặt → Hiển thị và âm thanh để chọn kênh r
 
 [Kiểm thử, triển khai và quay lui bản ứng viên 13.0.0](docs/phat-hanh-13.md)
 
-Đăng nhập và mở **Khám phá → Chơi cùng bạn bè → Bang hội vận tải** để lập hội hoặc tham gia bằng mã mời. Chạy [SQL 036](supabase/migrations/202612160036_guilds.sql) sau 035 rồi [kiểm tra 036](docs/sql/check-036.sql) trước khi triển khai.
+Trò chơi dành cho một người chơi. Phòng đoàn xe, bang hội, bạn bè, du lịch nhóm và bảng xếp hạng đã gỡ ngày 25/12/2026. Các tệp SQL cũ của phần này vẫn giữ trong `supabase/migrations` vì những bản sau nối tiếp nhau, khi dựng cơ sở dữ liệu mới vẫn chạy đủ theo thứ tự.
 
 Khách có thể ôn lý thuyết, lái tự do trên sân sa hình, khám phá thế giới tự sinh và xem xe 3D. Khám phá chỉ hiển thị quãng đường trong chuyến hiện tại. Xem [tiến độ và lộ trình triển khai](TIEN-DO.md) hoặc [kế hoạch tổng thể](Vietnam-Driving-Online-Master-Plan.md).
 
@@ -28,7 +28,7 @@ Trong Nghề nghiệp, mở **Điện thoại → Cứu hộ** để kiểm tra 
 
 ## Chụp ảnh điện ảnh
 
-Trong Nghề nghiệp, mở điện thoại (T) → Máy ảnh → Chụp ảnh điện ảnh. Trong Khám phá và Đoàn xe, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Kéo để xoay và nâng góc máy, chỉnh tiêu điểm, độ mờ nền, giờ và thời tiết rồi tải JPG theo độ phân giải khung hình hiện tại. Ảnh không có HUD. Bấm X hoặc Esc để trở về góc lái.
+Trong Nghề nghiệp, mở điện thoại (T) → Máy ảnh → Chụp ảnh điện ảnh. Trong Khám phá, mở Cài đặt → Camera → Chụp ảnh điện ảnh. Kéo để xoay và nâng góc máy, chỉnh tiêu điểm, độ mờ nền, giờ và thời tiết rồi tải JPG theo độ phân giải khung hình hiện tại. Ảnh không có HUD. Bấm X hoặc Esc để trở về góc lái.
 
 Xe tạm ngừng điều khiển khi chụp. Thời hạn giao hàng vẫn chạy. Giờ và thời tiết chụp chỉ áp dụng cho ảnh của bạn.
 
@@ -36,7 +36,7 @@ Xe tạm ngừng điều khiển khi chụp. Thời hạn giao hàng vẫn chạ
 
 Từ sảnh 3D, chọn Nghề nghiệp, Khám phá, Gara hoặc Cộng đồng. Chạm tên tài xế để xem hồ sơ và đổi ngoại hình. Kéo để xoay góc nhìn. Mở cài đặt sảnh để tắt chuyển động hoặc bật nhạc và âm thanh môi trường.
 
-- Khám phá có ba chế độ. Chọn Chơi một mình để tự thiết lập bản đồ. Chọn Thế giới trực tuyến để ghép theo vùng. Trong Chơi cùng bạn bè, tạo phòng hoặc dán liên kết mời. Phòng công khai hỗ trợ cả mã phòng, phòng riêng cần đầy đủ liên kết.
+- Khám phá cho phép tự chọn xe, vùng và thời tiết.
 - Trường lái ẩn khỏi menu, vẫn mở lý thuyết, sân tập B và C1. Liên kết cũ `#ly-thuyet`, `#lai-tu-do`, `#sa-hinh` và `#xem-xe` vẫn hoạt động.
 - Gara quản lý xe Nghề nghiệp. Showroom xem 3D, đổi màu xem thử, quan sát khoang lái và mở sân tập với mẫu xe phù hợp. Dừng tại phòng trưng bày trên bản đồ để xem xe rồi quay lại đúng chuyến.
 - Sảnh ưu tiên công việc đang làm. Khám phá dùng bản lưu trên trình duyệt. Nghề nghiệp dùng trạng thái chuyến và trạm đã lưu, không lưu từng mét di chuyển. Điểm danh theo ngày Việt Nam. Ba ngày liên tiếp mở huy hiệu Chăm chỉ.
@@ -54,7 +54,7 @@ Trong Khám phá hoặc Nghề nghiệp, mở **Cài đặt mô phỏng → Hi�
 Vào **Nghề nghiệp → Vào thế giới** hoặc tiếp tục nhiệm vụ. Bấm **T** hoặc biểu tượng điện thoại trên thanh lái. Dùng mũi tên hoặc Esc để quay lại, nhấn × để đóng. Phím T không đóng điện thoại khi đang nhập tin nhắn. Xe tạm dừng, thời hạn đơn vẫn chạy. Nút Bảng việc trong thế giới mở thẳng ứng dụng Việc làm.
 
 - **Việc làm, GPS, Tin nhắn** cho phép chọn đơn hợp với xe, nhận việc, xem vị trí khách, trả lời nhanh theo mẫu và dẫn đường. Trả lời khách theo mẫu là mô phỏng.
-- **Danh bạ** dùng mã kết bạn và tin nhắn riêng của Cộng đồng khi đăng nhập. Mở từ màn hình chính hoặc Tin nhắn → Tin nhắn bạn bè.
+- **Danh bạ** hiện cư dân An Bình và khách quen của taxi, xe ôm.
 - **Thời tiết** xem thời gian, khu vực, điều kiện lái trong game.
 - **Cứu hộ** tìm xưởng và trạm năng lượng trên bản đồ. Lên xe, dừng hẳn và xác nhận nếu muốn về gara. Đơn đang làm vẫn giữ thời hạn cũ.
 - **Đặt xe** di chuyển nhanh cùng phương tiện tới một trong 8 trạm. Dừng hẳn xe khi không có nhiệm vụ và xác nhận phí 10.000 ₫. Trạm đến là nơi nhận việc tiếp theo.
@@ -234,31 +234,12 @@ Khi chọn ô tô, giao bưu kiện và giao đồ ăn mở ngay. Taxi mở ở 
 
 Kiểm thử SQL độc lập bằng cách cài `@electric-sql/pglite` vào thư mục tạm, sao chép `tests/integration/career-pg.mjs` vào thư mục đó và chạy tệp với Node từ thư mục gốc repo. Bài thử tạo database trong bộ nhớ và giả lập auth.uid(). Không cần khóa Supabase. Nếu thay đổi seed hoặc điểm dịch vụ cần đồng bộ tọa độ và thời gian tối thiểu trong RPC. Vị trí do trình duyệt báo nên chưa dùng thưởng cho xếp hạng cạnh tranh.
 
-### Bạn bè và chuyến nhóm · Phase 6.9
-
-Trong **Cộng đồng → Bạn bè**, chia sẻ mã 12 ký tự và chấp nhận lời mời. Hai bên đã kết bạn có thể nhắn riêng, chia sẻ quyền xem nội thất từng nhà và chào bán xe. Danh sách tự cập nhật sau mỗi 8 giây khi trang đang hiển thị. Hủy kết bạn xóa cuộc trò chuyện của hai bên, quyền thăm nhà và đề nghị chưa hoàn tất. Không thể xem nhà đang cho thuê.
-
-Xe dự phòng có giá giao dịch bằng 75% giá mới. Người mua phải có đủ XP, tiền và chưa sở hữu mẫu xe đó. Hai bên dùng cùng bảng giá và không có chuyến nghề nghiệp đang làm. Đề nghị hết hiệu lực nếu hồ sơ người bán thay đổi. Xe chuyển cùng tình trạng, màu sơn và nâng cấp. Xe ban đầu, xe đang lái hoặc đã phân công cho tài xế không được bán.
-
-- Trong bảng đoàn, hai xe dừng cách nhau tối đa 15 m. Một người chọn **Xin đi cùng**, người kia chọn **Đồng ý chở**. Dừng xe để trả khách. Hành khách không tích lũy quãng đường xếp hạng.
-- Trưởng đoàn và ít nhất một tài xế bấm **Sẵn sàng** và dừng trong vòng 120 m. Chọn **Phượt 3 chặng** hoặc **Giao hàng nhóm**. Tất cả tài xế tham gia phải cùng dừng trong 12 m ở từng điểm. Khi mất mạng, máy chủ giữ chỗ 35 giây. Nếu một tài xế rời hẳn khi đang chạy, chuyến nhóm bị hủy.
-- Giao hàng nhóm trả mỗi tài xế đã đăng nhập 277.200 đ khi có 2 xe, 240.000 đ khi có 3 xe và 220.000 đ khi có 4 xe. Nếu có tài xế khách, cả nhóm chạy tập. Mỗi tài khoản phải chờ 10 phút sau lần nhận thưởng trước.
-
-### Đoàn xe trên Vercel và Supabase · Phase 6.9.1
-
-1. Khi cơ sở dữ liệu đã ở 020, chạy một lần toàn bộ [migration 021](supabase/migrations/202612150021_convoy_realtime.sql) trong Supabase SQL Editor. Kiểm tra kết quả có phiên bản 021 và ba cột còn lại đều có giá trị.
-2. Trên Vercel, đặt `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` của cùng dự án rồi triển khai lại. Chỉ bật `VITE_SUPABASE_GOOGLE_ENABLED` khi đã cấu hình Google. Không đưa service role vào frontend. Không cần VPS hay chạy `npm run convoy`.
-3. Mở `/doan-xe` trên hai trình duyệt với hai tài khoản khác nhau hoặc khách. Tạo phòng riêng, chọn **Mời bạn**, mở liên kết ở trình duyệt kia. Thử di chuyển, đi chung xe và ngắt mạng ngắn rồi nối lại trong cùng tab. Phòng công khai tự ghép tối đa 4 người.
-4. Kiểm tra `/cong-dong` sau khi đăng nhập và chọn đội. Top 10 theo tháng tính từ dữ liệu PostgreSQL mới. Không tự nhập lịch sử SQLite cũ. Ngày đổi lúc 07:00 Việt Nam, mục tiêu 1 km ngày thường và 3 km cuối tuần.
-
-Realtime dùng Broadcast tối đa 5 lần/giây và Presence. Khi kênh lỗi, xe cập nhật chậm qua RPC mỗi 3 giây. PostgreSQL kiểm tra phiên, thời gian, dịch chuyển và trả thưởng. Vị trí vẫn đến từ trình duyệt nên chưa thể loại trừ gian lận. Theo dõi lưu lượng Realtime và tải RPC khi tăng số người chơi.
-
 ### Biển số cá nhân · 11.8.1
 
 1. Sau migration 029, chạy [030](supabase/migrations/202612160030_personal_plates.sql) trên Supabase trước khi phát hành giao diện. Kết quả cần có `version = 030`, `plates_ready = true` và `convoy_verified = true`. Các biển cũ do trình duyệt gửi vào phòng sẽ bị xóa khỏi ghế đang kết nối, phòng vẫn giữ nguyên.
 2. Chạy [kiểm tra 030](docs/sql/check-030.sql). Cả ba cờ phải là `true`, hai bộ đếm phải bằng 0. Không có biến môi trường mới.
 3. Đăng nhập, chọn ô tô sở hữu trong **Gara cá nhân** khi không có đơn đang chạy. Nhập biển, kiểm tra số chuẩn hóa và phí, chọn **Đăng ký biển** rồi xác nhận. Ví dụ `99a12345` thành `99A-123.45`. Trạng thái còn trống chỉ được xác nhận khi ghi giao dịch.
-4. Chọn **Đang dùng** để đổi giữa các biển đã mua cho cùng mẫu xe miễn phí. Biển vẫn thuộc tài khoản khi bán xe, có thể dùng lại khi mua lại mẫu đó. Vào lại đoàn để nhận biển đang dùng. Khách hoặc xe chưa đăng ký hiện VDO. **Lưu bản thử** chỉ lưu trên trình duyệt để xem trong Showroom, không giữ chỗ.
+4. Chọn **Đang dùng** để đổi giữa các biển đã mua cho cùng mẫu xe miễn phí. Biển vẫn thuộc tài khoản khi bán xe, có thể dùng lại khi mua lại mẫu đó.  Khách hoặc xe chưa đăng ký hiện VDO. **Lưu bản thử** chỉ lưu trên trình duyệt để xem trong Showroom, không giữ chỗ.
 
 Phí bằng tiền trong game, xét năm chữ số cuối theo mức cao nhất. Ngũ quý 5.000.000 ₫, đuôi tứ quý hoặc năm số tiến liên tiếp 1.500.000 ₫, đuôi tam hoa hoặc số đối xứng 500.000 ₫, còn lại 150.000 ₫. Máy chủ tính phí trong `vdo_career`. Chỉ mục duy nhất trên `vdo_ledger.kind` với hành động `plate` bảo vệ quyền sở hữu. Giữ các giao dịch này khi bảo trì dữ liệu. `vdo_profiles.plates` lưu danh sách từng mẫu xe, biển đang dùng ở đầu danh sách.
 
@@ -271,17 +252,16 @@ Phí bằng tiền trong game, xét năm chữ số cuối theo mức cao nhất
 ### Nhân vật, nội thất và kinh doanh · Phase 7.6–7.8
 
 - Sau 021, chạy toàn bộ [migration 022](supabase/migrations/202612150022_regional_business.sql) trong Supabase SQL Editor trước khi triển khai lại Vercel. Kiểm tra dòng 022 có vdo_profiles và vdo_ledger. Đây là bản cập nhật hàm vdo_career. Không cần thêm biến môi trường.
-- Khi dừng xe nhấn **Enter** để xuống hoặc dắt xe rồi chọn **Tủ đồ**. Khi đi bộ trong đoàn có thể vẫy tay trong bán kính 40 m quanh xe. Nhân vật của người khác cần Realtime Broadcast hoạt động.
+- Khi dừng xe nhấn **Enter** để xuống hoặc dắt xe rồi chọn **Tủ đồ**.
 - Trong lái đơn, đi bộ hoặc dắt xe đến cách công trình dưới 7 m. Chọn **Vào** để nhận kỷ vật ở 7 loại điểm vùng miền, chợ và cửa hàng đang mở. Kỷ vật và trang phục lưu riêng trên trình duyệt. Mở **Nghề nghiệp → Vào phòng → Xem nhà 3D** để xem đồ đã bố trí và kệ kỷ vật.
 - Trong **Nghề nghiệp → Kinh doanh**, đầu tư tiệm hoa từ 120 XP hoặc nhà trà từ 300 XP. Thuê nhân viên tại chỗ không cần xe dự phòng. Chọn đúng chuyên môn để tăng doanh thu. Sau 4 giờ thực, nhận lãi để trả lương và kết thúc ca. Công ty giao hàng vẫn cần tài xế và xe.
 
-### Gặp người chơi và đồng bộ tài khoản từ bản 023
+### Đồng bộ tài khoản từ bản 023
 
 Sau khi xác nhận đã chạy 022, chạy toàn bộ [migration 023](supabase/migrations/202612150023_world_sync.sql) trong Supabase SQL Editor. Kiểm tra dòng kết quả có 023, vdo_cloud, vdo_avoid và vdo_worlds(uuid), rồi triển khai lại Vercel. Giữ nguyên cấu hình Supabase và Realtime của bản 021.
 
-- Trong Khám phá, chọn Thế giới trực tuyến và chọn một trong 7 vùng. Mỗi phòng tối đa 4 xe. Dùng danh sách đoàn để chào, định vị, báo cáo hoặc chặn. Khi hai bên đã đăng nhập, chặn sẽ ẩn người đó trên máy này và ngăn ghép chung lần sau. Có thể bỏ chặn ở sảnh Đoàn xe.
 - Trong Gara hoặc Nghề nghiệp, mở trạng thái đồng bộ. Chọn Nhập bản lưu cũ nếu cần lấy ngoại hình còn thiếu, kỷ vật và dấu khám phá từ phiên khách. Từ 024, bảo dưỡng xe tài khoản do máy chủ quản lý. Khi hai máy sửa cùng một mục, so sánh và chọn bản muốn giữ. Tiền, XP và tài sản do máy chủ quản lý riêng.
-- Sau triển khai, thử hai tài khoản vào chung vùng, chặn rồi vào lại bằng liên kết. Dùng cùng một tài khoản trên hai máy để thử đổi áo khi mất mạng rồi kết nối lại. Kiểm tra sổ giao dịch sau khi gửi lại yêu cầu nhận thưởng. Giới hạn quãng đường theo thời gian và tốc độ chỉ giúp giảm gian lận vì máy khách vẫn gửi dữ liệu di chuyển.
+- Dùng cùng một tài khoản trên hai máy để thử đổi áo khi mất mạng rồi kết nối lại. Kiểm tra sổ giao dịch sau khi gửi lại yêu cầu nhận thưởng.
 
 ### Chuyến đầu và điều khiển cảm ứng
 
@@ -338,4 +318,4 @@ Bản 12.8.1 và 12.9.1 thêm địa điểm đô thị, tùy chỉnh nhân vậ
 
 Vite tự tạo `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/index.md` và các bản HTML, Markdown trong `/so-tay/`. Dữ liệu dùng chung với [Hướng dẫn](src/game/guide-data.js) và [bài tập đầu tiên](src/game/first-drive.js). Cập nhật tên miền chính trong [src/game/routes.js](src/game/routes.js) khi đổi domain. Không sửa trực tiếp tệp trong dist. Chạy `node --test tests/discovery.test.js` để đối chiếu liên kết.
 
-Sitemap gồm 12 URL chính thức (trang chủ, 7 trang tính năng và 4 bài sổ tay). Mục Chơi cùng bạn bè có đường dẫn riêng /doan-xe trong Khám phá. Cờ showSchool trong src/game/routes.js điều khiển việc hiển thị Trường lái ở menu, sitemap, llms.txt và sổ tay công khai. Các trang ẩn vẫn mở được trực tiếp. Khi thêm màn chơi công khai, cập nhật danh sách trong `src/game/routes.js`, giao diện trong `src/main.jsx`, quy tắc tải lại trong `vercel.json` và kiểm thử discovery. Các link cũ như `/#gara` vẫn mở được. Mã mời riêng nằm trong phần sau dấu # và không xuất hiện trong sitemap.
+Sitemap gồm trang chủ và 3 bài sổ tay. Liên kết `/doan-xe` và `/cong-dong` cũ chuyển về trang chủ. Cờ showSchool trong src/game/routes.js điều khiển việc hiển thị Trường lái ở menu, sitemap, llms.txt và sổ tay công khai. Các trang ẩn vẫn mở được trực tiếp. Khi thêm màn chơi công khai, cập nhật danh sách trong `src/game/routes.js`, giao diện trong `src/main.jsx`, quy tắc tải lại trong `vercel.json` và kiểm thử discovery. Các link cũ như `/#gara` vẫn mở được.

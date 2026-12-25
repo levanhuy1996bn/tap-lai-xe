@@ -236,7 +236,7 @@ function Resident({room,look,shirt,wave,controls,person,multi,onChange,seated}){
   </group>;
 }
 
-export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,guest=false,lights={},setLights}){
+export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,lights={},setLights}){
   const [area,choose]=useState('living');
   const [opening,open]=useState('');
   const [seated,sit]=useState(null);
@@ -291,7 +291,7 @@ export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,g
     <div className="room-links" aria-label="Chuyển phòng">
       {roomsFor(home,design).map(id=><button key={id} disabled={locked} aria-pressed={area===id}
         onClick={()=>{if(id!==area)open(id)}}>{roomNames[id]}</button>)}
-      {!guest&&garage&&<button disabled={locked} onClick={()=>open('garage')}>Sang gara</button>}
+      {garage&&<button disabled={locked} onClick={()=>open('garage')}>Sang gara</button>}
     </div>
     {multi&&<div className="level-info">
       <strong>{status.endsWith('lift')?'Thang máy đang chạy':status.endsWith('stairs')?'Cầu thang':floor?'Tầng 2 · Phòng đọc':'Tầng 1 · Phòng khách'}</strong>
@@ -306,7 +306,7 @@ export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,g
       {multi&&<StairWing person={person} floor={floor}/>}
       <Resident seated={seated} controls={controls} room={furnished} shirt={shirt} look={look} wave={wave} person={person} multi={multi} onChange={onChange}/>
     </>}>{Object.entries(display).map(([id,slot])=><Item key={id} id={id} slot={slot} lit={light}/>)}
-      {area==='living'&&!guest&&<><Shelf book={book}/><ParishShelf gifts={gifts} position={[-3.27,1.85,.2]} rotation-y={Math.PI/2}/></>}
+      {area==='living'&&<><Shelf book={book}/><ParishShelf gifts={gifts} position={[-3.27,1.85,.2]} rotation-y={Math.PI/2}/></>}
       <RoomDetails area={area} opening={opening} water={water}/>
     </Room>
     <div className="home-move" aria-label="Đi lại trong nhà bằng WASD">
@@ -316,17 +316,17 @@ export function HomeView({gifts,room,night,sleep,busy,home,design,theme,garage,g
           controls.current.add('Key'+code);
         }} onLostPointerCapture={()=>controls.current.delete('Key'+code)}>{arrow} {code}</button>)}
     </div>
-    {!guest&&area==="living"&&Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
+    {area==="living"&&Object.keys(book).length>0&&<p>Kệ kỷ vật · {Object.keys(book).map(k=>souvenirs[k]).join(' · ')}</p>}
     <div className="visit-actions">
-      {!guest&&<button disabled={locked} onClick={()=>openCloset(true)}>Thay đồ</button>}
+      {<button disabled={locked} onClick={()=>openCloset(true)}>Thay đồ</button>}
       {display.sofa!=null&&!seated?.bed&&<button disabled={locked} onClick={()=>sit(seated?null:furniturePoint(display.sofa))}>{seated?'Đứng dậy':'Ngồi sofa'}</button>}
       {area==='kitchen'&&<button onClick={()=>boil(!water)}>{water?'Tắt bếp':'Bật bếp'}</button>}
       <button onClick={()=>rest(!wave)}>{wave?'Đứng yên':'Vẫy tay'}</button>
-      {!guest&&!floor&&display.bed!=null&&(!seated||seated.bed)&&<button disabled={locked||busy} onClick={()=>{
+      {!floor&&display.bed!=null&&(!seated||seated.bed)&&<button disabled={locked||busy} onClick={()=>{
         controls.current.clear();
         sit(seated?null:{...furniturePoint(display.bed),bed:true});
       }}>{seated?'Đứng dậy':'Nằm lên giường'}</button>}
-      {!guest&&!floor&&display.bed!=null&&<button disabled={busy||locked} onClick={sleep}>Ngủ tới 6h</button>}
+      {!floor&&display.bed!=null&&<button disabled={busy||locked} onClick={sleep}>Ngủ tới 6h</button>}
     </div>
   </section>
 }

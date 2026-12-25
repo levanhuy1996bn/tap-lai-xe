@@ -1,6 +1,5 @@
-// For passive reads only. Keep driving checkpoints and room leases independent.
-export const drivingMs={pose:200,heartbeat:3000,checkpoint:3000};
-export const pollMs={board:60000,directory:30000,contacts:30000,chat:8000};
+// For passive reads only. Keep driving checkpoints independent.
+export const drivingMs={checkpoint:3000};
 export function pollVisible(load,period,{doc=document,host=window,immediate=true}={}){
   let timer,closed=false,pending=false,failures=0;
   const visible=()=>!doc.hidden&&host.navigator.onLine!==false;

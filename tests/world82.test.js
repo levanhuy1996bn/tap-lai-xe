@@ -1,13 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {zoneDelay} from '../src/game/realtime-convoy.js';
 import {offers82,timetable} from '../src/game/world82.js';
-test('nearby people have priority across cells, far poses are throttled',()=>{
- const a={x:0,z:0,onFoot:{x:199,z:0}};
- assert.equal(zoneDelay(a,{x:600,z:0,foot:{x:201,z:0}}),0);
- assert.equal(zoneDelay(a,{x:370,z:0}),250);
- assert.equal(zoneDelay(a,{x:900,z:0}),1000);
-});
 test('world derives departures, NPC shifts and closing hours without a browser timer',()=>{
  const m=60000;
  assert.equal(timetable(4*m).clerk,'An');

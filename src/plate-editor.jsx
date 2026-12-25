@@ -13,7 +13,7 @@ export function PlateRegistry({owner,children}){
       try{
         const {data,error}=await supabase.from('vdo_profiles').select('plates,owned').eq('owner',owner).maybeSingle();
         if(!error&&request===version)setData(data);
-      }catch{/* Convoy membership still comes from the server. */}
+      }catch{/* The local plate stays in use. */}
     }
     refresh();
     window.addEventListener('focus',refresh);
@@ -32,13 +32,6 @@ export function usePlate(id,preview=false){
   const local=useSyncExternalStore(subscribe,()=>readPlate(id));
   const active=profile?.owned?.includes(id)?profile.plates?.[id]?.[0]:null;
   return (preview&&local)||active||'';
-}
-export function ConvoyPlate({id}){
-  const number=usePlate(id);
-  return <div className="plate-editor"><strong>Biển số trong đoàn</strong>
-    <output>{number||'VNL'}</output>
-    <small>Chỉ dùng biển được máy chủ xác nhận khi vào phòng. <a href="/gara">Mở gara</a></small>
-  </div>;
 }
 const money=n=>n.toLocaleString('vi-VN')+' ₫';
 export default function PlateEditor({id,profile,online,act,locked=false}){

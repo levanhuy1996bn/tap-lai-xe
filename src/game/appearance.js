@@ -29,17 +29,6 @@ export function readLook(){
   }catch{}
   return {skin:0,hair:0,pants:0,accessory:0};
 }
-export function footPose(p){
-  if(!p)return null;
-  const {x,z,facing,stride=0,moving,running,outfit,look}=p;
-  return {x,z,facing,stride,moving,running,outfit,look,waving:performance.now()<p.waveUntil,shaking:performance.now()<p.shakeUntil};
-}
-export function validFoot(p,car){
-  return (p.shaking==null||typeof p.shaking==='boolean')&&validLook(p.look)&&Number.isInteger(p.outfit)&&p.outfit>=0&&p.outfit<4
-    &&[p.x,p.z,p.facing,p.stride].every(Number.isFinite)&&Math.hypot(p.x-car.x,p.z-car.z)<=41
-    &&[p.moving,p.running,p.waving].every(v=>typeof v==='boolean');
-}
-
 // Local outfit slots only contain cosmetic indices. Never load profile fields from them.
 export function outfitSlots(data){
   return Array.from({length:3},(_,i)=>{

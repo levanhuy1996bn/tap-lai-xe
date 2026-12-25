@@ -334,12 +334,6 @@ export async function careerRpc(params) {
   return data;
 }
 
-export async function socialRpc(action,peer,value,nonce){
-  const {data,error}=await supabase.rpc('vdo_social',{p_action:action,p_peer:peer,p_value:value,p_nonce:nonce});
-  if(error)throw error;
-  return data;
-}
-
 export async function maintenanceRpc(vehicle){
   const {data,error}=await supabase.rpc('vdo_maintenance',{p_vehicle:vehicle});
   if(error)throw error;

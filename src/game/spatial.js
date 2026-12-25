@@ -1,9 +1,9 @@
 // Transform world metres into Web Audio's listener frame (forward is -Z).
-export function nearbySounds(car,limit=4,peers){
+export function nearbySounds(car,limit=4){
   const ear=car.onFoot??car;
   const yaw=car.soundYaw??ear.yaw??0;
   const c=Math.cos(yaw),s=Math.sin(yaw),sources=[];
-  for(const lane of [car.datTraffic,car.blockCars,peers]){
+  for(const lane of [car.datTraffic,car.blockCars]){
     if(!lane)continue;
     for(const bot of lane){
       if(!bot.visible||bot.active===false||bot.crash||!bot.vehicle)continue;
@@ -46,21 +46,8 @@ export function trafficMixer(ctx,output){
     air.loop=true;air.connect(hiss).connect(rolling).connect(pan);air.start();
     return {oscillator,gain,pan,hiss,rolling};
   }
-  const peers=new Map();
-  return (car,net)=>{
-    if(net&&car){
-      const now=performance.now();
-      for(const bot of peers.values())bot.visible=false;
-      for(const m of net.team.members){
-        const frame=net.peers.get(m.id);
-        if(!frame||frame.foot||net.blocked.includes(m.id)||now-frame.at>2500||m.riding||m.id===net.riding)continue;
-        if(!peers.has(m.id))peers.set(m.id,{vehicle:{motor:m.vehicle==='vf3'?'electric':'petrol'}});
-        const {x,z,speed,yaw}=frame;
-        Object.assign(peers.get(m.id),{x,z,yaw,speed,visible:true});
-      }
-      for(const [id,bot] of peers)if(!bot.visible)peers.delete(id);
-    }
-    const sources=car?nearbySounds(car,car.trafficQuality==='low'?2:4,net?peers.values():null):[];
+  return car=>{
+    const sources=car?nearbySounds(car,car.trafficQuality==='low'?2:4):[];
     const now=ctx.currentTime;
     for(const voice of voices){
       if(voice.bot&&!sources.some(v=>v.bot===voice.bot)){

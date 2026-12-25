@@ -38,13 +38,6 @@
 .career-phone .mobile-grid button{align-content:start;min-height:64px}
 .career-phone .mobile-grid span{width:44px;height:44px;border-radius:14px}
 .career-phone .phone-sky{display:flex;align-items:center;gap:7px;margin-top:6px;min-height:44px;color:#fff3cd;width:100%;border-top:1px solid #ffffff35}
-.career-phone .friends{margin:0;padding:0;background:none;border:none}
-.career-phone .friends-grid{grid-template-columns:minmax(0,1fr);gap:10px}
-.career-phone .friends header{background:none;color:inherit;padding:0}
-.career-phone .friends button{width:auto;height:auto;display:flex;min-height:44px;justify-content:center;border-radius:10px;padding:8px;background:#dfe9dc;color:#153e35}
-.career-phone .friends button[aria-pressed=true],.career-phone .friends form button{background:#204e42;color:white}
-.career-phone .friends input{font-size:16px;min-height:44px;width:100%}
-.career-phone .friend-chat{max-height:min(260px,35dvh);overscroll-behavior:contain}
 @media(orientation:landscape) and (max-height:500px){
   .career-phone[open]{width:min(620px,94vw)}
   .career-phone .mobile-body{padding:10px}

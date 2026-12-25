@@ -166,8 +166,7 @@ export default function IslandTour({session}){
   useEffect(()=>()=>{guests.dispose();hull.dispose()},[guests,hull]);
   useFrame(()=>{
     const car=session.current,p=car.onFoot??car;
-    const shared=p.ride?.park?.kind==='yacht'&&p.ride.age!=null;
-    const t=shared?p.ride.age:car.datClock;
+    const t=car.datClock;
     root.current.visible=p.x< -680;
     if(!root.current.visible)return;
     guests.update(api=>islands.forEach((a,i)=>{
@@ -176,7 +175,7 @@ export default function IslandTour({session}){
       if(Math.hypot(p.x-b.x,p.z-b.z)<82){
         for(const s of [-1,1]){
           const u=Math.min(1,Math.max(0,(Math.min(age,crossing-age)-(s+1)*.63)/4));
-          if(!shared||i!==0)person(api,{x:b.x+4*(1-u)+s*1.15*u*Math.cos(b.yaw),z:b.z-s*1.15*u*Math.sin(b.yaw)+s*(1-u)+(age>54?1-u:0)*2,
+          person(api,{x:b.x+4*(1-u)+s*1.15*u*Math.cos(b.yaw),z:b.z-s*1.15*u*Math.sin(b.yaw)+s*(1-u)+(age>54?1-u:0)*2,
             y:.15+(b.y-.15)*u,yaw:u===1?b.yaw:age<6?Math.PI/2:-Math.PI/2,phase:u===1?'ride':'walk',walking:u<1},s<0?6:7,t,true);
           if(b.f>0&&b.f<1){
             api.origin(b.x,b.y,b.z,b.yaw);

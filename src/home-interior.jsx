@@ -4,11 +4,10 @@ import {encodeRoom,decodeRoom,arrangeRoom} from './game/homes.js';
 import {HomeView} from './interior.jsx';
 import {assigned} from './game/business.js';
 import React,{useEffect,useState} from 'react';
-import {Settings,ChevronDown,Armchair,Palette,Warehouse,KeyRound,Users,Landmark,Check,Box as Cube,Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
+import {Settings,ChevronDown,Armchair,Palette,Warehouse,KeyRound,Landmark,Check,Box as Cube,Bike,CarFront,Truck,House,Sun,Moon} from 'lucide-react';
 import {market,money} from './game/career.js';
 import {equipment} from './game/garage.js';
 import WalkGarage from './walk-garage.jsx';
-import {socialRpc,useProgress} from './account.jsx';
 import {homeType,resale,themes,capacity,expansionFee,layout,furnishings,rentRate} from './game/homes.js';
 import './home-interior.css';
 
@@ -57,34 +56,10 @@ export function Room({room,pick,place,busy,night,theme,selected}){
     })}
   </svg>;
 }
-function InviteHome({home}){
-  const {user}=useProgress();
-  const [list,set]=useState([]),[message,notify]=useState(''),[busy,lock]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    if(user)socialRpc('read').then(data=>{if(active)set(data.friends.filter(f=>f.state==='friend'))})
-      .catch(()=>{if(active)notify('Chưa tải được danh sách bạn bè.')});
-    return ()=>{active=false};
-  },[user]);
-  async function share(code){
-    lock(true);
-    try{
-      await socialRpc('share',code,home);
-      notify('Đã mở nhà cho '+code+'. Bạn ấy có thể vào Bạn bè → Thăm nhà. Thu hồi quyền tại đó.');
-    }catch{notify('Chưa mở được nhà. Kiểm tra kết nối và tình trạng cho thuê.')}
-    finally{lock(false)}
-  }
-  return <section><h2>Mời bạn thăm nhà</h2>
-    <p>{user?'Bạn được mời có thể xem nhà 3D. Mỗi người chỉ xem được một nhà của bạn tại một thời điểm.':'Đăng nhập để mời bạn.'}</p>
-    <div className="room-links">{list.map(f=><button key={f.code} disabled={busy} onClick={()=>share(f.code)}>Mời {f.code}</button>)}</div>
-    {user&&!list.length&&!message&&<p>Kết bạn trong mục Bạn bè để mời thăm nhà.</p>}
-    <p role="status">{message}</p>
-  </section>;
-}
 const actions=[
   ['Xem nhà 3D',Cube],['Trang trí',Palette],['Phòng',Armchair,'Sắp xếp nội thất'],
   ['Sân xe',CarFront,'Sân xe và nâng cấp gara'],['Gara 3D',Warehouse,'GPS đến gara'],
-  ['Mời bạn',Users],['Cho thuê',KeyRound],['Bán nhà',Landmark]
+  ['Cho thuê',KeyRound],['Bán nhà',Landmark]
 ];
 export function HouseSettings({home,tab,setTab,busy}){
   const ref=React.useRef(),button=React.useRef();
@@ -154,7 +129,6 @@ export default function Interior({garageGPS,p,home,decorKey,walkIn,act,close,bus
     {notice&&<p role="status">{notice}</p>}
     {tab==='Trang trí'&&<Studio {...{room,theme,decor,store,busy,send}} night={clock<'06'||clock>='19'}/>}
     {tab==='Xem nhà 3D'&&<HomeView gifts={p.driver_life?.gifts} lights={decor.lights} setLights={lights=>store({...decor,lights})} home={home} design={design} theme={theme} garage={garageGPS??(()=>setTab('Gara 3D'))} room={room} night={clock<'06'||clock>='19'} sleep={()=>send('sleep',6)} busy={busy}/>}
-    {tab==='Mời bạn'&&<InviteHome home={home}/>}
     {tab==='Bán nhà'&&<section>
       <h2>Bán lại {label}</h2>
       {refund?<><p>Nhận {money(refund)} · 70% giá mua hoặc tổng tiền đất và xây dựng. Đồ nội thất và nâng cấp gara sẽ mất, không được hoàn tiền. Quyền thăm nhà cũng kết thúc.</p>

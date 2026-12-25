@@ -18,7 +18,7 @@ test('Hồ Sen schedules park exercise, rain shelter and nightlife across midnig
   const {car}=newDatRun(route);
   Object.assign(car,{x:-302,z:252,trafficQuality:'low'});
   setWorldHour(car,21);
-  advanceNeighbors(route,car,.1,false);
+  advanceNeighbors(route,car,.1);
   assert.ok(car.neighbors.length<=crowdLimit.low);
   assert.ok(car.neighbors.some(n=>n.job.role==='host'));
   assert.equal(soundPlace(route,car,21).type,'bar');
@@ -26,8 +26,6 @@ test('Hồ Sen schedules park exercise, rain shelter and nightlife across midnig
   assert.equal(venueMusic('bar',3),undefined);
   assert.equal(venueMusic('karaoke',21),'chill');
   assert.equal(soundPlace(route,car,3),null);
-  advanceNeighbors(route,car,.1,true);
-  assert.deepEqual(car.neighbors,[]);
 });
 
 test('Hồ Sen walkers keep separation while turning on the promenade and at the lake',()=>{
@@ -36,7 +34,7 @@ test('Hồ Sen walkers keep separation while turning on the promenade and at the
   setWorldHour(car,7);
   for(let i=0;i<220;i++){
     car.datClock+=.1;
-    advanceNeighbors(route,car,.1,false);
+    advanceNeighbors(route,car,.1);
     const people=car.neighbors.filter(n=>n.site.lake);
     assert.ok(people.some(n=>n.mobile));
     for(const [index,{pose}] of people.entries())for(const {pose:p} of people.slice(index+1)){

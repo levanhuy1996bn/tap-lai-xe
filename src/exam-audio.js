@@ -109,7 +109,6 @@ export function createExamAudio() {
 
   const events=cabinEvents();
   const cues=new Set();
-  let peers;
   let mixTraffic,street,parish,bells,garden,trafficBus,ambientBus,ownBus,echo;
   function streetMix(scene,car){
     if(!scene){street?.quiet();garden?.quiet();parish?.quiet();bells?.quiet();return}
@@ -134,7 +133,6 @@ export function createExamAudio() {
     setLevel(trafficBus.gain,attenuation*s.trafficVolume/100,context.currentTime,.06);
     setLevel(ambientBus.gain,attenuation*s.ambientVolume/100,context.currentTime,.06);
     setLevel(ownBus.gain,s.engineSound?s.engineVolume/100:0,context.currentTime,.04);
-    peers=scene.net;
     if((car.parish||car.rehearsal)&&!parish)parish=parishAudio(context,ambientBus);
     parish?.update(scene,car);
     if(!garden&&car.parish?.garden)garden=gardenAudio(context,ambientBus);
@@ -172,7 +170,7 @@ export function createExamAudio() {
     controls(car,belt,equipment);
     if(context?.state==='running'&&car&&car.trafficQuality!=='off'&&!mixTraffic)
       mixTraffic=trafficMixer(context,trafficBus??cabinFilter);
-    mixTraffic?.(car?.trafficQuality==='off'?null:car,peers);
+    mixTraffic?.(car?.trafficQuality==='off'?null:car);
     if(!car)return road(0,0);
     const {rolling,wind,tone}=roadSound(car,rain);
     road(car.onFoot?0:car.slip??0,hit,rolling,tone,wind);

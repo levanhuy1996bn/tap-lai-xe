@@ -2,6 +2,14 @@
 
 Cập nhật ngày 25/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
 
+## 25/12/2026 · Gỡ chơi nhiều người
+
+- **Đã gỡ** Phòng đoàn xe và thế giới trực tuyến, bang hội, bạn bè (nhắn tin, thăm nhà, bán xe cho bạn), du lịch nhóm, đi đôi cáp treo và du thuyền, bảng xếp hạng, máy chủ trong `server/`, ba ảnh giới thiệu trong `public/og` và các bài kiểm thử riêng. Xóa 41 tệp, bớt khoảng 4.300 dòng. Dự án không có video.
+- **Thư viện** Bỏ @colyseus/core, @colyseus/ws-transport và colyseus.js.
+- **Liên kết cũ** `/doan-xe`, `/cong-dong` và lời mời cũ chuyển về trang chủ.
+- **Giữ lại** Đăng nhập, đồng bộ tài khoản, chợ xe, đấu giá và chợ liên vùng. Các tệp SQL cũ giữ nguyên vì những bản sau nối tiếp nhau. Dữ liệu trên Supabase chưa bị đụng tới.
+- **Kiểm thử** npm test 1.453/1.453, test:db tới 0128, build đạt. Chrome đạt beta-pages, save-recovery và touch-stick.
+
 ## 25/12/2026 · Cần xoay điện thoại, chạy, nhảy và tối ưu tải
 
 - **Cần xoay** Trên điện thoại, đi bộ và xe hai bánh dùng một cần xoay thay sáu nút mũi tên. Chạm chỗ nào ở góc trái dưới cũng được, đẩy nhẹ là đi, đẩy hết là chạy, camera tự xoay theo. Xe hai bánh đẩy lên để đi, nghiêng để rẽ, kéo xuống để phanh rồi lùi. Cài đặt có mục dùng lại nút mũi tên.

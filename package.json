@@ -14,15 +14,11 @@
     "test:soak": "node --expose-gc tools/soak-world.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "convoy": "node --env-file-if-exists=.env.local server/start.js"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@colyseus/core": "^0.16.26",
-    "@colyseus/ws-transport": "^0.16.5",
     "@react-three/fiber": "9.8.2",
     "@supabase/supabase-js": "^2.120.0",
-    "colyseus.js": "^0.16.22",
     "lucide-react": "0.539.0",
     "music-metadata": "^13.6.1",
     "react": "19.3.1",

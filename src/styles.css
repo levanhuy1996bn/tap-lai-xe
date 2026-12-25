@@ -1022,15 +1022,6 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .job-grid strong { color:#20624c; }
 .career label { display:block; margin-bottom:14px; }
 .career select { border:1px solid var(--border); background:white; border-radius:8px; padding:7px; color:#1e322b; }
-
-.convoy-buttons { display:flex; gap:10px; flex-wrap:wrap; }
-.convoy-panel { position:absolute; top:64px; left:10px; z-index:8; padding:5px; border-radius:12px; color:#fff; background:#13362ff2; max-width:min(315px,74%); max-height:65%; overflow:auto; font-size:13px; overflow-wrap:anywhere; }
-.convoy-panel button { display:inline-flex; align-items:center; gap:5px; padding:7px; margin:2px; background:#2c5748; border:none; border-radius:7px; color:white; font:inherit; }
-.convoy-panel button:hover { background:#ffd571; color:#18382e; }
-.convoy-panel input { padding:7px; border-radius:6px; border:0; width:70%; }
-.convoy-member { padding:8px; border-bottom:1px solid #ffffff30; }
-.convoy-panel p { padding:4px 6px; }
-@media(max-width:760px){.convoy-panel{top:105px;left:5px;font-size:11px;}}
 .plate-editor { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; color:#20392e; background:#edf2e9; padding:14px; border-radius:12px; }
 .plate-editor label { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0; font-weight:650; }
 .plate-editor input { min-width:0; width:150px; background:white; border:1px solid #abbcb0; border-radius:7px; padding:9px; font:inherit; color:#16342c; }
@@ -1055,7 +1046,7 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .community summary { cursor:pointer; font-weight:700; }
 
 /* Keep adjacent actions aligned when primary buttons inherit form spacing. */
-:is(.convoy-buttons, .plate-editor, .job-grid) .button {
+:is(.plate-editor, .job-grid) .button {
   margin: 0;
   min-height: 44px;
   line-height: 1.25;
@@ -1218,21 +1209,13 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 .vehicle-care label {font-size:13px}
 .vehicle-care meter {display:block;width:100%;height:14px}
 .vehicle-care button:disabled {opacity:.56}
-
-.world-directory{background:#183d35;color:#fff7e9;border-radius:18px;margin-bottom:16px;padding:20px 24px}
-.world-directory header,.world-directory>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.world-directory h2{margin:0 0 5px;color:inherit;font-size:22px}
-.world-directory>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(113px,1fr));gap:8px;margin:16px 0 4px}
-.world-directory>div button,.world-directory details button{background:#ffffff10;border:1px solid #ffffff36;border-radius:12px;color:inherit;padding:12px 8px;font-weight:700;cursor:pointer}
-.world-directory>div button[aria-pressed=true]{background:#ffda78;color:#16372e}
-.world-directory small,.trip-save span{display:block;font-weight:400;line-height:1.4;margin-top:4px}
-.world-directory details{margin-top:12px}
+.trip-save span{display:block;font-weight:400;line-height:1.4;margin-top:4px}
 .cloud-state{display:block;margin:8px max(14px,calc((100% - 1340px)/2)) 0 auto;border:1px solid #b6c8b7;border-radius:20px;background:#f5faed;color:#205346;padding:6px 13px;cursor:pointer}
 .cloud-dialog{padding:20px;border:0;border-radius:15px;max-width:min(94vw,540px)}
 .cloud-dialog section{background:#fff2cc;border-radius:12px;padding:14px;margin:10px 0}
 .cloud-dialog button{padding:10px 12px;margin:3px;border:0;border-radius:9px;background:#245343;color:white;cursor:pointer}
 .cloud-dialog button:disabled{opacity:.6}
-@media(max-width:640px){.world-directory{padding:15px}.trip-save:has(a){flex-wrap:wrap}.trip-save:has(a)>div{min-width:160px}}
+@media(max-width:640px){.trip-save:has(a){flex-wrap:wrap}.trip-save:has(a)>div{min-width:160px}}
 
 .frame-stats,.first-drive {position:absolute;z-index:14;color:white;background:#112d2eee;border-radius:12px;font-size:13px}
 .frame-stats {left:8px;bottom:8px;padding:4px 8px;font:600 12px monospace;pointer-events:none}
@@ -1262,19 +1245,11 @@ body:has(.compact-sim) .shell > :is(.intro, .course-nav, .dat-drive-notes),
 @media(min-width:1081px) and (max-width:1350px){.header-inner {height:auto;flex-wrap:wrap;padding-block:8px;gap:8px}.site-nav{flex-wrap:wrap}}
 :where(a,button,select,input):focus-visible {outline:3px solid #dc951a;outline-offset:3px}
 .compact-sim .frame-stats {top:calc(var(--drive-top) + 54px);bottom:auto;left:var(--drive-left);font-size:10px}
-
-.world-directory>div {grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch}
-.world-directory>div button {display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0;min-height:82px;margin:0;font-size:15px;line-height:1.25;padding:10px 4px}
-.world-directory>div button small {min-height:1.4em}
-.world-directory header .button {margin:0;min-height:46px;justify-content:center}
 .trip-setup .trip-regions,.trip-setup .trip-tabs {grid-auto-rows:1fr;align-items:stretch}
 .trip-setup :is(.trip-regions,.trip-tabs) button {min-height:46px;margin:0}
 .plate-editor .button {margin:0;justify-content:center}
-@media(max-width:950px){.world-directory>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:620px){
-  .world-directory>div {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .world-directory header .button,.trip-save>.button {width:100%;justify-content:center}
-  .world-directory>div button {justify-content:center;min-height:68px;font-size:14px}
+  .trip-save>.button {width:100%;justify-content:center}
   .header-inner .site-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;width:100%}
   .header-inner .site-nav :is(a,.account-link) {min-width:0;white-space:normal;justify-content:center;text-align:center;min-height:44px;padding:4px;font-size:12px;line-height:1.25}
   .header-inner .site-nav a svg {display:none}

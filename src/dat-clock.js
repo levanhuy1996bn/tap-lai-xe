@@ -9,13 +9,8 @@ export const DAT_WEATHER = {
   snow: { label: 'Tuyết', mist: .43 },
 };
 
-// Convoy infrastructure follows the room epoch even after a background tab resumes.
-export function roadSeconds(car,now=Date.now()){
-  return car.convoy?.team?Math.max(0,(now-car.datStartedAt)/1000):car.datClock;
-}
-
 export function datTimestamp(car) {
-  return car.datStartedAt + (car.convoy?.team?roadSeconds(car):car.datClock) * SIMULATION_RATE * 1000;
+  return car.datStartedAt + car.datClock * SIMULATION_RATE * 1000;
 }
 
 export function datHour(car) {

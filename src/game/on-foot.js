@@ -13,7 +13,6 @@ import {islandAt,islandWalk} from './islands.js';
 import {stepBank,stepDive,tryClimb} from './swimming.js';
 import {waterAt,stepSlide} from './aqua.js';
 import {stepAdmission} from './winter-tickets.js';
-import {stepPair} from './park-pair.js';
 import {stepRide} from './winter.js';
 import {stepPrayer} from './shrine.js';
 import {giftShopAt} from './gift-shop.js';
@@ -153,7 +152,7 @@ export function toggleOnFoot(run, outfit, carrying=null) {
   const {route,car} = run;
   if(car.coastalTrip)return false;
   if(car.onFoot&&car.locked){car.notice='Xe đang khóa. Mở khóa trong Tiện ích xe.';return false}
-  if (car.onFoot?.bike || (run.online&&!car.convoy) || run.completed) return false;
+  if (car.onFoot?.bike || run.completed) return false;
   if (Math.abs(car.speed)>.05 || run.recoil) {
     car.notice = 'Dừng hẳn xe để xuống.';
     return false;
@@ -228,7 +227,7 @@ export function walk(route,car,input,dt) {
     car.notice='';
   }
   if(p.admission){stepAdmission(car,dt);p.footprint=bodyAt(p);return}
-  if(p.ride){if(p.ride.park)stepPair(car);else stepRide(car,input,dt);p.footprint=bodyAt(p);return}
+  if(p.ride){stepRide(car,input,dt);p.footprint=bodyAt(p);return}
   if(p.activity?.prayer)return stepPrayer(route,p,dt,car);
   if(p.feeding){
     p.feeding=Math.max(0,1-(car.datClock-car.feed.start)/1.2);
@@ -261,10 +260,6 @@ export function walk(route,car,input,dt) {
   if(water){
     next.x+=water.vx*dt;next.z+=water.vz*dt;
     if(p.glideUntil>car.datClock)next.z+=dt*5*(p.glideUntil-car.datClock);
-  }
-  if(car.convoy&&distance(next,car)>40&&distance(next,car)>=distance(p,car)){
-    car.notice='Trong đoàn, hãy ở trong vòng 40 m quanh xe.';
-    return;
   }
   if(water&&(x||z)&&tryClimb(p,car.datClock,next.x-p.x,next.z-p.z,q=>clearForPlayer(route,car,q)))return;
   const start = {x:p.x,z:p.z};

@@ -10,8 +10,6 @@
 .world-menu>section button:first-child,.sim-actions .world-open,.trade-dialog button:last-child{background:#ffda81;color:#182721}
 .world-menu>section button:first-child svg{color:inherit}
 .world-menu>p,.trade-dialog p{font-size:14px;color:#bcd0cb;margin:16px 0 0}
-.world-menu[data-activity=true]{width:96vw;height:96dvh;padding:10px}
-.world-activity{overflow:auto;background:#faf8ef;color:#173932;width:100%;height:calc(100% - 54px);border:0;margin-top:8px;border-radius:12px}
 .world-panel-bar{position:sticky;top:0;z-index:12;background:#15342e;padding:10px 16px;border-radius:16px;color:white;margin-bottom:16px}
 .trade-dialog{width:min(390px,94vw)}
 .trade-dialog>div:first-child{height:195px;background:radial-gradient(ellipse at bottom,#5b8976,#233f40);border-radius:14px}
@@ -57,20 +55,13 @@
 .lot-actions span{padding:0 8px}
 .lot-actions button{border:0;border-radius:10px;padding:12px;background:#ffffff21;color:white;font:inherit;font-weight:700;cursor:pointer}
 .lot-actions button:first-child{background:#ffda81;color:#172f29}
-.world-menu>section.world-social{grid-template-columns:1fr;gap:12px;margin-top:20px}
-.world-menu>section.world-social button{padding:18px 14px;gap:14px;font-size:16px;background:#ffffff08;color:#fff;border-radius:16px}
-.world-menu>section.world-social button:hover{background:#ffffff16;border-color:#ffda81}
-.world-menu>section.world-social button>svg:first-child{box-sizing:content-box;width:24px;height:24px;padding:12px;background:#63e3bd1c;color:#96efd4;border-radius:14px}
-.world-menu>section.world-social button:nth-child(2)>svg:first-child{color:#ffdc85;background:#ffc4471c}
-.world-social small{display:block;color:#bad1cc;font-size:13px;font-weight:400;line-height:1.45;margin-top:5px}
-.world-social svg:last-child{margin-left:auto}
 .world-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;border-top:1px solid #ffffff26;padding-top:10px}
 .world-controls button{min-width:112px;display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:#e4f5f1;background:transparent;border:1px solid #ffffff30;border-radius:12px;cursor:pointer;font:inherit;font-size:14px;font-weight:600}
 .world-controls button:hover{background:#ffffff17}
 .world-menu>header button{white-space:nowrap;font-size:13px;padding:8px}
-@media(max-width:410px){.world-menu>header{font-size:17px}.world-menu>section.world-social button{padding:14px 10px;gap:10px}}
+@media(max-width:410px){.world-menu>header{font-size:17px}}
 
-.world-menu>section:not(.world-social) button:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
+.world-menu>section button:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
 
 .gift-counter{position:absolute;z-index:9;bottom:15%;left:50%;transform:translateX(-50%);display:grid;gap:6px;width:min(340px,86vw);padding:15px 18px;border:1px solid #efcf9070;border-radius:18px;background:#102c2bf2;box-shadow:0 8px 28px #0004;color:#fff7e8;font-size:14px;text-align:center}
 .gift-counter small{color:#f6cf8d;font-weight:700}

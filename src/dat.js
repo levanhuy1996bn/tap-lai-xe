@@ -1435,17 +1435,13 @@ export function advanceDat(run, input, dt) {
     input = {...input, throttle:false, brake:true, brakeLevel:1};
   }
   const before = locationOnPath(route.main, car);
-  if (run.online) {
-    if(car.datTraffic.length) car.datTraffic=[];
-    if(car.blockCars?.length) car.blockCars=[];
-    car.datWalkers.clear();
-  } else advanceDatTraffic(route, car, before.at, dt);
+  advanceDatTraffic(route, car, before.at, dt);
   if(car.blockCars?.[0]?.passCar)advancePassCars(route.pass,car,dt);
   else if (car.blockCars?.length) advanceBlockCars(route,car,dt,quietDatTraffic(datHour(car)));
   if(advanceDeck(car,dt,input.weather)||advanceRiver(car,dt)||steerSkiff(car,dt)||advanceSkiff(car,dt)||advanceFerry(car,dt))return;
   const wet=car.climate?.auto?Math.max(car.climate.wet,car.climate.cover*.45):input.weather==='rain'?1:0;
   car.roadWet=wet+((car.roadWet??wet)-wet)*Math.exp(-dt/(wet?2:12));
-  advanceNeighbors(route,car,dt,run.online);
+  advanceNeighbors(route,car,dt);
   const flooded=car.streetEvents?.some(e=>inFlood(car.onFoot??car,e));
   car.rainLevel=route.exploration&&!run.race?rainLevel(car.rainLevel??0,input.weather==='rain'?(car.climate?.auto?car.climate.strength:rainStrength(car.datClock)):0,dt):0;
   car.waterDepth=flooded?floodDepth(car.rainLevel):0;

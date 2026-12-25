@@ -4,11 +4,10 @@ import {pages,name} from '../src/game/routes.js';
 
 const scenes={
   sanh:'phase-48/dawn48','nghe-nghiep':'tram-xang/tram','kham-pha':'phase-48/sun48',
-  'doan-xe':'phase-48/towsun48',
   gara:'ngoai-thanh/xe-3d','xem-xe':'ngoai-thanh/xe-giao-hang',
-  'cong-dong':'phase-47/voi','huong-dan':'phase-48/rain48',
+  'huong-dan':'phase-48/rain48',
   'so-tay-kham-pha':'phase-48/dust48',
-  'so-tay-nghe-nghiep':'phase-46/gat-lua','so-tay-gara':'phase-47/quet','so-tay-doan-xe':'phase-49/rescue49'
+  'so-tay-nghe-nghiep':'phase-46/gat-lua','so-tay-gara':'phase-47/quet'
 };
 await mkdir('public/og',{recursive:true});
 const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||undefined});

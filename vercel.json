@@ -103,19 +103,11 @@
       "destination": "/index.html"
     },
     {
-      "source": "/doan-xe",
-      "destination": "/index.html"
-    },
-    {
       "source": "/gara",
       "destination": "/index.html"
     },
     {
       "source": "/xem-xe",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/cong-dong",
       "destination": "/index.html"
     },
     {
@@ -135,10 +127,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/doan-xe/:path*",
-      "destination": "/index.html"
-    },
-    {
       "source": "/nghe-nghiep.html",
       "destination": "/index.html"
     },
@@ -147,19 +135,11 @@
       "destination": "/index.html"
     },
     {
-      "source": "/doan-xe.html",
-      "destination": "/index.html"
-    },
-    {
       "source": "/gara.html",
       "destination": "/index.html"
     },
     {
       "source": "/xem-xe.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/cong-dong.html",
       "destination": "/index.html"
     },
     {
@@ -235,6 +215,26 @@
     },
     {
       "source": "/kham-pha/ky-nang.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/doan-xe/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/doan-xe.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/cong-dong/:path*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/cong-dong.html",
       "destination": "/",
       "permanent": true
     }

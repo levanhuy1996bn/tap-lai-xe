@@ -16,8 +16,8 @@ test('sitemap contains exactly the canonical HTML pages and no fragments',()=>{
     pages.set(key||'index.html',html);
   }
   const urls=[...files.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.equal(urls.length,5);
-  assert.equal(new Set(urls).size,5);
+  assert.equal(urls.length,4);
+  assert.equal(new Set(urls).size,4);
   for(const loc of urls){
     const u=new URL(loc);
     assert.equal(u.origin,origin);
@@ -43,7 +43,7 @@ test('llms links resolve to public files, covering every in-game guide topic',()
   }
 });
 
-test('legacy bookmarks, protected invitations and auth fragments',()=>{
+test('legacy bookmarks, retired room links and auth fragments',()=>{
   const read=path=>resolveRoute(new URL(path,origin));
   for(const key of Object.keys(game))assert.equal(read('/#'+(key||'sanh')).url,'/'+key);
   for(const slug of ['sa-hinh/manual','kham-pha/ky-nang','truong-lai','ly-thuyet','lai-tu-do/xforce','duong-truong','ky-sat-hach/ly-thuyet']){
@@ -52,9 +52,8 @@ test('legacy bookmarks, protected invitations and auth fragments',()=>{
   }
   assert.equal(read('/ly-thuyet?code=abc#access_token=secret').url,'/?code=abc#access_token=secret');
   assert.equal(read('/gara#access_token=secret').url,null);
-  const old=read('/#doan-xe/id/secret');
-  assert.equal(old.url,'/doan-xe#room/id/secret');
-  assert.equal(read(old.url).route,old.route);
+  // Shared multiplayer links from older builds open the journey instead of a dead page.
+  for(const link of ['/#doan-xe/id/secret','/doan-xe','/doan-xe/the-gioi/city','/cong-dong'])assert.deepEqual(read(link),{route:'',url:'/'});
 });
 
 test('retired driving school has no routes or published guides',()=>{
@@ -63,7 +62,7 @@ test('retired driving school has no routes or published guides',()=>{
     for(const file of ['sitemap.xml','llms.txt','index.md'])assert.ok(!files.get(file).includes('/'+key));
   }
   assert.ok(!files.has('so-tay/truong-lai.html'));
-  for(const key of ['kham-pha','doan-xe','nghe-nghiep']){
+  for(const key of ['kham-pha','nghe-nghiep']){
     assert.ok(!files.get('sitemap.xml').includes('<loc>'+origin+'/'+key+'</loc>'));
     assert.ok(!files.get('llms.txt').includes(']('+origin+'/'+key+')'));
   }

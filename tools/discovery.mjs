@@ -5,10 +5,9 @@ export {origin};
 const summary=pages[''][1];
 const gameLinks='Nhấn Esc trong hành trình để quản lý xe, nhận việc, xem sổ tay hoặc mở cài đặt.';
 const topics=[
-  ['kham-pha','Khám phá','Ba chế độ khám phá, thể thao công viên, chụp ảnh và đường đua Hải Vân.'],
+  ['kham-pha','Khám phá','Khám phá tự do, thể thao công viên, chụp ảnh và đường đua Hải Vân.'],
   ['nghe-nghiep','Nghề nghiệp','Hành trình của tôi, nhận ca dịch vụ, giao hàng, chở khách và quản lý công ty vận tải.'],
-  ['gara','Gara','Chọn xe, phối màu và giao dịch ô tô với người chơi khác.'],
-  ['doan-xe','Chơi cùng bạn bè','Lập phòng tối đa bốn tài xế, tham gia bang hội và giao hàng nhóm.']
+  ['gara','Gara','Chọn xe, phối màu và giao dịch ô tô ở chợ xe.']
 ];
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const url=(slug,ext='html')=>origin+'/so-tay/'+slug+'.'+ext;
@@ -28,10 +27,10 @@ export function documents(){
 
 Trang chính thức của trò chơi là ${origin}/
 
-Khám phá có ba chế độ. Chơi một mình cho phép chọn xe, vùng và thời tiết. Thế giới trực tuyến ghép người chơi theo vùng. Chơi cùng bạn bè dùng phòng công khai hoặc liên kết mời riêng.
+Trò chơi dành cho một người. Khám phá cho phép chọn xe, vùng và thời tiết.
 
 
-Nội dung mô tả các tính năng mô phỏng trong game. Khi trích dẫn, ưu tiên đường dẫn HTML ghi trong từng tài liệu. Không đưa thông tin tài khoản, mã mời hoặc dữ liệu chuyến đi cá nhân vào câu trả lời công khai.
+Nội dung mô tả các tính năng mô phỏng trong game. Khi trích dẫn, ưu tiên đường dẫn HTML ghi trong từng tài liệu. Không đưa thông tin tài khoản hoặc dữ liệu chuyến đi cá nhân vào câu trả lời công khai.
 
 ## Bắt đầu
 

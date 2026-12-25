@@ -270,7 +270,7 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,startJourney,progress,profile, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const passage=passagePin(car.coastalTrip);
   const origin=passage?.from??(route.national?regionAt(car):cityAt(car));
   const city=passage?.name??cities[origin].name;
@@ -283,7 +283,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
   const localZoom = region?.includes('Bùi Xá') ? 1.7 : 1;
   const [zoom, setZoom] = useState(localZoom);
   const [overview,setOverview]=useState(false);
-  const atlas=(!net||route.national)&&!overview&&zoom<.04;
+  const atlas=!overview&&zoom<.04;
   const end=destinations[ids.at(-1)];
   const preview=useMemo(()=>open&&atlas&&route.national&&end&&graph&&['auto','road'].includes(mode)
     ?previewTrip(graph,car,end,hazard,limits):null,[open,atlas,route,end,graph,mode,hazard,limits,car.x,car.z]);
@@ -303,7 +303,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
     }
     stage.addEventListener('wheel',wheel,{passive:false});
     return ()=>stage.removeEventListener('wheel',wheel);
-  },[open,overview,parkOpen,atlas,zoom,net]);
+  },[open,overview,parkOpen,atlas,zoom]);
   const close = useRef(null);
   const drag = useRef(null);
   useEffect(() => {
@@ -394,7 +394,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
     pan(start.offset.x - (event.clientX - start.x) / start.scale,
       start.offset.z - (event.clientY - start.y) / start.scale);
   }
-  const courts=open&&!net?nearestCourts(route.parks??[],car):[];
+  const courts=open?nearestCourts(route.parks??[],car):[];
   const nearestSites=new Map();
   for(const lot of route.cityLots??[]){
     const distance=Math.round(Math.hypot(lot.stop.x-car.x,lot.stop.z-car.z));
@@ -431,7 +431,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
   }
   function changeZoom(delta) {
     const base=overview?Math.min(600/(route.bounds.right-route.bounds.left+48),400/(route.bounds.bottom-route.bounds.top+48)):zoom;
-    const next=Math.min(4,Math.max(net&&!route.national ? .5 : countryZoom,base*delta));
+    const next=Math.min(4,Math.max(countryZoom,base*delta));
     if(overview||next===countryZoom||(zoom<.04)!==(next<.04)){setFocusPin(null);setOffset({x:0,z:0})}
     setOverview(false);setZoom(next);
   }
@@ -448,7 +448,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
         {fuelPlan.site.label} · {fuelPlan.metres} m
         <small>{fuelPlan.enough?'Dự kiến cần':'Có thể thiếu · cần khoảng'} {Math.ceil(fuelPlan.required)}%</small>
       </button>}
-      {(!net||route.national)&&<button className="button" onClick={country}>Bản đồ Việt Nam</button>}
+      <button className="button" onClick={country}>Bản đồ Việt Nam</button>
       {canPark&&<button className="button" onClick={()=>setParkOpen(true)}>Bản đồ công viên</button>}
       <select className="world-places" aria-label="Dẫn đường tới địa điểm" value="" onChange={event=>{
         if(event.target.value==='return-car'){selectPoint(parked.parkedAt);dialog.current.close();return}
@@ -498,7 +498,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
         {!!courts.length&&<optgroup label="Thể thao · Đi bộ vào sân để chơi">
           {courts.map(({kind,name,metres})=><option key={name} value={'sport:'+name}>{car.sportBest?.[kind]>=3?'✓ ':''}{name} · {metres} m</option>)}
         </optgroup>}
-        {profile&&!profile.active&&!net&&<optgroup label="Nhận ca dịch vụ · Đi bộ vào quầy">
+        {profile&&!profile.active&&<optgroup label="Nhận ca dịch vụ · Đi bộ vào quầy">
           {[...nearestSites.values()].map(({lot,distance})=>{
             const desk=serviceDesk(lot.type,profile);
             return desk&&<option key={lot.id} value={'desk:'+lot.id}>
@@ -521,8 +521,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
         {(route.places??[]).filter(p=>!p.regional).sort((a,b)=>Number(!!b.home)-Number(!!a.home) || Math.hypot(a.x-car.x,a.z-car.z)-Math.hypot(b.x-car.x,b.z-car.z))
           .map(p=><option key={p.id} value={p.id}>{p.label}{tariff(profile,car,p)}{['shop','market'].includes(p.kind) && !streetHours(p.kind,datHour(car)).open?' (đã đóng)':''} · {Math.round(Math.hypot(p.stop.x-car.x,p.stop.z-car.z))} m</option>)}
       </select>
-      {net?.team.goal?.route?<button className="button button-light" onClick={()=>selectPoint(net.team.goal)}>GPS đoàn</button>:
-        waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
+      {waypoint && <button className="button button-light" onClick={() => selectPoint(null)}>Xóa đích</button>}
       <button className="button button-light" onClick={rescue}>{career ? 'Về gara' : 'Về điểm xuất phát'}</button>
       <button ref={close} type="button" className="button button-light" aria-label="Đóng bản đồ"
         aria-keyshortcuts="M Escape" onClick={() => dialog.current.close()}><X size={19} /></button>
@@ -546,7 +545,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
       pilot={canPilot} select={(p,auto)=>{
         const site=services.find(s=>s.stop.x===p.x&&s.stop.z===p.z&&s.label===p.label);
         selectPoint(site?.stop??p,p.label,auto);dialog.current.close();
-      }} start={startJourney} share={shareJourney}/>
+      }} start={startJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>
         <span>Chọn vùng để dẫn đường. Dừng xe ở điểm ★ và nhận dấu trên thiết bị này.</span></div>
@@ -636,13 +635,6 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
         </g>)}
         </>}
 
-        {net?.team.members.filter(m=>m.id!==net.room.sessionId&&!m.riding&&!m.away&&!net.blocked.includes(m.id)).map(m=>{
-          const p=net.peers.get(m.id)??m;
-          return <g key={m.id} transform={`translate(${p.x} ${p.z}) scale(${markerScale})`} pointerEvents="none">
-            <circle r={9} fill="#236dc7" stroke="#fff" strokeWidth={2}/>
-            <text y={-15} textAnchor="middle" fill="white" stroke="#183044" strokeWidth={4} paintOrder="stroke" fontSize={14}>{m.name}</text>
-          </g>
-        })}
         {!atlas&&passage&&<g pointerEvents="none">
           <polygon points={mapPoints(islandOutline(car.coastalTrip.r))} fill="#70ad6b" stroke="#ffe7a4" strokeWidth="3"/>
           <polyline points={mapPoints(Array.from({length:33},(_,i)=>car.coastalTrip.r.point(21+135*i/32,6+18*Math.sin(Math.PI*i/32))))}
@@ -679,7 +671,7 @@ export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen
         <button type="button" className="button button-light" aria-label="Phóng to"
           disabled={!overview && zoom >= 4} onClick={() => changeZoom(1.5)}><Plus size={18} /></button>
         <button type="button" className="button button-light" aria-label="Thu nhỏ"
-          disabled={!overview && zoom <= (net&&!route.national ? .5 : countryZoom)} onClick={() => changeZoom(1 / 1.5)}><Minus size={18} /></button>
+          disabled={!overview && zoom <= countryZoom} onClick={() => changeZoom(1 / 1.5)}><Minus size={18} /></button>
       </div>
     </div>
     {atlas?<Atlas passage={passage} preview={preview} origin={origin} available={!passage&&route.seed==='vdo3'&&!route.firstSector} startGPS={(id,boat)=>{

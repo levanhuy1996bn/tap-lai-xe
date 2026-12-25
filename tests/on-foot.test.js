@@ -82,20 +82,6 @@ test('walking beside the parked car cannot cross the body or mutate a live deliv
   assert.deepEqual(parked(),before);
 });
 
-test('convoy walking is local to the parked vehicle and allows return',()=>{
-  const run=scene();
-  run.online=true;
-  run.car.convoy={};
-  assert.ok(toggleOnFoot(run,1));
-  move(run,{left:true,sprint:true},1200);
-  const p=run.car.onFoot;
-  assert.ok(Math.hypot(p.x,p.z)<=40&&p.x< -38);
-  const before=p.x;
-  move(run,{right:true},60);
-  assert.ok(p.x>before);
-  assert.equal(run.car.travel,0);
-});
-
 import {doorPose} from '../src/game/on-foot.js';
 test('door step reverses without moving the person used for delivery checks',()=>{
   const run=scene(),car=run.car;

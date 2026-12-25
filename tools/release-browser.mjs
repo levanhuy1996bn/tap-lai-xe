@@ -40,7 +40,4 @@ try{
   await run(dev,'beta-mobile',{SAVER:'1'});
   await run(dev,'beta-mobile',{SAVER:'0'});
   await run(dev,'touch-stick');
-  await run(dev,'beta-convoy');
-  await run(dev,'beta-convoy',{},['--company']);
-  await run(dev,'beta-convoy',{},['--site']);
 }finally{await dev.close()}

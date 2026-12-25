@@ -1,5 +1,4 @@
 import {useStopChime} from './use-stop-chime.js';
-import {supabase} from './account.jsx';
 import Itinerary from './itinerary.jsx';
 import {coachStage,coachSeat,intercity,intermediate,stopWindow,serviceName,nextCoach} from './game/coach.js';
 import {CoachScene,Timetable} from './coach.jsx';
@@ -10,7 +9,6 @@ import {airFare} from './game/air-passenger.js';
 import {money} from './game/career.js';
 import './city-trips.css';
 
-const TravelParty=React.lazy(()=>import('./travel-party.jsx'));
 const departureLabel=ms=>new Date(ms).toLocaleString('vi-VN',{hour12:false});
 function Departure({value,choose,ticket,change,busy}){
   const [base,reset]=useState(()=>nextCoach(Date.now()));
@@ -77,7 +75,6 @@ export function Passenger({ticket,busy,error,act}){
 }
 
 export function CityTrips({owner,profile,car,act,busy,directions,close,counter}){
-  const [group,showGroup]=useState(false);
   const airRef=React.useRef();
   const person=car.onFoot;
   const coast=profile.driver_life?.arrival===coastStop;
@@ -110,8 +107,6 @@ export function CityTrips({owner,profile,car,act,busy,directions,close,counter})
   return <section className="trip-form">
     <h3>{counter?'Quầy vé · '+stops[current]?.name:'Xe khách'}</h3>
     <span>Ví · {money(profile.balance)}</span>
-    {owner&&supabase?<button className="mobile-primary" disabled={busy} onClick={()=>showGroup(true)}>Du lịch cùng bạn</button>:<small>Đăng nhập để du lịch cùng bạn online.</small>}
-    {group&&<React.Suspense fallback={<p>Mở nhóm…</p>}><TravelParty client={supabase} owner={owner} close={()=>showGroup(false)}/></React.Suspense>}
     <Itinerary {...{owner,profile}} origin={from} apply={plan=>{
       if(!coast&&counter&&current!==plan.origin){notify('Đến quầy '+stops[plan.origin].name+' để dùng lịch.');return}
       start(coast?3:plan.origin);end(coast?profile.driver_life.visit.back:3);

@@ -230,10 +230,10 @@ for(const [width,height] of [[320,640],[568,260]]){
      await phone.getByText('THỜI TIẾT TRONG GAME').waitFor();
      await tap('Quay lại');
      await tap('Tin nhắn');
-     await phone.getByText('Tin nhắn bạn bè').tap();
-     await phone.getByText(/Đăng nhập để thêm bạn/).waitFor();
      await tap('Quay lại');
-     await phone.getByText('Tin nhắn bạn bè').waitFor();
+     await tap('Danh bạ');
+     await phone.getByText('Cư dân An Bình').waitFor();
+     assert.equal(await phone.getByText(/bạn bè/i).count(),0);
      await tap('Quay lại');
      if(width===320){
        await tap('Giao thông');

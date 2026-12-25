@@ -6,9 +6,9 @@ import { Object3D, Mesh, Raycaster, Vector3, BufferGeometry, LineSegments, LineB
 import { createExamAudio } from './exam-audio.js';
 import { datHour } from './dat-clock.js';
 
-export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volume=75,hornButton,belt,settings,route,warning,net) {
+export function useRoadEquipment(car, weather, frozen, inputs, biome, view, volume=75,hornButton,belt,settings,route,warning) {
   const surroundings = useRef(null);
-  surroundings.current = { climate:car.climate,frozen, volume, belt,settings,route,warning,net, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
+  surroundings.current = { climate:car.climate,frozen, volume, belt,settings,route,warning, cabin: !car.onFoot && (view==="driver"||view==="cabin"), biome, weather, hour:datHour(car), time:car.datClock };
   const [lights, setLights] = useState(null);
   const [wipe, setWipe] = useState(null);
   const wet = weather === 'rain' || weather === 'snow';

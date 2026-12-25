@@ -1822,7 +1822,7 @@ assert.equal((await call44(1,'unseat')).team.members.filter(m=>m.riding===lead.m
 assert.ok((await call44(0,'unseat')).team.members.every(m=>!m.riding));
 // Isolated capacity experiment. No changes to the deployed migration or room limits.
 if(process.env.VDO_LOAD_TEST==='1'){
- const {drivingMs}=await import('../../src/game/poll.js');
+ const drivingMs={heartbeat:3000,pose:200};
  await db.exec(`reset role;begin;
   alter table public.vdo_seats drop constraint vdo_seats_slot_check;
   do $$begin execute replace(pg_get_functiondef('public.vdo_convoy'::regproc),'generate_series(0,3)','generate_series(0,11)');end$$;

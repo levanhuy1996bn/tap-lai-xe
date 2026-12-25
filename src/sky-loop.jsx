@@ -170,8 +170,7 @@ export default function SkyLoop({session,compact}){
   useEffect(()=>()=>{coast.dispose();riders.dispose();for(const g of [cabin,...land,ships,panel,glass])g.dispose()},[coast,riders,cabin,land,ships,panel,glass]);
   useFrame(()=>{
     const car=session.current,p=car.onFoot??car;
-    const shared=p.ride?.park?.kind==='cable'&&p.ride.age!=null;
-    const t=shared?p.ride.age:car.datClock;
+    const t=car.datClock;
     group.current.visible=p.x<0&&p.z>0&&p.z<1150;
     if(!group.current.visible)return;
     sails.current.position.x=Math.sin(t*.044)*13;
@@ -186,7 +185,7 @@ export default function SkyLoop({session,compact}){
       for(let j=0;j<2;j++)panels.current[i*2+j].position.z=(j?1:-1)*(.315+.62*pose.door);
       node.position.set(pose.x,pose.y,pose.z);
       node.rotation.y=pose.yaw;
-      if(distance>85||(shared&&i===0))return;
+      if(distance>85)return;
       for(const s of [-1,1]){
         person(api,passengerPose(pose,age,s),2*i+1+s,t,true);
       }

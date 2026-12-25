@@ -1,4 +1,3 @@
-import {peerNearRoad} from './infrastructure.js';
 import {roadFeature} from './ride.js';
 import {datPoint} from '../dat-geometry.js';
 import {rectangleFootprint} from '../driving.js';
@@ -92,7 +91,7 @@ export function regionalEvents(route,anchor,biome,activity,incident,roadWidth){
 // Keep an existing scene while the driver is alongside it. A new obstruction
 // must never materialise under a parked vehicle or a nearby rider.
 export function safeEvents(previous,planned,car){
-  const near=e=>gap(e,car)<65||car.onFoot&&gap(e,car.onFoot)<65||peerNearRoad(car,p=>gap(e,p)<65);
+  const near=e=>gap(e,car)<65||car.onFoot&&gap(e,car.onFoot)<65;
   const result=[];
   for(const hazard of [true,false]){
     const old=previous?.find(e=>!!e.hazard===hazard);
