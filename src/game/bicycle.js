@@ -122,7 +122,7 @@ export function cycle(route,car,input,dt) {
       const torque=v.ratios?1/(1+.47*(b.gear-1)):1;
       const power=v.motor?v.power*Math.max(0,Math.min(1,(limitSpeed-speed)/1.5)):
         v.power*(boost?1.68:1)*(.42+.58*Math.min(1,b.stamina/35));
-      const drive=pedal?power:0;
+      const drive=pedal?power*Math.min(1,Number(input.throttle)):0;
       const resistance=v.drag*speed*speed + mass*9.81*(v.rolling*Math.cos(b.grade)+Math.sin(b.grade));
       const accel=Math.min((v.motor?3.9*torque*grip:boost?3:2)*v.mass/mass,drive/mass/Math.max(1.1,speed))-resistance/mass-braking;
       if(pedal)b.held=false;

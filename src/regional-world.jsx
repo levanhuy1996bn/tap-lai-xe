@@ -9,17 +9,24 @@ import {staticModel} from './static-model.js';
 import {useScenery,Scenery} from './atlas-models.jsx';
 import {landscape,bank,routes,tide} from './game/landscapes.js';
 import {Sign} from './yard.jsx';
+import {townLots} from './game/towns.js';
+import {localStrips} from './game/intercity.js';
+import {datPavementIndex} from './dat-streets.js';
+import {datRoadWidth} from './dat.js';
 
 function elevation(r,route,x,f){
  const q=r.point(x,f);
  return route.heightAt(q.x,q.z);
 }
-function design(r,route,low){
+function* designSteps(r,route,low){
  let seed=r.id.charCodeAt(0)*765+r.id.charCodeAt(1);
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const {box,add,bush,finish}=staticModel(),sites=[];
  const height=(x,f)=>elevation(r,route,x,f);
- const free=(x,f,size)=>!route.pavement(r.point(x,f),{margin:size});
+ // Keep fields, trees and rocks off the streets of the neighbouring town.
+ const town=townLots(r.id).map(o=>r.local(o));
+ const free=(x,f,size)=>!route.pavement(r.point(x,f),{margin:size})&&
+   !town.some(o=>Math.abs(o.x-x)<7+Math.min(size,14)&&Math.abs(o.f-f)<7+Math.min(size,14));
  const karst=['karst','bay'].includes(r.style);
  const hills=['terrace','coffee','pine','ridge'].includes(r.style);
  const tea=r.style==='coffee',delta=r.style==='delta',royal=r.style==='imperial';
@@ -46,6 +53,7 @@ function design(r,route,low){
    }
  }
  for(const side of sides){
+   yield;
    if(r.pass&&side>0)continue;
    // Layered ridges cast a distant silhouette behind the cultivated slopes.
    if(!r.sea||side<0)for(let j=0;j<10;j++){
@@ -64,6 +72,7 @@ function design(r,route,low){
      if(r.id==='nb'&&x-w<47&&x>0&&f<155||!free(x,f,w*1.28)||routes[r.id]&&x>0&&Math.abs(f)<70)continue;
      sites.push({kind:'Karst',x,y:-6,z:-f,scale:[w,w*(1.35+rand()*1.8),w],angle:rand()*6});
    }
+   yield;
    if(!r.sea||side<0)for(let f=-95;f<275;f+=low?17:9){
      const x=side*(10+rand()*8),y=height(x,f),k=.76+rand()*.66;
      if(!free(x,f,3)||bank(r,x,f)<3||r.bridge&&f>12&&f<93)continue;
@@ -77,13 +86,18 @@ function design(r,route,low){
      if(r.sea&&side>0||r.style==='karst'&&side>0)continue;
      const count=hills?16:8;
      for(let row=0;row<count;row++){
+       yield;
        const g=new T.PlaneGeometry(1,1,3,100),p=g.attributes.position;
        for(let i=0;i<p.count;i++){
          const f=-100+360*Math.floor(i/4)/100,t=i%4;
          const k=row+(t===0?0:t===1?.88:t===2?.97:1);
          const x=side*(9+k*(hills?5:7)+2.6*Math.sin(f*.053+k*.14)+1.4*Math.sin(f*.12+k*.24));
          const h=height(x,f)+(hills?row*(tea?1.2:2.08):.08)+.09;
-         const y=!free(x,f,1.4)?height(x,f)-.8:t===0?h-(hills?2.4:.25):h+(t===2?.16:0);
+         const floor=height(x,f);
+         let y=!free(x,f,1.4)?floor-.8:t===0?h-(hills?2.4:.25):h+(t===2?.16:0);
+         // Step down towards roads and houses instead of ending in a cliff.
+         if(hills&&y>floor+.6)for(const [margin,rise] of [[4,.6],[8,2],[13,4.5],[20,9]])
+           if(y>floor+rise&&!free(x,f,margin)){y=floor+rise;break}
          p.setXYZ(i,x,y,-f);
        }
        g.computeVertexNormals();
@@ -102,6 +116,7 @@ function design(r,route,low){
  const blades=[],indices=[];
  for(const side of sides){
    for(let i=0;i<(low?950:4900);i++){
+     if(i%400===0)yield;
      const f=rand()*125-25,x=side*(r.road.width+.65+rand()**2*5);
      if(r.pass&&side>0&&Math.abs(f-r.pass.stop)<13)continue;
      if(!free(x,f,.3)||bank(r,x,f)<2||routes[r.id]&&side>0&&Math.abs(f-6)<2)continue;
@@ -109,6 +124,7 @@ function design(r,route,low){
      blades.push(x-w,y,-f,x+w,y,-f,x+.13,y+h,-f+.05);
      indices.push(l,l+1,l+2);
    }
+   yield;
    for(let i=0;i<62;i++){
      const f=-15+rand()*152,x=side*(r.road.width+2+rand()*2);
      if(r.pass&&side>0&&Math.abs(f-r.pass.stop)<13)continue;
@@ -215,10 +231,41 @@ function design(r,route,low){
    islandDetails(r,{add,box,palm,bush,beam,height,rand,low,sites});
    for(let i=0;i<31;i++)box(wood,156+i*.52,height(156+i*.52,6),-6,.5,.21,3.6);
  }
+ yield;
  heritage(r,{box,bush,beam,add,height,low,free});
+ yield;
  return {geometry:finish(),sites};
 }
 
+// Scenery depends on the region and the road network, not on the streamed
+// window it happens to be seen from. Sample a fixed copy of the surrounding
+// roads, build once ahead of arrival and keep the result until the region is left.
+const grounds=new WeakMap();
+function groundOf(route,r){
+ const core=route.corridor??route;
+ if(!grounds.has(core))grounds.set(core,new Map());
+ const cache=grounds.get(core);
+ if(!cache.has(r.id)){
+   const ground={...core,corridor:core,sideRoads:[...new Set([...core.sideRoads,...localStrips(r,900)])]};
+   ground.pavement=datPavementIndex(ground,datRoadWidth);
+   cache.set(r.id,ground);
+ }
+ return cache.get(r.id);
+}
+let built=null;
+const same=(b,r,route,low)=>b&&b.r===r&&b.low===low&&b.core===(route.corridor??route);
+function design(r,route,low,until=Infinity){
+ if(!same(built,r,route,low)){
+   if(built&&!built.uses)built.result?.geometry.dispose();
+   built={r,low,core:route.corridor??route,steps:designSteps(r,route,low),uses:0,result:null};
+ }
+ while(!built.result){
+   const step=built.steps.next();
+   if(step.done)built.result=step.value;
+   else if(performance.now()>=until)return null;
+ }
+ return built;
+}
 function Water({r,route,session}){
  const ref=useRef();
  const geo=useMemo(()=>{
@@ -315,10 +362,19 @@ function Launch({r,route,session}){
  </group>;
 }
 
-function Place({r,route,session,low}){
+function Place({r,route:source,session,low}){
  const models=useScenery();
- const {sites,geometry}=useMemo(()=>design(r,route,low),[r,route.heightAt,low]);
- useEffect(()=>()=>geometry.dispose(),[geometry]);
+ const route=useMemo(()=>groundOf(source,r),[source.corridor??source,r]);
+ const scene=useMemo(()=>design(r,route,low),[r,route,low]);
+ const {sites,geometry}=scene.result;
+ useEffect(()=>{
+   scene.uses++;
+   return ()=>{
+     scene.uses--;
+     if(built===scene&&!scene.uses)built=null;
+     if(!scene.uses)geometry.dispose();
+   };
+ },[scene,geometry]);
  const dock=routes[r.id];
  return <group name={'region-'+r.id} position={[r.x,0,r.z]} rotation-y={r.yaw}>
    <mesh geometry={geometry} receiveShadow castShadow><meshStandardMaterial vertexColors side={T.DoubleSide} roughness={.87}/></mesh>
@@ -340,7 +396,13 @@ export default function RegionalWorld({route,session,low}){
  useFrame(()=>{
    const p=session.current.onFoot??session.current;
    const next=landscape(p);
-   if(r!==next)set(next);
+   if(r!==next){set(next);return}
+   if(r)return;
+   const coming=landscape(p,620);
+   if(coming){
+     const ground=groundOf(route,coming);
+     if(!(same(built,coming,ground,low)&&built.result))design(coming,ground,low,performance.now()+2.5);
+   }
  });
- return r?<Place {...{r,route,session,low}}/>:null;
+ return r?<Place key={r.id} {...{r,route,session,low}}/>:null;
 }

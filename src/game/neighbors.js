@@ -1,3 +1,4 @@
+import {frontageSites} from './towns.js';
 import {people,spot} from './household.js';
 import {rainDetour} from './avatar-expression.js';
 import {weekend} from './neighborhood.js';
@@ -9,11 +10,29 @@ import {parkPoint} from './parks.js';
 import {carts,tables,cityOpen} from './city-lots.js';
 
 const half=Math.PI/2;
-export const crowdLimit={low:8,normal:16,high:24,ultra:32,off:0};
+export const crowdLimit={low:12,normal:28,high:40,ultra:52,off:0};
+
+const streets=new WeakMap();
+function streetSites(route){
+  if(!route.exploration)return [];
+  if(!streets.has(route))streets.set(route,[...(route.townSites??[]),...frontageSites(route)]);
+  return streets.get(route);
+}
 export function activities(site,hour,weather,dayOff=false){
   const wet=weather==='rain'||weather==='snow';
   if(site.lake)return lakeActivities(site,hour,wet);
   const roles=[];
+  if(site.street){
+    // Shopfront pavements are busiest at opening, lunch and after work.
+    if(hour<5||hour>=23)return roles;
+    const out=(role,x,z,angle)=>roles.push({role,x,z,angle}),rank=site.rank??0;
+    const peak=hour>=6.5&&hour<9||hour>=11&&hour<13||hour>=16&&hour<21;
+    if(!wet||rank%2===0)out('commuter',0,rank%3===0?.45:-.3,0);
+    if(wet)return roles;
+    if(peak||rank%2===0)out('shopper',rank%2?2.6:-2.6,-.9,-half);
+    if(peak&&rank%3===0){out('chat',-.8,-.95,0);out('chat',.35,-.95,Math.PI)}
+    return roles;
+  }
   const add=(role,x,z,angle)=>roles.push({role,x,z,angle});
   const commute=dayOff?hour>=8&&hour<11||hour>=17&&hour<20:hour>=6&&hour<9||hour>=16&&hour<19;
   if(site.kind==='station'){
@@ -126,7 +145,7 @@ function refresh(route,car,limit){
   const distance=p=>(focus.x-p.x)**2+(focus.z-p.z)**2;
   // Preserve nearby crossings before spending a small crowd budget on distant venues.
   const priority=p=>distance(p)*(limit<=8&&p.lake&&p.type==='promenade'?.72:1);
-  const sites=[...(route.district?lakeSites:[]),...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
+  const sites=[...(route.district?lakeSites:[]),...streetSites(route),...(route.parks??[]),...(route.cityLots??[]),...(route.places??[]).filter(p=>p.kind==='lot'||p.kind==='station')].filter(p=>distance(p)<radius**2)
     .sort((a,b)=>priority(a)-priority(b));
   const profile=car.residentContext;
   if(profile){
@@ -172,7 +191,7 @@ function occupied(car,pose){
 
 export function advanceNeighbors(route,car,dt,online){
   const limit=online?0:crowdLimit[car.trafficQuality]??16;
-  if(!limit||!route.district&&!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
+  if(!limit||!route.district&&!route.townSites?.length&&!route.parks?.length&&!route.cityLots?.length&&!route.places?.length){
     if(car.neighbors?.length)car.neighbors=[];
     car.nextNeighbors=0;
     return;

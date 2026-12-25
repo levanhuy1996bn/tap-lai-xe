@@ -501,7 +501,7 @@ function animator(visible){
     meshes=batches;
     for(const mesh of meshes)mesh.count=0;
     const t=site.time??0;
-    for(const group of [site.people,site.departing])for(const a of group??[]){
+    for(const group of [site.people,site.departing,site.faithful])for(const a of group??[]){
       if(!enclosed)transport(a,t,site.life?.i??0);
       if(!a.hidden&&a.stage!=='gone'&&(!enclosed||a.z<1)&&(!hiddenNave||a.z>-1))visitor(a,site,reduced);
     }
@@ -585,7 +585,7 @@ export default function Parish({site,reducedMotion,house,session}){
   });
   return <group>{[<sphereGeometry args={budget==='normal'?[1,10,8]:[1,7,5]}/>,<boxGeometry/>,<cylinderGeometry args={[1,1,1,budget==='normal'?8:6]}/>,
     <cylinderGeometry args={[.72,1,1,12]}/>].map((geometry,i)=>
-    <instancedMesh key={i} ref={node=>{batches.current[i]=node}} args={[null,null,[1550,1250,820,18][i]]} frustumCulled={false}>
+    <instancedMesh key={i} ref={node=>{batches.current[i]=node}} args={[null,null,[4200,2200,2600,18][i]]} frustumCulled={false}>
       {geometry}<meshStandardMaterial roughness={.73}/>
     </instancedMesh>)}</group>;
 }

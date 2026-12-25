@@ -2,14 +2,17 @@ import {cycleAngles,changeCycleView} from './game/camera-views.js';
 import {tankLabel} from './game/fuel.js';
 import {bicycles,bikeControl} from './game/bicycle.js';
 import React from 'react';
-import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Camera,ScanLine,Eye,Footprints} from 'lucide-react';
+import {ArrowUp,ArrowDown,ArrowLeft,ArrowRight,RotateCcw,RotateCw,Camera,ScanLine,Eye,Footprints,ChevronsUp} from 'lucide-react';
 import {outfits} from './game/on-foot.js';
+import {TouchStick} from './touch-stick.jsx';
+import './touch-stick.css';
 
-export default function FootControls({entry,compact,input,trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop}) {
+export default function FootControls({entry,compact,input,trigger,car,focusDriving,choose,update,canBorrow,borrow,openRoom,shop,onStick,onJump,arrowPad}) {
   const drag = React.useRef(null);
   const p = car.onFoot;
   const b=p.bike;
   const motor=b?.vehicle.motor;
+  const stick=compact&&!arrowPad;
   const [hint,showHint]=React.useState('');
   React.useEffect(()=>{
     if(!compact||!b||b.side||b.speed>.1)return;
@@ -17,7 +20,8 @@ export default function FootControls({entry,compact,input,trigger,car,focusDrivi
       const key='vdo:touch-hint:'+(motor?'motor':'cycle');
       if(sessionStorage.getItem(key))return;
       sessionStorage.setItem(key,'1');
-      showHint(motor?'Giữ ↑ để tăng ga · Vuốt để nhìn quanh':'Giữ ↑ để đạp · Vuốt để nhìn quanh');
+      const go=stick?'Đẩy cần về hướng muốn đi':motor?'Giữ ↑ để tăng ga':'Giữ ↑ để đạp';
+      showHint(go+' · Vuốt để nhìn quanh');
       const timer=setTimeout(()=>showHint(''),4800);
       return ()=>{clearTimeout(timer);showHint('')};
     }catch{}
@@ -42,6 +46,7 @@ export default function FootControls({entry,compact,input,trigger,car,focusDrivi
       onPointerDown={e=>{
         if(drag.current)return;
         drag.current={id:e.pointerId,x:e.clientX,y:e.clientY};
+        p.looking=true;
         if(b)b.dragging=true;
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
@@ -55,7 +60,7 @@ export default function FootControls({entry,compact,input,trigger,car,focusDrivi
         else p.yaw-=delta;
         drag.current.x=e.clientX;drag.current.y=e.clientY;
       }}
-      onLostPointerCapture={()=>{drag.current=null;if(b)b.dragging=false}}/>
+      onLostPointerCapture={()=>{drag.current=null;p.looking=false;if(b)b.dragging=false}}/>
     <div className="foot-info" data-cycle={!!b&&!b.side}>
       {trigger}
       {car.boostUntil>car.datClock&&<span>Tăng sức · {Math.ceil(car.boostUntil-car.datClock)} s</span>}
@@ -91,19 +96,21 @@ export default function FootControls({entry,compact,input,trigger,car,focusDrivi
       </>}
     </div>
     {hint&&b&&!b.side&&Math.abs(b.speed)<.1&&<div role="status" className="pedal-hint">{hint}</div>}
-    <div className="foot-pad">
+    {stick?<TouchStick onMove={onStick} label={b&&!b.side?'Cần lái: đẩy lên để đi, nghiêng để rẽ, kéo xuống để phanh':'Cần di chuyển: đẩy nhẹ để đi, đẩy hết để chạy'}/>:<div className="foot-pad">
       {hold('lookLeft','Xoay trái (Q)',<RotateCcw/>)}
       {hold('throttle',motor&&!b.side?'Tăng ga (W)':b&&!b.side?'Đạp (W)':p.water?'Bơi tới (W)':'Đi tới (W)',<ArrowUp/>)}
       {hold('lookRight','Xoay phải (R)',<RotateCw/>)}
       {hold('left','Sang trái (A)',<ArrowLeft/>)}
       {b&&!b.side?hold('pushBack','Phanh rồi lùi bằng chân (↓)',b.push>0?'Lùi':<ArrowDown/>):hold('brake','Đi lùi (S)',<ArrowDown/>)}
       {hold('right','Sang phải (D)',<ArrowRight/>)}
-    </div>
-    {(!b || !b.side) && <div className="foot-run">
-      {b && hold('frontBrake','Phanh trước (F)','Trước')}
+    </div>}
+    {(!b || !b.side) && <div className="foot-run" data-stick={stick||undefined}>
+      {b && !stick && hold('frontBrake','Phanh trước (F)','Trước')}
       {b && hold('bothBrakes','Phanh cả hai (Space)','Phanh')}
+      {!b && !p.water && onJump && <button type="button" aria-label="Nhảy (dấu cách)" title="Nhảy (dấu cách)" onContextMenu={e=>e.preventDefault()}
+        onPointerDown={e=>{e.preventDefault();onJump()}}><ChevronsUp size={20}/> Nhảy</button>}
       {!motor && hold('sprint','Giữ Shift khi tiến',b?'Tăng sức':p.water?'Bơi nhanh':<><Footprints size={18}/> Chạy</>)}
     </div>}
-    <div className="foot-tip">{b&&!b.side&&'Giữ ↓ phanh rồi lùi · '}{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : entry ? 'WASD di chuyển · Q/R xoay'+(entry.label?' · Enter '+entry.label.toLowerCase():'') : 'WASD di chuyển · Shift chạy · Q/R xoay · Enter lên xe'}</div>
+    <div className="foot-tip">{b&&!b.side&&'Giữ ↓ phanh rồi lùi · '}{b ? b.side?'W/S dắt xe · A/D xoay · Enter lên xe':motor?'W ga · A/D rẽ · S/F phanh · L đèn · Z/X xi nhan':'W đạp · A/D rẽ · F/S phanh trước/sau · Shift tăng sức' : entry ? 'WASD di chuyển · Q/R xoay'+(entry.label?' · Enter '+entry.label.toLowerCase():'') : 'WASD di chuyển · Giữ hoặc bấm Shift để chạy · Dấu cách nhảy · Q/R xoay · Enter lên xe'}</div>
   </>;
 }

@@ -1,4 +1,4 @@
-import {WORLD_STEP} from '../dat-frontier.js';
+import {WORLD_STEP,frontierBiome} from '../dat-frontier.js';
 import {patrolRoad} from './expressway.js';
 import {blockedHorn,blockPriority,crossingLimit} from './traffic-decisions.js';
 import { datPoint, datRandom } from '../dat-geometry.js';
@@ -73,7 +73,7 @@ export function blockCars(route, previous=[]) {
     const centre={x:route.frontier.i*WORLD_STEP,z:route.frontier.j*WORLD_STEP};
     for(const edge of route.national){
       if(edge.rest||edge.worldId.endsWith('/bypass')||edge.length<650||!edge.points.some(p=>Math.hypot(p.x-centre.x,p.z-centre.z)<640))continue;
-      const road=corridorLane(edge),n=Math.ceil(road.length/850);
+      const road=corridorLane(edge),n=Math.ceil(road.length/320);
       for(let i=0;i<n;i++){
         const id=edge.worldId+'#'+i;
         const bot=known.get(id)??{id,national:true,road,at:(i+.37)*road.length/n,speed:0,travel:0,visible:false,
@@ -88,11 +88,19 @@ export function blockCars(route, previous=[]) {
     const [i,j]=key.split('/').map(Number);
     const roads=[top,edges.get(`${i+1}/${j}/z`),edges.get(`${i}/${j+1}/x`),edges.get(`${i}/${j}/z`)];
     if (!roads.every(Boolean)) continue;
-    if (known.has(key)) { cars.push(known.get(key)); continue; }
-    const road=blockLane(roads);
-    const random=datRandom(route.seed+'/block/'+key);
-    cars.push({id:key,road,at:random()*road.length,speed:0,travel:0,visible:false,
-      vehicle:fleet[Math.floor(random()*fleet.length)],direction:1,cruising:7+random()*3});
+    // Streets around town centres carry several vehicles, countryside lanes one.
+    const biome=frontierBiome(route.seed,(i+.5)*WORLD_STEP,(j+.5)*WORLD_STEP,route.regions);
+    const count=biome==='city'?4:biome==='industry'?3:biome==='plains'||biome==='coast'?2:1;
+    let road=known.get(key)?.road;
+    for(let k=0;k<count;k++){
+      const id=k?key+'#'+k:key;
+      if(known.has(id)){cars.push(known.get(id));continue}
+      road??=blockLane(roads);
+      const random=datRandom(route.seed+'/block/'+id);
+      const start=k?((known.get(key)??cars.find(c=>c.id===key)).at/road.length+k/count+.08*random())%1:random();
+      cars.push({id,road,at:start*road.length,speed:0,travel:0,visible:false,
+        vehicle:fleet[Math.floor(random()*fleet.length)],direction:1,cruising:7+random()*3});
+    }
   }
   const {i,j}=route.frontier;
   if(route.expressway&&i>=-2&&i<=0&&j>=1&&j<=3){

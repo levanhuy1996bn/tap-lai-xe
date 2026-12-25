@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Group,InstancedMesh,Matrix4,Quaternion,Vector3,Color} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import url from './valley.glb?url';
 import {markCrowns,seasonPart} from './map-season.js';
 import {release} from './sen95/release.js';
@@ -13,7 +14,7 @@ export function useScenery(enabled=true){
    if(!enabled)return;
    let live=true;
    users++;
-   pending??=new GLTFLoader().loadAsync(url).then(({scene})=>{
+   pending??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(({scene})=>{
      if(!users){release(scene);pending=null;return null}
      shared=scene;
      return scene;

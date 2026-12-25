@@ -19,6 +19,7 @@ try{
     const response=await r.fetch();
     await r.fulfill({response,body:(await response.text()).replace('const turn=Number(input.left','window.bikeTest={b,p,input};const turn=Number(input.left')});
   });
+  await p.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({arrowPad:true})));
   await p.goto(new URL('/nghe-nghiep/tiep-tuc',server.resolvedUrls.local[0]).href);
   await p.waitForFunction(()=>window.bikeTest);
   const right=async()=>p.waitForFunction(()=>{

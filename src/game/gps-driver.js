@@ -5,6 +5,8 @@ import {overlapsFootprint,rectangleFootprint} from '../driving.js';
 import {churchSolids} from './churches.js';
 import {followingSpeed,mergeClear} from './traffic-decisions.js';
 import {isManual} from '../manual-driving.js';
+import {clearForPlayer} from './on-foot.js';
+import {bikeBox} from './bicycle.js';
 
 const innerLane=1.55;
 const outerLane=DAT_TRUNK_LANES.carCentres[1];
@@ -71,6 +73,7 @@ export function updateGPSRoute(driver,{waypoint,roadGps}){
       (!driver.car||dist(driver.car,roadGps.points[0])<12)&&
       locationOnPath({points:driver.path.slice(Math.max(0,driver.index-1),driver.index+5)},driver.car??roadGps.points[0]).distance>9)){
     Object.assign(driver,gpsDriver(roadGps,waypoint),{routeBlocked:false,reverse:null});
+    if(driver.bike)driver.apron=false;
   }
   driver.lastPlan=roadGps;
 }
@@ -536,4 +539,196 @@ export function driveGPS(driver,run,input,dt){
     throttle:speed<target,gasLevel:clamp((target-speed)*.5+.24,.25,1),
     brake:target===0||speed>target+.45,brakeLevel:target===0?1:clamp((speed-target)*.46,.25,1),
     clutch:manual&&target===0?1:0});
+}
+
+// Two-wheelers keep to the right of the lane, or use the motorcycle lane on a
+// wide road. They share route tracking and signals with the car controller.
+const bikeLane=2.35,wideLane=DAT_TRUNK_LANES.motorcycleCentre-.45,bikeOptions=[0,-1.1,.8,-2.1,-3.2];
+export function bikeDriver(plan,goal,bike){
+  const driver=gpsDriver(plan,{x:goal.x,z:goal.z});
+  return {...driver,apron:!!plan.origin&&dist(plan.origin,plan.points[0])>5,
+    bike,car:bike,shift:0,want:0,bias:0,scan:0,gap:Infinity,stuck:0,back:0,halt:0};
+}
+// Offset the whole route once and join the offset lines at each junction. A
+// right turn then stays in the near corner instead of visiting the centre line.
+export function rideLine(path,route,apron=false){
+  const edges=[];
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],length=dist(a,b);
+    if(length<.05)continue;
+    const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length,n=Math.max(1,Math.round(length/14));
+    for(let k=0;k<n;k++){
+      const p={x:a.x+dx*length*k/n,z:a.z+dz*length*k/n},q={x:a.x+dx*length*(k+1)/n,z:a.z+dz*length*(k+1)/n};
+      const mid={x:(p.x+q.x)/2,z:(p.z+q.z)/2};
+      const wide=[wideLane+.5,wideLane-1.6].every(l=>route.pavement?.({x:mid.x-dz*l,z:mid.z+dx*l},{surface:'paved',margin:-.35}))&&
+        route.main&&locationOnPath(route.main,mid).distance<4&&Math.abs(Math.sin(datPoint(route.main,locationOnPath(route.main,mid).at).angle)*dx-Math.cos(datPoint(route.main,locationOnPath(route.main,mid).at).angle)*dz)<.4;
+      edges.push({p,q,dx,dz,length:length/n,lane:apron&&i===1?0:wide?wideLane:bikeLane});
+    }
+  }
+  if(!edges.length)return path;
+  let left=0;
+  for(let i=edges.length-1;i>=0;i--){edges[i].lane=Math.min(edges[i].lane,left*.3);left+=edges[i].length}
+  const points=[{x:path[0].x,z:path[0].z}],side=(e,p,l=e.lane)=>({x:p.x-e.dz*l,z:p.z+e.dx*l});
+  for(let i=0;i<edges.length;i++){
+    const e=edges[i],f=edges[i+1];
+    if(!f){points.push({x:e.q.x,z:e.q.z});break}
+    const cross=e.dx*f.dz-e.dz*f.dx,dot=e.dx*f.dx+e.dz*f.dz;
+    if(Math.abs(cross)>.25){
+      const a=side(e,e.p),b=side(f,f.p);
+      const t=((b.x-a.x)*f.dz-(b.z-a.z)*f.dx)/cross;
+      const hit={x:a.x+e.dx*t,z:a.z+e.dz*t};
+      if(dist(hit,e.q)<1.7*Math.max(e.lane,f.lane,.5)+.5){points.push(hit);continue}
+    }
+    if(dot<.2){points.push(side(e,e.q),side(f,f.p));continue}
+    points.push(side({dx:(e.dx+f.dx)/Math.hypot(e.dx+f.dx,e.dz+f.dz),dz:(e.dz+f.dz)/Math.hypot(e.dx+f.dx,e.dz+f.dz)},e.q,(e.lane+f.lane)/2));
+  }
+  // Drop the short backward pieces left where two junctions nearly touch.
+  const line=[];
+  for(const p of points){
+    const last=line.at(-1);
+    if(last&&dist(last,p)<.3)continue;
+    line.push({...p,at:last?last.at+dist(last,p):0});
+  }
+  return line.length>1?line:path;
+}
+function bikePoint(driver,at,lane=0){
+  const {path,index}=driver,end=path.at(-1).at;
+  at=Math.min(at,end);
+  for(let i=index;i<path.length-1;i++){
+    const a=path[i],b=path[i+1];
+    if(at>b.at||b.at===a.at)continue;
+    const dx=(b.x-a.x)/(b.at-a.at),dz=(b.z-a.z)/(b.at-a.at),t=at-a.at;
+    lane*=clamp((end-at)/8,0,1);
+    return {x:a.x+dx*t-dz*lane,z:a.z+dz*t+dx*lane,dx,dz};
+  }
+  const p=path.at(-1),q=path.at(-2)??p,l=dist(p,q)||1;
+  return {x:p.x,z:p.z,dx:(p.x-q.x)/l,dz:(p.z-q.z)/l};
+}
+function scanBike(run,driver,at,speed){
+  const {car,route}=run,p=driver.bike,boxes=[];
+  scanScene({car:{...car,x:p.x,z:p.z},route},24,(items,moving)=>{
+    for(const item of items??[]){
+      if(item.visible===false)continue;
+      const f=item.footprint??item.pose??item;
+      if(!Number.isFinite(f.x)||!Number.isFinite(f.z)||Math.abs(f.x-p.x)>26||Math.abs(f.z-p.z)>26)continue;
+      const box=f.halfLength!=null?f:moving?rectangleFootprint(f.x,f.z,0,.7,.7):null;
+      if(!box)continue;
+      boxes.push(box);
+      if(moving&&item.speed>.6&&Number.isFinite(item.yaw)){
+        // Vehicles crossing our line also occupy where they will be next.
+        const d=Math.min(9,item.speed*1.1),same=Math.cos(item.yaw-p.yaw)>.8;
+        if(!same)boxes.push({...box,x:box.x-Math.sin(item.yaw)*d/2,z:box.z-Math.cos(item.yaw)*d/2,halfLength:box.halfLength+d/2});
+      }
+    }
+  });
+  const {body}=car.vehicle;
+  if(!car.careerCycle)boxes.push(rectangleFootprint(car.x,car.z,-car.yaw-Math.PI/2,body.rear-body.front,2*body.halfWidth));
+  const reach=clamp(6+speed*2.1,7,20);
+  const free=shift=>{
+    for(let d=.6;d<=reach;d+=.8){
+      const u=clamp(d/5,0,1),lateral=driver.shift-driver.bias+(shift-driver.shift)*u*u*(3-2*u);
+      const q=bikePoint(driver,at+d,lateral);
+      if(d>3&&route.pavement&&!route.pavement(q,{surface:'paved',margin:.35})&&shift!==0)return d;
+      const box=rectangleFootprint(q.x,q.z,Math.atan2(q.dz,q.dx),1.5,d<1.5?.55:.9);
+      if(boxes.some(o=>overlapsFootprint(box,o)))return d;
+    }
+    return Infinity;
+  };
+  let best=free(0);
+  driver.want=0;
+  if(best<Infinity)for(const option of bikeOptions.slice(1)){
+    const gap=free(option);
+    if(gap>best+1.5){best=gap;driver.want=option}
+    if(gap===Infinity)break;
+  }
+  driver.gap=best;
+}
+export function driveBikeGPS(driver,run,input,dt){
+  const {car,route}=run,p=car.onFoot,b=p?.bike;
+  if(!b||b.side||p!==driver.bike||input.throttle||input.brake||input.pushBack||input.left||input.right||
+    input.frontBrake||input.bothBrakes||input.sprint){
+    if(b?.vehicle.motor)b.signal=0;
+    driver.done=true;
+    return;
+  }
+  if(driver.lined!==driver.path){
+    driver.path=driver.lined=rideLine(driver.path,route,driver.apron);
+    driver.index=0;
+  }
+  const at=progress(driver,p),end=driver.path.at(-1),speed=Math.max(0,b.speed);
+  const remaining=Math.max(end.at-at,dist(p,end)),motor=b.vehicle.motor;
+  driver.scan-=dt;
+  if(driver.scan<=0){
+    driver.scan=.12;
+    scanBike(run,driver,at,speed);
+  }
+  const ease=(value,target,rate)=>value+clamp(target-value,-rate*dt,rate*dt);
+  driver.shift=ease(driver.shift,driver.want,driver.want?1.7:.8);
+  const lateral=driver.shift-driver.bias;
+  const aim=bikePoint(driver,at+clamp(1.9+speed*.5,2.2,8),lateral);
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+  const bearing=q=>Math.atan2((q.x-p.x)*c-(q.z-p.z)*s,-(q.x-p.x)*s-(q.z-p.z)*c);
+  const angle=bearing(aim),bend=Math.abs(bearing(bikePoint(driver,at+5+speed*1.4,lateral)));
+  const light=signalGap(route,{x:p.x,z:p.z,yaw:p.yaw,vehicle:b.vehicle,datClock:car.datClock});
+  const gap=Math.min(light,driver.gap===Infinity?Infinity:driver.gap-2.1);
+  const cruise=motor?Math.min(b.vehicle.limit,11,(car.roadLimit||50)/3.6-.4):b.stamina<18?4:5.8;
+  let target=Math.min(cruise/(1+2.1*bend),Math.sqrt(Math.max(0,2.6*(remaining-1.2))),Math.sqrt(Math.max(0,3*gap)));
+  if(input.weather==='rain'||input.weather==='snow')target*=.8;
+  if(Math.abs(angle)>1.1)target=Math.min(target,1.5);
+  if(remaining<2.2)driver.arrived=true;
+  if(motor&&!b.energy)driver.stop=true;
+  if(driver.routeBlocked)target=0;
+  // Turning authority shrinks with speed in the bicycle model.
+  const grip=['rain','snow'].includes(input.weather)?.68:1;
+  const limit=Math.atan(b.vehicle.wheelbase*4.7*grip/Math.max(8,speed**2));
+  const steer=Math.atan(2*b.vehicle.wheelbase*Math.sin(angle)/Math.max(2,dist(aim,p)));
+  const turn=Math.abs(angle)>1.6?Math.sign(angle):clamp(steer/limit,-1,1);
+  // Back out when the wheel is pinned against something the scan let through.
+  driver.stuck=target>.8&&speed<.15&&!driver.back?driver.stuck+dt:0;
+  // Do not wait forever beside something that never moves.
+  driver.halt=speed<.1&&!driver.back&&gap<.6&&light>1&&!driver.routeBlocked&&!driver.arrived?driver.halt+dt:0;
+  // Each repeated contact at the same spot moves the line towards the centre.
+  if(driver.stuck>1.1||driver.halt>(car.roads?.obstacles?.length?24:7)){
+    driver.tries=driver.contactAt&&dist(driver.contactAt,p)<14?driver.tries+1:1;
+    driver.bias=[0,.8,1.8,-.7][driver.tries%4];
+    driver.contactAt={x:p.x,z:p.z};
+    driver.back=1.3+driver.tries%3*.7;
+    driver.stuck=driver.halt=0;
+  }
+  if(driver.contactAt&&dist(driver.contactAt,p)>16){driver.contactAt=null;driver.bias=0}
+  driver.back=Math.max(0,driver.back-dt);
+  const waiting=!driver.arrived&&!driver.stop&&target<.35&&(gap<.6||driver.routeBlocked);
+  const notice=driver.routeBlocked?'Tự lái · Chờ mở đường':light<=gap+.01?'Tự lái · Chờ đèn xanh':'Tự lái · Chờ đường trống';
+  if(waiting)car.notice=notice;
+  else if(driver.waiting&&car.notice===driver.waiting)car.notice='';
+  driver.waiting=waiting?notice:null;
+  driver.indicator=bend>.55||Math.abs(driver.want-driver.shift)>.5?
+    Math.sign(bend>.55?bearing(bikePoint(driver,at+5+speed*1.4,lateral)):driver.want-driver.shift):0;
+  if(motor)b.signal=driver.indicator;
+  if(driver.arrived||driver.stop){
+    Object.assign(input,{throttle:false,bothBrakes:true,left:0,right:0});
+    if(speed<.1){
+      if(motor)b.signal=0;
+      driver.done=true;
+      car.notice=driver.arrived?'Đã tới điểm GPS':'Tự lái đã dừng · Hết năng lượng';
+    }
+    return;
+  }
+  // Turn a stopped bike on the spot when there is no room to steer or reverse.
+  if((driver.stuck>.3||driver.back&&speed<.05)&&Math.abs(angle)>.2){
+    const yaw=p.yaw-Math.sign(angle)*Math.min(Math.abs(angle),1.2*dt);
+    const box=bikeBox({x:p.x,z:p.z,yaw},b.vehicle,0);
+    if(clearForPlayer(route,car,p,false,box)){
+      p.yaw=p.facing=yaw;
+      p.footprint=box;
+      if(!driver.back)driver.stuck=Math.min(driver.stuck,.9);
+    }
+  }
+  if(driver.back){
+    Object.assign(input,{throttle:false,pushBack:true,left:0,right:0});
+    return;
+  }
+  if(b.vehicle.ratios)b.gear=speed<5.5?1:speed<9.5?2:speed<14?3:4;
+  Object.assign(input,{left:Math.max(0,-turn),right:Math.max(0,turn),
+    throttle:speed<target-.1,bothBrakes:speed>target+.7||target<.2});
 }

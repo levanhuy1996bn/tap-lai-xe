@@ -1,3 +1,6 @@
+import {lots as homeLots} from './game/courtyard.js';
+import {streetGrid} from './game/street-lights.js';
+import {inTown,nearbyTowns,townLots,townSites} from './game/towns.js';
 import {installLandscapes,bankBlocked,landscape} from './game/landscapes.js';
 import {layByServices,corridorAt,installCorridors,localStrips,outsideCity} from './game/intercity.js';
 import {installMill} from './game/mill-map.js';
@@ -35,7 +38,7 @@ import {cycle} from './game/bicycle.js';
 import { walk } from './game/on-foot.js';
 import { advanceBlockCars, blockCars } from './game/block-traffic.js';
 import {monitorRoad,crashSide} from './game/road-care.js';
-import { rangeScale, consumeEnergy, impactDamage, servicePoints } from './game/living-world.js';
+import { rangeScale, consumeEnergy, impactDamage, servicePoints, servicePointSteps } from './game/living-world.js';
 import { mountainRelief, mountainWeight, passHeight } from './dat-landscape.js';
 import { advance, blockingFootprintContact, carFootprint, moveTowards, newSession, overlapsFootprint, rectangleFootprint, worldPoint } from './driving.js';
 import { locationOnPath, path, pathPoint } from './exam-layout.js';
@@ -171,7 +174,7 @@ function openHomeFrontages(route){
   }
   const gaps=new Set();
   for(const o of route.objects){
-    if(o.kind!=='building'||!(o.villageHouse||((o.name==='nhà'||o.frontage)&&o.height<7)))continue;
+    if(o.kind!=='building'||!(o.town||o.villageHouse||((o.name==='nhà'||o.frontage)&&o.height<7)))continue;
     const c=Math.cos(o.angle),s=Math.sin(o.angle);
     for(let i=cell(o.x)-1;i<=cell(o.x)+1;i++)for(let j=cell(o.z)-1;j<=cell(o.z)+1;j++){
       const rails=cells.get(i+','+j);
@@ -1098,6 +1101,7 @@ function buildWindowStep(run, pending) {
 export function prepareDatAhead(run) {
   const { route } = run;
   if (run.completed || !(route.exploration || route.continuous) || !route.sectors) return;
+  if (prepareFrontier(run)) return true;
   const direction = windowDirection(run, 650);
   if (!direction) {
     pendingWindows.delete(run);
@@ -1134,15 +1138,96 @@ function frontierScenery(roads, seed, pavement, regions) {
 
 // Keep rated checkpoints and traffic on the original spine. Only the nearby
 // exterior grid moves, and it is always derived from the unmodified corridor.
+function* frontierSteps(core, exploration, center) {
+  const extra = center.national?[]:frontierRoads(core.seed, center, core.sideRoads);
+  const x = center.i * WORLD_STEP, z = center.j * WORLD_STEP;
+  const bounds = { left: x - 780, right: x + 780, top: z - 780, bottom: z + 780 };
+  const sideRoads = core.national?[...new Set([...core.sideRoads,...extra,...localStrips({x,z})])]:[...core.sideRoads,...extra];
+  const local = { ...core, exploration, corridor: core, frontier: center, bounds, sideRoads };
+  yield;
+  local.pavement = datPavementIndex(local, datRoadWidth);
+  yield;
+  const towns = center.national ? nearbyTowns({x,z}).flatMap(hub=>townLots(hub.id)).filter(t=>Math.abs(t.x-x)<760&&Math.abs(t.z-z)<760&&!local.pavement(t,{margin:4.4}))
+    .map(({x,z,angle,at,...lot})=>solid('building','nhà phố',{x,z,angle,at},DAT_BUILDING_WIDTH,DAT_BUILDING_DEPTH,{...lot,city:true,frontage:true,region:lot.town})) : [];
+  local.townSites = townSites(towns);
+  towns.push(...towns.filter(o=>o.index%3!==1).map(o=>{
+    const out=-o.side*4.3,along=(o.index%5-2)*1.5;
+    const p={x:o.x+Math.cos(o.angle)*along-Math.sin(o.angle)*out,z:o.z+Math.sin(o.angle)*along+Math.cos(o.angle)*out,angle:o.angle+Math.PI/2,at:o.at};
+    return solid('city-prop','xe máy đỗ',p,1.8,.7,{parkedBike:true,yaw:-o.angle+(o.side>0?0:Math.PI)});
+  }));
+  local.objects = [...core.objects, ...frontierScenery(center.national?localStrips({x,z},430):extra, core.seed, local.pavement, core.regions).filter(o=>!(core.national&&landscape(o,300))&&!inChurchLot(core.churches,o)&&(!core.airport||!airportLot(o.x,o.z))&&!towns.some(t=>Math.abs(t.x-o.x)<13&&Math.abs(t.z-o.z)<13)), ...towns];
+  yield;
+  const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
+    && !local.pavement(rail, { margin: .14 }));
+  local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
+  yield;
+  local.places = (yield* servicePointSteps(local, datRoadWidth)).filter(p=>!core.national||!landscape(p,125));
+  if(core.national){
+    const stops=core.places.filter(p=>p.layBy);
+    local.places=local.places.filter(p=>!stops.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<24));
+    local.places.push(...stops);
+    local.objects=local.objects.filter(o=>!stops.some(s=>Math.abs(o.x-s.x)<24&&inForecourt(s,o,5)));
+  }
+  yield;
+  openDriveways(local);
+  yield;
+  openCityGates(local);
+  openHomeFrontages(local);
+  return local;
+}
+
+function frontierAt(route, rider) {
+  const current = route.frontier;
+  const remote = route.national && outsideCity(rider) && corridorAt(rider, 180);
+  return remote ? (current?.national && Math.abs(current.i*WORLD_STEP-rider.x) < 240 && Math.abs(current.j*WORLD_STEP-rider.z) < 240
+    ? current : { i: Math.round(rider.x/WORLD_STEP), j: Math.round(rider.z/WORLD_STEP), national: true })
+    : route.haiVan&&haiVanZone(rider)||route.pass && rider.z < -450 && rider.x > -100 && rider.x < 2350
+    ? null : frontierCenter(rider, current?.national ? null : current);
+}
+
+// The next window is prepared in short slices while the rider approaches it.
+const upcomingFrontiers = new WeakMap();
+const sameFrontier = (a, b) => a.i === b.i && a.j === b.j && !a.national === !b.national;
+function runFrontier(pending, until = Infinity) {
+  while (!pending.local) {
+    const step = pending.steps.next();
+    if (step.done) pending.local = step.value;
+    else if (performance.now() >= until) return false;
+  }
+  return true;
+}
+function prepareFrontier(run) {
+  const { car, route } = run;
+  if (!route.national || !(route.exploration || route.continuous)) return false;
+  const rider = car.onFoot?.bike ? car.onFoot : car;
+  const speed = Math.abs(car.onFoot?.bike?.speed ?? car.speed);
+  if (speed < .5) return false;
+  let center = null;
+  for (let ahead = 20; ahead <= 60 + speed * 6; ahead += 20) {
+    const next = frontierAt(route, { x: rider.x - Math.sin(rider.yaw) * ahead, z: rider.z - Math.cos(rider.yaw) * ahead });
+    if (!next || next === route.frontier) continue;
+    center = next;
+    break;
+  }
+  if (!center) return false;
+  const core = route.corridor ?? route;
+  let pending = upcomingFrontiers.get(run);
+  if (!pending || pending.core !== core || pending.exploration !== route.exploration || !sameFrontier(pending.center, center)) {
+    pending = { core, center, exploration: route.exploration, steps: frontierSteps(core, route.exploration, center) };
+    upcomingFrontiers.set(run, pending);
+  }
+  if (!runFrontier(pending, performance.now() + 3)) return true;
+  // The renderer needs these two lists in the frame that enters the window.
+  if (!pending.homes) { pending.homes = homeLots(pending.local); return true; }
+  if (!pending.lights) { pending.lights = streetGrid(pending.local, datRoadWidth); return true; }
+  return false;
+}
+
 function streamFrontier(run) {
   const { car, route } = run;
   // The parked car stays behind when the player borrows a two-wheeler.
   const rider = car.onFoot?.bike ? car.onFoot : car;
-  const remote=route.national&&outsideCity(rider)&&corridorAt(rider,180);
-  const center = remote ? (route.frontier?.national&&Math.abs(route.frontier.i*WORLD_STEP-rider.x)<240&&Math.abs(route.frontier.j*WORLD_STEP-rider.z)<240
-    ?route.frontier:{i:Math.round(rider.x/WORLD_STEP),j:Math.round(rider.z/WORLD_STEP),national:true})
-    : route.haiVan&&haiVanZone(rider)||route.pass && rider.z < -450 && rider.x > -100 && rider.x < 2350
-    ? null : frontierCenter(rider, route.frontier?.national?null:route.frontier);
+  const center = frontierAt(route, rider);
   if (center === (route.frontier ?? null)) {
     if (!center && !route.pass && car.blockCars?.length) car.blockCars = [];
     return;
@@ -1151,27 +1236,12 @@ function streamFrontier(run) {
   if (!center) {
     run.route = { ...core, exploration: route.exploration };
   } else {
-    const extra = center.national?[]:frontierRoads(core.seed, center, core.sideRoads);
-    const x = center.i * WORLD_STEP, z = center.j * WORLD_STEP;
-    const bounds = { left: x - 780, right: x + 780, top: z - 780, bottom: z + 780 };
-    const sideRoads = core.national?[...new Set([...core.sideRoads,...extra,...localStrips({x,z})])]:[...core.sideRoads,...extra];
-    const local = { ...core, exploration: route.exploration, corridor: core, frontier: center, bounds, sideRoads };
-    local.pavement = datPavementIndex(local, datRoadWidth);
-    local.objects = [...core.objects, ...frontierScenery(center.national?localStrips({x,z},430):extra, core.seed, local.pavement, core.regions).filter(o=>!(core.national&&landscape(o,300))&&!inChurchLot(core.churches,o)&&(!core.airport||!airportLot(o.x,o.z)))];
-    const rails = core.branchRails.filter(rail => Math.abs(rail.x - x) < 700 && Math.abs(rail.z - z) < 700
-      && !local.pavement(rail, { margin: .14 }));
-    local.branchRails = rails.concat(datBranchRails({ ...local, sideRoads: extra }, datRoadWidth, local.pavement));
-    local.places = servicePoints(local, datRoadWidth).filter(p=>!core.national||!landscape(p,125));
-    if(core.national){
-      const stops=core.places.filter(p=>p.layBy);
-      local.places=local.places.filter(p=>!stops.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<24));
-      local.places.push(...stops);
-      local.objects=local.objects.filter(o=>!stops.some(s=>Math.abs(o.x-s.x)<24&&inForecourt(s,o,5)));
-    }
-    openDriveways(local);
-    openCityGates(local);
-    openHomeFrontages(local);
-    run.route = local;
+    let pending = upcomingFrontiers.get(run);
+    if (!pending || pending.core !== core || pending.exploration !== route.exploration || !sameFrontier(pending.center, center))
+      pending = { center, steps: frontierSteps(core, route.exploration, center) };
+    runFrontier(pending);
+    upcomingFrontiers.delete(run);
+    run.route = pending.local;
   }
   car.course.heightAt=run.route.heightAt;
   car.blockCars = !center&&route.pass?passCars(route.pass):blockCars(run.route,car.blockCars);
@@ -1418,7 +1488,7 @@ export function advanceDat(run, input, dt) {
     else if (route.sideRoads.some(branch => locationOnPath(branch, car).distance <= branch.width)) speedLimit = 27;
     else if (inDeliveryApron) speedLimit = 10;
   }
-  if(route.national&&surface==="paved"&&!onRoad)speedLimit=corridorAt(car,7.2)?.limit??speedLimit;
+  if(route.national&&surface==="paved"&&!onRoad)speedLimit=Math.min(corridorAt(car,7.2)?.limit??speedLimit,inTown(car)?50:Infinity);
   car.roadLimit = Math.min(speedLimit,car.freight?.limit??Infinity);
   if(route.exploration&&!run.tutorial)monitorRoad(car,route,before.at,onRoad,dt,datRoadWidth(route,before.at));
   // A posted limit informs the player. Only training runs enforce it.

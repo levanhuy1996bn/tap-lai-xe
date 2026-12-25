@@ -16,6 +16,7 @@ try{
     paints:{},active:null,revision:2,history:[],homes:['room'],home:'room'
   })));
   page.on('pageerror',e=>console.error(e.message));
+  await page.addInitScript(()=>localStorage.setItem('truong-lai-ao:settings',JSON.stringify({arrowPad:true})));
   await page.goto(new URL('/#nghe-nghiep',server.resolvedUrls.local[0]).href);
 
   const down=page.getByRole('button',{name:/Phanh rồi lùi/});

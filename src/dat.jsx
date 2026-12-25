@@ -1,3 +1,4 @@
+import {later} from './later.js';
 import {atLanding} from './game/coast.js';
 import {coastSnapshot,restoreCoast} from './game/coastal-save.js';
 import {embark,portNear,routes as boatRoutes} from './game/landscapes.js';
@@ -17,7 +18,6 @@ import {inWildlife,dolphinShow,wildlifeAction,wildlifeTarget} from './game/wildl
 import {nearGardenSeat,toggleGardenSeat} from './game/garden-life.js';
 import {canReceive,joinCommunion} from './game/mass.js';
 import {shrineAction,togglePrayer} from './game/shrine.js';
-import GiftCounter from './gift-counter.jsx';
 import {giftShopAt} from './game/gift-shop.js';
 import {serviceAt} from './game/parish.js';
 import {nearbyPew,togglePew} from './game/churches.js';
@@ -39,6 +39,7 @@ import {atPump,tankLabel,pumpPosition} from './game/fuel.js';
 import CarMusic from './car-music.jsx';
 import {Music2} from 'lucide-react';
 import {padInput} from './device-input.js';
+import {stickInput} from './game/touch-stick.js';
 import {SprintHud} from './time-trial.jsx';
 import {updateRace} from './game/time-trial.js';
 import {breakdownStep} from './game/breakdowns.js';
@@ -58,7 +59,6 @@ import ExploreModes from './explore-modes.jsx';
 import {trafficWarning} from './game/road-care.js';
 import {navigateToPage} from './game/routes.js';
 import {shotNotice,cityAction,startActivity,boardPassengers} from './game/city-actions.js';
-import CityMenu from './city-menu.jsx';
 import {drivingMs} from './game/poll.js';
 import {newId} from './uuid.js';
 import {useVehicleSounds} from './vehicle-sounds.jsx';
@@ -66,9 +66,7 @@ import {lessons,firstStep} from './game/first-drive.js';
 import {personal} from './game/cloud.js';
 import './trip.css';
 import {paradeAt,onAvenue,mascots} from './game/parade.js';
-import PhotoMode from './photo-mode.jsx';
 import {photoDefaults} from './game/photo.js';
-import CareerPhone from './career-phone.jsx';
 import {explorationBikes,bikeControl,borrowBike,changeBikeMode,startBike} from './game/bicycle.js';
 import {House,CheckCircle2,Smartphone,Bike,CarFront,MapPinned,Compass,CloudSun,Route,Building2,Trees,Wheat,Mountain,Waves,Factory,Sun,Layers,History} from 'lucide-react';
 import {useProgress} from './account.jsx';
@@ -77,7 +75,7 @@ import FootControls from './foot-controls.jsx';
 import {readLook,readOutfit} from './game/appearance.js';
 import {Visit} from './interior.jsx';
 import {laneCue,bayCue,walkingRoute} from './game/trip-guidance.js';
-import {clearForPlayer,outfits, toggleOnFoot, walkKeys} from './game/on-foot.js';
+import {clearForPlayer,jump,outfits, toggleOnFoot, walkKeys} from './game/on-foot.js';
 import {careerPosition,handoffGuide,parkingHint} from './game/career.js';
 import {inHomeBay} from './game/homes.js';
 import { parkedInLot,streetHours } from './game/street-life.js';
@@ -99,9 +97,8 @@ import { readWorld, saveWorld } from './game/world-save.js';
 import { navigate, roadGraph, snapDestination, nextTurn } from './game/navigation.js';
 import { DatMapDialog, DatMiniMap } from './dat-map.jsx';
 import { loadDrivingSettings, saveDrivingSettings } from './driving-settings.js';
-import {driveGPS,gpsDriver,updateGPSRoute} from './game/gps-driver.js';
+import {bikeDriver,driveBikeGPS,driveGPS,gpsDriver,updateGPSRoute} from './game/gps-driver.js';
 import {resortTarget,visitResort} from './game/resort.js';
-import ResortMenu from './resort-menu.jsx';
 import {ticketAction,ticketLabel} from './game/winter-tickets.js';
 import {ClimatePanel,useClimate} from './climate.jsx';
 import { DAT_WEATHER, setWorldHour, datDayPart, datHour, datTimestamp } from './dat-clock.js';
@@ -113,6 +110,11 @@ import { CycleView, MobileHome, DriveControls, DriveHud, DriveMirrors, DriveView
 import DrivingSettingsPanel from './driving-settings-panel.jsx';
 import { Simulator } from './simulator.jsx';
 import { EXPLORATION_MODELS } from './vehicles.js';
+const PhotoMode=later(()=>import('./photo-mode.jsx'));
+const CareerPhone=later(()=>import('./career-phone.jsx'));
+const CityMenu=later(()=>import('./city-menu.jsx'));
+const GiftCounter=later(()=>import('./gift-counter.jsx'));
+const ResortMenu=later(()=>import('./resort-menu.jsx'));
 
 const SIM_DATE = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
@@ -339,6 +341,33 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     limits) : null,
     [graph, waypoint,walkingToCustomer,hazard,limits, Math.floor(focus.x/4), Math.floor(focus.z/4)]);
   const roadGps=roadPlan?.blocked?null:roadPlan;
+  const canPilot=!net&&!run.race&&!run.tutorial&&!mission?.trial&&!car.ferry&&!car.skiff&&!mission?.exchange&&
+    (!walking||!!bike&&!bike.side);
+  const startPilot=()=>{
+    if(!roadGps||!canPilot)return;
+    clear();
+    if(bike)pilot.current=bikeDriver({...roadGps,origin:{x:car.onFoot.x,z:car.onFoot.z}},waypoint,car.onFoot);
+    else{
+      enableSignal();setSignal(null);
+      pilot.current={...gpsDriver({...roadGps,origin:{x:car.x,z:car.z}},waypoint),car};
+    }
+    render(n=>n+1);
+    focusDriving();
+  };
+  const togglePilot=()=>{
+    if(!pilot.current)return startPilot();
+    clear();
+    pilot.current=null;
+    render(n=>n+1);
+    focusDriving();
+  };
+  // "Tự lái" in the map starts once the dialog has closed and a route exists.
+  const autoStart=useRef(null);
+  useEffect(()=>{
+    if(!autoStart.current||mapOpen||!roadGps)return;
+    if(performance.now()-autoStart.current<8000)startPilot();
+    autoStart.current=null;
+  },[mapOpen,roadGps]);
   useEffect(() => {
     if (career || net || run.tutorial) return;
     const write = () => setSaveFailed(!saveWorld(run, mode));
@@ -457,6 +486,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
   const held = useRef(new Map());
   const compact = touchLayout && expanded;
   const [portrait, setPortrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
+  const stick = useRef(null),shiftAt=useRef(0);
   const syncInputs = useCallback(() => {
     const active = new Set(held.current.values());
     // A rider may press the new direction before releasing the old one.
@@ -478,6 +508,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       clutch: active.has('clutch') ? 1 : clutchPositionRef.current,
       slowClutch: active.has('slowClutch'), touchSteering: steering !== null, mobileControls: touchLayout,
     };
+    if(car.onFoot&&stick.current)Object.assign(inputs.current,stickInput(stick.current,car.onFoot.bike));
   }, [car,touchLayout]);
   const updateControl = useCallback((source, action, down) => {
     if(down&&settings.touchPulse&&(String(source).startsWith('foot')||source===action)&&!held.current.has(source))navigator.vibrate?.(9);
@@ -485,8 +516,10 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     else held.current.delete(source);
     syncInputs();
   }, [syncInputs,settings.touchPulse]);
+  const moveStick=useCallback(vector=>{stick.current=vector;syncInputs()},[syncInputs]);
   const clear = useCallback(() => {
     held.current.clear();
+    stick.current=null;
     inputs.current = { ...DEFAULT_INPUT };
     wheel.current = null;
     clutchPositionRef.current = 0;
@@ -706,9 +739,17 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           return;
         }
         const bike=car.onFoot.bike;
+        if(event.code==='Space'&&!bike){
+          // A button reached with Tab keeps its own Space key.
+          if(event.target.closest?.('button,a,summary')?.matches(':focus-visible'))return;
+          event.preventDefault();
+          if(!event.repeat&&!frozen)jump(car);
+          return;
+        }
         const action = (bike&&!bike.side&&event.code==='ArrowDown'?'pushBack':null) || (bike && ({Space:'bothBrakes',KeyF:'frontBrake'})[event.code]) || walkKeys[event.code];
         if (action) {
           event.preventDefault();
+          if(action==='sprint'&&!event.repeat)shiftAt.current=event.timeStamp;
           if (!event.repeat || !held.current.has(event.code)) {
             // A fresh keydown supersedes a stale press if the OS missed keyup.
             held.current.delete(event.code);
@@ -757,6 +798,9 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       if (!held.current.has(event.code)) return;
       if (event.code === 'Space') event.preventDefault();
       updateControl(event.code, null, false);
+      // Holding Shift runs. A quick tap keeps running until the next tap.
+      if(event.code.startsWith('Shift')&&car.onFoot&&!car.onFoot.bike)
+        updateControl('run-lock','sprint',!held.current.has('run-lock')&&event.timeStamp-shiftAt.current<250);
     }
     window.addEventListener('keydown', keydown, true);
     window.addEventListener('keyup', keyup, true);
@@ -832,7 +876,12 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     const driver=pilot.current;
     if(driver){
       const current=driveRoute.current;
-      if(car.onFoot||net||run.race||driver.car!==car)pilot.current=null;
+      if(driver.bike?car.onFoot!==driver.bike||!car.onFoot.bike||net||run.race:car.onFoot||net||run.race||driver.car!==car)pilot.current=null;
+      else if(driver.bike){
+        updateGPSRoute(driver,current);
+        driveBikeGPS(driver,run,controls,dt);
+        if(driver.done){pilot.current=null;render(n=>n+1)}
+      }
       else if(!boarding){
         updateGPSRoute(driver,current);
         driveGPS(driver,run,controls,dt);
@@ -1103,14 +1152,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
               cycleCamera={compact&&!walking&&!riding?()=>setView(current=>nextView(car.vehicle,current)):null}
               free={mission.free} disabled={!!mission.world.delivery||mission.busy||!!mission.exchange||!!photoMode} navigate={setWaypoint}
               settings={()=>{clear();settingsDialog.current.showModal();render(n=>n+1)}}/>}
-            {!walking&&!net&&!run.race&&!run.tutorial&&!mission?.trial&&!car.ferry&&!mission?.exchange&&
-              (pilot.current||roadGps)&&<button type="button" className="world-open gps-pilot" aria-pressed={!!pilot.current} onClick={()=>{
-                clear();
-                if(!pilot.current){enableSignal();setSignal(null)}
-                pilot.current=pilot.current?null:{...gpsDriver({...roadGps,origin:{x:car.x,z:car.z}},waypoint),car};
-                render(n=>n+1);
-                focusDriving();
-              }}>{pilot.current?'Tiếp quản xe':'Tự lái GPS'}</button>}
+            {!walking&&canPilot&&(pilot.current||roadGps)&&<button type="button" className="world-open gps-pilot" aria-pressed={!!pilot.current}
+              onClick={togglePilot}>{pilot.current?'Tiếp quản xe':'Tự lái GPS'}</button>}
             {compact&&!mission&&!walking&&!riding&&<CycleView vehicle={car.vehicle} view={view} setView={setView}/>}
             {!mission?.world && !compact && !walking && <DriveViews views={viewsFor(car.vehicle)} view={view} setView={setView} />}
             {!(lotEntryPrompt?.z<3.46&&!lotEntryPrompt.label)&&!car.onFoot?.ride?.park&&(!mission?.world||walking)&&(!(car.voyage||car.onFoot?.ride?.id==='cable')||rideAction)&&!car.onFoot?.order&&(!car.onFoot?.water||swimControl)&&!car.onFoot?.bank&&!proceeding&&!prayer&&!parishShop&&!residence && canWalk && <button type="button" className="seat-button" title={lotEntryPrompt?.label||!net&&rideAction|| (pewAction??(bike?'Dắt hoặc đạp xe (Enter)':'Lên hoặc xuống xe (Enter)'))} onClick={invited?()=>changeSeat(true):changeSeat}>
@@ -1161,7 +1204,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           <a href="/huong-dan" aria-label="Thoát chuyến tập">×</a>
         </aside>}
         {!walking && <DriveHud assist={assist} car={car} autoGear={car.engineOn?car.driveGear:0} signal={signal} hazards={hazards} onSignal={toggleSignal} onHazards={toggleHazards} />}
-        {!residence&&!run.completed && (settings.smallMap?<button className="dat-map map-toggle" onClick={openMap} aria-label="Mở bản đồ khám phá">Bản đồ</button>:<DatMiniMap events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />)}
+        {!residence&&!run.completed && (settings.smallMap?<button className="dat-map map-toggle" onClick={openMap} aria-label="Mở bản đồ khám phá">Bản đồ<time>{SIM_TIME.format(clock)}</time></button>:<DatMiniMap time={SIM_TIME.format(clock)} events={events} route={route} x={focus.x} z={focus.z} yaw={focus.yaw} parked={walking && !car.careerCycle ? car : null} customer={customer} stop={mission?.target} gps={walking && !bike && !walkingToCustomer ? null : gps} onOpen={openMap} />)}
         {failuresOn&&car.failure&&!frozen&&!car.ferry&&<FailurePrompt car={car} refresh={()=>render(v=>v+1)}/> }
         {dolphin&&!frozen&&!walkPark&&!findingCar&&!focus.admission&&<div className="world-service">
           Cá heo · {dolphin.active?'Đang biểu diễn':(dolphin.next<hour?'Ngày mai ':'Suất ')+dolphin.next+'h'}
@@ -1224,7 +1267,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         </div>}
         {car.skiff?<Crossing car={car} mission={mission} refresh={()=>{clear();focusDriving();render(v=>v+1)}}/>:walking ? car.onFoot.resting||taxiBusy?null:<FootControls entry={lotEntryPrompt} compact={compact} input={inputs.current} trigger={residence?null:trigger} focusDriving={focusDriving} car={car} shop={shop} openRoom={site=>{
             clear();setInside(site??'wardrobe');visit.current.showModal();
-          }} update={updateControl} canBorrow={!car.parkedCycle&&!net && canWalk && (!mission || mission.free)}
+          }} update={updateControl} onStick={moveStick} onJump={()=>{if(!frozen&&jump(car)&&settings.touchPulse)navigator.vibrate?.(9)}} arrowPad={settings.arrowPad} canBorrow={!car.parkedCycle&&!net && canWalk && (!mission || mission.free)}
           borrow={model=>{
             if(model ? borrowBike(run.route,car,model) : changeBikeMode(run.route,car,true))clear();
             render(v=>v+1);focusDriving();
@@ -1284,7 +1327,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
             t.pitch=Math.min(.85,Math.max(-.85,(t.pitch??0)-(e.clientY-t.pan[1])*Math.PI/e.currentTarget.clientHeight));
             t.pan=[e.clientX,e.clientY];
           }} onDoubleClick={()=>{car.taxiPickup.look=car.taxiPickup.pitch=0}}/>}
-        {!car.skiff&&mission?.free && !mission.complete && <div className="job-hud">
+        {!car.skiff&&mission?.free && !mission.complete && <div className="job-hud free-hud">
+          {bike&&canPilot&&(pilot.current||roadGps)&&<button className="hud-pilot" aria-pressed={!!pilot.current} onClick={togglePilot}>{pilot.current?'Tự lái · Chạm để dừng':'Tự lái GPS'}</button>}
           {car.taxiPickup?<TaxiStatus run={run} phone={mission.phone} busy={mission.busy} car={car} navigate={setWaypoint} cancel={()=>{
             if(waypoint===car.taxiPickup.plan.curb)setWaypoint(null);
             cancelTaxi(car);render(n=>n+1);focusDriving();
@@ -1298,6 +1342,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
           {(warning||mission.error) && <span role="alert">{warning||mission.error}</span>}
         </div>}
         {mission?.exchange?.handoff ? <div className="handoff-caption" role="status">{mission.exchange.confirming?"Đang xác nhận giao hàng…":"Đang bàn giao…" }</div> : mission?.target && <div className="job-hud">
+          {bike&&canPilot&&(pilot.current||roadGps)&&<button className="hud-pilot" aria-pressed={!!pilot.current} onClick={togglePilot}>{pilot.current?'Tự lái · Chạm để dừng':'Tự lái GPS'}</button>}
           {mission.level}
           {mission.operation&&mission.ready(car)&&<span>Bước {mission.operation.index+1}/{mission.operation.count} · {mission.operation.label}</span>}
           {Number.isFinite(mission.deadline)&&<span>{mission.deadline>Date.now()
@@ -1431,7 +1476,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
     </section>
     {walking ? <section className="trip-guide">{lotEntryPrompt ? (lotEntryPrompt.label?'Enter · '+lotEntryPrompt.label:'WASD di chuyển · Q/R xoay camera') : residence?.stair ? (car.onFoot.climbHome?"Đang đi cầu thang…":car.onFoot.homeFloor?"Tầng 2 · Đến ô sàn gỗ có viền vàng để xuống":"Tầng trệt · Đến chân thang để lên tầng 2") : residence ? "WASD di chuyển · Kéo chuột để nhìn quanh · Đi qua cửa để ra sân" : bike ?
       <><Bike/> {bike.side?'W/S tiến lùi · A/D xoay · Enter lên xe':bike.vehicle.motor?'W ga · S/F phanh sau/trước · Space phanh cả hai · Enter dắt · L đèn · Z/X xi nhan'+(bike.vehicle.ratios?' · C/V giảm/tăng số':''):'W đạp · Shift tăng sức · A/D rẽ · S phanh sau · F phanh trước · Space phanh cả hai · Enter dắt xe'}{!bike.side?' · Giữ ↓ phanh rồi lùi bằng chân':''} · {bike.vehicle.motor?'Shift+X':'X'} đổi góc · Q/R xoay camera · M bản đồ</>
-      : <>WASD di chuyển · Shift chạy · Q/R xoay camera · Enter lên xe, ngồi ghế hoặc đứng dậy · M bản đồ</>}</section> :
+      : <>WASD di chuyển · Giữ hoặc bấm Shift để chạy · Dấu cách nhảy · Q/R xoay camera · Enter lên xe, ngồi ghế hoặc đứng dậy · M bản đồ</>}</section> :
     <section className="card dat-drive-notes" aria-labelledby="dat-drive-help">
       <div className="trip-meter"><Route/><span>Quãng đường</span><strong>{distance(metres)}</strong></div>
       <div>
@@ -1439,7 +1484,7 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
         <p>Giữ phanh chân <kbd>Space</kbd>{manual && ' và đạp hết côn (C)'}, bấm <kbd>I</kbd> để nổ máy, {manual ? 'vào số 1 (Shift+1)' : 'chọn D hoặc R'} rồi bấm <kbd>F</kbd> để hạ phanh tay.</p>
         <p>Nhấn <kbd>M</kbd> để đặt đích GPS hoặc đưa xe về điểm xuất phát.</p>
         {saveFailed && <p role="alert">Trình duyệt không lưu được vị trí xe.</p>}
-        {canWalk && <p><kbd>Enter</kbd> Xuống khi đã dừng, lên khi ở cạnh cửa xe. WASD di chuyển, Shift chạy, Q/R hoặc kéo màn hình để xoay. Khi lên xe, nhớ nhả phanh tay.</p>}
+        {canWalk && <p><kbd>Enter</kbd> Xuống khi đã dừng, lên khi ở cạnh cửa xe. WASD di chuyển, giữ hoặc bấm Shift để chạy, dấu cách để nhảy, Q/R hoặc kéo màn hình để xoay. Khi lên xe, nhớ nhả phanh tay.</p>}
         <p>{manual ? <>Giữ <kbd>C</kbd> để đạp côn trước khi chuyển số. <kbd>Shift+1</kbd> · <kbd>Shift+2</kbd> · <kbd>3–5</kbd> Số tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>I</kbd> Nổ máy</>
           : <><kbd>D</kbd> Tiến · <kbd>R</kbd> Lùi · <kbd>N</kbd> Số mo · <kbd>P</kbd> Đỗ</>}</p>
       </div>
@@ -1494,7 +1539,8 @@ export function DatDrive({ convoy, mission, run, onExit, rescue, weather: mode, 
       startJourney={!net&&(!mission||mission.free)?stops=>{visitStop(stops,0);mapDialog.current.close()}:null}
       profile={mission?.phone?.profile} net={net} events={events} parked={walking && !car.careerCycle ? car : null} career={career} stamps={(!career || mission?.free) && !net ? stamps : null} dialog={mapDialog} open={mapOpen} onClose={() => { setParkOpen(false);setMapOpen(false); focusDriving(); }}
       gps={gps} waypoint={waypoint} rescue={rescue}
-      selectPoint={(point,placeLabel) => {
+      canPilot={canPilot} selectPoint={(point,placeLabel,auto) => {
+        autoStart.current=auto&&canPilot?performance.now():null;
         if(point?.park||point?.parked){setWaypoint(point);return}
         if(point?.garage&&mission?.free){setWaypoint(point);return}
         if(shared&&point===net.team.goal){setWaypoint(point);return}

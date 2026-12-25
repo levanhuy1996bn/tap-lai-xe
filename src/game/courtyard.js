@@ -28,13 +28,14 @@ export function lots(route){
        }
    }
  }
+ const beside=nearbyIndex(buildings),rails=nearbyIndex(route.branchRails);
  for(const o of buildings){
    if(!(o.villageHouse||((o.name==='nhà'||o.frontage)&&o.height<7)))continue;
    const biome=landscapeAt(route,o.x,o.z);
    if(!o.villageHouse&&biome==='industry')continue;
    // Keep service frontages and overlapping legacy plots out of the walkable set.
    if(route.seed==='vdo3'&&Math.abs(o.x-branch.x)<4&&Math.abs(o.z-branch.z)<8)continue;
-   if(buildings.some(b=>b!==o&&Math.abs(b.x-o.x)<12&&Math.abs(b.z-o.z)<12&&overlapsFootprint(b.footprint,o.footprint)))continue;
+   if(beside(o).some(b=>b!==o&&Math.abs(b.x-o.x)<12&&Math.abs(b.z-o.z)<12&&overlapsFootprint(b.footprint,o.footprint)))continue;
    const neighbors=[];
    for(const lot of result.values()){
      if(Math.abs(lot.x-o.x)>30)continue;
@@ -63,10 +64,23 @@ export function lots(route){
    const lot={kind,frontage,region:o.region??biome,variant,facade,x:o.x,z:o.z,angle:-angle,c:Math.cos(angle),s:Math.sin(angle),scale:[w,1,d],gate:false,door:false};
    const box=fitLot(lot);
    const approach=box(0,4.24,1.2,2);
-   if(route.branchRails.some(r=>Math.abs(r.x-o.x)<12&&Math.abs(r.z-o.z)<12&&r.footprint&&overlapsFootprint(approach,r.footprint)))continue;
+   if(rails(o).some(r=>Math.abs(r.x-o.x)<12&&Math.abs(r.z-o.z)<12&&r.footprint&&overlapsFootprint(approach,r.footprint)))continue;
    result.set(o,lot);
  }
  return result;
+}
+// Everything within 12 m of a point, from 16 m cells, in the original order.
+function nearbyIndex(items){
+ const cells=new Map();
+ for(const o of items){
+   const i=Math.floor(o.x/16),j=Math.floor(o.z/16);
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+     const key=(i+a)+':'+(j+b);
+     if(!cells.has(key))cells.set(key,[]);
+     cells.get(key).push(o);
+   }
+ }
+ return p=>cells.get(Math.floor(p.x/16)+':'+Math.floor(p.z/16))??[];
 }
 export function housingReport(route){
  const homes=lots(route),regions=new Map();

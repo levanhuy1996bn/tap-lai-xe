@@ -4,7 +4,7 @@ import {generateDatExploration,newDatRun,advanceDat} from '../src/dat.js';
 import {setWorldHour} from '../src/dat-clock.js';
 import {pathPoint} from '../src/exam-layout.js';
 import {advanceBlockCars} from '../src/game/block-traffic.js';
-import {advanceNeighbors} from '../src/game/neighbors.js';
+import {advanceNeighbors,crowdLimit} from '../src/game/neighbors.js';
 import {guests,lakeLanes,lakeTrafficCount} from '../src/game/lake-life.js';
 import {soundPlace,venueMusic} from '../src/game/street-audio.js';
 import {overlapsFootprint,carFootprint} from '../src/driving.js';
@@ -19,7 +19,7 @@ test('Hồ Sen schedules park exercise, rain shelter and nightlife across midnig
   Object.assign(car,{x:-302,z:252,trafficQuality:'low'});
   setWorldHour(car,21);
   advanceNeighbors(route,car,.1,false);
-  assert.ok(car.neighbors.length<=8);
+  assert.ok(car.neighbors.length<=crowdLimit.low);
   assert.ok(car.neighbors.some(n=>n.job.role==='host'));
   assert.equal(soundPlace(route,car,21).type,'bar');
   assert.equal(venueMusic('bar',0),'dance');

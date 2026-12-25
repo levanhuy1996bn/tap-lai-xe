@@ -53,3 +53,38 @@
     max-width:clamp(52px,calc(100dvh - var(--drive-top) - var(--drive-bottom) - 214px),72px);
   }
 }
+
+/* Clock inside the round map, so it never competes with other instruments. */
+.dat-sim .dat-map>time {
+  position:absolute;left:50%;bottom:5px;transform:translateX(-50%);padding:1px 7px;border-radius:9px;
+  background:#06222bd9;color:#ffe39c;font:700 12px/1.35 system-ui;font-variant-numeric:tabular-nums;pointer-events:none
+}
+.dat-sim button.dat-map.map-toggle>time {position:static;transform:none;display:block;padding:0;background:none;font-size:11px}
+.journey-row .journey-auto {background:#ffd571;color:#16342c;font-weight:700}
+
+/* Action list beside the map. One clear primary button, the rest stay quiet. */
+.dat-sim .job-hud {gap:6px;border-radius:16px;background:#0b211fc9;border:1px solid #ffffff2e;box-shadow:0 4px 14px #061c2440}
+.dat-sim .job-hud button {border-radius:11px;line-height:1.2}
+.dat-sim .free-hud button,.dat-sim .free-hud button+button:enabled {
+  background:#ffffff17;border:1px solid #ffffff2b;color:#f4fbf4;font-weight:600;padding:8px 12px;text-align:center
+}
+.dat-sim .job-hud button.hud-pilot,.dat-sim .job-hud button.hud-pilot:enabled {
+  background:linear-gradient(#ffe08e,#ffcb58);border:1px solid #ffe9b4;color:#16342c;font-weight:700;padding:8px 12px
+}
+.dat-sim .job-hud button.hud-pilot[aria-pressed=true] {background:linear-gradient(#2f8f76,#1e6d59);border-color:#8fe0c8;color:#fff}
+.dat-sim .job-hud button:disabled {opacity:.6}
+@media (pointer:coarse),(max-width:950px){
+  .dat-sim.compact-sim .dat-viewport .job-hud {padding:6px;gap:6px;font-size:12px}
+  .dat-sim.compact-sim .dat-viewport .free-hud {max-width:min(168px,calc(100% - 120px));width:max-content;min-width:132px}
+}
+@media (max-height:500px){
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad) .free-hud {max-width:calc(100% - 125px);width:auto}
+}
+@media (max-width:560px){
+  .journey-row {flex-wrap:wrap}
+  .journey-row:has(.journey-auto)>span {flex:1 1 100%}
+  .journey-row:has(.journey-auto)>button {flex:1}
+}
+@media (orientation:portrait) and (pointer:coarse){
+  .dat-sim.compact-sim .dat-viewport:has(.foot-pad):has(.gps-distance) .job-hud {top:calc(var(--drive-top) + 158px)}
+}

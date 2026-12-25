@@ -37,7 +37,7 @@ const MAP_SCALE = 1.65;
 const MAP_WIDTH = 264;
 const MAP_HEIGHT = 264;
 
-export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, gps, onOpen }) {
+export function DatMiniMap({ time, events=[],customer,stop,parked, route, x, z, yaw, gps, onOpen }) {
   const ref = useRef(null);
   const roads = useMemo(() => {
     const { left, right, top, bottom } = route.bounds;
@@ -256,6 +256,7 @@ export function DatMiniMap({ events=[],customer,stop,parked, route, x, z, yaw, g
     aria-keyshortcuts="M" aria-haspopup="dialog" title="Mở bản đồ khám phá (M)">
     <canvas ref={ref} width={MAP_WIDTH} height={MAP_HEIGHT} aria-hidden="true" />
     <kbd aria-hidden="true">M</kbd>
+    {time&&<time aria-label="Giờ trong game">{time}</time>}
   </button>;
 }
 
@@ -269,7 +270,7 @@ function tariff(p,car,site){
   const q=stationQuote(recordWear(p,car),site.pump);
   return ' · '+q.label+' · Đầy '+q.cost.toLocaleString('vi-VN')+' ₫';
 }
-export function DatMapDialog({ graph,limits,hazard,albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
+export function DatMapDialog({ canPilot, graph,limits,hazard,albumOwner,parkOpen,setParkOpen,canPark,christmas=true,fuelPlan,toPump,shareJourney,startJourney,progress,profile,net, events=[],parked, stamps, dialog, open, career, onClose, route, car, trail, region, gps, waypoint, selectPoint, rescue }) {
   const passage=passagePin(car.coastalTrip);
   const origin=passage?.from??(route.national?regionAt(car):cityAt(car));
   const city=passage?.name??cities[origin].name;
@@ -542,9 +543,9 @@ export function DatMapDialog({ graph,limits,hazard,albumOwner,parkOpen,setParkOp
     </nav>}
     <JourneyBook storageKey={journeyKey(route)} origin={car} waypoint={waypoint} progress={progress}
       places={[...eventPlaces,...services,...garageMarkers(route),...(route.churches??[]),...(route.haiVan?.sites??[]),...(route.expressway??[]),...(route.ports??[]),...farmMarkers(route),...(route.pass?.sites??[]),...(route.airport??[]),...(route.infrastructure??[]),...(route.railway??[]),...(route.district?[...route.district,resortStop]:[]),...(route.places??[]),...(route.parks??[]),...(route.cityLots??[])]}
-      select={p=>{
+      pilot={canPilot} select={(p,auto)=>{
         const site=services.find(s=>s.stop.x===p.x&&s.stop.z===p.z&&s.label===p.label);
-        selectPoint(site?.stop??p,p.label);dialog.current.close();
+        selectPoint(site?.stop??p,p.label,auto);dialog.current.close();
       }} start={startJourney} share={shareJourney}/>
     {stamps && <section className="discovery-book">
       <div><strong>{stamps.length === DAT_REGIONS.length ? 'Đã khám phá đủ 7 vùng' : 'Dấu khám phá · ' + stamps.length + '/7'}</strong>

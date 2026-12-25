@@ -2,7 +2,12 @@ import {datPoint} from '../dat-geometry.js';
 import {datPavementIndex} from '../dat-streets.js';
 
 // Keep the scenery independent of collision checkpoints and saved routes.
+const grids=new WeakMap();
 export function streetGrid(route,mainWidth){
+  if(!grids.has(route))grids.set(route,buildGrid(route,mainWidth));
+  return grids.get(route);
+}
+function buildGrid(route,mainWidth){
   const cells=new Map(),blocks=new Map();
   const key=(x,z)=>Math.floor(x/64)+':'+Math.floor(z/64);
   function insert(map,p){

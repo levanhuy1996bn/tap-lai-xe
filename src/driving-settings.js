@@ -17,7 +17,7 @@ export const QUALITY = {
 export const DEFAULT_SETTINGS = {
   weather: 'day', scenery: 'plains', quality: 'normal', autoGraphics:true, batterySaver:false, adaptive:true, christmas:true, showFps:false, steerMode: 'wheel', steeringReturn: true, wheelRange: null,
   padSize:46,padOpacity:100,padLift:0,cycleCenter:true,touchPulse:false,freeSpeedAssist:false,
-  swapPedals:false,walkRight:false,highContrast:false,reduceMotion:false,saverFps:30,
+  swapPedals:false,walkRight:false,arrowPad:false,highContrast:false,reduceMotion:false,saverFps:30,
   breakdowns:false,smallMap:false,hideArrows:false,dimArrows:false,quietHud:false,reverseOptIn:false,parkingAssist:true,recordDrive:false,controlLayout:"standard",controlSize:100,
   mirrors: true, shoulders: false, secondView: false, tireGuide: false, pathGuide: true,
   seatHeight: 0, seatDepth: 0, mirrorLeft: 0, mirrorRight: 0, hud: 'split',
@@ -55,7 +55,7 @@ export function loadDrivingSettings() {
       christmas:saved.christmas!==false,
       batterySaver:saved.batterySaver===true,
       saverFps:saved.saverFps===24?24:30,
-      swapPedals:saved.swapPedals===true,walkRight:saved.walkRight===true,
+      swapPedals:saved.swapPedals===true,walkRight:saved.walkRight===true,arrowPad:saved.arrowPad===true,
       highContrast:saved.highContrast===true,reduceMotion:saved.reduceMotion===true,
       smallMap:saved.smallMap===true,hideArrows:saved.hideArrows===true,dimArrows:saved.dimArrows===true,quietHud:saved.quietHud===true,
       breakdowns:saved.breakdowns===true,

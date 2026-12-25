@@ -466,3 +466,4 @@ meta+=b' '*(-len(meta)%4)
 target=Path(__file__).resolve().parents[1]/'src'/'valley.glb'
 target.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(meta)+len(data),len(meta),b'JSON')+meta+struct.pack('<I4s',len(data),b'BIN\0')+data)
 print(target,target.stat().st_size)
+print('Next: node tools/pack-models.mjs',target)

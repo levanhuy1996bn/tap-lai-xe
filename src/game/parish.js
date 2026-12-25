@@ -1,3 +1,4 @@
+import {updateCongregation,easeCongregation} from './congregation.js';
 import {updateCourtyard} from './parish-events.js';
 import {remember} from './parish-journal.js';
 import {selection} from './season-readings.js';
@@ -325,5 +326,6 @@ function updateVisitors(site,clock,car,p,dt){
       processVisitor(site,a,player??car.onFoot,vehicle,dt);
     }
   }
+  if(clock){updateCongregation(site,car,player,vehicle&&{...vehicle});easeCongregation(site,dt)}
   site.atDoor=[site.people,site.departing].some(group=>group?.some(a=>!a.hidden&&Math.abs(a.z)<4.7&&Math.abs(a.x)<1.6));
 }

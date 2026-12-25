@@ -81,8 +81,9 @@ export default function DrivingSettingsPanel({ graphics, tech, startPhoto,online
         {range('padSize','Cỡ nút',44,56,2,' px')}
         {range('padOpacity','Độ rõ nút',55,100,5,'%')}
         {range('padLift','Nâng cụm nút',0,48,4,' px')}
-        <button type="button" onClick={()=>{for(const [key,v] of Object.entries({padSize:46,padOpacity:100,padLift:0,walkRight:false,swapPedals:false}))update(key,v)}}>Khôi phục nút điều khiển</button>
+        <button type="button" onClick={()=>{for(const [key,v] of Object.entries({padSize:46,padOpacity:100,padLift:0,walkRight:false,arrowPad:false,swapPedals:false}))update(key,v)}}>Khôi phục nút điều khiển</button>
       </>}
+      {dat&&check('arrowPad','Dùng nút mũi tên thay cần xoay khi đi bộ, đi xe hai bánh')}
       {dat&&check('walkRight','Đặt nút di chuyển bên phải khi đi bộ hoặc đi xe hai bánh')}
       <label>Cỡ vô lăng và chiều cao bàn đạp<select value={settings.controlSize} onChange={e=>update('controlSize',Number(e.target.value))}>
         {[90,100,110].map(n=><option key={n} value={n}>{n}%</option>)}

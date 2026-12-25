@@ -1,5 +1,5 @@
+import {later} from './later.js';
 import {landscape as scenicRegion,bank as shoreline} from './game/landscapes.js';
-import RegionalWorld from './regional-world.jsx';
 import {apronRadius,signs as nationalSigns} from './game/intercity.js';
 import {lots,activeLots} from './game/courtyard.js';
 import {useScenery,Scenery as ModelBatch} from './atlas-models.jsx';
@@ -8,38 +8,23 @@ import {Contacts} from './contact-shadows.jsx';
 import {incomingRoad,trafficRadius} from './game/scenery-detail.js';
 import {paintWear} from './sen-pavement.js';
 import {yardGeometry} from './harbor-model.js';
-import Wildlife from './wildlife.jsx';
-import Festival from './festival.jsx';
-import SkyLoop from './sky-loop.jsx';
 import {enclosedNave} from './game/church-view.js';
 import Christmas from './christmas.jsx';
 import {plaza,showroom,residence} from './game/city-christmas.js';
-import Churches from "./churches.jsx";
 import StreetHome from './street-home.jsx';
 import FuelStation from './fuel-station.jsx';
 import {passVehicle} from './highland-scenery.js';
-import HaiVan from "./hai-van.jsx";
-import CloudPass from './cloud-pass.jsx';
+import {staticModel} from './static-model.js';
 import {ahead,nextCell,batchCells} from './game/streaming.js';
-import Expressway from './expressway.jsx';
-import Ferry from './ferry.jsx';
-import Airport from './airport.jsx';
 import Infrastructure from './infrastructure.jsx';
-import Railway from './railway.jsx';
 import {terrainGrid,terrainDetail} from './game/terrain-grid.js';
 import {terrainWindow,TILE,STEP} from './game/terrain-window.js';
 import Neighbors from './neighbors.jsx';
 import CityLot from './city-lot.jsx';
-import Resort from './resort.jsx';
-import AquaPark from './aqua-park.jsx';
-import LotusAvenue from './lotus-avenue.jsx';
-import SnowPark from './snow-park.jsx';
-import Park from './park.jsx';
 import {homePad} from './game/homes.js';
 import {branch as bankBranch} from './game/bank.js';
 import {parkBounds} from "./game/mill-map.js";
 import MillScene,{RiceShelf} from './mill-scene.jsx';
-import VillageScene from './village-scene.jsx';
 import {StreetTree,Lamp,TileRoof,Shutters} from './dat-art.jsx';
 import {Attendant,RoadsideLot,ShowroomFront} from './roadside-life.jsx';
 import { OutdoorLife, WaitingArea } from './street-life.jsx';
@@ -61,7 +46,6 @@ import { DAT_TRUNK_LANES, datSurfacePoint } from './dat-geometry.js';
 import { locationOnPath } from './exam-layout.js';
 import { DAT_KERB_HEIGHT, DAT_SIDEWALK_WIDTH, DAT_SIGNAL_POST, datSignal, signalSeconds } from './dat-streets.js';
 import { sceneCell, sceneIndex, visibleItems, sceneWindow, streetGroups, roadBatches, roadRange } from './game/scenery-window.js';
-import {LakeDistrict} from './lake-district.jsx';
 import { asphaltTexture, Box, grassTexture, Sign } from './yard.jsx';
 import { Exterior } from './vehicle-model.jsx';
 import {roadFinish} from './road-finish.js';
@@ -69,6 +53,24 @@ import { DatEnvironment } from './dat-weather.jsx';
 import { WalkerModel } from './dat-people.jsx';
 import { RoadTrafficBody, TwoWheelerBody } from './dat-vehicles.jsx';
 import { DELIVERY_APRON, DELIVERY_BAY } from './dat-delivery.js';
+const RegionalWorld=later(()=>import('./regional-world.jsx'));
+const Wildlife=later(()=>import('./wildlife.jsx'));
+const Festival=later(()=>import('./festival.jsx'));
+const SkyLoop=later(()=>import('./sky-loop.jsx'));
+const Churches=later(()=>import('./churches.jsx'));
+const HaiVan=later(()=>import('./hai-van.jsx'));
+const CloudPass=later(()=>import('./cloud-pass.jsx'));
+const Expressway=later(()=>import('./expressway.jsx'));
+const Ferry=later(()=>import('./ferry.jsx'));
+const Airport=later(()=>import('./airport.jsx'));
+const Railway=later(()=>import('./railway.jsx'));
+const Resort=later(()=>import('./resort.jsx'));
+const AquaPark=later(()=>import('./aqua-park.jsx'));
+const LotusAvenue=later(()=>import('./lotus-avenue.jsx'));
+const SnowPark=later(()=>import('./snow-park.jsx'));
+const Park=later(()=>import('./park.jsx'));
+const VillageScene=later(()=>import('./village-scene.jsx'));
+const LakeDistrict=later(()=>import('./lake-district.jsx'),'LakeDistrict');
 
 function surfaceGeometry(road, route, left, right, lift) {
   const {heightAt}=route;
@@ -117,6 +119,32 @@ function surfaceGeometry(road, route, left, right, lift) {
   mesh.setIndex(new THREE.BufferAttribute(indices,1));
   mesh.computeVertexNormals();
   return mesh;
+}
+
+// The route object changes with every streamed window, but roads and ground that
+// both windows cover stay the same. Keep the window a mesh was built from, so
+// crossing into the next one only builds what is new.
+// Leave a margin: side streets near the edge of a window may still be missing.
+function covers(route, [left, right, top, bottom]) {
+  if (!route.corridor) return false;
+  const b = route.bounds;
+  return left > b.left + 170 && right < b.right - 170 && top > b.top + 170 && bottom < b.bottom - 170;
+}
+function useStableRoute(route, bounds) {
+  const kept = useRef(null);
+  const previous = kept.current;
+  if (route.corridor && previous?.bounds === bounds && previous.route.corridor === route.corridor && previous.route.exploration === route.exploration)
+    return previous.route;
+  kept.current = covers(route, bounds) ? { route, bounds } : null;
+  return route;
+}
+const roadBounds = new WeakMap();
+function boundsOf(road) {
+  if (!roadBounds.has(road)) {
+    const xs = road.points.map(p => p.x), zs = road.points.map(p => p.z);
+    roadBounds.set(road, [Math.min(...xs) - 12, Math.max(...xs) + 12, Math.min(...zs) - 12, Math.max(...zs) + 12]);
+  }
+  return roadBounds.get(road);
 }
 
 const constant = value => () => value;
@@ -186,7 +214,10 @@ const StreamingTerrain = memo(function StreamingTerrain({route, texture, snow, s
   return tiles.map(tile => <Terrain key={tile.key} tile={tile} route={route} texture={texture} snow={snow}/>);
 });
 
-const Terrain=memo(function Terrain({ route, texture, snow, tile }) {
+const Terrain=memo(function Terrain({ route: source, texture, snow, tile }) {
+  const area = useMemo(() => tile ? [tile.left, tile.right, tile.top, tile.bottom] : null, [tile]);
+  const stable = useStableRoute(source, area);
+  const route = tile ? stable : source;
   const { left, right, top, bottom } = tile ?? route.bounds;
   const geometry = useMemo(() => {
     const cell = Math.max(3, (right - left) / 600, (bottom - top) / 250);
@@ -536,12 +567,35 @@ const uv=shopBlock.attributes.uv;
 for(let i=0;i<8;i++)uv.setY(i,.24+.76*uv.getY(i));
 for(let i=8;i<16;i++)uv.setXY(i,.04,.975);
 
+// Painting a shopfront takes milliseconds. Streets repeat the same fronts, so
+// share the textures instead of repainting them whenever a block streams in.
+const facades = new Map();
+function sharedFacade(index, floors, evening) {
+  const key = index + '/' + floors + '/' + evening;
+  if (!facades.has(key)) facades.set(key, Object.assign(cityFacade(index, floors, evening), { uses: 0 }));
+  return facades.get(key);
+}
+function trimFacades() {
+  if (facades.size <= 96) return;
+  for (const [key, facade] of facades) {
+    if (facade.uses) continue;
+    facade.texture.dispose();
+    facade.glow?.dispose();
+    facades.delete(key);
+    if (facades.size <= 72) return;
+  }
+}
+
 function Building({ height, index, city }) {
   const reduced=React.useContext(LightScenery);
   const evening=React.useContext(WindowLevel)>index%4;
   const floors = Math.max(1, Math.round((height - 2.8) / 2.5));
-  const facade = useMemo(() => city ? cityFacade(index, floors, evening) : null, [city, floors, index, evening]);
-  useEffect(() => () => { facade?.texture.dispose(); facade?.glow?.dispose(); }, [facade]);
+  const facade = useMemo(() => city ? sharedFacade(index, floors, evening) : null, [city, floors, index, evening]);
+  useEffect(() => {
+    if (!facade) return;
+    facade.uses++;
+    return () => { facade.uses--; trimFacades(); };
+  }, [facade]);
   const [wall, trim, accent] = city ? CITY_PALETTES[index % CITY_PALETTES.length] : ['#d4b993', '#bba98c', '#a75440'];
   return <>
     <mesh geometry={shopBlock} position={[0,height/2,0]} scale-y={height} castShadow receiveShadow>
@@ -1210,6 +1264,74 @@ function HouseDetails({sites}){
   return batch?<primitive object={batch}/>:null;
 }
 
+// Paved shopfronts and parked motorbikes along the provincial town streets.
+const bikeShapes = new Map();
+function parkedBike(paint) {
+  if (bikeShapes.has(paint)) return bikeShapes.get(paint);
+  const { box, disk, add, finish } = staticModel();
+  for (const z of [-.62, .6]) {
+    disk('#1d2021', 0, .29, z, .29, .1, 0, Math.PI / 2);
+    disk('#a4abab', 0, .29, z, .12, .13, 0, Math.PI / 2);
+  }
+  box(paint, 0, .56, .3, .27, .27, .78);
+  box(paint, 0, .56, -.44, .3, .5, .16, -.32);
+  box(paint, 0, .33, -.08, .3, .1, .55);
+  box('#1c2224', 0, .76, .28, .27, .1, .78);
+  box('#30393b', 0, .98, -.4, .64, .05, .06);
+  box('#fff3c8', 0, .88, -.52, .16, .13, .09);
+  box('#c8372d', 0, .64, .72, .18, .1, .06);
+  add(new THREE.CylinderGeometry(1, 1, 1, 8), '#8d9698', .15, .3, .5, .045, .55, .045, Math.PI / 2);
+  const geometry = finish();
+  bikeShapes.set(paint, geometry);
+  return geometry;
+}
+function TownStreet({ route }) {
+  const batches = useMemo(() => {
+    const lots = route.objects.filter(o => o.town && o.kind === 'building');
+    if (!lots.length) return null;
+    const pose = new THREE.Object3D(), color = new THREE.Color();
+    const slabs = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ roughness: .93 }), lots.length * 2);
+    lots.forEach((o, i) => {
+      const y = getHeight(route, o);
+      const place = (n, out, width, depth, lift, tint) => {
+        const d = -o.side * out;
+        pose.position.set(o.x - Math.sin(o.angle) * d, y + lift - .2, o.z + Math.cos(o.angle) * d);
+        pose.rotation.y = -o.angle;
+        pose.scale.set(width, .4, depth);
+        pose.updateMatrix();
+        slabs.setMatrixAt(n, pose.matrix);
+        slabs.setColorAt(n, color.set(tint));
+      };
+      place(i * 2, 4.95, 12.05, 3.1, .035, o.index % 2 ? '#c2b4a0' : '#bba995');
+      place(i * 2 + 1, 6.42, 12.05, .2, .085, '#e4dccb');
+    });
+    slabs.receiveShadow = true;
+    const parked = route.objects.filter(o => o.parkedBike);
+    const kinds = ['#b8322b', '#27496b', '#2c3331'].map((paint, k) => {
+      const list = parked.filter((_, i) => i % 3 === k);
+      if (!list.length) return null;
+      const mesh = new THREE.InstancedMesh(parkedBike(paint), new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
+      list.forEach((o, i) => {
+        pose.position.set(o.x, getHeight(route, o) + .04, o.z);
+        pose.rotation.y = o.yaw;
+        pose.scale.setScalar(1);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      });
+      return mesh;
+    }).filter(Boolean);
+    for (const mesh of [slabs, ...kinds]) mesh.computeBoundingSphere();
+    return { slabs, kinds };
+  }, [route]);
+  useEffect(() => () => {
+    if (!batches) return;
+    batches.slabs.geometry.dispose();
+    for (const mesh of [batches.slabs, ...batches.kinds]) { mesh.material.dispose(); mesh.dispose(); }
+  }, [batches]);
+  // The parked bike shapes are shared by every town and outlive this street.
+  return batches ? <>{[batches.slabs, ...batches.kinds].map((mesh, i) => <primitive key={i} object={mesh} dispose={null}/>)}</> : null;
+}
+
 const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.objects, models, reducedMotion }) {
   const replacements=useMemo(()=>{
     const sites=[],skip=new Set();
@@ -1332,7 +1454,7 @@ const RoadsideObjects = memo(function RoadsideObjects({ route, objects = route.o
       <Lamp evening={evening}/>
     </group>;
     return <group key={index} ref={kind==='tree' ? node=>{grove.current[index]=node;} : undefined} position={[x, y - .14, z]} rotation-y={-angle}>
-      {kind === 'building' ? route.sectors && landscapeAt(route,x,z)==='industry' ? <Factory index={object.index} height={Math.max(4,object.height)} />
+      {kind === 'building' ? route.sectors && !object.town && landscapeAt(route,x,z)==='industry' ? <Factory index={object.index} height={Math.max(4,object.height)} />
         : object.villageHouse ? <VillageHouse {...object} />
         : !object.city && object.height<5 ? <VillageHouse width={DAT_BUILDING_WIDTH} depth={DAT_BUILDING_DEPTH} height={object.height} index={object.index}/>
         : <Building city={object.city} height={object.height} index={object.index} />
@@ -1574,14 +1696,28 @@ function TurningArea({site,source,texture,asphalt}){
   </group>;
 }
 
+// Keys follow the road itself, not its place in the current window's list.
+const roadIds = new WeakMap();
+let lastRoad = 0;
+function roadKey(road) {
+  if (!roadIds.has(road)) roadIds.set(road, ++lastRoad);
+  return roadIds.get(road);
+}
+const BranchPaint = memo(function BranchPaint({ route, road }) {
+  return <RoadPaint route={useStableRoute(route, boundsOf(road))} road={road}/>;
+});
+const BranchSurface = memo(function BranchSurface({ route, road, ...props }) {
+  return <Surface {...props} road={road} route={useStableRoute(route, boundsOf(road))}/>;
+});
+
 const LocalBranches = memo(function LocalBranches({finish,source, session, texture, asphalt, roughness}) {
   const local = useLocalWorld(source, session);
-  const roadKeys = useMemo(() => new Map(source.sideRoads.map((road, i) => [road, i])), [source]);
+  const spine = source.corridor ?? source;
   const trailLift = useMemo(() => (x, z) => {
-    const point = locationOnPath(source.main, { x, z });
-    const clear = Math.max(0, Math.min(1, (point.distance - datRoadWidth(source, point.at)) / .55));
+    const point = locationOnPath(spine.main, { x, z });
+    const clear = Math.max(0, Math.min(1, (point.distance - datRoadWidth(spine, point.at)) / .55));
     return -.11 + clear * .115;
-  }, [source]);
+  }, [spine]);
   const [batch, setBatch] = useState(() => ({source, visible:local.sideRoads}));
   const visible = batch.source === source ? batch.visible : local.sideRoads;
   const pending = useMemo(() => {
@@ -1599,9 +1735,9 @@ const LocalBranches = memo(function LocalBranches({finish,source, session, textu
   return <>
     {source.turnarounds?.filter(p=>visible.some(r=>r.national&&r.points.some(q=>Math.abs(q.x-p.x)<1&&Math.abs(q.z-p.z)<1)))
       .map(site=><TurningArea key={site.id} {...{site,source,texture,asphalt}}/>)}
-    {visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKeys.get(branch)}>
-      {branch.kind !== 'trail' && <RoadPaint route={source} road={branch}/>}
-      <Surface finish={branch.kind==='trail'?null:finish} road={branch} route={source}
+    {visible.filter(branch=>branch.scenic!=='summit').map(branch => <React.Fragment key={roadKey(branch)}>
+      {branch.kind !== 'trail' && <BranchPaint route={source} road={branch}/>}
+      <BranchSurface finish={branch.kind==='trail'?null:finish} road={branch} route={source}
       color={branch.scenic==='brook'?'#d4cbbc':branch.kind === 'trail' ? '#a98b60' : asphalt} texture={branch.kind === 'trail' ? undefined : texture}
       roughness={branch.kind==='trail' ? .97:roughness} lift={branch.kind === 'trail' ? trailLift : .024} />
     </React.Fragment>)}
@@ -1618,8 +1754,9 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
   const texture = useMemo(asphaltTexture, []);
   const grass = useMemo(grassTexture, []);
   useEffect(() => () => { texture.dispose(); grass.dispose(); }, [texture, grass]);
-  const left = useMemo(() => at => -datRoadWidth(source, at), [source]);
-  const right = useMemo(() => at => datRoadWidth(source, at), [source]);
+  const spine = source.corridor ?? source;
+  const left = useMemo(() => at => -datRoadWidth(spine, at), [spine]);
+  const right = useMemo(() => at => datRoadWidth(spine, at), [spine]);
   const { left: x0, right: x1, top: z0, bottom: z1 } = route.bounds;
   // Quantized tint also shows the drying road on devices without the reflection shader.
   const [damp,setDamp]=useState(weather==='rain'?5:0);
@@ -1631,6 +1768,7 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
   const roughness=weather==='snow' ? .97:.97-.078*damp;
   return <>
     {route.churches&&<Churches weather={weather} reducedMotion={reducedMotion} sites={route.churches} session={session}/>}
+    {source.townSites?.length>0&&<TownStreet route={source}/>}
     {source.national&&<RegionalWorld route={source} session={session} low={!detailed}/>}
     <DatEnvironment reducedMotion={reducedMotion} quality={quality} finish={finish} lights={lights} inputs={inputs} weather={weather} session={session} route={route} />
     <group ref={outside}>
@@ -1654,11 +1792,11 @@ export const DatWorld = memo(function DatWorld({ reducedMotion,roadReflection,re
     <MountainRidges route={route} />
     {!route.exploration&&!route.continuous&&<DatSidewalks route={route} />}
     {!route.exploration && !route.continuous && <BranchGuardrails route={route} rails={route.branchRails} />}
-    <Surface session={streamed} finish={finish} road={route.main} route={source} left={left} right={right} texture={texture}
+    <Surface session={streamed} finish={finish} road={route.main} route={source.corridor??source} left={left} right={right} texture={texture}
       color={asphalt}
       roughness={roughness} />
     <LocalBranches finish={finish} source={source} session={session} texture={texture} asphalt={asphalt} roughness={roughness}/>
-    <RoadPaint session={streamed} route={route} road={route.main} />
+    <RoadPaint session={streamed} route={route.corridor??route} road={route.main} />
     {route.delivery && <DeliveryMarkings route={route} />}
     {route.exploration || route.continuous ? <ExplorationScenery reducedMotion={reducedMotion} reduced={reducedDetail||quality==='low'} route={source} session={session} /> : <>
       {route.sectors ? route.sectors.map(sector => <group key={sector.at} position={[sector.x, 0, sector.z]}>

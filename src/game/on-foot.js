@@ -1,3 +1,4 @@
+import {strollPace} from './touch-stick.js';
 import {islandWalkable} from './coast.js';
 import {cityOpen,lobbyPosition} from './city-lots.js';
 import {datHour} from '../dat-clock.js';
@@ -189,8 +190,27 @@ export function doorPose(step,p,now){
     bend:toward*(step.drop??.22),stride:Math.sin(t*Math.PI),done:t===1};
 }
 
+// Jumping lifts the body only. Fences and doors stay solid, so nobody can hop into a closed yard.
+const busy=p=>p.bike||p.water||p.ride||p.bank||p.slide||p.order||p.resting||p.activity||p.feeding||
+  p.lotClimb||p.climbHome||p.admission;
+export function jump(car) {
+  const p=car.onFoot;
+  if(!p||p.hop||busy(p)||car.skiff||car.coastalTrip&&car.coastalTrip.phase!=='island'||car.datClock-p.landed<.12)return false;
+  p.hop={y:0,v:p.carrying?2.7:3.7};
+  return true;
+}
+function stepHop(p,car,dt) {
+  if(busy(p)){delete p.hop;return}
+  p.hop.v-=11.5*dt;
+  p.hop.y+=p.hop.v*dt;
+  if(p.hop.y>0)return;
+  delete p.hop;
+  p.landed=car.datClock;
+}
+
 export function walk(route,car,input,dt) {
   const p = car.onFoot;
+  if(p.hop)stepHop(p,car,dt);
   if(car.coastalTrip&&car.coastalTrip.phase!=='island'){sail(car,dt);p.footprint=bodyAt(p);return}
   if(p.lotClimb){stepLot(atLot(route,p)?.lot,p,dt);p.footprint=bodyAt(p);return}
   if(p.lotUpper&&!atLot(route,p)){delete p.lotUpper;delete p.lotLift}
@@ -216,8 +236,10 @@ export function walk(route,car,input,dt) {
     delete p.feeding;
   }
   if(p.activity?.seat?.arena||p.activity?.seat?.garden||p.activity?.seat?.church)return;
-  p.yaw += (Number(!!input.lookLeft)-Number(!!input.lookRight))*dt*2.4;
   const x = Number(input.right || 0)-Number(input.left || 0);
+  p.yaw += (Number(!!input.lookLeft)-Number(!!input.lookRight))*dt*2.4;
+  // One thumb is enough: the camera swings behind a walker who heads sideways.
+  if(input.stick&&!p.looking&&!input.lookLeft&&!input.lookRight)p.yaw-=x*dt*1.7;
   const z = Number(input.brake || 0)-Number(input.throttle || 0);
   p.moving = false;
   p.running = false;
@@ -231,8 +253,10 @@ export function walk(route,car,input,dt) {
   if (!x && !z && !water) return;
   delete p.activity;
   const boosted=car.boostUntil>car.datClock||car.coffeeUntil>Date.now();
-  const speed=water?(input.sprint?2.4:1.52):!input.sprint?1.65:p.carrying?2.8:(boosted?5.4:4.65)+(burst?.25:0);
-  const scale=speed*dt/Math.max(1,Math.hypot(x,z));
+  const top=p.carrying?2.8:boosted?5.4:4.65,push=input.sprint?0:input.stick;
+  const speed=water?(input.sprint||push>.9?2.4:1.52):push?strollPace(push,1.65,top):!input.sprint?1.65:top+(burst?.25:0);
+  const running=input.sprint||push>0&&speed>2.5;
+  const scale=speed*dt/(input.stick?Math.hypot(x,z)||1:Math.max(1,Math.hypot(x,z)));
   const next = worldPoint(p,x*scale,z*scale);
   if(water){
     next.x+=water.vx*dt;next.z+=water.vz*dt;
@@ -261,9 +285,9 @@ export function walk(route,car,input,dt) {
   p.facing += Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*16);
   p.footprint = bodyAt(p);
   p.distance += step;
-  p.stride = (p.stride ?? 0) + step * (input.sprint ? 3.9 : 5.3);
+  p.stride = (p.stride ?? 0) + step * (running ? 3.9 : 5.3);
   p.moving = !!(x||z);
-  p.running = !p.water&&!!input.sprint;
+  p.running = !p.water&&!!running;
   car.notice = '';
 }
 

@@ -32,14 +32,48 @@ export const PLACES = {
 const landmarks = ['showroom','station','depot','parking','school'];
 
 // The same physical road owns the marker across streaming windows.
+// Candidate sites only need the objects around them. Scanning the whole window
+// for every attempt used to take most of the time spent entering a region.
+function objectsNear(objects) {
+  const size = 32, cells = new Map();
+  let reach = 0;
+  for (const [order, o] of objects.entries()) {
+    const f = o.footprint, radius = f ? Math.hypot(f.halfLength, f.halfWidth) : 1;
+    // A few long walls would widen every query, so keep them in a separate list.
+    const key = radius > 14 ? 'large' : Math.floor(o.x / size) + ',' + Math.floor(o.z / size);
+    if (radius <= 14) reach = Math.max(reach, radius);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(o, order);
+  }
+  return (x, z, radius, test) => {
+    const large = cells.get('large');
+    if (large) for (let i = 0; i < large.length; i += 2) if (test(large[i])) return true;
+    const r = radius + reach;
+    for (let i = Math.floor((x - r) / size); i <= Math.floor((x + r) / size); i++)
+      for (let j = Math.floor((z - r) / size); j <= Math.floor((z + r) / size); j++) {
+        const list = cells.get(i + ',' + j);
+        if (list) for (let k = 0; k < list.length; k += 2) if (test(list[k])) return true;
+      }
+    return false;
+  };
+}
+
+// Split into steps so the next window can be prepared between frames.
 export function servicePoints(route, widthAt) {
+  const steps = servicePointSteps(route, widthAt);
+  let step;
+  do step = steps.next(); while (!step.done);
+  return step.value;
+}
+export function* servicePointSteps(route, widthAt) {
+  const someObject = objectsNear(route.objects);
   const places = [];
   function add(road, at, width, key, kind, region) {
     const [label, icon, color] = region ? [sights[region][0], '★', sights[region][1]] : PLACES[kind];
     const stop = datPoint(road, at);
     for (const direction of [1,-1]) {
       const site = datPoint(road, at, direction * (width + 1.65));
-      if (route.inBay?.(site) || route.pavement(site,{margin:1}) || route.objects.some(o =>
+      if (route.inBay?.(site) || route.pavement(site,{margin:1}) || someObject(site.x,site.z,1,o =>
         Math.hypot(site.x-o.x,site.z-o.z) < (o.footprint ? Math.hypot(o.footprint.halfLength,o.footprint.halfWidth) : 1)+1)) continue;
       // A station entrance can be clear while a pump or price sign lies on
       // the adjacent bypass. Check the entire forecourt, including its ends.
@@ -75,6 +109,7 @@ export function servicePoints(route, widthAt) {
     });
   }
   for (const road of route.sideRoads) {
+    yield;
     if (!road.worldId || road.length < 120) continue;
     const random = datRandom(route.seed+':service:'+road.worldId);
     if (random()>.45) continue;
@@ -107,6 +142,7 @@ export function servicePoints(route, widthAt) {
     sight(route.main,sector.at,sector.route.main.length,null,route.firstSector+i,sector.route.biome ?? 'plains');
   }
   for (const road of route.sideRoads) {
+    yield;
     if (road.worldId && road.length>150 && datRandom(route.seed+':vista:'+road.worldId)()<.22)
       sight(road,0,road.length,road.width,road.worldId);
   }
@@ -122,7 +158,7 @@ export function servicePoints(route, widthAt) {
       for(const direction of [1,-1]){
         const site=datPoint(road,at,direction*(width+4.6));
         const footprint=rectangleFootprint(site.x,site.z,site.angle,8.6,6.4);
-        if(route.objects.some(o=>Math.abs(o.x-site.x)<18 && Math.abs(o.z-site.z)<18 &&
+        if(someObject(site.x,site.z,18,o=>Math.abs(o.x-site.x)<18 && Math.abs(o.z-site.z)<18 &&
           (o.footprint ? overlapsFootprint(footprint,o.footprint) : Math.hypot(o.x-site.x,o.z-site.z)<5.4)))continue;
         const level=route.heightAt(site.x,site.z);
         let clear=true;
@@ -157,6 +193,7 @@ export function servicePoints(route, widthAt) {
     addLot(route.main,sector.at,main.length,index+':parking','lot');
   }
   for(const road of route.sideRoads){
+    yield;
     if(!road.worldId || road.length<120 || datRandom(route.seed+':shops:'+road.worldId)()>.24)continue;
     const point=datPoint(road,road.length/2);
     const biome=frontierBiome(route.seed,point.x,point.z,route.regions);
@@ -173,6 +210,7 @@ export function servicePoints(route, widthAt) {
   }
   // Fill service gaps only after the original mission stops have been reserved.
   for (const road of route.sideRoads) {
+    yield;
     if (road.parishId || road.expressway || road.kind==='trail' || road.length<95) continue;
     const first=road.points[0];
     const id=road.worldId ?? road.labId ?? [first.x.toFixed(2),first.z.toFixed(2),road.length.toFixed(2)].join('/');
@@ -187,6 +225,7 @@ export function servicePoints(route, widthAt) {
   }
   // Spread local destinations along paved loops and connecting streets.
   for(const road of route.sideRoads){
+    yield;
     if(road.parishId||road.expressway||road.kind==='trail'||road.length<115)continue;
     const p=road.points[0];
     const key='district:'+(road.worldId??road.labId??[p.x.toFixed(2),p.z.toFixed(2),road.length.toFixed(2)].join('/'));
@@ -213,6 +252,7 @@ export function servicePoints(route, widthAt) {
       addLot(route.main,sector.at,main.length,'local:'+ (route.firstSector+i),biome);
   }
   for(const road of route.sideRoads){
+    yield;
     if(!road.worldId||road.kind==='trail'||road.length<160)continue;
     const key='local:branch:'+road.worldId;
     if(datRandom(route.seed+':'+key)()>.14)continue;

@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {findStops,readJourneys} from './game/journeys.js';
 
-export default function JourneyBook({storageKey,places,origin,waypoint,select,start,share,progress}){
+export default function JourneyBook({storageKey,places,origin,waypoint,select,pilot,start,share,progress}){
   const [query,search]=useState(''),[name,rename]=useState(''),[note,say]=useState('');
   const [saved,update]=useState(()=>readJourneys(storageKey)),[draft,plan]=useState([]);
   const [expanded,toggle]=useState(false);
@@ -41,6 +41,6 @@ export default function JourneyBook({storageKey,places,origin,waypoint,select,st
     </>}
     {expanded&&!results.length&&<p>Chưa tìm thấy trong vùng đã tải.</p>}
     {results.map((p,i)=><div className="journey-row" key={i}><span>{p.label} · {p.distance} m</span>
-      <button onClick={()=>select(p)}>Đến</button>{planning&&<button onClick={()=>add(p)}>Thêm</button>}</div>)}
+      <button onClick={()=>select(p)}>Chỉ đường</button>{pilot&&<button className="journey-auto" onClick={()=>select(p,true)}>Tự lái đến</button>}{planning&&<button onClick={()=>add(p)}>Thêm</button>}</div>)}
   </details>;
 }

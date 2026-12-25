@@ -1,10 +1,10 @@
+import {later} from './later.js';
 import {positionSync,savePosition,restorePosition} from './game/world-position.js';
 import {saveTaxi,restoreTaxi,taxiStorageKey} from './game/taxi-resume.js';
 import {lastMode} from './climate.jsx';
 import {coachDuty} from './game/coach-route.js';
 import {terminalNear} from './game/terminal.js';
 import './terminal.css';
-import HaiMinh from './hai-minh.jsx';
 import {Passenger} from './city-trips.jsx';
 import {restorePassenger,placePedestrian} from './game/city-trips.js';
 import {resortPrice} from './game/resort.js';
@@ -32,14 +32,11 @@ import {containerHint,tow} from './game/semi.js';
 import {testDrive} from './game/garage-tools.js';
 import {confirmReport,freightLoad} from './game/traffic-records.js';
 
-import Auction from './auction.jsx';
-import CarMarket from './car-market.jsx';
 import WorkPlan,{useGoal} from './work-plan.jsx';
 import {jobList} from './game/work-plan.js';
 import {newId} from './uuid.js';
 import {useJourney} from './use-journey.js';
 import {datTimestamp} from './dat-clock.js';
-import Business from './business.jsx';
 import {designs,housingScale,homeType} from './game/homes.js';
 import Interior,{HouseSettings} from './home-interior.jsx';
 import {saveLobby} from './game/lobby.js';
@@ -48,7 +45,6 @@ import {energyBudget,legSummary,pickupCounter} from './game/delivery-plan.js';
 import {PairedJobs} from './paired-jobs.jsx';
 import {market,careerBike,careerPosition,syncBikeLoad} from './game/career.js';
 import {readBuilds,configure} from './game/builds.js';
-import Garage from './career-garage.jsx';
 import {logService,startCare,saveCondition} from './game/maintenance.js';
 import {equipment,recordWear,serviceCost} from './game/garage.js';
 import React,{useEffect,useState,useRef} from 'react';
@@ -106,6 +102,11 @@ export default function Career({user,garage,resume}) {
 }
 
 import {metroStops} from './game/rail-network.js';
+const HaiMinh=later(()=>import('./hai-minh.jsx'));
+const Auction=later(()=>import('./auction.jsx'));
+const CarMarket=later(()=>import('./car-market.jsx'));
+const Business=later(()=>import('./business.jsx'));
+const Garage=later(()=>import('./career-garage.jsx'));
 const Network=React.lazy(()=>import('./rail-network.jsx'));
 const RailJourney=React.lazy(()=>import('./rail-journey.jsx'));
 const AirPassenger=React.lazy(()=>import('./air-passenger.jsx'));

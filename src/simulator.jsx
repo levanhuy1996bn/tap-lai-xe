@@ -1,5 +1,6 @@
 import {Environment as RoadEnvironment} from './sen95/environment.jsx';
 import parkHDR from './sen95/park.hdr?url';
+import {fetchLater} from './later.js';
 import {RoadGuide} from './road-guide.jsx';
 import {MapLeaves} from './map-leaves.jsx';
 import {BoardingDoor} from './cabin-motion.jsx';
@@ -150,12 +151,13 @@ const SenTrial=import.meta.env.DEV && senMode && ['both','model','light','lan'].
 function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding,usingPhone,reducedMotion}) {
   const visual=useRef({});
   const ground=useMemo(()=>soleGround(route),[route]);
-  const cargo=useRef();
+  const cargo=useRef(),shade=useRef();
   const carrying=(session.current.onFoot??boarding)?.carrying;
   useFrame(() => {
     const car=session.current,p=car.onFoot??boarding;
     const step=car.doorStep;
     const now=performance.now();
+    if(visual.current.landed!==p?.landed){visual.current.landed=p?.landed;visual.current.touch=now}
     const pose=p&&step&&!reducedMotion&&!p.moving&&now-step.at<520?doorPose(step,p,now):null;
     root.current.visible = (!!car.onFoot||!!(pose&&step.entering));
     if(p?.ride?.inside||car.skiff?.deck||car.coastalTrip?.river||p&&route.cityLots?.some(site=>lobbyPosition(site,p)))root.current.visible=false;
@@ -172,6 +174,8 @@ function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding
     visual.current.ground=p.resting||entering||pose||groupPhoto||car.skiff?null:ground;
     visual.current.reduced=reducedMotion;
     root.current.position.set(p.x,base,p.z);
+    if(p.hop)root.current.position.y+=p.hop.y;
+    if(shade.current)shade.current.position.y=.016-(p.hop?.y??0);
     if(p.ride?.height!=null)root.current.position.y=p.ride.height;
     if(car.skiff)root.current.position.y=-.38;
     if(['serve','eat'].includes(p.order?.phase)){
@@ -213,7 +217,7 @@ function PlayerOnFoot({groupPhoto,session, route, root, outfit, mission,boarding
     </React.Suspense>:walker}
     {(mission?.phone?.profile.driver_life?.skiff?.vest||mission?.phone?.profile.driver_life?.river&&!mission.phone.profile.driver_life.river.bus||mission?.phone?.profile.driver_life?.skipper)&&<LifeVest session={session}/>}
     {carrying&&<group ref={cargo}><Parcel kind={carrying}/></group>}
-    <mesh rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>
+    <mesh ref={shade} rotation-x={-Math.PI/2} position={[0,.016,0]} scale={[.33,.23,1]}>
       <circleGeometry args={[1,24]}/><meshBasicMaterial color="#192820" transparent opacity={.26} depthWrite={false}/>
     </mesh>
   </group>;
@@ -1147,7 +1151,8 @@ function DriveScene({ history, recorder,photo,photoCanvas,boarding,usingPhone,gp
     }
     if(photo)return;
     lastReport.current += delta;
-    if (lastReport.current >= 0.08) {
+    // A phone spends far more of each frame on React than on the readout itself.
+    if (lastReport.current >= (settings.device?.touch ? .14 : .08)) {
       lastReport.current = 0;
       onFrame({ ...car, faults: car.faults.slice(),
         pedalInputs: { throttle: Boolean(control.throttle), brake: Boolean(control.brake) } });
@@ -1309,6 +1314,7 @@ export const Simulator = memo(function Simulator(props) {
     ready.current=true;
     if(output.current)output.current.dataset.sceneMs=Math.round(performance.now()-started);
     setStage(2);
+    fetchLater();
   }
   const [dpr,setDpr]=React.useState(limit);
   useLayoutEffect(()=>{setDpr(limit);setReduced(false)},[sample,limit]);

@@ -1,6 +1,26 @@
 # Tiến độ Việt Nam Life
 
-Cập nhật ngày 24/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+Cập nhật ngày 25/12/2026. Mở game vào thẳng Hành trình của tôi. Nhấn Esc để mở menu, chọn GPS đến gara hoặc GPS đến showroom.
+
+## 25/12/2026 · Cần xoay điện thoại, chạy, nhảy và tối ưu tải
+
+- **Cần xoay** Trên điện thoại, đi bộ và xe hai bánh dùng một cần xoay thay sáu nút mũi tên. Chạm chỗ nào ở góc trái dưới cũng được, đẩy nhẹ là đi, đẩy hết là chạy, camera tự xoay theo. Xe hai bánh đẩy lên để đi, nghiêng để rẽ, kéo xuống để phanh rồi lùi. Cài đặt có mục dùng lại nút mũi tên.
+- **Chạy và nhảy** Giữ Shift để chạy, bấm nhanh Shift để chạy luôn tới lần bấm sau. Dấu cách để nhảy, điện thoại có nút Nhảy. Nhảy không vượt được hàng rào và tường.
+- **Chạy liên tỉnh** Chỉ dựng lại phần đường mới khi mở thêm đoạn, đoạn kế tiếp được chuẩn bị trước từng phần nhỏ. Bỏ bước vẽ GPU, CPU giả lập chậm 3 lần, khung hình đứng lâu nhất giảm từ khoảng 3,4 s xuống 0,2–0,3 s. Dữ liệu 25 đoạn đường giống hệt bản cũ.
+- **Tải lần đầu** valley.glb nén từ 4,2 xuống 1,3 MB (`tools/pack-models.mjs`), màn hình và khu ít dùng tải sau khi vào game, ảnh phản chiếu HDR tải sau cùng. Tổng tải khi vào game từ 5,45 xuống 2,46 MB, gói chính từ 2.290 xuống khoảng 1.920 KB.
+- **Kiểm thử** npm test 1.485/1.485, build đạt. Chrome đạt beta-pages, save-recovery, beta-mobile hai chế độ và bài mới touch-stick (đã thêm vào release:check). Không có SQL mới.
+- **Còn lại** Thử cần xoay trên điện thoại thật, đo FPS trên máy có GPU. Người chơi khác trong đoàn chưa nhìn thấy động tác nhảy. Bài ebike-turn và bike-reverse (ngoài release:check) hỏng từ bản trước, chưa sửa.
+
+## 25/12/2026 · Góp ý người chơi · Tự lái xe hai bánh, phố tỉnh, nhà thờ và độ mượt
+
+- **Tự lái xe đạp, xe máy** Trước đây chỉ ô tô có tự lái. Nay xe hai bánh có nút Tự lái GPS, danh sách địa điểm tách thành Chỉ đường và Tự lái đến. Xe đi sát phải, rẽ theo làn, dừng đèn đỏ, tránh vật cản, chờ chốt thi công, tự lùi khi kẹt. Chạm phím lái để tiếp quản. Mô phỏng 13 lộ trình xe đạp và 6 lộ trình xe tay ga đều tới đích, xa nhất khoảng 2,3 km.
+- **Giao diện điện thoại** Giờ trong game nằm trong bản đồ nhỏ. Bảng nút bên trái có khoảng cách và một nút chính nổi bật, không chạm thẻ GPS. Kết quả tìm địa điểm xuống dòng trên màn hẹp.
+- **Phố tỉnh thành** Thêm khoảng 990 nhà mặt phố tại 22 mốc ngoài khu Bắc Ninh – Hà Nội, trước đó chỉ có cảnh thiên nhiên và di sản. Có biển hiệu cửa hàng, vỉa hè, xe máy đỗ có va chạm, người đi bộ theo giờ, giới hạn 50 km/h trong phố. Thành phố lớn dày và cao hơn thị trấn miền núi. Đèo Hải Vân chỉ có 4 nhà, Quy Nhơn 11, Cà Mau 17 vì vướng đèo hoặc mặt nước.
+- **Mật độ** Đường chính trong đô thị có khoảng gấp rưỡi đến gấp đôi xe so với trước, khu phố có 4 xe mỗi ô thay vì 1. Người đi bộ mức thường tăng từ 16 lên 28.
+- **Nhà thờ** Ngày thường thêm 22 người, Chúa nhật và lễ lớn thêm 40 người ở mức thường, gồm nhóm đứng ngoài sân. Máy yếu thêm tối đa 14. Ngoài giờ lễ có vài người cầu nguyện.
+- **Giảm giật** Xe và người ở xa tính 10 lần mỗi giây thay vì mỗi bước, dùng chung ảnh mặt tiền, giảm tần suất vẽ lại bảng số trên cảm ứng. Đo bản production trên Chrome, bỏ bước vẽ GPU, CPU giả lập chậm 3 lần, chạy 25 giây qua phố, hai lượt mỗi bản. Khung hình từ 33–36 lên 57 mỗi giây, P95 từ 68–76 xuống 24–26 ms, khung trên 50 ms từ 107–136 xuống 13. Chưa đo GPU và điện thoại thật.
+- **Kiểm thử** npm test 1.480/1.480, thêm tests/town-life.test.js. Chrome beta-mobile đạt cả hai chế độ. Đã xem ảnh Huế, Đà Nẵng, TP.HCM, Cần Thơ, Sa Pa, Quy Nhơn, Tây Nguyên và nhà thờ Ánh Sao. Không có SQL mới.
+- **Còn lại** Phố tỉnh dùng chung kiểu nhà phố, chưa có quầy mua bán riêng từng tỉnh. Xe lưu thông trong phố tỉnh vẫn theo tuyến liên tỉnh. Chưa có nhà thờ ngoài khu bản đồ gốc.
 
 ## 24/12/2026 · Dọn tệp không còn dùng
 

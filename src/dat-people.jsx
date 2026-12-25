@@ -224,7 +224,10 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
     hips.current.rotation.x=board?-.26*board.bend:-.095*blend*gaitWeight;
     hips.current.rotation.y=twist;
     const joy=idle&&current?.joyUntil>performance.now()?Math.abs(Math.sin(time*9))*.14:0;
-    hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(.025+.029*blend)-crouch+
+    // Knees tuck at the top of a jump and give a little on landing.
+    const tuck=current?.hop?Math.min(1,current.hop.y/.32):0;
+    const give=visual?.current.touch?Math.max(0,1-(performance.now()-visual.current.touch)/190)*.085:0;
+    hips.current.position.y = joy+gaitWeight*Math.abs(Math.sin(angle))*(.025+.029*blend)-crouch-give+
       restPose.breath;
     const mood=expression(face.current,clock.elapsedTime,index+1,dt,current?.lookAngle);
     head.current.rotation.y=THREE.MathUtils.clamp(mood.yaw-twist*.8,-neckLimit,neckLimit);
@@ -267,6 +270,11 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         knee[1]=.45+(sole.height+sole.lift)*.48-crouch*.5;
         knee[2]=foot[2]*.48-.075-.24*Math.sqrt(Math.max(0,sole.height+sole.lift));
       }
+      if(tuck){
+        foot[1]+=(i?.2:.11)*tuck;
+        knee[1]+=(i?.09:.05)*tuck;
+        knee[2]-=(i?.24:.13)*tuck;
+      }
       if(swim){
         foot[2]=swim*.15*Math.sin(time*9)*side;
         knee[2]=-.08+foot[2]*.52;
@@ -304,6 +312,7 @@ export function WalkerModel({ paddleGrip, festive=false,color, index, state, loo
         arms.current[i].rotation.x=shake?1.12+.1*Math.sin(time*10):raised>.01?.86*raised:throwing?2.45:sitting ? .67:guiding?1.02:carrying ? .86+.49*reach:swing*.56-bend*.39-.045*side*gaitWeight*Math.cos(angle);
         arms.current[i].rotation.z=shake?-.32:raised>.01?-.31*raised:guiding ? side*.3 : wave*(2.36+.36*Math.sin(time*7))+side*(current?.reaction?.brace??(idle?.055+.02*Math.sin(time*2.4):0));
         arms.current[i].rotation.y=side*.72*k;
+        if(tuck&&!carrying)arms.current[i].rotation.z+=side*.5*tuck;
         if(Number.isFinite(current?.stroke)){
           arms.current[i].rotation.x=.91+.47*Math.sin(current.stroke+i*.52);
           elbows.current[i].rotation.x=.64+.43*Math.cos(current.stroke);

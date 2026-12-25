@@ -14,7 +14,7 @@ Bản ứng viên. Chưa triển khai production. Bằng chứng chi tiết theo
 
 ## Giới hạn đã biết
 
-- Gói `dat` khoảng 2,37 MB trước nén, 880 kB gzip. Ảnh hưởng tải lần đầu trên mạng chậm.
+- Gói `dat` khoảng 1,97 MB trước nén, 731 kB gzip. Ảnh hưởng tải lần đầu trên mạng chậm.
 - Vé tàu đảo chỉ lưu trong trình duyệt, chưa đồng bộ giữa các thiết bị.
 - Phiên khách hỏng được giữ lại trên máy nhưng chưa có giao diện để mở lại bản sao.
 - Chưa có số đo trên điện thoại thật, chưa thử giao lái trên hai thiết bị vật lý.

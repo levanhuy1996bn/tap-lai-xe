@@ -9,7 +9,8 @@ export function Environment({url=park.url}){
   const scene=useThree(s=>s.scene);
   useEffect(()=>{
     let disposed=false,previous,intensity,hdr;
-    new HDRLoader().load(url,map=>{
+    // Reflections are a finishing touch. Let the road and models load first.
+    const timer=setTimeout(()=>new HDRLoader().load(url,map=>{
       if(disposed)return map.dispose();
       previous=scene.environment;
       intensity=scene.environmentIntensity;
@@ -18,9 +19,10 @@ export function Environment({url=park.url}){
       hdr.mapping=EquirectangularReflectionMapping;
       scene.environment=hdr;
       scene.environmentIntensity=park.intensity;
-    },undefined,console.warn);
+    },undefined,console.warn),900);
     return ()=>{
       disposed=true;
+      clearTimeout(timer);
       if(hdr && scene.environment===hdr){
         scene.environment=previous;
         scene.environmentIntensity=intensity;
